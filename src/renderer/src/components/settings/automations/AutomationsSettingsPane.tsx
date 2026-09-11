@@ -32,6 +32,22 @@ export function AutomationsSettingsPane({
             })
           }
         />
+        <SettingsSwitchRow
+          label={t(
+            'auto.components.settings.automations.expandProjectOnRunStart',
+            'Expand the project when a run starts'
+          )}
+          description={t(
+            'auto.components.settings.automations.expandProjectOnRunStartDescription',
+            'Open the collapsed project folder that holds the workspace for this run. The sidebar does not scroll.'
+          )}
+          checked={settings.expandProjectOnAutomationStart !== false}
+          onChange={() =>
+            void updateSettings({
+              expandProjectOnAutomationStart: settings.expandProjectOnAutomationStart === false
+            })
+          }
+        />
       </SettingsGroup>
       <SettingsGroup
         title={t('auto.components.settings.automations.howItWorksTitle', 'How Automations work')}
