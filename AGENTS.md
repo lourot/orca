@@ -1,8 +1,12 @@
 # Useful Commands
 
+- Run this gate with local port permission; restricted sandboxes can turn network suites into a long series of `listen EPERM` failures. Clear `ELECTRON_RENDERER_URL` and `NODE_ENV_ELECTRON_VITE` for the run. Rerun affected files with port permission before classifying sandbox failures as product regressions.
 - **Typecheck**: `pnpm tc` (or `tc:node` / `tc:cli` / `tc:web`)
 - **Test**: `pnpm test [path/to/file.test.ts] --maxWorkers=2`; incremental: `pnpm test:changed [path] --maxWorkers=2` ([details](.github/CONTRIBUTING.md#targeting-local-tests)). Separate rendered UI E2E checks need explicit, reproducible viewport/state.
 - **Lint/format**: Basic: `pnpm exec oxlint <files>`; full lint gate: `pnpm lint`; formatting: `pnpm exec oxfmt --check <files>` (fix: `--write`). Applicable gates include `pnpm check:code-quality:changed <base>` and `pnpm check:flaky-test-pattern-ratchet`.
+- **Design system**: `pnpm run lint:design-system` for the full renderer report (not a gate); the changed-lines gate above is what CI enforces
+- **New user-facing strings**: add the English text to `src/renderer/src/i18n/locales/en.json`, then regenerate the derived catalogs with `pnpm run sync:localization-catalog` and `pnpm run sync:localization-runtime-catalog` — the `verify:localization-*` gates inside `pnpm lint` fail otherwise. Leave the other locales alone; they fall back to the inline English default.
+- `pnpm format` runs `oxfmt` over the whole repo, markdown included, and it mangles nested lists and fenced blocks. Format the files you changed instead: `npx oxfmt --write <paths>`.
 
 > [!IMPORTANT]
 > Run `pnpm check:changed` after your last edit/rebase, right before every push. Never `--no-verify`.
@@ -20,6 +24,59 @@ Use `gh run watch <run-id> --compact --exit-status` or `gh pr checks --watch` to
 - **Do not add tests by default.** Low-value tests cost more than they catch. Add one only when it fails if your change is reverted, hardcodes its expected values (never computed by production code, locale files, or mocks), and runs at the single layer that owns the behavior. Never test copy/translations, CSS classes, constants, third-party libraries, private state, timing, or work counts. If you touch a test like that, delete it instead of updating it. See [anti-patterns](./docs/agents-md-refs/test-antipatterns.md).
 
 # Design System
+
+Project-grouped sidebar trees prefer followed local base branches, then same-project Orca lineage. Render children as separate cards with 40 px indentation and solid guides starting below the parent activity indicator. Keep T trunks straight with one curved branch. Keep display parents separate from persisted relationships and destructive actions; see [workspace tree](docs/readme/sidebar-workspace-tree.md).
+
+Sidebar workspace cards keep a barely visible gray idle background and faint border, with the stronger existing hover and selection highlights.
+
+The sidebar bell filters the normal workspace tree. Preserve host-qualified activity membership,
+selected-result retention and temporary expansion; see [activity filtering](docs/readme/sidebar-activity-filter.md).
+
+When changing Browse folder imports, preserve the host-qualified default-base review before completion; see [project base selection](docs/readme/project-base-selection.md).
+
+The worktree reintegration action targets the local branch used for the sidebar's ahead/behind counts. Preserve the checked-out target validation and child rebase rollback. See [worktree base behavior](docs/readme/worktree-base-retarget.md).
+
+Sidebar base divergence has its own indented metadata line with a corner arrow. Keep the counts visible when the base branch name truncates, and avoid an empty metadata row above it.
+
+The sidebar's palette toggle qualifies repository projects (or folder-workspace groups) from unarchived workspace color tags before other filters. Keep host copies independent, retain uncolored siblings, and apply this transient scope to navigation/reveal without muting notifications or filtering the board.
+
+Annotation and review-note pickers keep attached agents selectable when `done` or `working` status expires. Preserve the host's guarded checks before paste and Enter; picker eligibility alone does not prove delivery.
+When sending notes to a new agent, let the in-flight hold remove them on confirmed delivery or recipient ownership. A terminal fallback paste with unconfirmed delivery releases the hold and keeps the notes.
+General-note drafts capture their host copy when opened. Preserve that owner through edits, queued saves, rollback and delivery cleanup; file notes and general notes keep separate save queues.
+
+The Messages sidebar icon highlights unseen log entries under 72 hours old.
+Only successful page loads acknowledge returned entries; metadata polling never
+acknowledges them. See [Messages behavior](docs/readme/messages.md).
+
+The Browser sidebar page (under Messages) lists open browser tabs across workspaces and recent local files from both `file:` browser history and workspace-document history. Browser history caps `file:` pages separately from web pages in `normalizeBrowserHistoryEntries`; keep both caps there. See [Browser page](docs/readme/browser-tabs-page.md).
+
+Browser rows use their displayed workspace's color strip; folded parents use the newest item and expanded children keep their own. Resolve tab workspace colors by execution host as well as workspace ID.
+
+When changing Codex status bar chips, preserve reported zero balances and reserve approximation markers for local estimates. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
+
+Saved provider account names are presentation-only and owned by the account's host. Keep the selected default separate from the current Claude profile login; see [Claude account switching](docs/site/content/docs/agents/claude-code.mdx#account-hot-swap).
+
+Sidebar agent rows show reported effort between model and timestamp under the existing model visibility setting. Preserve session and child ownership; see [agent metadata](docs/readme/sidebar-agent-metadata.md).
+
+OpenCode monthly cost bars follow Detailed/Compact and used/remaining preferences. Preserve genuine zero, omit unavailable bars, and keep the estimate distinct from provider-reported limits. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
+
+Daily agent activity follows the lifetime stats host. Keep imported transcript estimates outside measured dates and distinguish missing historical values from measured zero. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
+
+Automation run-ahead buttons use the cooldown window before `nextRunAt` and `lastDispatchedAt`, never `lastRunAt` (skips update it). Reuse the owner-qualified Run Now action; see [run-ahead behavior](docs/readme/automation-run-ahead.md).
+
+Automation list session shortcuts use the newest accessible retained session and its captured owner, independently of row selection. Keep workspace-only fallbacks out of shortcut eligibility; see [View run](docs/readme/automation-view-run.md).
+
+Automation list Next run sorting is soonest-first across Orca and external rows. Keep paused and unscheduled rows last and use host-qualified row keys to break ties.
+
+When changing automation duplication, read [duplication behavior](docs/readme/automation-duplication.md).
+Keep the owner-qualified create path, saved schedule/timezone and enabled state;
+never copy run history or reuse the source's creation key.
+
+Desktop custom-cron descriptions use cRonstrue 3.38.0, exactly pinned, only after Orca validates the rule. Expand weekday fields containing Sunday `7` with Orca's parser before passing them to cRonstrue; replacing range endpoints directly can change their meaning. Preserve the dialect guards and raw-expression fallback; recheck advisories and verify npm signatures/provenance before upgrading it. CLI formatters remain independent.
+
+The Workspace Board's fixed Sleeping lane is display-only. Reuse the sleep predicate, preserve saved status, and disable drag sources and drop targets for sleeping cards. Keep it separate from persisted/customizable workspace statuses.
+
+Size the board sheet from every rendered lane, including Sleeping, using the saved column width and the shared lane gap. Cap it at the viewport so small windows can still scroll.
 
 All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role.
 
@@ -64,3 +121,99 @@ Every change must consider these areas:
 ## Git / GitHub
 
 If changing code around `git`, `gh`, source-control, or review behavior read [`docs/agents-md-refs/git-workflow.md`](./docs/agents-md-refs/git-workflow.md).
+
+# Required Runtime Activation Handoff
+
+**This handoff is owed on EVERY turn that leaves the user with a change to try, not only on the turn that edits code.** That includes a turn whose only action was `git commit`, a fast-forward, or a rebase: the user can now run the change, so they must be told how. Missing it on a follow-up turn is the normal failure — the commit turn reads as "just git", and the section gets dropped (2026-11-21: given after the edit, forgotten after the commit).
+
+Before ending any turn, answer this from `git diff --name-only HEAD~1` (or `git status` for uncommitted work), not from memory:
+
+- Did this turn, or the work it completes, change anything under `src/`? If yes, the **Runtime activation** section is mandatory. If the user committed on a turn where the code already existed, say so in one line and still name the activation step.
+- Only a turn that changed nothing runnable — pure prose, board reads, planning, questions — may skip it. Say "no runtime activation: nothing runnable changed" rather than staying silent.
+
+After any product-source change, the final response must include a short **Runtime activation** section. Classify the changed paths and state exactly what the user must do next:
+
+| Changed paths                        | Required activation handoff                                                                                                                                                                                                               |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/renderer/**` only               | Vite HMR picks it up; no restart — unless the change only takes effect on mount (see below), then **View → Reload**.                                                                                                                      |
+| `src/main/**` or `src/preload/**`    | Restart `pnpm dev`; renderer reload alone is insufficient.                                                                                                                                                                                |
+| `src/shared/**`                      | Decide by who runs the changed code: restart `pnpm dev` if main or preload executes it, run `pnpm run build:cli` if the CLI does; if only the renderer does (e.g. a new export only the renderer imports), treat it as `src/renderer/**`. |
+| `src/cli/**`                         | Run `pnpm run build:cli`; the CLI is not watched.                                                                                                                                                                                         |
+| New renderer dependency              | Run normal `pnpm install`. If bundled dev still serves bare package imports, restart `pnpm dev` using the safe sequence below; a window reload cannot rebuild its dependency graph.                                                       |
+| Documentation, tests, or config only | No runtime activation unless the changed config is loaded by a running process.                                                                                                                                                           |
+
+**HMR delivering a module is not the same as the change taking effect.** React Fast Refresh re-renders the component but does not tear down and re-run a mounted `useEffect` whose deps are unchanged, so anything that only happens at mount — a new `setInterval`, event listener, subscription, or any edited effect body behind stable deps — stays dormant until the window reloads. Same for a module-scope side effect that already ran. When the change is of that shape, say **View → Reload** explicitly instead of "HMR picks it up".
+
+For mixed changes, report every required step and use the strictest row. If `pnpm dev` was not started by this session, do not stop the user's process; say that the restart is pending and give the safe sequence: focus the dev window, quit it with `⌘Q`, verify `pgrep -f "Orca from source"` and `lsof -i :5173 -sTCP:LISTEN -P -n`, then relaunch `pnpm dev`. Never recommend `Ctrl+C` or killing the terminal daemon to activate a change. If the change is not packaged or deployed to a production installation, say so explicitly and distinguish that from local-dev activation.
+
+# Activating a Change in a Running `pnpm dev`
+
+Bundled-dev structural renderer updates use a rebuild-before-reload guard; component-body,
+CSS and type-only edits keep HMR. Keep its live-update regression green when changing Vite
+or Rolldown; see `.github/CONTRIBUTING.md`. Changes under `config/build-plugins/` require
+a safe `pnpm dev` restart before the running server uses them.
+
+After adding a renderer dependency, check the live bundled-dev output as well as a fresh browser run. The component-fixture server uses ordinary Vite mode and cannot validate the long-running bundled-dev dependency graph. An installed `cronstrue` worked in a fresh Electron renderer configuration while the live server emitted bare package imports. Restart that server before changing formatter code; the cold check alone does not prove the live instance recovered.
+
+Merging or fast-forwarding the checkout is **not** enough, and how you stop the dev server decides whether live agents survive. Only the renderer is hot.
+
+| What you changed                                                        | What picks it up                                |
+| ----------------------------------------------------------------------- | ----------------------------------------------- |
+| `src/renderer/**`                                                       | vite HMR — live, unless mount-only (reload)     |
+| `src/main/**`, `src/preload/**`, `src/shared/**` run by main or preload | **restart `pnpm dev`**                          |
+| `src/cli/**`, `src/shared/**` run by the CLI                            | **`pnpm run build:cli`** — never watched, ~1.5s |
+
+`electron.vite.config.ts` sets no `build.watch`, so electron-vite's "rebuild main → restart electron app" hook never arms: `out/main/` (`index.js` plus about 430 files in `chunks/`, so search the whole folder) is built once at `pnpm dev` startup and never again. A window reload reloads the renderer only. A stale main bundle reads as a _half-applied_ feature — new UI appears, new IPC channel rejects — so confirm with a known-positive control before believing a grep:
+
+```sh
+rg -l -F '<a symbol you know is there>' out/main --glob '*.js'   # proves the search works
+rg -l -F '<your new symbol>' out/main --glob '*.js'              # nothing => main predates your change
+find src/cli src/shared -name '*.ts' -newer out/cli/index.js -print -quit   # any output => CLI stale
+```
+
+When updating Vite or Rolldown, run `pnpm run build:electron-vite` and parse every generated renderer chunk. The build can exit successfully while emitting invalid JavaScript.
+
+## Reload the window with View → Reload, not ⌘R
+
+Orca binds no `app.reload` shortcut. On macOS ⌘R is `tab.rename` and, with the embedded browser focused, `browser.reload` (`src/shared/keybindings/definitions-core-2.ts`, `definitions-core-3.ts`) — so telling the user to press ⌘R renames their tab and reloads nothing. The renderer reload is **View → Reload** / **Force Reload** in the menu bar (`src/main/menu/register-app-menu.ts`), which carry no accelerator by design. `app.forceReload` (⌘⇧R) exists but is swallowed by a focused terminal under a `terminal-first` shortcut policy, and matches `browser.hardReload` inside the browser — so name the menu item, not the chord.
+
+## Quit with ⌘Q, not Ctrl+C
+
+`installDevParentSignalQuit` (`src/main/startup/configure-process.ts`) traps `SIGINT`/`SIGTERM` and takes the `shutdownDaemon()` path, which synthesizes `pty:exit` for every active session — **Ctrl+C in the dev terminal reaps every live agent.** ⌘Q takes `disconnectDaemon()` and leaves the PTYs alive for warm reattach. So: ⌘Q the dev window first, then restart. Same reason `pnpm dev` wants `nohup … & disown` rather than a shell that can die.
+
+Do **not** kill the terminal daemon to pick up a change. It is versioned by `package.json`'s version string, so an unchanged version means it is adopted and every agent survives the restart; killing it buys nothing and costs every session.
+
+## Verify teardown before relaunching
+
+⌘Q quits the **focused instance only** — an unfocused or windowless one keeps running old code, and its panes keep executing its stale main bundle.
+
+```sh
+pgrep -f "Orca from source"              # must be empty
+lsof -i :5173 -sTCP:LISTEN -P -n         # must be empty, or the next `pnpm dev` attaches to a stale server
+```
+
+Use plain `kill <pid>` on a survivor, never `kill -9` — the latter skips the flush that preserves the pane→session mapping. And kill stale instances **before** exercising a change that adds a persisted field: all dev instances share `orca-dev/profiles/local-default/orca-data.json` last-writer-wins, and an instance that predates your field writes it back out at its default.
+
+## Dev runs a different profile than the installed app
+
+`pnpm dev` uses `orca-dev` userData, the packaged app uses `orca`, which is what lets both run at once. Your real workspaces, automations and settings are not in the dev profile. To exercise a change against real records, quit the packaged app first (one profile, one single-instance lock) and run:
+
+```sh
+ORCA_DEV_USER_DATA_PATH="$HOME/Library/Application Support/orca" pnpm dev
+```
+
+# Agent Sessions
+
+Codex non-blocking questions keep terminal agents waiting for input while work continues. Preserve question tracking, host-routed skip inference and terminal-backed Chat card deduplication; see [Codex questions](docs/site/content/docs/agents/codex.mdx).
+
+## Resuming vs. Forking an Agent Session
+
+A wake, a cold restore and an Agent Session History resume all reuse the provider's session id; a session fork must mint a new one. Two panes resuming the same Claude id append to one transcript, because the dedupe guard is worktree-scoped. Before touching either argv builder in `src/shared/agent-session-resume.ts`, or adding a second forkable agent, read [`docs/reference/agent-session-fork-argv.md`](./docs/reference/agent-session-fork-argv.md).
+
+A named terminal session fork into a new workspace must create a separate branch, never adopt an existing one. Leave unnamed forks on the automatic naming path.
+
+## Agent Terminal Screens
+
+A rule that reads what an agent CLI paints on a terminal — readiness, blocked prompts, idle, interrupted — must be written against a captured transcript, not a remembered screen. Use `config/scripts/capture-agent-pty-transcript.mjs` to keep escapes and wrapping intact and scrub account identifiers before they reach git; [`docs/reference/agent-pty-transcript-capture.md`](./docs/reference/agent-pty-transcript-capture.md) covers its traps.
+
+A Claude pane's derived tail is **empty** — it repaints in place, so every rule over `buildPreview` is blind to it. Read `readTerminal(handle, { screen: true })` instead, and replay a fixture at the PTY size its `.meta.json` records or the screen rewraps into text no terminal ever showed. Claude also emits no hook at all on a user interrupt; `src/shared/claude-terminal-interrupt.ts` settles it from the Escape keypress and the title going idle.
