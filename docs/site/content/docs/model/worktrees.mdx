@@ -118,7 +118,7 @@ When you add a parent folder that contains multiple Git repos, Orca can import t
 
 A **Search** button at the top of the sidebar opens [Worktree Jump Palette](/docs/model/quick-open) (`Cmd-J`) — same surface, click-driven for users who don't lean on the keyboard for navigation. The status bar shows agent activity inline; unread worktrees are bolded rather than badged. Orca remembers whether the left sidebar was open across restarts, and revealing a remote workspace from another client does not expand your local sidebar sections.
 
-You can pin a worktree to the top of its project to keep long-running work in view, and right-clicking a worktree exposes archive / sleep / delete actions. To start deletion from the keyboard, hover a worktree or folder workspace and press `Cmd-Shift-Backspace` on macOS or `Ctrl-Shift-Backspace` on Windows / Linux; the normal confirmation dialog still appears. Hold `Cmd` (`Ctrl` on Linux/Windows) while clicking to add worktrees to a multi-selection, or hold `Shift` to select a contiguous range — right-clicking any selected worktree applies the action to every worktree in the selection. Repo rows themselves can be reordered by drag. When dragging a row, the nesting target is a broad, stable drop zone; drag above or below a row to reorder, and press `Escape` to cancel.
+You can pin a worktree to the top of its project to keep long-running work in view, and right-clicking a worktree exposes archive / sleep / delete actions. To start deletion from the keyboard, hover a worktree or folder workspace and press `Cmd-Shift-Backspace` on macOS or `Ctrl-Shift-Backspace` on Windows / Linux; the normal confirmation dialog still appears. Hold `Cmd` (`Ctrl` on Linux/Windows) while clicking to add worktrees to a multi-selection, or hold `Shift` to select a contiguous range — right-clicking any selected worktree applies the action to every worktree in the selection. Repo rows themselves can be reordered by drag while project order is **Manual** (see below).
 
 When a worktree has nested child worktrees (for example from orchestration or `worktree create` with a parent), **Sleep** in the context menu becomes a submenu with **This Workspace** and **With Descendants (N)**, and **Delete with Descendants…** makes the deletion scope explicit before listing the descendants in its confirmation dialog. Sleeping with descendants closes active panels on the selected workspace and every validated nested child in the same project, repo, and host — only workspaces with live terminals or browser tabs are targeted for sleep. Deleting a parent makes the existing cascading delete explicit and runs it in the background, so the confirmation does not block the rest of Orca. Stale lineage links, cycles, and children across host or repo boundaries are excluded.
 
@@ -129,6 +129,22 @@ Double-click a worktree title in the sidebar to rename it inline. Double-clickin
 Right-click a single workspace and choose **Copy Worktree Name** to copy the canonical name Orca uses for worktree selectors. It follows the custom name, branch, then folder fallback, so it also works for folder workspaces and workspaces whose custom name was cleared.
 
 When you rename a workspace yourself, Orca keeps that display name when the worktree's branch changes. Clear the custom name to resume automatic branch-derived naming; names Orca generated continue to follow the branch.
+
+## Project header labels and order
+
+Project headers read `<parent-folder>/<name>` — `acme/orca`, not `orca` — because the folder
+above a checkout is usually what tells two same-named repos apart. Headers expand further
+(`grandparent/parent/name`) when that is still ambiguous. The label is truncated to fit;
+hover it for the full string. Other surfaces, including the `Cmd-J` repository filter chips,
+keep the plain repo name.
+
+Sidebar options → **Project order** chooses how those headers are ordered:
+
+- **Manual** — your drag order. The only mode in which repo rows can be dragged.
+- **Recent** — most recent workspace activity first.
+- **Name** — alphabetical on the header as displayed, so `acme/orca` files under "a".
+
+Project groups are not affected: their headers keep the order of the tab bar.
 
 ## Resource Manager cleanup
 
