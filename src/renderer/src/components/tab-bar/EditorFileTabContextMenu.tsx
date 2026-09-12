@@ -20,6 +20,8 @@ import { formatClipboardFilePath } from '@/lib/clipboard-file-path'
 import { TabWorkspaceLayoutMenuSection } from './TabWorkspaceLayoutMenuSection'
 import { CopyTabIdMenuItem } from './CopyTabIdMenuItem'
 import { isVirtualEditorFile } from '@/store/slices/editor/tabs/editor-tab-content-type'
+import { isExternalReloadableEditorTab } from '@/components/editor/autosave/editor-autosave'
+import { requestEditorTabDiskReload } from '@/components/editor/editor-tab-disk-reload'
 import { CloseSplitPaneMenuItem } from './CloseSplitPaneMenuItem'
 
 type EditorFileTabContextMenuProps = {
@@ -88,6 +90,8 @@ export function EditorFileTabContextMenu({
     })
   )
   const revealBlocked = isRevealOrEditorOpenBlocked(revealOwner)
+  // Why: virtual tabs have synthetic ids, nothing on disk to reload.
+  const canReloadFromDisk = !isVirtualEditorFile(file) && isExternalReloadableEditorTab(file)
 
   return (
     <ContextMenuContent
@@ -145,32 +149,46 @@ export function EditorFileTabContextMenu({
       </ContextMenuItem>
       <CloseSplitPaneMenuItem menuKind="context" onCloseSplitPane={onCloseSplitPane} />
       {isVirtualEditorFile(file) ? null : <ContextMenuSeparator />}
-      {canShowMarkdownPreview ? (
-        <>
-          <ContextMenuItem
-            inset
-            onSelect={() => {
-              onActivate()
-              onOpenMarkdownPreview(
-                {
-                  filePath: file.filePath,
-                  relativePath: file.relativePath,
-                  worktreeId: file.worktreeId,
-                  runtimeEnvironmentId: file.runtimeEnvironmentId,
-                  language: resolvedLanguage
-                },
-                { sourceFileId: file.id }
-              )
-            }}
-          >
-            {translate(
-              'auto.components.tab.bar.EditorFileTabContextMenu.bfd5797ef4',
-              'Open Markdown Preview'
-            )}
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-        </>
+      {canReloadFromDisk ? (
+        <ContextMenuItem
+          inset
+          onSelect={() => {
+            // Why activate first: a background tab's reload lands lazily on
+            // reveal — activating makes the fresh content visible immediately.
+            onActivate()
+            requestEditorTabDiskReload(file.id)
+          }}
+        >
+          {translate(
+            'components.tab.bar.EditorFileTabContextMenu.reloadFromDisk',
+            'Reload from Disk'
+          )}
+        </ContextMenuItem>
       ) : null}
+      {canShowMarkdownPreview ? (
+        <ContextMenuItem
+          inset
+          onSelect={() => {
+            onActivate()
+            onOpenMarkdownPreview(
+              {
+                filePath: file.filePath,
+                relativePath: file.relativePath,
+                worktreeId: file.worktreeId,
+                runtimeEnvironmentId: file.runtimeEnvironmentId,
+                language: resolvedLanguage
+              },
+              { sourceFileId: file.id }
+            )
+          }}
+        >
+          {translate(
+            'auto.components.tab.bar.EditorFileTabContextMenu.bfd5797ef4',
+            'Open Markdown Preview'
+          )}
+        </ContextMenuItem>
+      ) : null}
+      {canReloadFromDisk || canShowMarkdownPreview ? <ContextMenuSeparator /> : null}
       {/* Why: virtual editor tabs use synthetic ids instead of on-disk paths. */}
       {!isVirtualEditorFile(file) && (
         <>

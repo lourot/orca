@@ -1,4 +1,20 @@
 {
+  "worktreeReintegration": {
+    "menu": "Rebase and merge into parent…",
+    "title": "Rebase and merge into parent",
+    "description": "Orca will rebase {{child}} onto {{parent}}, then fast-forward {{parent}} to the child’s new tip. Rebasing can rewrite commits on {{child}}.",
+    "cancel": "Cancel",
+    "confirm": "Rebase and merge",
+    "running": "Updating worktrees…",
+    "updated": "Both worktrees are up to date",
+    "current": "Already up to date",
+    "blocked": "Could not update the worktrees",
+    "restored": "Rebase failed. The child was restored.",
+    "recovery": "Could not verify that the child was restored",
+    "openSourceControl": "Open Source Control",
+    "parentFailed": "Could not fast-forward the parent",
+    "failed": "Could not verify the worktree update"
+  },
   "agentLaunch": {
     "terminalPreparationFailed": "Couldn't open a terminal for {{value0}}. Check the workspace connection and agent settings, then try again.",
     "terminalPromptFailed": "Orca opened a terminal for {{value0}}, but could not pass it your prompt. Send the prompt in that terminal.",
@@ -212,7 +228,7 @@
       "showIdleChildren": "Show {{count}} idle child agents"
     },
     "cardProperties": {
-      "agentModel": "Agent model"
+      "agentModel": "Agent model and effort"
     },
     "wslHostOffer": {
       "title": "Run {{distro}} as a host (recommended)",
@@ -222,6 +238,19 @@
       "existingTitle": "Add on the {{distro}} host (recommended)",
       "existingWhy": "{{distro}} already runs as a host, so Git, files and terminals run natively in Linux instead of across the Windows file share.",
       "existingAccept": "Add on host"
+    },
+    "messages": {
+      "recentUnseen": "Recent unseen messages"
+    },
+    "uncommittedChanges": {
+      "projectIndicator": "Uncommitted changes in this project",
+      "workspaceIndicator": "Uncommitted changes in this workspace"
+    },
+    "projectActivity": {
+      "summary": "{{count}} agent turns in the last {{days}} days",
+      "summary_one": "{{count}} agent turn in the last {{days}} days",
+      "summary_other": "{{count}} agent turns in the last {{days}} days",
+      "lastActive": "Last active {{date}}"
     }
   },
   "app": {
@@ -515,6 +544,15 @@
         "noContent": "No content to export",
         "timedOut": "Export timed out"
       }
+    },
+    "gitGuiBlame": {
+      "open": "Open in git gui blame",
+      "launchFailed": "Could not start git gui. Check that it is installed (`git gui` from a terminal).",
+      "notInWorktree": "This file is not inside its git worktree."
+    },
+    "docLink": {
+      "missing": "No note named {{target}} in this workspace.",
+      "ambiguous": "Several notes are named {{target}}; link one by its path."
     }
   },
   "githubChecks": {
@@ -663,7 +701,6 @@
       },
       "statusBar": {
         "claudeToggleDescription": "Show Claude token and cost usage for the active workspace.",
-        "codexToggleDescription": "Show Codex token and cost usage for the active workspace.",
         "geminiToggleDescription": "Show Gemini token and cost usage for the active workspace.",
         "opencodeGoToggleDescription": "Show OpenCode Go token and cost usage for the active workspace.",
         "kimiToggleDescription": "Show Kimi subscription usage for the active workspace.",
@@ -674,7 +711,9 @@
         "antigravityToggleDescription": "Show Antigravity subscription usage for the active workspace.",
         "grokToggleDescription": "Show Grok subscription credit usage when signed in via Grok CLI.",
         "cursorToggleDescription": "Show Cursor plan usage when signed in through cursor-agent or Cursor IDE.",
-        "zcodeToggleDescription": "Show ZCode Coding Plan quota usage."
+        "zcodeToggleDescription": "Show ZCode Coding Plan quota usage.",
+        "codexDescriptionWithCredits": "Show Codex usage and monthly credits in the status bar.",
+        "codexToggleDescriptionWithCredits": "Show Codex usage and monthly credits for the active account."
       },
       "menuBarIcon": {
         "title": "Show Menu Bar Icon",
@@ -1141,6 +1180,21 @@
         "senseVoice": "Chinese, English, Japanese, Korean, and Cantonese with automatic language detection.",
         "gpt4oMiniTranscribe": "Cloud transcription with strong accuracy and low cost. Requires an OpenAI API key.",
         "gpt4oTranscribe": "Cloud transcription with higher accuracy. Requires an OpenAI API key."
+      },
+      "cleanup": {
+        "recipe": "Transcript cleanup",
+        "recipeDescription": "Fix recognition errors in the dictated text before it is inserted.",
+        "title": "Transcript cleanup",
+        "description": "After you stop dictating, an agent fixes recognition errors before the text is inserted. Takes a few seconds; the raw text is inserted if it fails.",
+        "searchPolish": "polish",
+        "searchAgent": "agent",
+        "searchDisclaimer": "disclaimer",
+        "searchMisspelled": "misspelled",
+        "markForAgents": "Mark dictated text for agents",
+        "markForAgentsDescription": "Wraps text inserted into agent terminals and chats in a note that it was dictated and may contain misspellings.",
+        "enable": "Clean up dictated text",
+        "saveFailed": "Could not save transcript cleanup settings.",
+        "modelNote": "Runs on this computer. To choose the model, add --model <id> to the extra arguments; otherwise the agent’s default model is used."
       }
     },
     "diagnostics": {
@@ -1223,8 +1277,7 @@
       "saving": "Saving…",
       "save": "Save formatter",
       "placeholder": "npx --no-install prettier --stdin-filepath \"${file}\""
-    },
-    "experimental": {}
+    }
   },
   "menu": {
     "checkForUpdates": "Check for Updates...",
@@ -1258,7 +1311,8 @@
     "copy": "Copy",
     "selectAll": "Select All",
     "quitAndStopAllSessions": "Quit Completely...",
-    "quitAndStopAllSessionsTooltip": "Also stops every terminal session, including running agents. Plain Quit keeps them running so Orca reattaches on next launch."
+    "quitAndStopAllSessionsTooltip": "Also stops every terminal session, including running agents. Plain Quit keeps them running so Orca reattaches on next launch.",
+    "showMessagesButton": "Show Messages Button"
   },
   "tray": {
     "openOrca": "Open Orca",
@@ -2121,6 +2175,9 @@
         "title": "Add Windows drive folders on this computer",
         "descriptionWithPath": "{{value0}} is on a Windows drive. Git in WSL reports false line-ending changes there, misses edits made from Windows, and searches it slowly.",
         "description": "This folder is on a Windows drive. Git in WSL reports false line-ending changes there, misses edits made from Windows, and searches it slowly."
+      },
+      "worktreeCreationMeta": {
+        "saveFailed": "{{value0}} was created, but its note or tags could not be saved"
       }
     },
     "hooks": {
@@ -2281,6 +2338,10 @@
         "sshManagedServer": {
           "refusedBlocked": "Orca couldn’t set itself up on this SSH host. SSH Hosts in Settings shows why."
         }
+      },
+      "useTerminalPersistenceNotice": {
+        "dismiss": "Dismiss",
+        "openManageSessions": "Open Manage Sessions"
       }
     },
     "components": {
@@ -2806,7 +2867,11 @@
         "runCommandsNow": "Run commands now",
         "skipForNow": "Skip for now",
         "skipCommands": "Skip commands",
-        "connectProject": "Connect {{name}}"
+        "connectProject": "Connect {{name}}",
+        "tags": "Tags",
+        "removeTag": "Remove tag {{value0}}",
+        "tagsLimit": "A workspace can have up to 32 tags",
+        "tagsPlaceholder": "Add a tag and press Enter"
       },
       "NewWorkspaceComposerModal": {
         "createWorktree": "Create worktree",
@@ -4162,22 +4227,24 @@
           },
           "TerminalAgentSessionForkDialog": {
             "17fc841e59": "Copy context",
-            "0c8a8629b1": "The fork appears as its own workspace, not as a nested child. The new agent receives a bounded transcript as an editable draft.",
-            "620461df22": "Top-level fork",
-            "619b5a35d2": "Create a top-level workspace fork and start a fresh agent tab with captured context.",
             "64e292e8e3": "Fork Agent Session",
             "9d25de2920": "Create fork",
             "2b10412cfc": "Creating...",
             "2f95327d0a": "Only Claude and local Codex sessions can be forked with their full conversation.",
             "a0bb16776b": "No session id captured for this pane yet.",
-            "4835d8f456": "The fork appears as its own workspace, not as a nested child. Choose what the new agent starts from.",
+            "description": "Choose what the new agent starts from and where it opens.",
             "a6b56a11b8": "What the forked agent starts from",
             "6948d1847a": "Full conversation",
-            "b961b7c227": "Resumes this agent session in the new workspace with its whole history, under a new session id. The original is left untouched.",
+            "fullConversationDescription": "Resumes this agent session with its whole history, under a new session id. The original is left untouched.",
             "db34dacd3a": "New",
             "2e15cf62bb": "Recent context",
             "7be47ba4c8": "Starts a fresh agent and hands it a bounded transcript of this pane as an editable draft.",
-            "checkingCodex": "Checking whether this local Codex session can be forked."
+            "checkingCodex": "Checking whether this local Codex session can be forked.",
+            "destinationLabel": "Where the fork opens",
+            "newWorkspace": "New workspace",
+            "newWorkspaceDescription": "A new top-level git worktree, branched from this one.",
+            "thisWorkspace": "This workspace",
+            "thisWorkspaceDescription": "A new tab here, beside this session."
           },
           "TerminalContextMenu": {
             "b4cdd9314e": "Clear Screen",
@@ -4326,7 +4393,8 @@
                   "f62b40e2c7": "No terminal context to copy",
                   "373a3103e7": "Context copied",
                   "3fc568a49d": "Failed to copy context.",
-                  "97c87c36a7": "This agent session can no longer be forked with its full conversation."
+                  "97c87c36a7": "This agent session can no longer be forked with its full conversation.",
+                  "openedInNewTab": "Session fork opened in a new tab"
                 }
               }
             },
@@ -4815,7 +4883,6 @@
             "3885eb74d8": "Claude Usage",
             "c8857b40f7": "Refresh usage data",
             "75ded02687": "Manage Accounts…",
-            "ff0fbe9311": "Active",
             "7657e3db9c": "Codex Account",
             "38b5647724": "Codex usage runtime",
             "ba55303942": "Open Codex details and account switcher",
@@ -4853,10 +4920,12 @@
             "zcodeUsageMenu": "ZCode Usage",
             "rateLimitResetsAvailable_one": "{{count}} rate-limit reset available",
             "rateLimitResetsAvailable_other": "{{count}} rate-limit resets available",
-            "signedOutAccounts": "Signed out",
-            "addAnotherAccount": "Add another account…",
             "staleCodexSessions_one": "{{count}} Codex session is still on the old account.",
-            "staleCodexSessions_other": "{{count}} Codex sessions are still on the old account."
+            "staleCodexSessions_other": "{{count}} Codex sessions are still on the old account.",
+            "openCodeMonthlyCostLabel": "Monthly estimate from ccusage",
+            "openCodeProviderName": "OpenCode",
+            "signedOutAccounts": "Signed out",
+            "addAnotherAccount": "Add another account…"
           },
           "StatusBarUsageEmptyCta": {
             "828c764a79": "Connect an account",
@@ -5291,7 +5360,24 @@
             },
             "mainWorktree": "main worktree",
             "detached": "detached"
-          }
+          },
+          "codexCreditMonthlyShortLabel": "mo",
+          "codexCreditScopeActiveFull": "Active account",
+          "codexCreditScopeLocalEstimateFull": "Local accounts · estimated",
+          "codexCreditUnlimited": "Unlimited credits",
+          "codexCreditUsedOfLimit": "{{value0}} / {{value1}} credits",
+          "codexCreditRemaining": "{{value0}} credits remaining",
+          "codexCreditEstimated": "~{{value0}} credits",
+          "codexCreditUnavailable": "Credits unavailable",
+          "codexCreditUsedOfLimitWithVerb": "{{value0}} / {{value1}} credits used",
+          "codexCreditUsed": "{{value0}} credits used",
+          "codexCreditEstimatedWithVerb": "~{{value0}} credits estimated",
+          "codexCreditMonthlyLabel": "monthly credits",
+          "codexCreditEstimatedShortLabel": "est.",
+          "codexCreditBalanceShortLabel": "bal.",
+          "codexCreditEstimatedLabel": "estimated credits",
+          "codexCreditBalanceLabel": "credit balance",
+          "codexCreditMonthlySection": "Monthly credits"
         }
       },
       "stats": {
@@ -5435,7 +5521,11 @@
           "rangeLast7Days": "Last 7 days",
           "rangeLast30Days": "Last 30 days",
           "rangeLast90Days": "Last 90 days",
-          "rangeAllTime": "All time"
+          "rangeAllTime": "All time",
+          "openCodeMonthlyCapLabel": "Monthly comparison amount (USD)",
+          "openCodeMonthlyCapDescription": "Compared with the current-month estimate reported by ccusage for all OpenCode usage.",
+          "openCodeMonthlyCostError": "Monthly OpenCode estimate unavailable: {{value0}}",
+          "openCodeMonthlyCostLabel": "OpenCode estimate (month)"
         },
         "ShareUsageButton": {
           "7d6b25323d": "Share on X",
@@ -6508,7 +6598,9 @@
           "fee535205b": "Tasks",
           "d599269755": "Hide from sidebar",
           "artifacts": "Artifacts",
-          "skills": "Skills"
+          "skills": "Skills",
+          "messages": "Messages",
+          "browserTabs": "Browser"
         },
         "SidebarRepositoryFilterSection": {
           "d3a9c4cea1": "Clear",
@@ -6619,7 +6711,9 @@
           "optionsActiveFilters_one": "Workspace options ({{count}} filter active)",
           "optionsActiveFilters_other": "Workspace options ({{count}} filters active)",
           "optionsFilterCount_one": "Workspace options ({{count}} filter)",
-          "optionsFilterCount_other": "Workspace options ({{count}} filters)"
+          "optionsFilterCount_other": "Workspace options ({{count}} filters)",
+          "4a1e6fb2c9": "Alphabetical by displayed name",
+          "tags": "Tags"
         },
         "SshTargetRow": {
           "4677394048": "Connecting…",
@@ -6722,7 +6816,10 @@
           "cliCreatedFromShell": "Created via `orca worktree create`",
           "cliStartupAgent": "Started with {{value0}}",
           "cliCreated": "Created by Orca CLI",
-          "linkedJira": "Linked Jira {{value0}}"
+          "linkedJira": "Linked Jira {{value0}}",
+          "reviewNotesHeader": "Review notes",
+          "unsentReviewNotes_one": "{{count}} unsent review note",
+          "unsentReviewNotes_other": "{{count}} unsent review notes"
         },
         "WorktreeCardMetadataStatusBadges": {
           "fe188062a1": "State: Open",
@@ -6776,7 +6873,12 @@
           "deleteWorktree": "Delete Worktree",
           "sleepWithDescendants": "Sleep with Descendants ({{value0}})",
           "sleepWithDescendantsDescription": "Close active panels in this workspace and every nested descendant to free up memory and CPU.",
-          "deleteWithDescendants": "Delete with Descendants…"
+          "deleteWithDescendants": "Delete with Descendants…",
+          "tags": "Tags",
+          "tagsSearch": "Find or create a tag…",
+          "tagsPartial": "some",
+          "tagsCreate": "Create “{{value0}}”",
+          "tagsEmpty": "Type a name to create the first tag"
         },
         "WorktreeList": {
           "7a8b9c0d1e": "Update required",
@@ -7548,6 +7650,26 @@
           "needsInput": "Needs input",
           "running": "Running",
           "idle": "Idle"
+        },
+        "WorkspaceStatusDot": {
+          "workspaceStatus": "Workspace status: {{status}}",
+          "statusIdle": "{{status}} · No open tab"
+        },
+        "WorktreeColorTagMenuItems": {
+          "noColor": "No color",
+          "removeColor": "Remove color {{value0}}",
+          "useColor": "Use color {{value0}}",
+          "groupColorMulti": "Group color for selected workspaces",
+          "groupColor": "Group color",
+          "usedBy": "used by {{count}} workspaces",
+          "usedBy_one": "used by {{count}} workspace",
+          "usedBy_other": "used by {{count}} workspaces"
+        },
+        "worktree-card-surface": {
+          "colorTag": "Group color {{value0}}"
+        },
+        "WorktreeCardTagChips": {
+          "label": "Tags"
         }
       },
       "shared": {
@@ -7662,7 +7784,6 @@
           "8a0f870153": "Re-authenticate",
           "3d245ef7d9": "Codex reported this sign-in is out of date",
           "589eba1eee": "Needs re-auth",
-          "e74831fb6b": "Active",
           "b4c9450319": "No managed Codex accounts for {{value0}}. Orca will use that environment's system default Codex login until you add one here.",
           "93c47b333a": "Needs sign-in",
           "f2a265f8c7": "System default",
@@ -7896,7 +8017,9 @@
           "showPinnedWorktreesInGroups": {
             "title": "Also show pinned worktrees in their original lists",
             "description": "Pinned worktrees stay in Pinned and also appear in All, Project, Status, and PR."
-          }
+          },
+          "showMessagesButton": "Show Messages Button",
+          "showBrowserTabsButton": "Show Browser Button"
         },
         "AutoRenameBranchFromWorkSetting": {
           "1626524572": "Nautilus",
@@ -10059,7 +10182,6 @@
             "5bfb874d05": "Gemini Usage",
             "97957e374e": "openai",
             "8dfd676c28": "codex",
-            "e9e4412545": "Show Codex token and cost usage in the status bar.",
             "54b1acf24f": "Codex Usage",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
@@ -10129,7 +10251,15 @@
                 "cursor": "cursor"
               }
             },
-            "matchTerminal": "match terminal"
+            "matchTerminal": "match terminal",
+            "messagesTitle": "Show Messages Button",
+            "messagesDescription": "Show the Messages button, the log of text sent to terminals with orca terminal send, at the top of the left sidebar.",
+            "messagesKeyword": "messages",
+            "messagesAgentsKeyword": "agents",
+            "browserTabsTitle": "Show Browsers Button",
+            "browserTabsDescription": "Show the Browsers button, a list of open browser tabs and recently opened local files, at the top of the left sidebar.",
+            "browserTabsKeyword": "browser",
+            "browserTabsTabsKeyword": "tabs"
           }
         },
         "auto": {
@@ -10636,6 +10766,11 @@
             "confirm": "confirm",
             "close": "close",
             "omp": "OMP",
+            "jiraKeyLinksTitle": "Jira Issue Key Links",
+            "jiraKeyLinksDescription": "Turn issue keys such as PROJ-123 into links to your Jira site in Markdown files.",
+            "jiraKeyLinksJira": "jira",
+            "jiraKeyLinksLink": "link",
+            "jiraKeyLinksTicket": "ticket",
             "markdownDefaultView": "Default Markdown View",
             "markdownDefaultViewDesc": "The view Markdown files open in. Right-click the view switcher in a Markdown tab to change it there.",
             "markdownSourceKw": "source",
@@ -12606,8 +12741,6 @@
         "automations": {
           "showButton": "Show Automations Button",
           "showButtonDescription": "Show the Automations shortcut in the sidebar.",
-          "expandProjectOnRunStart": "Expand the project when a run starts",
-          "expandProjectOnRunStartDescription": "Open the collapsed project folder that holds the workspace for this run. The sidebar does not scroll.",
           "howItWorksTitle": "How Automations work",
           "howItWorksDescription": "Schedule agent work once, then let Orca create each run and keep its results together.",
           "defineStepTitle": "Describe the work",
@@ -12624,6 +12757,8 @@
           "keywordSchedule": "schedule",
           "keywordAgent": "agent",
           "keywordRuns": "runs",
+          "expandProjectOnRunStart": "Expand the project when a run starts",
+          "expandProjectOnRunStartDescription": "Open the collapsed project folder that holds the workspace for this run. The sidebar does not scroll.",
           "keywordProject": "project"
         },
         "AgentAwakeSetting": {
@@ -13748,6 +13883,23 @@
           "kitty_description": "Review the settings that will be imported from your kitty.conf and the files it includes.",
           "kitty_not_found": "No kitty.conf found on this computer. Choose a config file to import one from another location."
         },
+        "rolling-agent-title-copy": {
+          "title": "Keep agent titles up to date",
+          "description": "Rename agent tabs and sidebar rows from the latest finished turn, using the Branch name model. Costs one model call per turn, at most one every two minutes. Manual renames always win."
+        },
+        "JiraKeyLinksSetting": {
+          "title": "Jira Issue Key Links",
+          "description": "Turn issue keys such as PROJ-123 into links to your Jira site in Markdown files: source, rich and preview. Keys inside URLs stay as they are.",
+          "baseUrlLabel": "Jira site URL",
+          "projectKeysLabel": "Jira project keys, separated by commas",
+          "baseUrlPlaceholder": "https://your-site.atlassian.net",
+          "projectKeysPlaceholder": "PROJ, OPS"
+        },
+        "TerminalPersistenceNotice": {
+          "restartDaemon": "The terminal daemon can’t start new terminals, so terminals opened now run inside Orca and close when it reloads or quits. Restart the daemon from Manage Sessions to fix this; running terminal sessions will close.",
+          "restartOrca": "The terminal daemon didn’t start, so terminals opened now run inside Orca and close when it reloads or quits. Restart Orca to fix this.",
+          "title": "New terminals close when Orca reloads"
+        },
         "SettingsSearchableSelect": {
           "noMatches": "No matches."
         }
@@ -13991,7 +14143,12 @@
             "resultCount_one": "{{count}} result",
             "resultCount_other": "{{count}} results",
             "fileCount_one": "{{count}} file",
-            "fileCount_other": "{{count}} files"
+            "fileCount_other": "{{count}} files",
+            "scopeLabel": "Search scope",
+            "scopeCurrent": "Current worktree",
+            "scopePrimary": "All primary checkouts",
+            "scopeAll": "All local worktrees",
+            "unavailableRoots": "({{value0}} worktrees unavailable)"
           },
           "SearchFilters": {
             "01e4671ccf": "e.g. *.min.js, dist/**",
@@ -14248,7 +14405,8 @@
             "clearNotesFromFile_other": "Clear {{count}} notes from {{path}}?",
             "markResolved": "Mark as resolved",
             "keepFile": "Keep file",
-            "keepDeletion": "Keep deletion"
+            "keepDeletion": "Keep deletion",
+            "ceb08a733d": "File"
           },
           "SourceControlAgentActionDialog": {
             "8e856842d1": "Could not start the selected agent.",
@@ -17258,6 +17416,9 @@
           "heading": "This editor needs the Orca desktop app",
           "openSource": "Open Source"
         },
+        "ReviewNotesSendOtherWorkspacesMenu": {
+          "otherWorkspaces": "Other workspaces"
+        },
         "MarkdownDefaultViewContextMenu": {
           "label": "Default Markdown View"
         }
@@ -17786,7 +17947,9 @@
                       "0c7b9b2b7a": "Copied",
                       "c937229f19": "Screenshotted",
                       "1f5cb19034": "Annotation added",
-                      "limitReached": "Limit of {{limit}} annotations reached. Send, delete or clear some to add more."
+                      "limitReached": "Limit of {{limit}} annotations reached. Send, delete or clear some to add more.",
+                      "annotateIdleTimeout": "Annotate turned off after 2 minutes without a pick",
+                      "grabIdleTimeout": "Grab turned off after 2 minutes without a pick"
                     }
                   }
                 }
@@ -17889,7 +18052,13 @@
           "reuseLiveSession": "Reuse live session",
           "freshEachRun": "Fresh each run",
           "precheckEnabled": "Enabled, {{timeout}}",
-          "precheckNone": "None"
+          "precheckNone": "None",
+          "aa31524e63": "Cooldown",
+          "e3ccecdf50": "Overlap",
+          "skipWhileSessionOpen": "Skip while its own session is open",
+          "skipWhileAgentOpen": "Skip while any agent is open",
+          "freshEachRunKeptOpen": "Fresh each run, left open",
+          "noCooldown": "No cooldown"
         },
         "AutomationEditorDialog": {
           "fb1896a5e7": "Cancel",
@@ -17979,7 +18148,13 @@
           "c90888ee94": "Fresh",
           "b675112193": "Reuse sends future runs to the previous live automation session. If that session is gone, Orca starts a fresh one.",
           "4bdce31f37": "Session reuse help",
-          "5ad314118e": "Session"
+          "5ad314118e": "Session",
+          "skipIfOwn": "Skip if own",
+          "skipIfAny": "Skip if any",
+          "skipIfOwnHelp": "Skip if own skips a run, including Run now, while this automation's previous session still has its agent running or asleep. Once it is closed or the agent exits, the next run starts a fresh one.",
+          "skipIfAnyHelp": "Skip if any skips scheduled runs while any agent is running or asleep in this workspace, including ones you started and this automation's own previous session. Run now still starts.",
+          "closeWhenDone": "Close the session when the run finishes",
+          "keepOpenHelp": "Reuse and both Skip modes always leave the session open when a run finishes."
         },
         "AutomationsPage": {
           "c3a28c9793": "Select an automation to view runs.",
@@ -18333,7 +18508,7 @@
           "occurrencesWithLatestCount_one": "{{count}} time, most recently {{date}}"
         },
         "capabilityProbe": {
-          "createIdempotencyUpdateRequired": "Moving automations to this host requires a newer Orca server. Update the HUB and try again."
+          "createIdempotencyUpdateRequired": "Creating automations on this host requires a newer Orca server. Update the HUB and try again."
         },
         "editDraft": {
           "unsupportedSchedule": "This automation has an unsupported saved schedule. Pick a supported schedule before saving changes."
@@ -18352,7 +18527,9 @@
           "runStatusSkippedMissed": "Skipped",
           "runStatusSkippedUnavailable": "Unavailable",
           "runStatusSkippedNeedsInteractiveAuth": "Needs credentials",
-          "runStatusDispatchFailed": "Failed"
+          "runStatusDispatchFailed": "Failed",
+          "runStatusSkippedCooldown": "Ran recently",
+          "runStatusSkippedRunActive": "Run in progress"
         },
         "runContent": {
           "noOutput": "No output content available."
@@ -18396,6 +18573,26 @@
         },
         "automationTargetAvailability": {
           "hostMismatch": "The saved run host no longer matches this project setup."
+        },
+        "AutomationCooldownField": {
+          "64d2d43b2e": "Cooldown",
+          "ec15594db0": "Run cooldown help",
+          "b63f9c88b2": "Skips a scheduled run when this automation already started one within the window. Manual runs ignore it.",
+          "fefec60705": "No cooldown",
+          "f35ec1df75": "30 minutes",
+          "17efb5d92c": "1 hour",
+          "bdb5654071": "3 hours",
+          "d0f5ada630": "12 hours",
+          "247d06bf28": "24 hours",
+          "74d5a976fa": "16 hours",
+          "c160789c45": "20 hours"
+        },
+        "AutomationRunOverlapField": {
+          "ec134960b6": "Overlap",
+          "58167e9b76": "Overlapping runs help",
+          "6161c86175": "Skips a scheduled run while a previous run of this automation is still going, so two agents never share one workspace. Manual runs are blocked too.",
+          "9b9fa9e30f": "Skip",
+          "3c0ba07648": "Allow"
         },
         "launchSettings": {
           "needsFreshSession": "Agent launch settings require a fresh session for every run."
@@ -18444,7 +18641,6 @@
           "afdc2139a8": "Agent terminal closed. Open a new terminal in this workspace to continue.",
           "clearCompleted": "Clear completed",
           "none": "None",
-          "search": "Search",
           "showUnreadOnly": "Show unread only",
           "showChildAgents": "Show child agents",
           "activityOptions": "Activity options",
@@ -19108,6 +19304,20 @@
           "block": "Block",
           "localFiles": "Local files",
           "fileTitle": "This file wants to"
+        },
+        "annotate": {
+          "detachedNotes": {
+            "count_one": "{{count}} unsent note from a closed page",
+            "count_other": "{{count}} unsent notes from closed pages",
+            "discardTitle_one": "Discard {{count}} unsent note?",
+            "discardTitle_other": "Discard {{count}} unsent notes?",
+            "discardConfirm": "Discard",
+            "attachHere": "Add to this page",
+            "reopen": "Reopen with notes",
+            "discard": "Discard notes"
+          },
+          "notFoundOnPage": "Element not found on this page; the note still sends",
+          "notFound": "not found"
         }
       },
       "HostedReviewUnlinkMenuItem": {
@@ -19352,6 +19562,35 @@
           "detail": "From its shortcut, the palette and menus. If the plugin fails, Orca’s own runs.",
           "switch": "Use {{value0}} instead of Orca’s {{value1}}"
         }
+      },
+      "messages": {
+        "MessagesPage": {
+          "loadFailed": "Could not load messages.",
+          "title": "Messages",
+          "refresh": "Refresh",
+          "retentionNotice": "Text sent to terminals with `orca terminal send` in the last {{days}} days. Older messages are deleted.",
+          "capNotice": "Showing the latest {{count}}.",
+          "retry": "Retry",
+          "empty": "No messages yet. They appear here when an agent or script runs `orca terminal send`.",
+          "refused": "Not delivered",
+          "failed": "Failed",
+          "recipientLabel": "Sent to",
+          "recipientTerminal": "terminal {{handle}}"
+        }
+      },
+      "browser-tabs": {
+        "BrowserTabsPage": {
+          "title": "Browser",
+          "search": "Search tabs and local files",
+          "openTabs": "Open tabs",
+          "noOpenTabs": "No browser tabs are open.",
+          "showMore": "Show {{count}} more",
+          "closeTab": "Close tab",
+          "localFiles": "Recent local files",
+          "noLocalFiles": "Local files you open in the browser appear here.",
+          "open": "Open",
+          "noWorkspace": "Open a workspace first to reopen this file in it."
+        }
       }
     },
     "i18n": {
@@ -19475,9 +19714,47 @@
         "title": "Orca refused this browser",
         "retry": "Try again"
       }
+    },
+    "stats": {
+      "dailyActivity": {
+        "measured": "Measured",
+        "estimated": "Estimated",
+        "partial": "Partial day",
+        "missing": "Unavailable",
+        "date": "Date",
+        "duration": "{{metric}} (h:mm:ss)",
+        "coverage": "Coverage",
+        "90days": "Last 90 days",
+        "all": "All history",
+        "chartLabel": "Daily activity charts",
+        "values": "Daily values",
+        "title": "Daily agent activity",
+        "refresh": "Refresh historical estimates",
+        "import": "Import historical estimates",
+        "loading": "Loading daily activity…",
+        "unavailable": "Daily activity is unavailable on this host.",
+        "historyCoverage": "Historical estimates use timed turns from retained Claude and Codex transcripts for known workspaces. Dashed bars are estimates. Blank dates have missing data.",
+        "importing": "Reading transcript timing…",
+        "importFailed": "Could not import historical estimates. Try again.",
+        "importIncomplete": "Some transcript records were unavailable or unreadable.",
+        "noEstimates": "No timed turns were found for this history.",
+        "localProviderUsage": "Provider analytics for this computer"
+      }
     }
   },
   "components": {
+    "sidebar": {
+      "AddRepoBaseReview": {
+        "title": "Default worktree base",
+        "description": "New worktrees will start from this branch. Your projects have been added.",
+        "selection": "Selected for new worktrees",
+        "loading": "Detecting the default branch...",
+        "saveFailed": "Could not save the base for {{project}}. Try again or skip for now.",
+        "finishFailed": "Could not finish opening the project. Try again.",
+        "skip": "Skip for now",
+        "continue": "Continue"
+      }
+    },
     "onboarding": {
       "flow": {
         "stepTooltip": {
@@ -20641,7 +20918,8 @@
           "unmuteTab": "Unmute Tab"
         },
         "EditorFileTabContextMenu": {
-          "closeOthers": "Close Others"
+          "closeOthers": "Close Others",
+          "reloadFromDisk": "Reload from Disk"
         },
         "CopyTabIdMenuItem": {
           "copied": "Tab ID copied",
@@ -21002,6 +21280,9 @@
       }
     },
     "settings": {
+      "BaseRefPicker": {
+        "searchLabel": "Search branches"
+      },
       "TerminalInteraction": {
         "copyTrimsGutter": "Trim Gutter on Copy",
         "copyTrimsGutterDescription": "Drop the left gutter agent output is painted behind, so copied text is not indented. Only the indent every selected line shares is removed.",
@@ -21246,6 +21527,9 @@
       "runsOn": "Runs on WSL: {{distro}} (Linux)"
     },
     "editor": {
+      "editorTabDiskReload": {
+        "reloaded": "Reloaded from disk"
+      },
       "formatOnSave": {
         "failed": "Could not format {{file}}. Saving without formatting: {{reason}}"
       }
@@ -21353,8 +21637,6 @@
   "dashboard": {
     "sidebar": {
       "dashboardLabel": "Agent Dashboard",
-      "openActivity": "View activity",
-      "closeActivity": "Turn off activity view",
       "projects": "Projects",
       "workspaces": "Workspaces"
     }
@@ -21569,7 +21851,8 @@
       "patch": "The branch diff against the base branch used for PR-details generation.",
       "firstPrompt": "The first user request for this workspace or chat.",
       "assistantMessage": "The initial agent response, when Orca has one available.",
-      "linkedIssue": "The GitHub issue number linked to this workspace. Empty when no GitHub issue is linked (including GitLab-linked workspaces). Prefer instructional templates: a bare \"Fixes #{linkedIssue}\" becomes \"Fixes #\" when unlinked."
+      "linkedIssue": "The GitHub issue number linked to this workspace. Empty when no GitHub issue is linked (including GitLab-linked workspaces). Prefer instructional templates: a bare \"Fixes #{linkedIssue}\" becomes \"Fixes #\" when unlinked.",
+      "transcript": "The raw dictated text, before cleanup."
     },
     "model": {
       "configDefault": "Config default",
@@ -21663,7 +21946,11 @@
         "kimiProviderLimited": "Kimi reached a provider limit or the provider is busy. Wait before retrying or reduce request frequency.",
         "kimiContextOverflow": "Kimi ran out of context. Shorten the prompt or start a new session, then retry.",
         "kimiConfigInvalid": "Kimi has invalid configuration. Check the model and provider configuration on the execution host before retrying.",
-        "kimiContinueSessionConflict": "Kimi received conflicting options: --continue, --session. Correct the generation recipe or CLI arguments before retrying."
+        "kimiContinueSessionConflict": "Kimi received conflicting options: --continue, --session. Correct the generation recipe or CLI arguments before retrying.",
+        "commandTemplateEmptyDictationCleanup": "Command template is empty for dictation cleanup.",
+        "dictationCleanupAgentUnsupported": "Choose a supported dictation cleanup agent for this action in Settings -> Voice -> Transcript cleanup. Supported agents: {{agents}}, or Custom command.",
+        "dictationCleanupCustomCommandEmpty": "Custom command is empty. Add one in Settings -> Voice -> Transcript cleanup.",
+        "agentCannotGenerateDictationCleanup": "Agent \"{{agent}}\" does not support dictation cleanup. Supported agents: {{agents}}, or Custom command."
       },
       "enableSourceControlAi": "Enable Source Control AI in Settings -> Git.",
       "chooseBaseBranch": "Choose a base branch before generating.",
@@ -21755,13 +22042,6 @@
       "loadFailed": "Failed to load submodule changes"
     }
   },
-  "agentsSidebarIntro": {
-    "migrated": {
-      "title": "Agents are easier to find",
-      "description": "Your Agents view is now a dedicated sidebar tab. Your activity and filters are preserved.",
-      "dismiss": "Got it"
-    }
-  },
   "rendererRecovery": {
     "reload": "Reload",
     "copyCommands": "Copy Commands",
@@ -21783,31 +22063,11 @@
     "launchFailedGenericDetail": "The system refused to start it. Free up memory or close other apps, then click Try Again. If this keeps happening, reinstall Orca."
   },
   "notifications": {
-    "agentStatus": {
-      "needsInput": "needs input",
-      "working": "working",
-      "stopped": "stopped",
-      "failed": "failed",
-      "finished": "finished"
-    },
-    "bell": {
-      "attentionRequested": "Attention requested",
-      "title": "Bell in {{worktree}}"
-    },
     "test": {
       "title": "Orca notifications are on",
       "body": "This is a test notification from Orca."
     },
     "workspaceFallback": "workspace",
-    "agentTool": {
-      "usingWithInput": "Using {{tool}}: {{input}}",
-      "using": "Using {{tool}}",
-      "input": "Tool input: {{input}}"
-    },
-    "taskComplete": {
-      "title": "Task complete in {{worktree}}",
-      "body": "A coding agent finished working."
-    },
     "permissionProbe": {
       "body": "Orca will alert you when agents finish or terminals need attention."
     },
@@ -22118,6 +22378,17 @@
     "addTypedPathCode": "Add <path/>"
   },
   "accounts": {
+    "names": {
+      "renameAccount": "Rename {{account}}",
+      "rename": "Rename",
+      "title": "Rename saved account",
+      "displayName": "Display name",
+      "blank": "Leave blank to restore the default label.",
+      "updateHost": "Update Orca on the account’s host to rename it.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "launchDefault": "Default for new sessions"
+    },
     "wslAccountNotApplied": {
       "title": "Account selection not applied in {{distro}}",
       "description": "Agents there use the distro's default Claude and Codex accounts until Orca in WSL is updated."
@@ -22175,6 +22446,10 @@
       "windowsSessions": "Select applies and verifies the host default agy credential. Command choices and later account changes are handled by agy. Existing sessions may keep their previous account."
     },
     "claude": {
+      "organizationUnverified": "Claude did not report the organization. Expected {{expected}}.",
+      "differentOrganization": "Signed in to a different Claude organization. Sign in again.",
+      "loginMismatch": "Signed in as {{actual}}. Expected {{expected}}.",
+      "signInExpected": "Sign in again as {{account}}",
       "added": "Account added. Select it to use it for the next Claude you start.",
       "nextLaunch": "{{value0}} → {{value1}}. The next Claude terminal you start uses it. Running Claude terminals keep their account.",
       "profileSwitching": "Switching applies to the next Claude you start in any tab.",
@@ -22279,7 +22554,10 @@
       "toggle": "Toggle search details",
       "active": "{{count}} active"
     },
-    "noResults": "No results. Try another search or adjust your filters."
+    "noResults": "No results. Try another search or adjust your filters.",
+    "resultsOutdated": "Results may be outdated",
+    "refresh": "Refresh",
+    "untrackedRoots": "(changes in {{value0}} workspaces aren't tracked)"
   },
   "workspaceDeletion": {
     "preferenceSaveFailed": "Could not save deletion preference",
@@ -22508,6 +22786,36 @@
       "checksPending": "{{review}} checks: Pending",
       "checksPassing": "{{review}} checks: Passing",
       "open": "{{review}}: Open"
+    },
+    "tags": {
+      "updateRuntime": "Update the remote runtime to tag workspaces",
+      "updateFailed": "Could not update tags",
+      "limitReached_one": "{{count}} workspace already has the maximum of 32 tags",
+      "limitReached_other": "{{count}} workspaces already have the maximum of 32 tags",
+      "limitReached": "{{count}} workspaces already have the maximum of 32 tags"
+    },
+    "tagFilter": {
+      "stateShown": "shown only",
+      "stateHidden": "hidden",
+      "stateNeutral": "no filter",
+      "rowLabel": "{{value0}}: {{value1}}",
+      "summaryAll": "All",
+      "summaryCount": "{{count}} set",
+      "summaryCount_one": "{{count}} set",
+      "summaryCount_other": "{{count}} set",
+      "title": "Tags",
+      "clear": "Clear",
+      "hint": "Click to cycle: shown only, hidden, no filter. Hidden wins.",
+      "noTag": "No tag"
+    },
+    "projectQuery": {
+      "label": "Filter projects, tags and workspaces",
+      "coloredProjects": "Projects with colored workspaces",
+      "orLabel": "Or match…"
+    },
+    "activityFilter": {
+      "off": "Turn off activity filter",
+      "on": "Filter workspaces with activity"
     }
   },
   "tabHoverCard": {
@@ -22689,6 +22997,26 @@
       "truncated": "Some favourites could not be listed. Manage your favourites in Jira to narrow the list.",
       "clear": "Clear Jira favourite",
       "activeLabel": "Jira favourites: {{name}}"
+    },
+    "linkedIssues": {
+      "title": "Linked issues",
+      "parent": "Parent",
+      "subtasks": "Sub-tasks"
+    },
+    "issueList": {
+      "truncated": "Only the first {{shown}} loaded. Narrow the query to see the rest.",
+      "truncatedOfTotal": "Only the first {{shown}} of {{total}} loaded. Narrow the query to see the rest.",
+      "truncatedOfApproximateTotal": "Only the first {{shown}} of about {{total}} loaded. Narrow the query to see the rest."
+    },
+    "jqlPrompt": {
+      "open": "Ask an agent to edit the JQL",
+      "placeholder": "e.g. only bugs, updated this week",
+      "generate": "Generate",
+      "stop": "Stop",
+      "canceled": "Generation canceled.",
+      "failed": "Failed to generate a JQL query.",
+      "hostUpdateRequired": "Generating JQL requires a newer Orca server. Update the Jira connection’s host and try again.",
+      "webUnavailable": "Generating JQL is unavailable in the web client."
     }
   },
   "workspaceSpace": {
@@ -23153,7 +23481,9 @@
       "terminalSwitchInputSource": "Switch input source / language (native)",
       "newAgentTab": "New {{agent}} tab",
       "tabNewBrowserSplitRight": "New browser tab in right split",
-      "viewPlugins": "Open Plugins"
+      "viewPlugins": "Open Plugins",
+      "editorReloadFromDisk": "Reload from Disk",
+      "editorCopyRelativePathWithLines": "Copy Relative Path with Lines"
     },
     "group": {
       "global": "Global",
@@ -23486,7 +23816,12 @@
         "projectListLimit": "Jira project list exceeded the page limit. Select a project with JQL instead.",
         "invalidCloudId": "The site did not report a valid Atlassian cloud ID."
       }
-    }
+    },
+    "dueDate": "Due {{date}}",
+    "overdue": "Overdue, due {{date}}",
+    "blockedBy": "Blocked by {{ids}}",
+    "openIssue": "Open {{key}}",
+    "openIssueFailed": "Couldn’t open {{key}}"
   },
   "editorConflicts": {
     "kind": {
@@ -23582,7 +23917,6 @@
       "hooksReviewBlocked": "The agent is waiting for someone to review new or changed hooks (\"Hooks need review\"). Open this run and trust them, or remove them. Scheduled runs keep going and succeed once nothing needs review.",
       "agentNeverStarted": "Automation agent never started after the prompt was submitted.",
       "agentNoCompletion": "Automation agent did not report completion.",
-      "agentInterrupted": "The agent was interrupted before it finished this run.",
       "watchTimedOut": "Orca stopped watching this run after 6h without a completion signal.",
       "wslDistroStopped": "The WSL distro {{distro}} is stopped, so this scheduled run did not start it. Start the distro or use Run now; later runs go ahead while it runs.",
       "projectSetupState": {
@@ -23590,7 +23924,12 @@
         "settingUp": "The project is still being set up on the selected automation host.",
         "error": "Project setup failed on the selected automation host.",
         "unsupported": "The selected automation host does not support this project."
-      }
+      },
+      "skippedCooldown": "This automation ran recently, so the scheduled run was skipped.",
+      "skippedRunActive": "A previous run was still active, so the scheduled run was skipped.",
+      "skippedSessionOpen": "This automation's previous session is still open, so the run was skipped.",
+      "skippedAgentOpen": "An agent is still open in this workspace, so the run was skipped.",
+      "agentInterrupted": "The agent was interrupted before it finished this run."
     },
     "extraAgentArgs": {
       "errors": {
@@ -23607,6 +23946,16 @@
         "effortRepeated": "Extra arguments set the effort more than once."
       },
       "hostUpdateRequired": "Update Orca on this host to use extra arguments."
+    },
+    "runAhead": {
+      "action": "Run ahead of schedule"
+    },
+    "duplicate": {
+      "action": "Duplicate",
+      "copyName": "{{name}} (copy)",
+      "numberedCopyName": "{{name}} (copy {{number}})",
+      "created": "Created {{name}}",
+      "sourceMissing": "This automation is no longer on this host. Refresh and try again."
     }
   },
   "codeHost": {
@@ -23920,6 +24269,101 @@
       "message": "{{plugin}} wants to open {{host}}",
       "alwaysAllow": "Always allow {{host}} for this plugin"
     }
+  },
+  "workspaceBoard": {
+    "sleeping": "Sleeping"
+  },
+  "backlog": {
+    "legacyStatus": "{{status}} (not configured)",
+    "unsupportedHost": "Update the project’s Orca server to use Backlog.md.",
+    "providerName": "Backlog.md",
+    "providerDescription": "Browse project tasks without an account. Create and edit with the project Backlog CLI.",
+    "setupDescription": "Select a project in Tasks → Backlog.md. Its configuration and CLI are checked on the execution host.",
+    "editTitle": "Edit {{id}}",
+    "createTitle": "New Backlog task",
+    "saveDescription": "Saved through the project Backlog CLI on its execution host.",
+    "title": "Title",
+    "description": "Description",
+    "status": "Status",
+    "taskStatus": "Task status",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "saveTask": "Save task",
+    "project": "Backlog project",
+    "selectProject": "Select a project",
+    "rememberProjectFailed": "Could not remember the Backlog project.",
+    "addProject": "Add a project or folder to browse Backlog.md tasks.",
+    "back": "Back to tasks",
+    "startWorkspace": "Start workspace",
+    "editTask": "Edit task",
+    "searchLabel": "Search Backlog tasks",
+    "search": "Search tasks",
+    "statusFilter": "Backlog status",
+    "allStatuses": "All statuses",
+    "newTask": "New task",
+    "refresh": "Refresh",
+    "unconfirmedSave": "Save completion is unconfirmed. Refresh and inspect tasks before trying again.",
+    "loading": "Loading Backlog tasks…",
+    "noDetails": "No task details.",
+    "noMatches": "No matching tasks.",
+    "previous": "Previous",
+    "taskCount": "{{count}} tasks",
+    "next": "Next",
+    "assignees": "Assignees",
+    "assigneesHint": "@name, @other",
+    "blocks": "Blocks",
+    "dependsOn": "Depends on",
+    "dependsOnHint": "Task IDs this one waits on, e.g. TASK-1, TASK-2",
+    "documentation": "Documentation",
+    "dueDate": "Due date",
+    "labels": "Labels",
+    "labelsHint": "Comma-separated, e.g. work, repo:orca",
+    "none": "None",
+    "parent": "Parent",
+    "priority": "Priority",
+    "priorityHint": "e.g. low",
+    "newTaskDefaultsTitle": "New task defaults",
+    "newTaskDefaultsDescription": "Optional. Prefilled when you create a task, in every project; you can still change them before saving.",
+    "references": "References",
+    "referencesHint": "One per line: a URL, a file path, or a task ID to mark it related",
+    "related": "Related",
+    "subtasks": "Subtasks",
+    "taskPriority": "Task priority",
+    "taskType": "Task type",
+    "type": "Type"
+  },
+  "dictation": {
+    "indicator": {
+      "polishing": "Polishing…",
+      "skipPolish": "Skip"
+    },
+    "polish": {
+      "timeout": "Transcript cleanup took too long. Inserted the raw text.",
+      "failed": "Transcript cleanup failed: {{value0}} Inserted the raw text."
+    },
+    "insert": {
+      "copiedToClipboard": "Could not insert the dictated text, so it was copied to the clipboard.",
+      "lost": "Could not insert the dictated text or copy it to the clipboard."
+    }
+  },
+  "generalNotes": {
+    "add": "Add note for the AI",
+    "addAnother": "Add note",
+    "addEllipsis": "Add note for the AI…",
+    "deleteFailed": "Failed to delete note",
+    "dialogDescription": "Todos for this workspace, not tied to a file. Send them to an agent when ready.",
+    "dialogTitle": "Notes for the AI",
+    "draftLabel": "General note",
+    "edit": "Edit note",
+    "empty": "The note is empty.",
+    "emptyHint": "Notes here are not tied to a file. They go out with Send notes.",
+    "groupLabel": "General",
+    "hostUpdateRequired": "Update Orca on this host to save general notes.",
+    "save": "Save",
+    "saveFailed": "Failed to save note",
+    "saving": "Saving...",
+    "send": "Send notes",
+    "workspaceGone": "The workspace is gone."
   },
   "checks": {
     "rerunUnsuccessful": "Rerun unsuccessful"
