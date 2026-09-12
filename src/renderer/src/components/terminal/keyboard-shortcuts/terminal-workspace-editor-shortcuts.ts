@@ -3,10 +3,11 @@ import { useAppStore } from '../../../store/index'
 import {
   ORCA_EDITOR_REQUEST_CMD_SAVE_EVENT,
   type EditorRequestCmdSaveDetail
-} from '../../editor/autosave/editor-autosave'
-import { getEditorCmdSaveFileId } from '../../editor/save/commands/editor-cmd-save-target'
-import { runAfterEditorFramesFlush } from '../../editor/save/flush/editor-pending-flush'
-import { canToggleChangesModeForFile } from '../../editor/view-mode/editor-panel-file-mode'
+} from './editor/autosave/editor-autosave'
+import { getEditorCmdSaveFileId } from './editor/save/commands/editor-cmd-save-target'
+import { requestEditorTabDiskReload } from './editor/editor-tab-disk-reload'
+import { formatActiveEditorLineReference } from './editor/editor-line-reference-copy'
+import { isEventTargetInsideFloatingWorkspacePanel } from '@/lib/floating-workspace-terminal-actions'
 
 type EditorShortcutContext = {
   event: KeyboardEvent
@@ -61,23 +62,28 @@ export function handleTerminalWorkspaceEditorShortcut({
       return true
     }
   }
-  // Why: keyboard path for the toolbar's Edit/Changes toggle (#11095).
-  if (matchShortcut('editor.toggleChangesView')) {
+  // Why: the conflict banner is the only other way to reach a disk reload, and it
+  // needs unsaved edits plus a watcher hit — this is the lever for a tab the user
+  // already suspects is stale (#11085).
+  if (!event.repeat && matchShortcut('editor.reloadFromDisk')) {
     const state = useAppStore.getState()
-    const fileId = getEditorCmdSaveFileId(state, floatingWorkspaceFocused)
-    const file = fileId ? state.openFiles.find((candidate) => candidate.id === fileId) : undefined
-    if (file && canToggleChangesModeForFile(file)) {
-      // Why: Monaco ignores defaultPrevented, so a chord like Mod+Z would also run its own command.
+    if (state.activeTabType === 'editor' && state.activeFileId) {
       event.preventDefault()
-      event.stopPropagation()
-      if (!event.repeat) {
-        notifyTerminalCapture('editor.toggleChangesView')
-        const nextMode = state.editorViewMode[file.id] === 'changes' ? 'edit' : 'changes'
-        // Why: leaving a custom editor unmounts its frame, which may still hold debounced edits.
-        runAfterEditorFramesFlush(state, [file.id], () =>
-          state.setEditorViewMode(file.id, nextMode)
-        )
-      }
+      notifyTerminalCapture('editor.reloadFromDisk')
+      requestEditorTabDiskReload(state.activeFileId)
+      return true
+    }
+  }
+  if (!event.repeat && matchShortcut('editor.copyRelativePathWithLines')) {
+    const state = useAppStore.getState()
+    const file =
+      state.activeTabType === 'editor'
+        ? state.openFiles.find((openFile) => openFile.id === state.activeFileId)
+        : undefined
+    if (file) {
+      event.preventDefault()
+      notifyTerminalCapture('editor.copyRelativePathWithLines')
+      void window.api.ui.writeClipboardText(formatActiveEditorLineReference(state, file))
       return true
     }
   }

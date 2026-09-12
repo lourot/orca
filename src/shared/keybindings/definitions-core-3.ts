@@ -94,12 +94,13 @@ export const KEYBINDING_DEFINITION_CORE_3: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Alt+Z'])
   },
   {
-    id: 'editor.toggleChangesView',
-    title: 'Toggle Changes View',
+    id: 'editor.reloadFromDisk',
+    title: 'Reload from Disk',
     group: 'Editors',
     scope: 'editor',
-    searchKeywords: ['shortcut', 'editor', 'changes', 'diff', 'diff viewer', 'uncommitted', 'edit'],
-    // Why: unbound by default so it never collides with existing chords; users opt in via Settings.
+    searchKeywords: ['shortcut', 'editor', 'reload', 'refresh', 'revert', 'disk', 'external'],
+    // Why: unbound by default — Ctrl+R and Ctrl+Shift+R are already taken on Windows/Linux
+    // (see workspace.rename), so there is no safe cross-platform chord to claim.
     defaultBindings: platformBindings([])
   },
   {

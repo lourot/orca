@@ -100,7 +100,7 @@ export type KeybindingActionId =
   | 'editor.save'
   | 'editor.markdownPreview'
   | 'editor.toggleWordWrap'
-  | 'editor.toggleChangesView'
+  | 'editor.reloadFromDisk'
   | 'editor.copyContext'
   | 'editor.previousChange'
   | 'editor.nextChange'
