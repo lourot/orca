@@ -4,16 +4,51 @@ import type { Range, VirtualItem } from '@tanstack/react-virtual'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { RenderRow } from '../listing/render-row'
 
-export const GROUP_HEADER_ROW_HEIGHT = 28
-// Why: HostSectionHeader wraps its h-8 (32px) card in pt-1 (4px), so the row is 36px.
+// Why: the virtualizer trusts these over the DOM for header rows (see use-virtualizer's
+// measureElement), so they must stay in sync with SectionHeader/HostSectionHeader by hand.
+export const GROUP_HEADER_ROW_HEIGHT = 24
+// Counts HostSectionHeader's own pt-1 wrapper on top of its h-8 card.
 export const HOST_HEADER_ROW_HEIGHT = 36
-export const WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP = 0
+export const WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP = 2
+// Why: the gap above is tuned for back-to-back project headers; card-like rows add this on top
+// so a card still reads as its own surface without costing a full row of breathing room.
+export const WORKTREE_VIRTUAL_CONTENT_ROW_SPACING_CLASS = 'pb-0.5'
 const SECONDARY_GROUP_HEADER_TOP_MARGIN = 4
 const IMPORTED_WORKTREES_LINE_ROW_HEIGHT = 36
 const PENDING_CREATION_ROW_HEIGHT = 56
 const FOLDER_WORKSPACE_ROW_HEIGHT = 64
 
-export function shouldUseHeaderTopSpacing(args: {
+/** Remap anchors when first/last child changes flip a parent between plain and lineage-group keys without moving it. */
+export function buildLineageRowRekeyMap(rows: readonly RenderRow[]): ReadonlyMap<string, string> {
+  const rekeyed = new Map<string, string>()
+  for (const row of rows) {
+    if (row.type === 'lineage-group') {
+      const groupKey = getRenderRowKey(row)
+      for (const member of row.rows) {
+        rekeyed.set(`wt:${member.rowKey}`, groupKey)
+      }
+      if (row.folder) {
+        rekeyed.set(getRenderRowKey(row.folder), groupKey)
+      }
+      continue
+    }
+    if (row.type === 'folder-workspace') {
+      rekeyed.set(`lineage-group:${row.key}`, getRenderRowKey(row))
+      continue
+    }
+    if (row.type !== 'item') {
+      continue
+    }
+    // Map dissolved groups even with zero children because old anchors still hold their group key.
+    rekeyed.set(
+      `lineage-group:${row.sectionKey}:${getWorktreeLineageGroupKey(row.worktree)}`,
+      getRenderRowKey(row)
+    )
+  }
+  return rekeyed
+}
+
+export function shouldUseHostHeaderTopSpacing(args: {
   rows: readonly RenderRow[]
   index: number
   firstHeaderIndex: number
@@ -22,6 +57,20 @@ export function shouldUseHeaderTopSpacing(args: {
   const followsCollapsedPinnedHeader =
     previousRenderRow?.type === 'header' && previousRenderRow.key === PINNED_GROUP_KEY
   return args.index !== args.firstHeaderIndex && !followsCollapsedPinnedHeader
+}
+
+/**
+ * A group header only gets the inter-group spacer directly under a host card, where its text
+ * would otherwise sit against that card's border. Everywhere else it opens its section on the
+ * same 4px step every other row uses: the header's own weight already marks the break, and
+ * paying for it in whitespace costs a project per screenful.
+ */
+export function shouldUseGroupHeaderTopSpacing(args: {
+  rows: readonly RenderRow[]
+  index: number
+  firstHeaderIndex: number
+}): boolean {
+  return args.index !== args.firstHeaderIndex && args.rows[args.index - 1]?.type === 'host-header'
 }
 
 export function estimateRenderRowSize(
@@ -34,8 +83,7 @@ export function estimateRenderRowSize(
   if (row?.type === 'host-header') {
     return (
       HOST_HEADER_ROW_HEIGHT +
-      6 +
-      (shouldUseHeaderTopSpacing({
+      (shouldUseHostHeaderTopSpacing({
         rows,
         index,
         firstHeaderIndex
@@ -47,8 +95,7 @@ export function estimateRenderRowSize(
   if (row?.type === 'header') {
     return (
       GROUP_HEADER_ROW_HEIGHT +
-      6 +
-      (shouldUseHeaderTopSpacing({
+      (shouldUseGroupHeaderTopSpacing({
         rows,
         index,
         firstHeaderIndex

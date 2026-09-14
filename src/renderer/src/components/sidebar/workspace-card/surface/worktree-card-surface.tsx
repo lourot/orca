@@ -1,7 +1,9 @@
 import React from 'react'
 import { LoaderCircle } from 'lucide-react'
 
-import { cn } from '@/lib/class-names'
+import { cn } from '@/lib/utils'
+import { translate } from '@/i18n/i18n'
+import { AutoRenameFailedDialog } from '../identity/AutoRenameFailedDialog'
 import WorktreeContextMenu from '../../workspace-actions/context-menu/WorktreeContextMenu'
 import { useIsSleepingWorktree } from '../../workspace-actions/sleep/use-worktree-sleep-state'
 import { getWorktreeCardFrameGeometry } from './worktree-card-frame-geometry'
@@ -81,18 +83,11 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
   const cardBody = (
     <div
       className={cn(
-        WORKTREE_CARD_SURFACE_CLASS_NAME,
-        'flex flex-col',
-        // A bot's line is as tall as its chat's row.
-        titleOnlyCard
-          ? card.compactLine
-            ? 'py-px'
-            : 'py-2'
-          : newCardStyleV2
-            ? 'py-1.5'
-            : 'pt-1.25 pb-1.5',
-        newCardStyleV2 && !frame.statusLane && 'pr-2',
-        flushSurface && 'w-[calc(100%-0.25rem)]',
+        'relative flex cursor-pointer flex-col pr-1.5 transition-[background-color,border-color,opacity,box-shadow] duration-200 outline-none select-none',
+        // A title-only card keeps a little more padding so a lone 20px line still reads as a card.
+        titleOnlyCard ? 'py-1.5' : 'py-1',
+        flushSurface ? 'ml-1 w-[calc(100%-0.25rem)]' : 'ml-1',
+        'overflow-hidden rounded-lg',
         // Navigation updates the live attribute before React; it must own the complete active style.
         isLineageDropTarget
           ? 'border-worktree-sidebar-foreground/40 bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground ring-1 ring-inset ring-worktree-sidebar-ring/60'
@@ -129,6 +124,26 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       aria-busy={isDeleting}
       style={cardStyle}
     >
+      {worktree.colorTag ? (
+        <>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute inset-y-1 left-0 w-[3px] rounded-full',
+              worktree.colorTag === '#ffffff' && 'border border-border'
+            )}
+            style={{ backgroundColor: worktree.colorTag }}
+          />
+          {/* Color alone must not be the only carrier of the grouping. */}
+          <span className="sr-only">
+            {translate(
+              'auto.components.sidebar.worktree-card-surface.colorTag',
+              'Group color {{value0}}',
+              { value0: worktree.colorTag }
+            )}
+          </span>
+        </>
+      ) : null}
       {isDeleting && (
         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/50 backdrop-blur-[1px]">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1 text-[11px] font-medium text-foreground shadow-sm border border-border/50">
@@ -175,7 +190,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       {cardTrigger}
       {lineageChildren ? (
         <div
-          className={cn('relative space-y-1', newCardStyle ? 'mt-1.5' : 'mt-3')}
+          className={cn('space-y-1', newCardStyle ? 'mt-1' : 'mt-2.5')}
           data-worktree-lineage-children=""
           style={{
             marginLeft: fullWidthChildMarginLeft,

@@ -13,8 +13,9 @@ import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-
 import {
   getStickyHeaderRowProps,
   getWorktreeVirtualRowTransform,
-  shouldUseHeaderTopSpacing,
-  type ActiveStickyIndexes
+  shouldUseGroupHeaderTopSpacing,
+  shouldUseHostHeaderTopSpacing,
+  WORKTREE_VIRTUAL_CONTENT_ROW_SPACING_CLASS
 } from '../viewport/virtual-rows'
 import type { LineageRowProjection } from '../listing/lineage-row-projection'
 import { getRenderRowKey, type RenderRow } from '../listing/render-row'
@@ -76,8 +77,8 @@ function renderHostHeaderVirtualRow(
   vItem: VirtualItem
 ): React.JSX.Element {
   // Incoming hosts must cover the outgoing sticky group before they pin.
-  const isActiveStickyHost = ctx.activeStickyRef.current.hostIndex === vItem.index
-  const hasHeaderTopSpacing = shouldUseHeaderTopSpacing({
+  const isActiveStickyHost = ctx.activeStickyHostIndexRef.current === vItem.index
+  const hasHeaderTopSpacing = shouldUseHostHeaderTopSpacing({
     rows: ctx.renderRows,
     index: vItem.index,
     firstHeaderIndex: ctx.firstHeaderIndex
@@ -124,7 +125,64 @@ function folderLineageToggle(
   return row.lineageGroupKey ? ctx.item.getLineageToggleHandler(row.lineageGroupKey) : undefined
 }
 
-// Header frames retain sticky positioning; each workspace owns its measured slot.
+function renderLineageGroupVirtualRow(
+  ctx: WorktreeVirtualRowContext,
+  row: Extract<RenderRow, { type: 'lineage-group' }>,
+  vItem: VirtualItem
+): React.JSX.Element {
+  const parent = row.folder ? undefined : row.rows[0]
+  const children = row.folder ? row.rows : row.rows.slice(1)
+  const childIsActive = children.some((child) => child.worktree.id === ctx.activeWorktreeId)
+  const parentKey = parent ? getWorktreeHostIdentity(parent.worktree) : null
+  const parentPreviewOffset = parentKey
+    ? (ctx.worktreeDragState.previewOffsetsByWorktreeId.get(parentKey) ?? 0)
+    : 0
+  return (
+    <div
+      key={vItem.key}
+      role="presentation"
+      data-worktree-virtual-row
+      data-worktree-virtual-row-key={String(vItem.key)}
+      data-worktree-virtual-row-start={vItem.start}
+      data-index={vItem.index}
+      ref={ctx.measureVirtualRowElement}
+      className={cn(
+        'absolute left-0 right-0 top-0',
+        WORKTREE_VIRTUAL_CONTENT_ROW_SPACING_CLASS,
+        parentKey !== null &&
+          parentKey === ctx.worktreeDragState.draggingWorktreeId &&
+          'pointer-events-none',
+        ctx.worktreeDragState.draggingWorktreeId !== null &&
+          'transition-transform duration-150 ease-out will-change-transform'
+      )}
+      style={{ transform: getWorktreeVirtualRowTransform(vItem.start, parentPreviewOffset) }}
+    >
+      <div className="overflow-visible">
+        {row.folder
+          ? renderFolderWorkspaceOption({
+              ctx: ctx.folderWorkspace,
+              row: row.folder,
+              lineage: {
+                onToggle: folderLineageToggle(ctx, row.folder),
+                children: renderWorktreeLineageDescendants(ctx.item, row.folder, children),
+                childIsActive
+              }
+            })
+          : parent
+            ? renderWorktreeItemRow(
+                ctx.item,
+                parent,
+                false,
+                renderWorktreeLineageDescendants(ctx.item, parent, children),
+                childIsActive
+              )
+            : null}
+      </div>
+    </div>
+  )
+}
+
+// Each row renderer owns its frame because sticky headers, lineage groups and plain cards position differently.
 export function renderWorktreeVirtualRow(
   ctx: WorktreeVirtualRowContext,
   row: RenderRow,
@@ -141,10 +199,9 @@ export function renderWorktreeVirtualRow(
         ctx: ctx.header,
         row,
         vItem,
-        isActiveStickyHeader: ctx.activeStickyRef.current.groupIndex === vItem.index,
-        hasStickyHost: ctx.activeStickyRef.current.hostIndex !== null,
-        stickyPush: ctx.activeStickyRef.current.groupPush,
-        hasHeaderTopSpacing: shouldUseHeaderTopSpacing({
+        isActiveStickyHeader: ctx.activeStickyHeaderIndexRef.current === vItem.index,
+        hasStickyHost: ctx.activeStickyHostIndexRef.current !== null,
+        hasHeaderTopSpacing: shouldUseGroupHeaderTopSpacing({
           rows: ctx.renderRows,
           index: vItem.index,
           firstHeaderIndex: ctx.firstHeaderIndex
@@ -222,7 +279,8 @@ export function renderWorktreeVirtualRow(
       data-workspace-status={itemWorkspaceStatus ?? undefined}
       className={cn(
         'absolute left-0 right-0 top-0',
-        activeFamily && frame.root === vItem.index && 'worktree-sidebar-family-root',
+        WORKTREE_VIRTUAL_CONTENT_ROW_SPACING_CLASS,
+        itemKey === ctx.worktreeDragState.draggingWorktreeId && 'pointer-events-none',
         ctx.worktreeDragState.draggingWorktreeId !== null &&
           'transition-transform duration-150 ease-out will-change-transform'
       )}
