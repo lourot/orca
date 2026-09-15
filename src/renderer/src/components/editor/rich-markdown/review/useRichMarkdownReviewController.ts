@@ -5,8 +5,12 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { Editor } from '@tiptap/react'
 import type { AppState } from '@/store/types'
+import {
+  captureRichMarkdownNoteAnchor,
+  cancelFrame,
+  updateRichMarkdownAnnotationHighlightsAfterSubmit
+} from './rich-markdown-annotation-submit-highlights'
 import { richMarkdownAnnotationHighlightPluginKey } from './rich-markdown-annotation-highlight'
-import { updateRichMarkdownAnnotationHighlightsAfterSubmit } from './rich-markdown-annotation-submit-highlights'
 import {
   clampRichMarkdownAnnotationTarget,
   getRichMarkdownAnnotationTarget,
@@ -173,15 +177,16 @@ export function useRichMarkdownReviewController({
       if (!owner) {
         return
       }
+      const anchor = captureRichMarkdownNoteAnchor(
+        annotationPopover,
+        markdownSourceLineOffset,
+        markdownReviewContent
+      )
       const result = await addDiffComment(owner, {
         worktreeId,
         filePath: sourceRelativePath,
         source: 'markdown',
-        startLine:
-          annotationPopover.startLine === undefined
-            ? undefined
-            : annotationPopover.startLine + markdownSourceLineOffset,
-        lineNumber: annotationPopover.lineNumber + markdownSourceLineOffset,
+        ...anchor,
         selectedText: annotationPopover.selectedText,
         body,
         side: 'modified'
@@ -219,6 +224,7 @@ export function useRichMarkdownReviewController({
       annotationPopover,
       clearAnnotationHighlight,
       editorRef,
+      markdownReviewContent,
       markdownSourceLineOffset,
       sourceRelativePath,
       setAnnotationPopover,
@@ -312,12 +318,5 @@ export function useRichMarkdownReviewController({
     submitAnnotation,
     syncAnnotationTarget,
     unsentMarkdownReviewScope
-  }
-}
-
-function cancelFrame(ref: MutableRefObject<number | null>): void {
-  if (ref.current !== null) {
-    window.cancelAnimationFrame(ref.current)
-    ref.current = null
   }
 }

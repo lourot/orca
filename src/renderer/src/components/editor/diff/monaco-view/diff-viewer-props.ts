@@ -1,3 +1,4 @@
+import type { DiffComparison } from '../../../../../../shared/diff-comparison'
 import type { WorkspaceResource } from '@/lib/workspace-copy-owner'
 import type { LargeDiffRenderLimit } from '../../../../../../shared/large-diff-render-limit'
 
@@ -16,6 +17,8 @@ export type DiffViewerProps = {
   editable?: boolean
   // Hosted review dialogs may have no workspace for local comments.
   worktreeId?: string
+  /** Recorded on notes created here so the agent is told which diff they are about. */
+  reviewedComparison?: DiffComparison
   /** The diff's tab; its review notes belong to the copy it names. */
   noteSource?: WorkspaceResource
   onAddLineComment?: (args: {

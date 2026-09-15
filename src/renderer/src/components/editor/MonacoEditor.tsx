@@ -20,11 +20,13 @@ import { monacoFindOptions } from './monaco-find-options'
 import { useMonacoRevealScheduler } from './use-monaco-reveal-scheduler'
 import type { MonacoContentSyncMode } from './monaco-content-sync'
 import { useMonacoContentSyncBridge } from './use-monaco-content-sync-bridge'
-import { useMonacoMarkdownAnnotations } from './markdown-source-tools/monaco/use-monaco-markdown-annotations'
+import { useMonacoEditorAnnotations } from './markdown-source-tools/monaco/use-monaco-editor-annotations'
 import { useMonacoEditorDecorations } from './use-monaco-editor-decorations'
 import { useMonacoEditorMount } from './use-monaco-editor-mount'
 import { snapshotMonacoViewState } from './monaco-view-state-persistence'
-import { MonacoMarkdownAnnotationOverlay } from './markdown-source-tools/monaco/MonacoMarkdownAnnotationOverlay'
+import { MonacoEditorAnnotationOverlay } from './markdown-source-tools/monaco/MonacoEditorAnnotationOverlay'
+import { buildFileEditorDisplayOptions } from './file-editor-display-options'
+import { useMonacoDocLinkFollow } from './use-monaco-doc-link-follow'
 import { usePluginSyntaxLanguage } from './use-plugin-syntax-language'
 import {
   PLUGIN_SYNTAX_EDITOR_OPTIONS,
@@ -48,10 +50,11 @@ type MonacoEditorProps = {
   revealColumn?: number
   revealMatchLength?: number
   markdownDocuments?: MarkdownDocument[]
+  onOpenDocLink?: (target: string) => void
   worktreeId?: string
+  annotationsEnabled?: boolean
   /** The open file's tab; its review notes belong to the copy it names. */
   noteSource?: WorkspaceResource
-  markdownAnnotationsEnabled?: boolean
   conflictDecorationsEnabled?: boolean
   readOnly?: boolean
   // Why: shows another tab's record read-only; never moves its cursor line or takes its reveals.
@@ -74,9 +77,10 @@ export default function MonacoEditor({
   revealColumn,
   revealMatchLength,
   markdownDocuments,
+  onOpenDocLink,
   worktreeId,
   noteSource = NO_RESOURCE_EVIDENCE,
-  markdownAnnotationsEnabled = false,
+  annotationsEnabled = false,
   conflictDecorationsEnabled = false,
   readOnly = false,
   passiveMirror = false,
@@ -88,6 +92,7 @@ export default function MonacoEditor({
   const [mountedEditor, setMountedEditor] = useState<editor.IStandaloneCodeEditor | null>(null)
   const [autoHeightContentHeight, setAutoHeightContentHeight] = useState<number | null>(null)
   const language = usePluginSyntaxLanguage(filePath, coreLanguage)
+  useMonacoDocLinkFollow(mountedEditor, language, markdownDocuments, onOpenDocLink)
   const languageRef = useRef(language)
   languageRef.current = language
   useEffect(
@@ -157,7 +162,7 @@ export default function MonacoEditor({
     fileId,
     onContentChange
   })
-  const annotations = useMonacoMarkdownAnnotations({
+  const annotations = useMonacoEditorAnnotations({
     mountedEditor,
     editorContainerRef,
     relativePath,
@@ -165,7 +170,7 @@ export default function MonacoEditor({
     language,
     worktreeId,
     noteSource,
-    markdownAnnotationsEnabled
+    annotationsEnabled
   })
 
   // Layout cleanup precedes the wrapper’s editor disposal, keeping final scroll readable.
@@ -278,13 +283,13 @@ export default function MonacoEditor({
       className={autoHeight ? 'relative' : 'relative h-full'}
       style={renderedEditorHeight === null ? undefined : { height: renderedEditorHeight }}
     >
-      <MonacoMarkdownAnnotationOverlay
-        shouldShowMarkdownAnnotations={annotations.shouldShowMarkdownAnnotations}
+      <MonacoEditorAnnotationOverlay
+        shouldShowEditorAnnotations={annotations.shouldShowEditorAnnotations}
         commentPopover={annotations.commentPopover}
         setCommentPopover={annotations.setCommentPopover}
         selectionAnnotationTarget={annotations.selectionAnnotationTarget}
         setSelectionAnnotationTarget={annotations.setSelectionAnnotationTarget}
-        onSubmitMarkdownComment={annotations.handleSubmitMarkdownComment}
+        onSubmitEditorComment={annotations.handleSubmitEditorComment}
       />
       <Editor
         key={modelUri}
@@ -312,6 +317,7 @@ export default function MonacoEditor({
             invisibleCharacters: true
           },
           tabSize: 2,
+          ...buildFileEditorDisplayOptions(language),
           readOnly,
           scrollbar: autoHeight
             ? {

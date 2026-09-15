@@ -5,6 +5,7 @@ import { useWorkspaceFileBrowserActionPredicate } from '@/lib/file-preview'
 import { useVisibleWorktreeDiffComments } from '../../diff-comments/use-visible-worktree-diff-comments'
 import type { OpenFile } from '@/store/slices/editor'
 import '@/lib/monaco-setup'
+import { useCombinedSectionComparison } from './use-combined-section-comparison'
 import type { DiffSection } from '../diff/sections/diff-section-types'
 import {
   EMPTY_GIT_BRANCH_ENTRIES,
@@ -226,6 +227,7 @@ export default function CombinedDiffViewer({
       setSectionHeights,
       setSections
     })
+  const getSectionComparison = useCombinedSectionComparison(entrySet)
 
   useCombinedDiffViewPersist({
     combinedGitStatusSignature,
@@ -381,6 +383,7 @@ export default function CombinedDiffViewer({
             commentOwner={notesView.owner}
             diffCommentsForWorktree={notesView.comments}
             file={file}
+            getSectionComparison={getSectionComparison}
             handleSectionSaveRef={handleSectionSaveRef}
             isAllMode={entrySet.isAllMode}
             isBranchMode={entrySet.isBranchMode}

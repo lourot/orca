@@ -9,10 +9,9 @@ import { monacoTypographyOptions } from '@/lib/editor-typography'
 import { useEditorTypography } from '@/hooks/use-editor-typography'
 import { useContextualCopySetup } from '../../useContextualCopySetup'
 import { useDiffCommentDecorator } from '../../../diff-comments/useDiffCommentDecorator'
-import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
 import { applyDiffEditorLineNumberOptions } from './diff-editor-line-number-options'
 import { isDiffComment } from '@/lib/diff-comment-compat'
+import { submitReviewNote } from '../sections/diff-section-comment-submit'
 import { installEditorSaveShortcut, installMonacoEditorFindShortcut } from '../../editor-shortcuts'
 import { diffEditorScrollbarOptions } from './diff-editor-scrollbar-options'
 import { LargeDiffFallback } from '../large-files/LargeDiffFallback'
@@ -50,6 +49,7 @@ export default function DiffViewer({
   sideBySide,
   editable,
   worktreeId,
+  reviewedComparison,
   noteSource = NO_RESOURCE_EVIDENCE,
   onAddLineComment,
   commentableLineNumbers,
@@ -125,35 +125,26 @@ export default function DiffViewer({
       startLine?: number
       body: string
     }): Promise<boolean> => {
-      if (onAddLineComment) {
-        return onAddLineComment({
-          lineNumber,
-          startLine,
-          body
-        })
-      }
-      if (!worktreeId) {
-        return false
-      }
-      const result = await (commentOwner
-        ? addDiffComment(commentOwner, {
-            worktreeId,
-            filePath: relativePathRef.current,
-            source: 'diff',
-            startLine,
-            lineNumber,
-            body,
-            side: 'modified'
-          })
-        : null)
-      if (!result) {
-        toast.error(
-          translate('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment')
-        )
-      }
-      return Boolean(result)
+      return submitReviewNote({
+        owner: commentOwner,
+        addDiffComment,
+        body,
+        filePath: relativePathRef.current,
+        modifiedContent,
+        onAddLineComment,
+        target: { lineNumber, startLine },
+        reviewedComparison,
+        worktreeId
+      })
     },
-    [commentOwner, addDiffComment, onAddLineComment, worktreeId]
+    [
+      commentOwner,
+      addDiffComment,
+      modifiedContent,
+      onAddLineComment,
+      reviewedComparison,
+      worktreeId
+    ]
   )
 
   // Only local diffs can edit notes; gate the decorator on a valid comment target.

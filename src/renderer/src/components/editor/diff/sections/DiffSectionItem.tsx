@@ -15,7 +15,7 @@ import { DiffSectionBody } from './DiffSectionBody'
 import { useDiffSectionLayoutMetrics } from './useDiffSectionLayoutMetrics'
 import { getLiveDiffSectionRenderLimit } from './diff-section-live-render-limit'
 import { useDiffSectionFallbackCleanup } from './useDiffSectionFallbackCleanup'
-import { submitDiffSectionComment } from './diff-section-comment-submit'
+import { submitReviewNote } from './diff-section-comment-submit'
 import type { DiffSectionItemProps } from './diff-section-item-props'
 import { useDiffSectionModelLifecycle } from './use-diff-section-model-lifecycle'
 import { hasLayoutBox } from '@/hooks/virtualized-hidden-row-measurement'
@@ -43,6 +43,7 @@ export function DiffSectionItem({
   addLineCommentPlaceholder,
   inlineComments,
   getCommentableLineNumbers,
+  getSectionComparison,
   setSectionHeights,
   setSections,
   modifiedEditorsRef,
@@ -107,17 +108,19 @@ export function DiffSectionItem({
       startLine?: number
       body: string
     }): Promise<boolean> => {
-      return submitDiffSectionComment({
+      return submitReviewNote({
         owner: commentOwner,
         addDiffComment,
         body,
-        onAddLineComment,
+        filePath: section.path,
+        modifiedContent: section.modifiedContent,
+        onAddLineComment: onAddLineComment && ((args) => onAddLineComment(section, args)),
         target: { lineNumber, startLine },
-        section,
+        reviewedComparison: getSectionComparison?.(section),
         worktreeId
       })
     },
-    [commentOwner, addDiffComment, onAddLineComment, section, worktreeId]
+    [commentOwner, addDiffComment, getSectionComparison, onAddLineComment, section, worktreeId]
   )
 
   useDiffCommentDecorator({

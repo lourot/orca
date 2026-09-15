@@ -2,6 +2,7 @@ import { DiffTooLargeNotice } from './diff/large-files/DiffTooLargeNotice'
 import { translate } from '@/i18n/i18n'
 import type { OpenFile } from '@/store/slices/editor'
 import type { GitDiffResult } from '../../../../shared/git/diff/git-diff-compare-types'
+import { diffComparisonForOpenFile } from './diff-comment-comparison'
 import { getDiffContentSignature } from './diff/sections/diff-content-signature'
 import { DiffViewer, ImageDiffViewer, MarkdownPreview } from './editor-lazy-views'
 import { ExternalFileChangeBanner } from './external-changes/ExternalFileChangeBanner'
@@ -163,6 +164,7 @@ export function EditorDiffFileSurface({
       sideBySide={sideBySide}
       editable={isEditable}
       worktreeId={activeFile.worktreeId}
+      reviewedComparison={diffComparisonForOpenFile(activeFile)}
       noteSource={activeFile}
       onContentChange={isEditable ? onContentChange : undefined}
       onSave={isEditable ? (isMarkdown ? markdownDocuments.mdSave : onSave) : undefined}

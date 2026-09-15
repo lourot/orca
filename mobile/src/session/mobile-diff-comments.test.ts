@@ -18,6 +18,114 @@ function comment(overrides: Partial<DiffComment> & Pick<DiffComment, 'id'>): Dif
 }
 
 describe('mobile diff comments', () => {
+  it('normalizes persisted worktree metadata for mobile rendering', () => {
+    expect(
+      normalizeMobileDiffComments(
+        [
+          comment({ id: 'a' }),
+          { id: 'missing-body', filePath: 'src/app.ts', lineNumber: 1, body: ' ' },
+          null
+        ],
+        'wt-1'
+      )
+    ).toEqual([comment({ id: 'a' })])
+  })
+
+  // Why: this normalizer is an allow-list rebuild written back over the
+  // worktree's notes, so an unlisted desktop field is stripped off every note.
+  it('preserves the desktop reviewed comparison and file source through a round trip', () => {
+    const desktopNote = comment({
+      id: 'b',
+      source: 'file',
+      reviewedComparison: {
+        kind: 'branch',
+        baseRef: 'origin/main',
+        compareRef: 'HEAD',
+        mergeBase: 'a1',
+        headOid: 'b2'
+      }
+    })
+
+    expect(normalizeMobileDiffComments([desktopNote], 'wt-1')).toEqual([desktopNote])
+  })
+
+  it('drops a reviewed comparison that is missing the oids it claims to name', () => {
+    expect(
+      normalizeMobileDiffComments(
+        [comment({ id: 'c', reviewedComparison: { kind: 'branch', baseRef: 'main' } as never })],
+        'wt-1'
+      )[0]?.reviewedComparison
+    ).toBeUndefined()
+  })
+
+  it('creates trimmed modified-side comments', () => {
+    const result = addMobileDiffComment([], {
+      id: 'mobile-1',
+      worktreeId: 'wt-1',
+      filePath: 'src/app.ts',
+      lineNumber: 8,
+      body: '  Needs tests  ',
+      createdAt: 200
+    })
+
+    expect(result.comment).toMatchObject({
+      id: 'mobile-1',
+      worktreeId: 'wt-1',
+      filePath: 'src/app.ts',
+      source: 'diff',
+      lineNumber: 8,
+      body: 'Needs tests',
+      side: 'modified'
+    })
+    expect(result.comments).toHaveLength(1)
+  })
+
+  it('creates file-level scoped comments', () => {
+    const result = addMobileDiffComment([], {
+      id: 'mobile-1',
+      worktreeId: 'wt-1',
+      filePath: 'src/app.ts',
+      oldPath: 'src/old-app.ts',
+      lineNumber: 0,
+      body: '  File note  ',
+      createdAt: 200,
+      scope: 'branch',
+      diffIdentity: 'd1'
+    })
+
+    expect(result.comment).toMatchObject({
+      lineNumber: 0,
+      body: 'File note',
+      scope: 'branch',
+      oldPath: 'src/old-app.ts',
+      diffIdentity: 'd1'
+    })
+  })
+
+  it('rejects blank comment bodies', () => {
+    const existing = [comment({ id: 'a' })]
+    const result = addMobileDiffComment(existing, {
+      id: 'mobile-1',
+      worktreeId: 'wt-1',
+      filePath: 'src/app.ts',
+      lineNumber: 8,
+      body: '   ',
+      createdAt: 200
+    })
+
+    expect(result.comment).toBeNull()
+    expect(result.comments).toEqual(existing)
+  })
+
+  it('removes delivered comments by snapshot id without touching new notes', () => {
+    expect(
+      removeMobileDiffComments(
+        [comment({ id: 'a' }), comment({ id: 'b' })],
+        new Set(['a', 'missing'])
+      )
+    ).toEqual([comment({ id: 'b' })])
+  })
+
   it('keeps a changed note when clearing an older delivered snapshot', () => {
     const delivered = comment({ id: 'a', body: 'old note' })
 

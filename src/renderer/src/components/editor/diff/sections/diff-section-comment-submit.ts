@@ -1,40 +1,47 @@
-import type { AppState } from '@/store/types'
 import type { DiffCommentOwner } from '@/store/diff-comment-owner'
-import type { DiffSection } from './diff-section-types'
+import type { AppState } from '@/store/types'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
+import { captureReviewNoteExcerpt } from '@/lib/markdown-review-notes'
+import type { DiffComparison } from '../../../../../../shared/diff-comparison'
 
-type DiffSectionCommentTarget = {
+type ReviewNoteTarget = {
   lineNumber: number
   startLine?: number
 }
 
-export async function submitDiffSectionComment({
+/**
+ * Shared submit path for both diff surfaces: the single-file viewer and each
+ * combined-diff section. `onAddLineComment` diverts to a review provider
+ * (GitHub/GitLab PRs), which owns its own persistence.
+ */
+export async function submitReviewNote({
   owner,
   addDiffComment,
   body,
+  filePath,
+  modifiedContent,
   onAddLineComment,
   target,
-  section,
+  reviewedComparison,
   worktreeId
 }: {
   owner: DiffCommentOwner | null
   addDiffComment: AppState['addDiffComment']
   body: string
-  onAddLineComment?: (
-    section: DiffSection,
-    args: {
-      lineNumber: number
-      startLine?: number
-      body: string
-    }
-  ) => Promise<boolean>
-  target: DiffSectionCommentTarget
-  section: DiffSection
+  filePath: string
+  modifiedContent: string
+  onAddLineComment?: (args: {
+    lineNumber: number
+    startLine?: number
+    body: string
+  }) => Promise<boolean>
+  target: ReviewNoteTarget
+  reviewedComparison?: DiffComparison
   worktreeId?: string
 }): Promise<boolean> {
   if (onAddLineComment) {
-    return onAddLineComment(section, {
+    return onAddLineComment({
       lineNumber: target.lineNumber,
       startLine: target.startLine,
       body
@@ -46,11 +53,13 @@ export async function submitDiffSectionComment({
   // Close only after persistence succeeds; rollback must leave the draft available for retry.
   const result = await addDiffComment(owner, {
     worktreeId,
-    filePath: section.path,
+    filePath,
     source: 'diff',
     startLine: target.startLine,
     lineNumber: target.lineNumber,
+    anchorExcerpt: captureReviewNoteExcerpt(modifiedContent, target),
     body,
+    reviewedComparison,
     side: 'modified'
   })
   if (!result) {

@@ -20,6 +20,7 @@ export function CombinedDiffSectionList({
   commentOwner,
   diffCommentsForWorktree,
   file,
+  getSectionComparison,
   handleSectionSaveRef,
   isAllMode,
   isBranchMode,
@@ -49,6 +50,7 @@ export function CombinedDiffSectionList({
   commentOwner: DiffCommentOwner | null
   diffCommentsForWorktree: DiffComment[]
   file: OpenFile
+  getSectionComparison: DiffSectionItemProps['getSectionComparison']
   handleSectionSaveRef: DiffSectionItemProps['handleSectionSaveRef']
   isAllMode: boolean
   isBranchMode: boolean
@@ -117,6 +119,7 @@ export function CombinedDiffSectionList({
                   isDark={isDark}
                   sectionHeight={sectionHeights[virtualItem.index]}
                   worktreeId={file.worktreeId}
+                  getSectionComparison={getSectionComparison}
                   noteSource={file}
                   loadSection={loadSection}
                   loadDeferredSection={loadDeferredSection}
