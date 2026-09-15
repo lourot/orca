@@ -13,20 +13,15 @@ import {
   MermaidViewer,
   MonacoEditor,
   MediaViewer
-} from '../editor-lazy-views'
-import type { EditorConflictNavigation } from '../conflict-review/useEditorConflictNavigation'
-import { EditorFileLoadErrorView } from '../loading/EditorFileLoadErrorView'
-import { RecoverableRenderErrorBoundary } from '../../error-boundaries/RecoverableRenderErrorBoundary'
-import {
-  HOST_STARTED,
-  USER_RETRY,
-  type FileContent,
-  type ReloadContentOptions
-} from '../loading/editor-panel-content-types'
-import { CustomEditorExternalChangeBanner } from '../external-changes/CustomEditorExternalChangeBanner'
-import { PluginFileTypeSuggestion } from '../plugin-editors/PluginFileTypeSuggestion'
-import { BinaryFileDefaultAppButton } from '../document-media/BinaryFileDefaultAppButton'
-import type { useMarkdownDocuments } from '../markdown/documents/useMarkdownDocuments'
+} from './editor-lazy-views'
+import { canAnnotateEditorSurface } from './editor-panel-file-mode'
+import type { EditorConflictNavigation } from './useEditorConflictNavigation'
+import { EditorFileLoadErrorView } from './EditorFileLoadErrorView'
+import { RecoverableRenderErrorBoundary } from '../error-boundaries/RecoverableRenderErrorBoundary'
+import type { FileContent } from './editor-panel-content-types'
+import { CustomEditorExternalChangeBanner } from './external-changes/CustomEditorExternalChangeBanner'
+import { PluginFileTypeSuggestion } from './PluginFileTypeSuggestion'
+import type { useMarkdownDocuments } from './markdown/documents/useMarkdownDocuments'
 import { EditorMarkdownFileSurface } from './EditorMarkdownFileSurface'
 import type { MarkdownRenderState } from '../markdown/render-mode/markdown-render-mode'
 import type { ActivePluginCustomEditor } from '@/store/plugins/file-editors/plugin-custom-editors'
@@ -284,7 +279,10 @@ export function EditorEditFileSurface({
               : handleSave
         }
         worktreeId={activeFile.worktreeId}
-        markdownAnnotationsEnabled={markdownAnnotationsEnabled && isMarkdown}
+        annotationsEnabled={canAnnotateEditorSurface({
+          annotationsEnabled: markdownAnnotationsEnabled,
+          isNotebook
+        })}
         conflictDecorationsEnabled={activeFile.conflict?.conflictStatus === 'unresolved'}
         revealLine={
           matchesPendingEditorReveal(pendingEditorReveal, activeFile, viewStateScopeId)
@@ -302,6 +300,7 @@ export function EditorEditFileSurface({
             : undefined
         }
         markdownDocuments={isMarkdown ? markdownDocuments.markdownDocuments : undefined}
+        onOpenDocLink={isMarkdown ? markdownDocuments.onOpenDocLink : undefined}
       />
     </RecoverableRenderErrorBoundary>
   )

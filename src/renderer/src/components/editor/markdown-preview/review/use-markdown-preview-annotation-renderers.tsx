@@ -5,6 +5,7 @@ import { Check, Copy, Plus } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/class-names'
 import {
+  captureReviewNoteExcerpt,
   formatMarkdownReviewCardQuote,
   getMarkdownReviewCardQuote,
   getMarkdownReviewHighlightedText,
@@ -75,17 +76,17 @@ export function useMarkdownPreviewAnnotationRenderers({
       const commentsForBlock = getMarkdownCommentsForRange(range)
 
       const handleSubmit = async (body: string): Promise<boolean> => {
-        const startLine = range.startLine === range.endLine ? undefined : range.startLine
-        const selectedText =
-          annotationQuote ??
-          getMarkdownReviewHighlightedText(content, { startLine, lineNumber: range.endLine })
+        const anchor = {
+          startLine: range.startLine === range.endLine ? undefined : range.startLine,
+          lineNumber: range.endLine
+        }
         const result = await addDiffComment(commentOwner, {
           worktreeId: sourceWorktree.id,
           filePath: sourceRelativePath,
           source: 'markdown',
-          startLine,
-          lineNumber: range.endLine,
-          ...(selectedText ? { selectedText } : {}),
+          ...anchor,
+          anchorExcerpt: captureReviewNoteExcerpt(renderedContent, anchor),
+          ...(annotationQuote ? { selectedText: annotationQuote } : {}),
           body,
           side: 'modified'
         })

@@ -12,15 +12,11 @@ import { monacoTypographyOptions } from '@/lib/editor/appearance/editor-typograp
 import { useEditorTypography } from '@/lib/editor/appearance/use-editor-typography'
 import { useContextualCopySetup } from '../../contextual-copy/useContextualCopySetup'
 import { useDiffCommentDecorator } from '../../../diff-comments/useDiffCommentDecorator'
-import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { applyDiffEditorLineNumberOptions } from './diff-editor-line-number-options'
-import { isDiffComment } from '@/lib/source-control/review/comments/diff-comment-compat'
-import {
-  installEditorSaveShortcut,
-  installMonacoEditorFindShortcut
-} from '../../commands/editor-shortcuts'
+import { isDiffComment } from '@/lib/diff-comment-compat'
+import { submitReviewNote } from '../sections/diff-section-comment-submit'
+import { installEditorSaveShortcut, installMonacoEditorFindShortcut } from '../../editor-shortcuts'
 import { diffEditorScrollbarOptions } from './diff-editor-scrollbar-options'
 import { LargeDiffFallback } from '../large-files/LargeDiffFallback'
 import { getLargeDiffRenderLimit } from '../../../../../../shared/source-control/diff/large-diff-render-limit'
@@ -62,6 +58,7 @@ export default function DiffViewer({
   sideBySide,
   editable,
   worktreeId,
+  reviewedComparison,
   noteSource = NO_RESOURCE_EVIDENCE,
   onAddLineComment,
   commentableLineNumbers,
@@ -138,35 +135,26 @@ export default function DiffViewer({
       startLine?: number
       body: string
     }): Promise<boolean> => {
-      if (onAddLineComment) {
-        return onAddLineComment({
-          lineNumber,
-          startLine,
-          body
-        })
-      }
-      if (!worktreeId) {
-        return false
-      }
-      const result = await (commentOwner
-        ? addDiffComment(commentOwner, {
-            worktreeId,
-            filePath: propsRef.current.relativePath,
-            source: 'diff',
-            startLine,
-            lineNumber,
-            body,
-            side: 'modified'
-          })
-        : null)
-      if (!result) {
-        toast.error(
-          translate('auto.components.editor.diffCommentSaveFailed', 'Failed to save comment')
-        )
-      }
-      return Boolean(result)
+      return submitReviewNote({
+        owner: commentOwner,
+        addDiffComment,
+        body,
+        filePath: relativePathRef.current,
+        modifiedContent,
+        onAddLineComment,
+        target: { lineNumber, startLine },
+        reviewedComparison,
+        worktreeId
+      })
     },
-    [commentOwner, addDiffComment, onAddLineComment, worktreeId]
+    [
+      commentOwner,
+      addDiffComment,
+      modifiedContent,
+      onAddLineComment,
+      reviewedComparison,
+      worktreeId
+    ]
   )
 
   // Only local diffs can edit notes; gate the decorator on a valid comment target.

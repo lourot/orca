@@ -108,6 +108,7 @@ export function EditorPanelShell({
           viewStateId={activeViewStateId ?? activeFile.id}
           copiedPathVisible={copiedPathVisible}
           isSingleDiff={model.isSingleDiff}
+          canSendFileNotes={model.canSendFileNotes}
           isDiffSurface={model.isDiffSurface}
           isMarkdown={model.isMarkdown}
           isCsv={model.isCsv}

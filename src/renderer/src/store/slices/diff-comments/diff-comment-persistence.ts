@@ -1,76 +1,70 @@
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
-import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
+import type { DiffComment, GeneralNote } from '../../../../../shared/diff-comment-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import { getRepoIdFromWorktreeId } from '../../../../../shared/worktree/id'
-import { findCopyRows } from './worktree-diff-comments-selector'
+import {
+  findCopyRows,
+  DIFF_COMMENT_KIND,
+  GENERAL_NOTE_KIND,
+  type ReviewNoteKind
+} from './worktree-diff-comments-selector'
 import { diffCommentOwnerKey, findOwnedFolder, type DiffCommentOwner } from './diff-comment-owner'
 import type { getExecutionHostIdForFolderWorkspace } from '@/lib/workspace/ownership/folder-workspace-runtime-owner'
 import { writeDiffCommentsToHost } from './diff-comment-host-write'
-import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { replaceRecordEntries } from '@/store/record-transitions/keyed-record-transitions'
-import { latestReconciled, recordReconciledSwap } from './diff-comment-reconciled-arrays'
-import {
-  clearDiffCommentFailureOwner,
-  recordDiffCommentFailureOwner,
-  resolveDiffCommentsBaseAfterFailure
-} from './diff-comment-failure-owners'
+import { parseWorkspaceKey } from '../../../../../shared/workspace-scope'
+import { normalizeDiffComment, normalizeGeneralNote } from './review-note-normalize'
+export { normalizeDiffComment } from './review-note-normalize'
 
-export function normalizeDiffComment(comment: DiffComment): DiffComment {
-  const rawSource = (comment as { source?: unknown }).source
-  const source = rawSource === 'markdown' || rawSource === 'diff' ? rawSource : undefined
-  const rawStartLine = (comment as { startLine?: unknown }).startLine
-  const startLine =
-    Number.isInteger(rawStartLine) &&
-    typeof rawStartLine === 'number' &&
-    rawStartLine >= 1 &&
-    rawStartLine <= comment.lineNumber
-      ? rawStartLine
-      : undefined
-  const rawSelectedText = (comment as { selectedText?: unknown }).selectedText
-  const selectedText =
-    typeof rawSelectedText === 'string' && rawSelectedText.trim().length > 0
-      ? rawSelectedText.trim()
-      : undefined
-  const rawSentAt = (comment as { sentAt?: unknown }).sentAt
-  const sentAt =
-    typeof rawSentAt === 'number' && Number.isFinite(rawSentAt) && rawSentAt > 0
-      ? rawSentAt
-      : undefined
+// Why per kind: each list is its own write, so one list's failure must not roll back the other,
+// and each kind's bookkeeping holds only its own element type.
+type ReviewNoteQueueState<T> = {
+  // Why: IPC writes aren't ordered, so serialize per worktree to stop an older snapshot from overwriting a newer one on disk.
+  persistQueueByWorktree: Map<string, Promise<void>>
+  // Why: twins share a queue (one id), but each keeps its own rollback floor and mutation chain.
+  floorKeysByQueue: Map<string, Set<string>>
+  // Why: rollback must converge to what actually reached disk; in a burst of failed writes each mutation's own predecessor is stale.
+  lastPersistedByQueue: Map<string, T[] | undefined>
+  // Why: the floor is only valid across an unbroken mutation chain; this is how an out-of-band replacement mid-burst is detected.
+  lastMutationNextByQueue: Map<string, T[]>
+  // Why: bumped on every re-seed, so an in-flight write can tell whether the floor it captured is still the current one.
+  floorSeedEpochByQueue: Map<string, number>
+}
 
+/** A note list as the save queue handles it: where it lives, how a row is normalized, its queue. */
+export type PersistedReviewNoteKind<T> = ReviewNoteKind<T> & {
+  normalize: (note: T) => T
+  queue: ReviewNoteQueueState<T>
+}
+
+function createReviewNoteQueueState<T>(): ReviewNoteQueueState<T> {
   return {
-    ...comment,
-    ...(source !== undefined ? { source } : {}),
-    ...(source === undefined ? { source: undefined } : {}),
-    ...(selectedText !== undefined ? { selectedText } : {}),
-    ...(selectedText === undefined ? { selectedText: undefined } : {}),
-    ...(startLine !== undefined ? { startLine } : {}),
-    ...(startLine === undefined ? { startLine: undefined } : {}),
-    ...(sentAt !== undefined ? { sentAt } : {}),
-    ...(sentAt === undefined ? { sentAt: undefined } : {})
+    persistQueueByWorktree: new Map(),
+    floorKeysByQueue: new Map(),
+    lastPersistedByQueue: new Map(),
+    lastMutationNextByQueue: new Map(),
+    floorSeedEpochByQueue: new Map()
   }
 }
 
-// Why: IPC writes aren't ordered, so serialize per worktree to stop an older snapshot from overwriting a newer one on disk.
-const persistQueueByWorktree = new Map<string, Promise<void>>()
+export const DIFF_COMMENT_NOTES: PersistedReviewNoteKind<DiffComment> = {
+  ...DIFF_COMMENT_KIND,
+  normalize: normalizeDiffComment,
+  queue: createReviewNoteQueueState()
+}
 
-// Why: twins share a queue (one id), but each keeps its own rollback floor and mutation chain.
-const floorKeysByQueue = new Map<string, Set<string>>()
-
-// Why: rollback must converge to what actually reached disk; in a burst of failed writes each mutation's own predecessor is stale.
-const lastPersistedByQueue = new Map<string, DiffComment[] | undefined>()
-
-// Why: the floor is only valid across an unbroken mutation chain; this is how an out-of-band replacement mid-burst is detected.
-const lastMutationNextByQueue = new Map<string, DiffComment[]>()
-
-// Why: bumped on every re-seed, so an in-flight write can tell whether the floor it captured is still the current one.
-const floorSeedEpochByQueue = new Map<string, number>()
+export const GENERAL_NOTES: PersistedReviewNoteKind<GeneralNote> = {
+  ...GENERAL_NOTE_KIND,
+  normalize: normalizeGeneralNote,
+  queue: createReviewNoteQueueState()
+}
 
 /** One change to one copy's notes; the owner alone says which rows it reads, writes and rolls back. */
-export type DiffCommentMutation = {
+export type DiffCommentMutation<T = DiffComment> = {
+  kind: PersistedReviewNoteKind<T>
   owner: DiffCommentOwner
-  previous: DiffComment[] | undefined
-  next: DiffComment[]
+  previous: T[] | undefined
+  next: T[]
 }
 
 function folderExecutionHostIdOf(
@@ -139,12 +133,20 @@ export function reconcileDiffCommentQueueFloor(
 // Why: chain each write onto the prior promise so writes land in call order; both then handlers keep the chain alive past a failure.
 // Why: queued work reads the latest list at dequeue time, and the returned promise settles for THIS write.
 // Why: this promise rejects only after this write's rollback has been applied — callers must not roll back themselves.
-export function enqueueDiffCommentPersist(
+export function enqueueDiffCommentPersist<T>(
   set: Parameters<StateCreator<AppState>>[0],
   worktreeId: string,
   get: () => AppState,
-  mutation: DiffCommentMutation
+  mutation: DiffCommentMutation<T>
 ): Promise<void> {
+  const { kind } = mutation
+  const {
+    persistQueueByWorktree,
+    floorKeysByQueue,
+    lastPersistedByQueue,
+    lastMutationNextByQueue,
+    floorSeedEpochByQueue
+  } = kind.queue
   const folderExecutionHostId = folderExecutionHostIdOf(mutation.owner)
   const queueKey = persistQueueKey(worktreeId, folderExecutionHostId)
   // Copies sharing an id share one queue; each keeps its own floor, so a floor never restores another copy.
@@ -166,14 +168,7 @@ export function enqueueDiffCommentPersist(
     // Capture epoch at dequeue with coalesced stateList; enqueue-time epochs would reject floors spanning chain breaks.
     const seedEpoch = floorSeedEpochByQueue.get(floorKey)
     // Retain state-side array rather than disk-normalized clone so rollback preserves getDiffComments identity.
-    let stateList: DiffComment[] | undefined
-    const floor = (
-      (lastPersistedByQueue.has(floorKey)
-        ? lastPersistedByQueue.get(floorKey)
-        : mutation.previous) ?? []
-    ).map(normalizeDiffComment)
-    let sent: DiffComment[] = []
-    let writeAttempted = false
+    let stateList: T[] | undefined
     try {
       const scope = parseWorkspaceKey(worktreeId)
       if (scope?.type === 'folder' && mutation.owner.kind === 'folder') {
@@ -181,16 +176,24 @@ export function enqueueDiffCommentPersist(
         if (!folderWorkspace) {
           throw new Error('The workspace copy is gone; review notes were not saved.')
         }
-        stateList = folderWorkspace.diffComments
+        stateList = kind.read(folderWorkspace)
+        await writeDiffCommentsToHost(
+          mutation.owner,
+          kind.field,
+          (stateList ?? []).map(kind.normalize)
+        )
       } else if (mutation.owner.kind === 'worktree') {
         const rows = findCopyRows(get(), worktreeId, mutation.owner.authority)
         // Why: the copy these notes were made on is gone; never send another's list.
         if (rows.length === 0) {
           throw new Error('The workspace copy is gone; review notes were not saved.')
         }
-        stateList = rows.at(-1)?.diffComments
-      } else {
-        return
+        stateList = kind.read(rows.at(-1))
+        await writeDiffCommentsToHost(
+          mutation.owner,
+          kind.field,
+          (stateList ?? []).map(kind.normalize)
+        )
       }
       const requested = (stateList ?? []).map(normalizeDiffComment)
       sent = requested
@@ -231,15 +234,16 @@ export function enqueueDiffCommentPersist(
 }
 
 // Why: derive the next list inside the `set` updater so concurrent writes can't clobber each other via a stale closure.
-export function mutateDiffComments(
+export function mutateReviewNotes<T>(
   set: Parameters<StateCreator<AppState>>[0],
   owner: DiffCommentOwner,
-  mutate: (existing: DiffComment[]) => DiffComment[] | null
-): DiffCommentMutation | null {
+  kind: PersistedReviewNoteKind<T>,
+  mutate: (existing: T[]) => T[] | null
+): DiffCommentMutation<T> | null {
   const worktreeId = owner.worktreeId
   const repoId = getRepoIdFromWorktreeId(worktreeId)
-  let previous: DiffComment[] | undefined
-  let next: DiffComment[] | null = null
+  let previous: T[] | undefined
+  let next: T[] | null = null
   set((s) => {
     const scope = parseWorkspaceKey(worktreeId)
     if (scope?.type === 'folder') {
@@ -250,7 +254,7 @@ export function mutateDiffComments(
       if (!target) {
         return s
       }
-      previous = target.diffComments
+      previous = kind.read(target)
       const computed = mutate(previous ?? [])
       if (computed === null) {
         return s
@@ -258,7 +262,7 @@ export function mutateDiffComments(
       next = computed
       return {
         folderWorkspaces: s.folderWorkspaces.map((workspace) =>
-          workspace === target ? { ...workspace, diffComments: computed } : workspace
+          workspace === target ? { ...workspace, [kind.field]: computed } : workspace
         )
       }
     }
@@ -270,29 +274,29 @@ export function mutateDiffComments(
     if (!repoList || rows.length === 0) {
       return s
     }
-    previous = rows.at(-1)?.diffComments
+    previous = kind.read(rows.at(-1))
     const computed = mutate(previous ?? [])
     if (computed === null) {
       return s
     }
     next = computed
     const nextList: Worktree[] = repoList.map((w) =>
-      rows.includes(w) ? { ...w, diffComments: computed } : w
+      rows.includes(w) ? { ...w, [kind.field]: computed } : w
     )
     return { worktreesByRepo: replaceRecordEntries(s.worktreesByRepo, [[repoId, nextList]]) }
   })
   if (next === null) {
     return null
   }
-  return { owner, previous, next }
+  return { owner, kind, previous, next }
 }
 
 // Why: on IPC-write failure, roll back optimistic state so the renderer matches disk (identity-guarded below).
-function rollback(
+function rollback<T>(
   set: Parameters<StateCreator<AppState>>[0],
   worktreeId: string,
-  previous: DiffComment[] | undefined,
-  { next, owner }: DiffCommentMutation
+  previous: T[] | undefined,
+  { next: expectedCurrent, owner, kind }: DiffCommentMutation<T>
 ): void {
   const expectedCurrent = latestReconciled(next)
   const repoId = getRepoIdFromWorktreeId(worktreeId)
@@ -303,12 +307,12 @@ function rollback(
         return s
       }
       const target = findOwnedFolder(s, owner)
-      if (!target || target.diffComments !== expectedCurrent) {
+      if (!target || kind.read(target) !== expectedCurrent) {
         return s
       }
       return {
         folderWorkspaces: s.folderWorkspaces.map((workspace) =>
-          workspace === target ? { ...workspace, diffComments: previous } : workspace
+          workspace === target ? { ...workspace, [kind.field]: previous } : workspace
         )
       }
     }
@@ -320,7 +324,7 @@ function rollback(
     const targets =
       owner.kind === 'worktree'
         ? findCopyRows(s, worktreeId, owner.authority).filter(
-            (w) => w.diffComments === expectedCurrent
+            (w) => kind.read(w) === expectedCurrent
           )
         : []
     // Removed worktrees return before remapping to avoid pointless identity churn/notifications.
@@ -328,8 +332,16 @@ function rollback(
       return s
     }
     const nextList: Worktree[] = repoList.map((w) =>
-      targets.includes(w) ? { ...w, diffComments: previous } : w
+      targets.includes(w) ? { ...w, [kind.field]: previous } : w
     )
     return { worktreesByRepo: replaceRecordEntries(s.worktreesByRepo, [[repoId, nextList]]) }
   })
+}
+
+export function mutateDiffComments(
+  set: Parameters<StateCreator<AppState>>[0],
+  owner: DiffCommentOwner,
+  mutate: (existing: DiffComment[]) => DiffComment[] | null
+): DiffCommentMutation | null {
+  return mutateReviewNotes(set, owner, DIFF_COMMENT_NOTES, mutate)
 }
