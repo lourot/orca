@@ -10,15 +10,29 @@ import WorktreeCard from '../../workspace-card/surface/WorktreeCard'
 import type { ActiveSurfaceVariant } from '../../workspace-card/controller/worktree-card-model'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
+import {
+  getLineageChildrenInlineStyle,
+  getWorktreeCardContentIndent,
+  getWorktreeCardSurfaceInset,
+  LINEAGE_CHILDREN_INLINE_OFFSET,
+  LINEAGE_NESTED_ROW_SURFACE_INSET,
+  PROJECT_TREE_INDENT
+} from './indentation'
 import type { LineageToggleHandler } from '../../workspace-card/identity/worktree-lineage-toggle-handler-cache'
 import type { LineageRowFrame } from '../listing/lineage-row-projection'
 import type { WorktreeItemRow } from '../listing/renderable-rows'
 import { forwardOptionPressToCardSurface, getWorktreeOptionId } from './option-dom'
 import type { WorktreeRowDragState } from '../drag/row-state'
+import type { WorktreeBaseDivergence } from '../listing/use-worktree-base-divergence'
+import { ProjectTreeGuides } from './project-tree-guides'
 
 export type WorktreeItemRowContext = {
   settings: AppState['settings']
   groupBy: WorktreeGroupBy
+  /** Worktrees with uncommitted changes, as of the last local sweep. */
+  dirtyWorktreeIds: ReadonlySet<string>
+  /** Commits ahead of/behind the base ref, as of the last local sweep. */
+  baseDivergenceByWorktreeId: ReadonlyMap<string, WorktreeBaseDivergence>
   groupKeyByRowKey: ReadonlyMap<string, string>
   groupIndexByRowKey: ReadonlyMap<string, number>
   agentSendTargetWorktreeId: string | null
@@ -51,6 +65,37 @@ export type WorktreeItemRowContext = {
     draggedCopies: DraggedWorktreeCopies
   ) => void
   onCardDragEnd: () => void
+}
+
+// Handle plain rows and inherited lineage offsets separately.
+function getWorktreeItemRowGeometry(
+  ctx: WorktreeItemRowContext,
+  itemRow: WorktreeItemRow,
+  nested: boolean
+): { surfaceInset: number; cardContentIndent: number } {
+  // Why: the shared child wrapper already inherits the parent's group and content offsets.
+  if (nested) {
+    return { surfaceInset: LINEAGE_NESTED_ROW_SURFACE_INSET, cardContentIndent: 0 }
+  }
+
+  const projectTreeDepth = itemRow.occurrence?.childGroupKey?.startsWith('project-tree:')
+    ? itemRow.depth
+    : 0
+  const isGrouped = ctx.groupBy !== 'none'
+  const paddingLeft =
+    getWorktreeCardContentIndent({
+      isGrouped,
+      groupDepth: itemRow.groupDepth,
+      lineageDepth: itemRow.depth - projectTreeDepth
+    }) +
+    projectTreeDepth * PROJECT_TREE_INDENT
+  const surfaceInset =
+    getWorktreeCardSurfaceInset({ isGrouped, groupDepth: itemRow.groupDepth }) +
+    projectTreeDepth * PROJECT_TREE_INDENT
+  return {
+    surfaceInset,
+    cardContentIndent: Math.max(0, paddingLeft - surfaceInset)
+  }
 }
 
 export function renderWorktreeItemRow(
@@ -122,6 +167,8 @@ export function renderWorktreeItemRow(
         selectedWorktrees={isMultiSelected ? ctx.selectedWorktrees : undefined}
         nativeDragEnabled={false}
         showWorkspaceStatusDot
+        hasUncommittedChanges={ctx.dirtyWorktreeIds.has(itemRow.worktree.id)}
+        baseDivergence={ctx.baseDivergenceByWorktreeId.get(itemRow.worktree.id)}
         isLineageDropTarget={Boolean(isLineageDropTarget)}
         contentIndent={cardContentIndent}
         flushSurface
@@ -146,6 +193,14 @@ export function renderWorktreeItemRow(
           itemRow.lineageGroupKey ? ctx.getLineageToggleHandler(itemRow.lineageGroupKey) : undefined
         }
       />
+      {!nested && ctx.worktreeDragState.draggingWorktreeId === null && (
+        <ProjectTreeGuides
+          row={itemRow}
+          surfaceInset={surfaceInset}
+          contentIndent={cardContentIndent}
+          newCardStyle={ctx.settings?.experimentalNewWorktreeCardStyle === true}
+        />
+      )}
     </div>
   )
 }

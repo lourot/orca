@@ -12,6 +12,7 @@ import { useWorktreeListScrollToTop } from './use-scroll-to-top'
 import { getActiveDescendantOptionId } from '../navigation/active-descendant-option'
 import { useDraggedSubtreeRanges, useLineageRowProjection } from '../listing/lineage-row-projection'
 import { useFolderWorkspacePathStatusRows } from '../listing/use-folder-path-statuses'
+import { useWorktreeSidebarRepoSignals } from '../listing/use-worktree-sidebar-repo-signals'
 import { useGroupToggleWithScrollAnchor } from './use-group-toggle'
 import { usePendingSidebarReveal } from '../navigation/use-pending-reveal'
 import { usePrimaryActiveWorktreeRow } from '../navigation/use-active-row'
@@ -188,6 +189,8 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     folderWorkspaces: props.folderWorkspaces
   })
 
+  const repoSignals = useWorktreeSidebarRepoSignals({ worktrees: props.worktrees, repoMap })
+
   const { showScrollToTop, scrollToTop } = useWorktreeListScrollToTop({
     scrollElement,
     onUserScrollIntent: markDirectScrollInput
@@ -352,6 +355,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     measureVirtualRowElement,
     settings,
     projectActions,
+    ...repoSignals,
     newCardStyle,
     newCardStyleV2,
     projectGroups,
