@@ -7,33 +7,70 @@ import { getOptionalStringFlag, getRequiredStringFlag } from '../arguments/flags
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callFileOpen } from './file-open-call'
-import {
-  formatOpenChangedResult,
-  type FileOpenRecord,
-  type OpenChangedMode
-} from './file-open-changed-format'
-import { resolveFilePath } from './file-open-path'
-import {
-  getOptionalWorktreeSelector,
-  resolveCurrentWorktreeSelector
-} from '../workspace-selection/workspace-selector'
+import { absoluteWhenCwdOutsideWorkspace, getFileWorktreeSelector } from './file-worktree-selector'
 
-async function getFileWorktreeSelector({ flags, cwd, client }: HandlerContext): Promise<string> {
-  const worktree = flags.get('worktree')
-  if (flags.has('worktree') && (typeof worktree !== 'string' || worktree.length === 0)) {
-    throw new RuntimeClientError('invalid_argument', 'Missing value for --worktree.')
+type FileOpenMode = 'edit' | 'diff'
+type OpenChangedMode = FileOpenMode | 'both'
+
+type FileOpenRecord = {
+  path: string
+  mode: FileOpenMode
+  staged?: boolean
+  opened: boolean
+  kind?: RuntimeFileOpenResult['kind']
+  skipped?: boolean
+  reason?: string
+}
+
+type FileOpenChangedResult = {
+  worktree: string
+  mode: OpenChangedMode
+  opened: FileOpenRecord[]
+  skipped: FileOpenRecord[]
+  totalChanged: number
+}
+
+// Only UNC roots need Linux-path translation; backslash filenames have no equivalent Windows spelling.
+function toWorktreeRootPathFlavor(rootPath: string, cwd: string, path: string): string {
+  // Interop may omit WSL_DISTRO_NAME; the launcher's UNC cwd also identifies the caller's distro.
+  const distro = process.env.WSL_DISTRO_NAME || parseWslUncPath(cwd)?.distro
+  if (
+    !distro ||
+    !path.startsWith('/') ||
+    path.startsWith('//') ||
+    path.includes('\\') ||
+    !isWslUncPath(rootPath)
+  ) {
+    return path
   }
-  const explicit = await getOptionalWorktreeSelector(flags, 'worktree', cwd, client)
-  if (explicit) {
-    return explicit
+  return toWindowsWslPath(path, distro)
+}
+
+async function resolveFilePath(
+  ctx: HandlerContext,
+  worktree: string,
+  path: string
+): Promise<string> {
+  if (!isRuntimePathAbsolute(path)) {
+    return path
   }
-  if (client.isRemote) {
+  // Relativize only paths inside the worktree; leave others for the runtime guard.
+  const result = await ctx.client.call<{ worktree: RuntimeWorktreeRecord }>('worktree.show', {
+    worktree
+  })
+
+  const rootPath = result.result.worktree.path
+  const relativePath = relativePathInsideRoot(
+    rootPath,
+    toWorktreeRootPathFlavor(rootPath, ctx.cwd, path)
+  )
+  if (relativePath === '') {
     throw new RuntimeClientError(
       'invalid_argument',
-      'Remote file commands require --worktree because the client cwd cannot identify a server worktree.'
+      'The selected worktree root is a directory, not a file-open target.'
     )
   }
-  return await resolveCurrentWorktreeSelector(cwd, client)
+  return relativePath ?? path
 }
 
 function getOpenChangedMode(flags: Map<string, string | boolean>): OpenChangedMode {
@@ -132,8 +169,12 @@ export const FILE_HANDLERS: Record<string, CommandHandler> = {
   'file open': async (ctx) => {
     const path = getRequiredStringFlag(ctx.flags, 'path')
     const position = getFileOpenPosition(ctx.flags)
-    const worktree = await getFileWorktreeSelector(ctx)
-    const relativePath = await resolveFilePath(ctx, worktree, path)
+    const { worktree, cwdOutsideWorkspace } = await getFileWorktreeSelector(ctx)
+    const relativePath = await resolveFilePath(
+      ctx,
+      worktree,
+      absoluteWhenCwdOutsideWorkspace(ctx.cwd, path, cwdOutsideWorkspace)
+    )
     const result = await callFileOpen(ctx, 'files.open', {
       worktree,
       relativePath,
@@ -146,7 +187,7 @@ export const FILE_HANDLERS: Record<string, CommandHandler> = {
   'file diff': async (ctx) => {
     const path = getRequiredStringFlag(ctx.flags, 'path')
     const staged = ctx.flags.get('staged') === true
-    const worktree = await getFileWorktreeSelector(ctx)
+    const { worktree } = await getFileWorktreeSelector(ctx)
     const relativePath = await resolveFilePath(ctx, worktree, path)
     const result = await callFileOpen(ctx, 'files.openDiff', {
       worktree,
@@ -159,7 +200,7 @@ export const FILE_HANDLERS: Record<string, CommandHandler> = {
   },
   'file open-changed': async (ctx) => {
     const mode = getOpenChangedMode(ctx.flags)
-    const worktree = await getFileWorktreeSelector(ctx)
+    const { worktree } = await getFileWorktreeSelector(ctx)
     const status = await ctx.client.call<GitStatusResult>('git.status', { worktree })
     const opened: FileOpenRecord[] = []
     const skipped: FileOpenRecord[] = []
