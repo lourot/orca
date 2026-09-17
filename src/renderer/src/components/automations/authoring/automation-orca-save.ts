@@ -34,7 +34,7 @@ import {
   saveExistingAutomation
 } from './automation-orca-save-operations'
 import type { AutomationSaveContext } from './automation-save-context'
-import { completeAutomationSave } from './automation-save-completion'
+import * as runGuards from './automation-guard-save-fields'
 
 /** Saves an Orca automation, including destination validation and host moves. */
 export async function saveOrcaAutomation(
@@ -214,7 +214,7 @@ export async function saveOrcaAutomation(
     ...(edited('reuseSession') || edited('workspaceMode')
       ? { reuseSession: draft.workspaceMode === 'existing' && draft.reuseSession }
       : {}),
-    ...(edited('missedRunGraceMinutes') ? { missedRunGraceMinutes } : {})
+    ...runGuards.editedAutomationGuardUpdates(draft, edited, missedRunGraceMinutes)
   }
   if (!currentAutomation || (scheduleEdited && currentAutomation.rrule !== rrule)) {
     updates.rrule = rrule
@@ -239,9 +239,7 @@ export async function saveOrcaAutomation(
     timezone,
     rrule: currentAutomation ? currentAutomation.rrule : rrule,
     dtstart: currentAutomation ? currentAutomation.dtstart : (updates.dtstart ?? time.now),
-    missedRunGraceMinutes: currentAutomation
-      ? currentAutomation.missedRunGraceMinutes
-      : missedRunGraceMinutes,
+    ...runGuards.automationGuardCreateFields(currentAutomation, draft, missedRunGraceMinutes),
     ...updates
   })
 

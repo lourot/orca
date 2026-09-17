@@ -155,44 +155,39 @@ export class RuntimeAutomationController {
     if (input.reuseSession && target.workspaceMode !== 'existing') {
       throw new Error('Session reuse requires an existing workspace target.')
     }
-    const { on: rules, bot: botTarget } = await botAutomationCreateRules(this, bot, input)
-    const chosen = destination ?? input.destination
-    return await this.webhooks.save(bot && { botId: bot.id }, rules, async (on, id) => {
-      assertAutomationBotAtWrite(store, botTarget, pendingOfferBotId)
-      const automation = store.createAutomation!(
-        {
-          creationKey: input.creationKey,
-          name: input.name,
-          prompt: input.prompt,
-          precheck: input.precheck,
-          agentId: bot ? botAutomationAgent(botTarget, bot) : input.agentId,
-          extraAgentArgs: input.extraAgentArgs,
-          launchSetupPatch: input.launchSetupPatch,
-          runContext: input.runContext,
-          sourceContext: input.sourceContext,
-          ...(botTarget ? { bot: botTarget } : {}),
-          ...(on ? { on } : {}),
-          ...(input.once ? { once: input.once } : {}),
-          projectId: target.projectId,
-          workspaceMode: target.workspaceMode,
-          workspaceId: target.workspaceId,
-          baseBranch: input.baseBranch,
-          setupDecision: input.setupDecision,
-          setupTrustHash: input.setupTrustHash,
-          reuseSession: input.reuseSession,
-          timezone: input.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-          timezoneExplicit: input.timezoneExplicit,
-          rrule: input.rrule,
-          dtstart: input.dtstart,
-          enabled: input.enabled,
-          missedRunGraceMinutes: input.missedRunGraceMinutes,
-          createdBy: input.createdBy
-        },
-        { destination: chosen, id, resolvedRepo: target.repo ?? undefined }
-      )
-      await store.flushPendingOrThrowAsync?.({ drainToStableGeneration: false })
-      return automation
-    })
+    const automation = this.store.createAutomation(
+      {
+        creationKey: input.creationKey,
+        name: input.name,
+        prompt: input.prompt,
+        precheck: input.precheck,
+        agentId: input.agentId,
+        extraAgentArgs: input.extraAgentArgs,
+        launchSetupPatch: input.launchSetupPatch,
+        runContext: input.runContext,
+        sourceContext: input.sourceContext,
+        projectId: target.projectId,
+        workspaceMode: target.workspaceMode,
+        workspaceId: target.workspaceId,
+        baseBranch: input.baseBranch,
+        setupDecision: input.setupDecision,
+        setupTrustHash: input.setupTrustHash,
+        reuseSession: input.reuseSession,
+        skipWhileSessionOpen: input.skipWhileSessionOpen,
+        skipWhileAgentOpen: input.skipWhileAgentOpen,
+        keepSessionOpen: input.keepSessionOpen,
+        timezone: input.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+        rrule: input.rrule,
+        dtstart: input.dtstart,
+        enabled: input.enabled,
+        missedRunGraceMinutes: input.missedRunGraceMinutes,
+        minMinutesSinceLastRun: input.minMinutesSinceLastRun,
+        skipWhileRunActive: input.skipWhileRunActive
+      },
+      { destination: destination ?? input.destination, resolvedRepo: target.repo ?? undefined }
+    )
+    await this.store.flushPendingOrThrowAsync?.({ drainToStableGeneration: false })
+    return automation
   }
 
   async update(

@@ -8,8 +8,9 @@ import type {
 import type {
   AutomationDispatchResult,
   AutomationRun,
-  ReadonlyAutomationRun
-} from '../../../../shared/automations/history/automation-run'
+  AutomationRunStatus,
+  AutomationRunTrigger
+} from '../../../shared/automations/history/automation-run'
 import type {
   AutomationCapturedHostIssue,
   AutomationChangeSelector,
@@ -201,13 +202,18 @@ export class AutomationPersistence {
   }
 
   recordRepeatedAutomationSkip(
-    ...args: ArgsAfterOperations<typeof recordRepeatedAutomationSkipOperation>
-  ) {
-    return recordRepeatedAutomationSkipOperation(getAutomationRunOperations(this), ...args)
-  }
-
-  foldAutomationEvent(automationId: string, event: AutomationRunEvent): AutomationRun | null {
-    return foldAutomationEventOperation(getAutomationRunOperations(this), automationId, event)
+    automationId: string,
+    error: string,
+    scheduledFor: number,
+    status: AutomationRunStatus = 'skipped_unavailable'
+  ): AutomationRun | null {
+    return recordRepeatedAutomationSkipOperation(
+      getAutomationRunOperations(this),
+      automationId,
+      error,
+      scheduledFor,
+      status
+    )
   }
 
   updateAutomationRun(result: AutomationDispatchResult): AutomationRun {

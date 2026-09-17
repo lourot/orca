@@ -20,6 +20,7 @@ import {
 } from './automation-format'
 import { printResult } from '../output/command-result-output'
 import {
+  getOptionalNonNegativeIntegerFlag,
   getOptionalPositiveIntegerFlag,
   getOptionalStringFlag,
   getPresentStringFlag,
@@ -45,6 +46,7 @@ import {
   getProviderFlag,
   getReuseSessionFlag,
   getScheduleFlag,
+  getSkipWhileRunActiveFlag,
   getSourceContextFlag,
   getWorkspaceModeFlag
 } from './automation-handler-flags'
@@ -165,6 +167,11 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       ...getTimezoneFlags(flags),
       enabled: getEnabledFlag(flags),
       missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
+      minMinutesSinceLastRun: getOptionalNonNegativeIntegerFlag(
+        flags,
+        'min-minutes-since-last-run'
+      ),
+      skipWhileRunActive: getSkipWhileRunActiveFlag(flags),
       ...schedule
     } satisfies AutomationCreateParams
     await assertAutomationFieldsSupported(client, create)
@@ -218,8 +225,11 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       ...getTimezoneFlags(flags),
       enabled: getEnabledFlag(flags),
       missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
-      ...(on ? { on } : {}),
-      ...(once ? { once } : {}),
+      minMinutesSinceLastRun: getOptionalNonNegativeIntegerFlag(
+        flags,
+        'min-minutes-since-last-run'
+      ),
+      skipWhileRunActive: getSkipWhileRunActiveFlag(flags),
       ...schedule
     } satisfies AutomationUpdateParams
     await assertAutomationFieldsSupported(client, updates)

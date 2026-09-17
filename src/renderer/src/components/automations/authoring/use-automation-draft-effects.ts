@@ -153,6 +153,7 @@ export function useAutomationDraftEffects({
             }
           : {}),
         missedRunGraceMinutes: template.missedRunGraceMinutes ?? current.missedRunGraceMinutes,
+        minMinutesSinceLastRun: template.minMinutesSinceLastRun ?? current.minMinutesSinceLastRun,
         scheduleWarning: null
       }))
     },
