@@ -31,12 +31,13 @@ import {
 import { createAutomationRunWriter, type AutomationRunWriter } from './automation-run-writer'
 import { reportAutomationScheduleDrift } from './schedule-drift-report'
 import {
-  describeScheduledTickRefusal,
   missedBeyondGrace,
   recordMissedRun,
   recordRefusedAutomationRun,
   recordUnevaluableAutomation
 } from './dispatch-refusal'
+import type { AutomationSessionProbes } from './automation-run-guards'
+import { createAutomationRunGuards } from './automation-run-guard-binding'
 import type {
   AutomationsChangedPayload,
   PublishAutomationsChanged
@@ -64,6 +65,7 @@ export class AutomationService {
   private readonly publish: PublishAutomationsChanged | null
   private readonly runs: AutomationRunWriter
   private readonly completionWatcher: AutomationRunCompletionWatcher | null
+  private readonly guards: ReturnType<typeof createAutomationRunGuards>
   /** Desktop automation traffic holds this lease to defer queued external probes. */
   externalProbePriority: (<T>(run: () => T) => T) | null = null
 
@@ -78,7 +80,7 @@ export class AutomationService {
       chatDispatcher?: HeadlessAutomationDispatcher
       terminalObserver?: AutomationRunTerminalObserver
       onAutomationsChanged?: PublishAutomationsChanged
-    } = {}
+    } & AutomationSessionProbes = {}
   ) {
     this.store = store
     this.tickMs = opts.tickMs ?? DEFAULT_TICK_MS
@@ -89,6 +91,7 @@ export class AutomationService {
     this.chatDispatcher = opts.chatDispatcher ?? null
     this.publish = opts.onAutomationsChanged ?? null
     this.runs = createAutomationRunWriter(store, this.publish)
+    this.guards = createAutomationRunGuards(store, this.runs, opts)
     this.completionWatcher = opts.terminalObserver
       ? new AutomationRunCompletionWatcher({
           observer: opts.terminalObserver,
@@ -151,8 +154,13 @@ export class AutomationService {
       throw new Error('Automation not found.')
     }
     const automation = captureLegacyRunTarget(this.store, listed, this.allowRemoteHostScheduling)
+    const now = Date.now()
+    const blocked = await this.guards.refuseManualRun(automation, now)
+    if (blocked) {
+      return blocked
+    }
     const target = this.resolveTarget(automation)
-    const run = await this.runs.createRun(automation, Date.now(), 'manual')
+    const run = await this.runs.createRun(automation, now, 'manual')
     return await this.requestDispatch(automation, run, target, generation)
   }
 
@@ -248,13 +256,8 @@ export class AutomationService {
     // Fold recurring refusals before creating rows so they do not evict real run history.
     const target = this.resolveTarget(automation)
     const canDispatch = this.canDispatchToRenderer() || Boolean(this.headlessDispatcher)
-    const refusal = await describeScheduledTickRefusal(this.store, { target, canDispatch })
-    // Once WSL owns the schedule, avoid churning skips on the retained local copy.
-    if (refusal?.errorCode === 'wslMoveOwnedByHost') {
-      await this.runs.advanceNextRun(automation.id, now)
-      return
-    }
-    if (refusal && (await this.runs.repeatSkip(automation.id, refusal.error, scheduledFor))) {
+    const occurrence = { automation, target, canDispatch, scheduledFor, now }
+    if (await this.guards.refuseScheduledOccurrence(occurrence)) {
       await this.runs.advanceNextRun(automation.id, now)
       return
     }

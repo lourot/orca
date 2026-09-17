@@ -1,6 +1,7 @@
 import type { TuiAgent } from './agent-launch/catalog/tui-agent'
 import type { SetupDecision } from './worktree/create-types'
 import type { TaskSourceContext, WorkspaceRunContext } from './task-source-context'
+import type { AutomationRunStatus } from './automation-run-status'
 import type {
   AutomationLaunchSetup,
   AutomationLaunchSetupPatch,
@@ -18,29 +19,12 @@ export type AutomationWorkspaceMode = 'existing' | 'new_per_run'
 export type AutomationExecutionTargetType = 'local' | 'ssh'
 export type AutomationSchedulerOwner = 'local_host_service' | 'ssh_bridge' | 'remote_host_service'
 export type AutomationMissedRunPolicy = 'run_once_within_grace'
-export type AutomationRunStatus =
-  | 'pending'
-  | 'dispatching'
-  | 'dispatched'
-  | 'completed'
-  | 'skipped_precheck'
-  | 'skipped_missed'
-  | 'skipped_unavailable'
-  | 'skipped_needs_interactive_auth'
-  | 'dispatch_failed'
 export type AutomationRunTrigger = 'scheduled' | 'manual'
 
-/** Statuses a run can never leave; only these are safe to evict from history. */
-export function isFinalAutomationRunStatus(status: AutomationRunStatus): boolean {
-  return (
-    status === 'completed' ||
-    status === 'dispatch_failed' ||
-    status === 'skipped_precheck' ||
-    status === 'skipped_missed' ||
-    status === 'skipped_unavailable' ||
-    status === 'skipped_needs_interactive_auth'
-  )
-}
+// Re-exported so the many type-only importers of the automation surface keep one entry point;
+// the finality rule itself lives with the union it must stay exhaustive over.
+export type { AutomationRunStatus }
+export { isFinalAutomationRunStatus } from './automation-run-status'
 
 export type AutomationSchedulePreset = 'hourly' | 'daily' | 'weekdays' | 'weekly' | 'custom'
 export type AutomationRunUsageProvider = 'claude' | 'codex'
@@ -135,12 +119,31 @@ export type Automation = {
   baseBranch: string | null
   setupDecision?: SetupDecision
   reuseSession: boolean
+  /** Skip a run while a session this automation started is still open. Absent means off;
+   *  ignored when `reuseSession` is on. */
+  skipWhileSessionOpen?: boolean
+  /** Skip a scheduled run while any agent is live or sleeping in the existing workspace. Absent
+   *  means off; exclusive with `reuseSession` and `skipWhileSessionOpen`. */
+  skipWhileAgentOpen?: boolean
+  /** Leave a Fresh run's session open when it finishes. Absent means Orca closes it; Reuse
+   *  and both skip modes always leave it open. */
+  keepSessionOpen?: boolean
   timezone: string
   rrule: string
   dtstart: number
   enabled: boolean
   nextRunAt: number
   lastRunAt?: number
+  /** Why: `lastRunAt` is stamped by every run-status write including skips, so a
+   *  cooldown built on it resets its own clock. This one moves only on dispatch.
+   *  Host-written — never part of a create/update input. */
+  lastDispatchedAt?: number
+  /** Skip a scheduled occurrence when the last dispatch is newer than this. 0 = off.
+   *  Optional on the record; `normalizeStoredAutomation` gives every read a value. */
+  minMinutesSinceLastRun?: number
+  /** Skip a scheduled occurrence while a previous run of this automation is still
+   *  active. Absent means on — see `normalizeStoredAutomation`. */
+  skipWhileRunActive?: boolean
   missedRunPolicy: AutomationMissedRunPolicy
   missedRunGraceMinutes: number
   createdAt: number
@@ -209,11 +212,16 @@ export type AutomationCreateInput = {
   baseBranch?: string | null
   setupDecision?: SetupDecision
   reuseSession?: boolean
+  skipWhileSessionOpen?: boolean
+  skipWhileAgentOpen?: boolean
+  keepSessionOpen?: boolean
   timezone: string
   rrule: string
   dtstart: number
   enabled?: boolean
   missedRunGraceMinutes?: number
+  minMinutesSinceLastRun?: number
+  skipWhileRunActive?: boolean
 }
 
 export type AutomationUpdateInput = { launchSetupPatch?: AutomationLaunchSetupPatch } & Partial<
@@ -232,11 +240,16 @@ export type AutomationUpdateInput = { launchSetupPatch?: AutomationLaunchSetupPa
     | 'baseBranch'
     | 'setupDecision'
     | 'reuseSession'
+    | 'skipWhileSessionOpen'
+    | 'skipWhileAgentOpen'
+    | 'keepSessionOpen'
     | 'timezone'
     | 'rrule'
     | 'dtstart'
     | 'enabled'
     | 'missedRunGraceMinutes'
+    | 'minMinutesSinceLastRun'
+    | 'skipWhileRunActive'
   >
 >
 

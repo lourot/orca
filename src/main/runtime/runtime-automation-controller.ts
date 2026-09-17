@@ -126,7 +126,9 @@ export class RuntimeAutomationController {
         rrule: input.rrule,
         dtstart: input.dtstart,
         enabled: input.enabled,
-        missedRunGraceMinutes: input.missedRunGraceMinutes
+        missedRunGraceMinutes: input.missedRunGraceMinutes,
+        minMinutesSinceLastRun: input.minMinutesSinceLastRun,
+        skipWhileRunActive: input.skipWhileRunActive
       },
       { destination: destination ?? input.destination, resolvedRepo: target.repo ?? undefined }
     )
@@ -245,7 +247,9 @@ export class RuntimeAutomationController {
       'rrule',
       'dtstart',
       'enabled',
-      'missedRunGraceMinutes'
+      'missedRunGraceMinutes',
+      'minMinutesSinceLastRun',
+      'skipWhileRunActive'
     ] as const
     for (const key of keys) {
       if (hasRuntimeAutomationUpdateValue(updates, key)) {

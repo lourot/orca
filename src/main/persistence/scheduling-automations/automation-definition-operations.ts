@@ -38,9 +38,10 @@ import {
   getAutomationContextsForRepo,
   automationContextAfterUpdate,
   getAutomationSchedulerOwner,
-  normalizeAutomationSessionReuse,
-  normalizeAutomationSetupDecisionForWorkspaceMode
+  normalizeAutomationSetupDecisionForWorkspaceMode,
+  normalizeStoredAutomation
 } from './automation-context-migration'
+import * as sessionMode from './automation-session-mode'
 import {
   automationProjectionContext,
   automationWorkspaceSshPin,
@@ -58,7 +59,7 @@ export type AutomationDefinitionOperations = {
 
 export function listAutomations(state: PersistedState): Automation[] {
   return (state.automations ?? [])
-    .map((automation) => automationWithLaunchSetup(normalizeAutomationSessionReuse(automation)))
+    .map((automation) => automationWithLaunchSetup(normalizeStoredAutomation(automation)))
     .sort((left, right) => left.name.localeCompare(right.name))
 }
 
@@ -131,7 +132,7 @@ export function createAutomation(
       input.workspaceMode,
       input.setupDecision
     ),
-    reuseSession: input.workspaceMode === 'existing' ? (input.reuseSession ?? false) : false,
+    ...sessionMode.createdAutomationSessionFields(input),
     timezone: input.timezone,
     rrule: input.rrule,
     dtstart: input.dtstart,
@@ -139,6 +140,8 @@ export function createAutomation(
     nextRunAt: nextAutomationOccurrenceAfter(input.rrule, input.dtstart, now),
     missedRunPolicy: 'run_once_within_grace',
     missedRunGraceMinutes: input.missedRunGraceMinutes ?? 720,
+    minMinutesSinceLastRun: input.minMinutesSinceLastRun ?? 0,
+    skipWhileRunActive: input.skipWhileRunActive ?? true,
     createdAt: now,
     updatedAt: now
   }
@@ -255,10 +258,7 @@ export function updateAutomation(
             )
           : normalizeAutomationSetupDecisionForWorkspaceMode(workspaceMode, current.setupDecision)
         : undefined,
-    reuseSession:
-      workspaceMode === 'existing'
-        ? (updates.reuseSession ?? current.reuseSession ?? false)
-        : false,
+    ...sessionMode.resolveAutomationSessionMode(workspaceMode, updates, current),
     rrule,
     dtstart,
     nextRunAt: scheduleChanged
@@ -266,6 +266,7 @@ export function updateAutomation(
       : current.nextRunAt,
     updatedAt: Date.now()
   }
+  sessionMode.omitFalseSessionFlags(merged)
   if (retainContexts && !Object.hasOwn(current, 'sourceContext')) {
     delete merged.sourceContext
   }
