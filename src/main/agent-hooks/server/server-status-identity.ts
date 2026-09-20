@@ -58,7 +58,7 @@ export function toAgentStatusIpcPayload(
 ): AgentStatusIpcPayload {
   return {
     paneKey: entry.paneKey,
-    ...(entry.paneSleep ? { paneSleep: entry.paneSleep } : {}),
+    ...(entry.hookEventName ? { hookEventName: entry.hookEventName } : {}),
     ...(entry.launchToken ? { launchToken: entry.launchToken } : {}),
     tabId: entry.tabId,
     worktreeId: entry.worktreeId,
