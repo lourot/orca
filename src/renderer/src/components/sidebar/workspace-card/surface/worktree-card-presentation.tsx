@@ -9,6 +9,7 @@ import {
   WorktreeCardMetaDetailsHover
 } from '../details/worktree-card-details-items'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
+import { normalizeWorktreeTags } from '../../../../../../shared/worktree/worktree-tags'
 
 function getVisibleContextLabel(
   projectLabel: string | undefined,
@@ -57,7 +58,9 @@ export function buildWorktreeCardPresentation(card: WorktreeCardController) {
     hoverJiraIssue,
     hoverReview,
     hoverComment,
-    showDeleteQuickAction
+    hoverUnsentReviewNoteCount,
+    showDeleteQuickAction,
+    baseDivergence
   } = card
 
   // Why: pinned trees mix repos, so ordinary rows lead with the project chip; cross-repo children keep the regular project badge.
@@ -81,7 +84,8 @@ export function buildWorktreeCardPresentation(card: WorktreeCardController) {
   // Why: rebases already surface in source control, so dense cards skip the persistent rebase chip.
   const showConflictOperationBadge =
     !!conflictOperation && conflictOperation !== 'unknown' && conflictOperation !== 'rebase'
-  const hasMetadataBadge = showConflictOperationBadge
+  const showBaseDivergence =
+    !isFolder && !!baseDivergence && (baseDivergence.ahead > 0 || baseDivergence.behind > 0)
   const showUnreadQuickAction = !affiliateListMode && showStatus && !newCardStyle
   // Why: the slot owns the unread/status lane; legacy keeps the bell toggle, the new card keeps the glyph passive.
   const showCombinedStatusSlot = showStatus
@@ -101,9 +105,10 @@ export function buildWorktreeCardPresentation(card: WorktreeCardController) {
     showMetaRowDetails
   )
   // Why: without the identity meta row, a compact card keeps a row only for badges and the timer.
-  const hasMetaRow = cardDetails.metaRow
+  const hasPrimaryMetaRow = cardDetails.metaRow
     ? hasDetailedMetaRowContent
-    : hasMetadataBadge || cacheStartedAt != null
+    : showConflictOperationBadge || cacheStartedAt != null
+  const hasMetaRow = hasPrimaryMetaRow || showBaseDivergence
   const showHeaderActions = showTitleRowPrimary || showDeleteQuickAction
   const trimmedVisibleCardTitle = visibleCardTitle.trim()
   const showBranchIdentityHover = newCardStyle
@@ -130,6 +135,7 @@ export function buildWorktreeCardPresentation(card: WorktreeCardController) {
         jiraIssue: hoverJiraIssue,
         review: hoverReview,
         comment: hoverComment,
+        unsentReviewNoteCount: hoverUnsentReviewNoteCount,
         automationProvenance: metaAutomationProvenance,
         cliProvenance: metaCliProvenance
       }) ||
@@ -157,8 +163,13 @@ export function buildWorktreeCardPresentation(card: WorktreeCardController) {
   const titleRowIndicators = showTitleRowIndicators ? (
     <div className="ml-auto flex shrink-0 items-center gap-1 pr-1.5">{detailsAndPorts}</div>
   ) : null
+  const visibleTags = cardProps.includes('tags') ? normalizeWorktreeTags(worktree.tags) : []
   const hasSecondaryCardContent =
-    hasMetaRow || !!remoteBranchConflict || showInlineAgentList || showLineageChildChip
+    hasMetaRow ||
+    !!remoteBranchConflict ||
+    visibleTags.length > 0 ||
+    showInlineAgentList ||
+    showLineageChildChip
   const titleOnlyCard = !hasSecondaryCardContent
 
   return {
@@ -171,11 +182,13 @@ export function buildWorktreeCardPresentation(card: WorktreeCardController) {
     showDetachedHeadInMetaRow,
     showBranch,
     showConflictOperationBadge,
+    showBaseDivergence,
     showUnreadQuickAction,
     showCombinedStatusSlot,
     showTitleRowPrimary,
     showMetaRowDetails,
     showTitleRowIndicators,
+    hasPrimaryMetaRow,
     hasMetaRow,
     showHeaderActions,
     showDeleteQuickAction,
@@ -187,6 +200,7 @@ export function buildWorktreeCardPresentation(card: WorktreeCardController) {
     cardStyle,
     detailsAndPorts,
     titleRowIndicators,
+    visibleTags,
     titleOnlyCard
   }
 }

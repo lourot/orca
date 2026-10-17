@@ -1,11 +1,14 @@
-import type { AppState } from '@/store'
+import { readOwnedGeneralNotes } from '@/store/diff-comment-owner'
+import type { AppState } from '@/store/types'
 import { useOwnedDiffComments } from '../../../diff-comments/use-diff-comment-owner'
 import { withoutMarkdownReviewNotes } from '@/lib/markdown-review-notes-setting'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { formatDiffComments } from '@/lib/diff-comments-format'
+import { formatReviewNotes } from '@/lib/diff-comments-format'
 import { describeClipboardWriteFailure } from '@/lib/clipboard-write-failure'
+import { useAppStore } from '@/store'
+import { selectWorktreeGeneralNotesOrEmpty } from '@/store/worktree-diff-comments-selector'
 import { useVisibleWorktreeDiffComments } from '../../../diff-comments/use-visible-worktree-diff-comments'
 import {
   countPendingDiffCommentsClear,
@@ -14,6 +17,8 @@ import {
   type PendingDiffCommentsClear
 } from './diff-comments-clear-dialog-state'
 import { useCopyFeedbackState } from './copy-feedback'
+
+const SHELF_REVEAL_REQUEST_TTL_MS = 5000
 
 export function useSourceControlDiffCommentNotes({
   activeWorktreeId,
@@ -27,6 +32,11 @@ export function useSourceControlDiffCommentNotes({
   const { comments: diffCommentsForActive, markdownReviewNotesEnabled } =
     useVisibleWorktreeDiffComments(activeWorktreeId, 'selection')
   const diffCommentCount = diffCommentsForActive.length
+  const generalNotesForActive = useAppStore((s) =>
+    selectWorktreeGeneralNotesOrEmpty(s, activeWorktreeId)
+  )
+  const noteCount = diffCommentCount + generalNotesForActive.length
+  const [generalNoteComposerOpen, setGeneralNoteComposerOpen] = useState(false)
   // Index counts once so each row need not refilter every comment.
   const diffCommentCountByPath = useMemo(() => {
     const map = new Map<string, number>()
@@ -36,10 +46,22 @@ export function useSourceControlDiffCommentNotes({
     return map
   }, [diffCommentsForActive])
   const diffCommentsPrompt = useMemo(
-    () => formatDiffComments(diffCommentsForActive),
-    [diffCommentsForActive]
+    () => formatReviewNotes([...generalNotesForActive, ...diffCommentsForActive]),
+    [diffCommentsForActive, generalNotesForActive]
   )
   const [diffCommentsExpanded, setDiffCommentsExpanded] = useState(false)
+  const shelfRevealRequest = useAppStore((s) => s.diffNotesShelfRevealRequest)
+  const consumeShelfRevealRequest = useAppStore((s) => s.consumeDiffNotesShelfRevealRequest)
+  useEffect(() => {
+    if (!activeWorktreeId || shelfRevealRequest?.worktreeId !== activeWorktreeId) {
+      return
+    }
+    if (Date.now() - shelfRevealRequest.issuedAt <= SHELF_REVEAL_REQUEST_TTL_MS) {
+      // oxlint-disable-next-line react-doctor/no-adjust-state-on-prop-change -- Why: a one-shot store request with a wall-clock TTL that must be consumed (a store write), so it cannot run during render.
+      setDiffCommentsExpanded(true)
+    }
+    consumeShelfRevealRequest(activeWorktreeId)
+  }, [activeWorktreeId, consumeShelfRevealRequest, shelfRevealRequest])
   const [diffCommentsCopied, showDiffCommentsCopied] = useCopyFeedbackState(false)
   const [pendingDiffCommentsClear, setPendingDiffCommentsClear] =
     useState<PendingDiffCommentsClear | null>(null)
@@ -50,9 +72,15 @@ export function useSourceControlDiffCommentNotes({
     setNotesWorktreeId(activeWorktreeId)
     setPendingDiffCommentsClear(null)
     setIsClearingDiffComments(false)
+    setGeneralNoteComposerOpen(false)
   }
+  const openGeneralNoteComposer = useCallback(() => {
+    setDiffCommentsExpanded(true)
+    setGeneralNoteComposerOpen(true)
+  }, [])
+  const closeGeneralNoteComposer = useCallback(() => setGeneralNoteComposerOpen(false), [])
   const handleCopyDiffComments = useCallback(async (): Promise<void> => {
-    if (diffCommentsForActive.length === 0) {
+    if (noteCount === 0) {
       return
     }
     try {
@@ -68,10 +96,15 @@ export function useSourceControlDiffCommentNotes({
         { description: describeClipboardWriteFailure(error) }
       )
     }
-  }, [diffCommentsForActive, diffCommentsPrompt, showDiffCommentsCopied])
+  }, [noteCount, diffCommentsPrompt, showDiffCommentsCopied])
 
   // Count the captured copy's notes, whichever twin is selected now; a copy gone since opening keeps its count so confirming reports the failure.
   const ownedComments = useOwnedDiffComments(pendingDiffCommentsClear?.owner ?? null)
+  const ownedGeneralNotes = useAppStore((state) =>
+    pendingDiffCommentsClear?.owner
+      ? readOwnedGeneralNotes(state, pendingDiffCommentsClear.owner)
+      : undefined
+  )
   const pendingDiffCommentsClearCount = useMemo(() => {
     if (!pendingDiffCommentsClear || pendingDiffCommentsClear.worktreeId !== activeWorktreeId) {
       return 0
@@ -79,12 +112,21 @@ export function useSourceControlDiffCommentNotes({
     if (!ownedComments) {
       return pendingDiffCommentsClear.count
     }
-    return countPendingDiffCommentsClear(
+    const fileNoteCount = countPendingDiffCommentsClear(
       pendingDiffCommentsClear,
       activeWorktreeId,
       markdownReviewNotesEnabled ? ownedComments : withoutMarkdownReviewNotes(ownedComments)
     )
-  }, [activeWorktreeId, markdownReviewNotesEnabled, ownedComments, pendingDiffCommentsClear])
+    const generalNoteCount =
+      pendingDiffCommentsClear.kind === 'all' ? (ownedGeneralNotes?.length ?? 0) : 0
+    return fileNoteCount + generalNoteCount
+  }, [
+    activeWorktreeId,
+    markdownReviewNotesEnabled,
+    ownedComments,
+    ownedGeneralNotes,
+    pendingDiffCommentsClear
+  ])
 
   const resolvedPendingDiffCommentsClear = resolvePendingDiffCommentsClear({
     activeWorktreeId,
@@ -116,7 +158,7 @@ export function useSourceControlDiffCommentNotes({
     try {
       const ok =
         pending.kind === 'all'
-          ? await clearDiffComments(pending.owner, clearOptions)
+          ? await clearDiffComments(pending.owner, { ...clearOptions, includeGeneralNotes: true })
           : await clearDiffCommentsForFile(pending.owner, pending.filePath, clearOptions)
       if (ok) {
         setPendingDiffCommentsClear(null)
@@ -142,6 +184,11 @@ export function useSourceControlDiffCommentNotes({
   ])
 
   return {
+    closeGeneralNoteComposer,
+    generalNoteComposerOpen,
+    generalNotesForActive,
+    noteCount,
+    openGeneralNoteComposer,
     diffCommentCount,
     diffCommentCountByPath,
     diffCommentsCopied,
