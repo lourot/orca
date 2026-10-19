@@ -44,18 +44,17 @@ function buildSessionListQuery(
   const archivedPredicate = columnExists(db, 'session', 'time_archived')
     ? 'AND time_archived IS NULL'
     : ''
-  // Defer rows the opencode2 scanner lists, or both churn the same key (#52576). ZCode has no v2 scanner.
-  const migratedToV2Predicate =
-    agent === 'opencode' && canReadOpenCode2Sessions(db)
-      ? 'AND NOT EXISTS (SELECT 1 FROM session_v2 WHERE session_v2.id = session.id)'
-      : ''
+  // Why: OpenCode 2 copies each 1.x session into session_v2 under the same id and stops updating
+  // the 1.x row; the OpenCode 2 lister owns that chat.
+  const migratedPredicate = tableExists(db, 'session_v2')
+    ? 'AND id NOT IN (SELECT id FROM session_v2)'
+    : ''
 
   // Discovery needs identity and recency; defer message blobs and unused metadata until parsing.
   const directory = scoped && columnExists(db, 'session', 'directory') ? ', directory' : ''
   return `SELECT id, time_created, time_updated${directory}
           FROM session
-          WHERE 1=1 ${parentIdPredicate} ${archivedPredicate} ${migratedToV2Predicate}
-            ${importedIntoV2 ? 'AND (time_created > ? OR time_updated > ?)' : ''}
+          WHERE 1=1 ${parentIdPredicate} ${archivedPredicate} ${migratedPredicate}
           ORDER BY CASE WHEN time_updated > 0 THEN time_updated ELSE time_created END DESC
           ${limited ? 'LIMIT ?' : ''}`
 }
