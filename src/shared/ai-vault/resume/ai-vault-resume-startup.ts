@@ -1,17 +1,10 @@
+import * as resumeCommand from './ai-vault-resume-command'
+import * as resumeSession from '../../agent-session/lifecycle/agent-session-resume'
 // Share desktop/mobile saved-conversation startups using host platform, actual shell and launch settings.
 
 import { isAntigravityReferenceSession } from '../../antigravity-session-origin'
 import type { AiVaultAgent, AiVaultSession } from '../contracts/ai-vault-types'
-import {
-  buildAiVaultResumeCommand,
-  buildAiVaultResumeShellCommand,
-  realHomeCodexResumeEnvDeletion
-} from './ai-vault-resume-command'
-import {
-  isResumableTuiAgent,
-  type AgentProviderSessionMetadata,
-  type SleepingAgentLaunchConfig
-} from '../../agent-session/lifecycle/agent-session-resume'
+
 import { normalizeAiVaultResumeFilePath } from './ai-vault-resume-path'
 import {
   resolveTuiAgentLaunchRawArgs,
@@ -32,6 +25,7 @@ import {
 } from '../../agent-launch/catalog/tui-agent-config'
 import { findOptionOccurrence } from '../../command-option-occurrence'
 import { assertOpenCodeCopyUsesLocalStore } from '../../opencode-launch-command'
+import * as launchAgent from '../../ai-vault-resume-launch-agent'
 import { CLI_CONVERSATION_ADOPTING_AGENTS } from '../../structured-agent-cli-conversation-adoption'
 import type { GlobalSettings } from '../../global-settings-types'
 import { parseWslUncPath } from '../../wsl-paths'
@@ -51,8 +45,8 @@ export type AiVaultResumeStartup = {
   cwd?: string
   env?: Record<string, string>
   envToDelete?: string[]
-  launchConfig?: SleepingAgentLaunchConfig
-  providerSession?: AgentProviderSessionMetadata
+  launchConfig?: resumeSession.SleepingAgentLaunchConfig
+  providerSession?: resumeSession.AgentProviderSessionMetadata
 }
 
 export type AiVaultResumeLaunchSettings = Partial<Pick<GlobalSettings, 'agentCmdOverrides'>> &
@@ -67,7 +61,7 @@ export type AiVaultResumeHostShell = {
   liveShell: AgentStartupShell | undefined
 }
 
-type AiVaultResumeStartupArgs = {
+export type AiVaultResumeStartupArgs = {
   session: AiVaultResumeCommandSession
   host: AiVaultResumeHostShell
   settings: AiVaultResumeLaunchSettings | null | undefined
@@ -87,8 +81,8 @@ export function getAiVaultResumeCodexHome(
 
 export function getAiVaultAgentProviderSession(
   session: Pick<AiVaultSession, 'agent' | 'sessionId'> & { filePath?: string }
-): AgentProviderSessionMetadata | null {
-  if (!isResumableTuiAgent(session.agent)) {
+): resumeSession.AgentProviderSessionMetadata | null {
+  if (!resumeSession.isResumableTuiAgent(session.agent)) {
     return null
   }
   if (isAntigravityReferenceSession(session)) {
@@ -116,7 +110,7 @@ function resumeCommandOverrides(
 
 /** A resume run on the host itself: no prebuilt remote command and no Antigravity reference. */
 export function buildAiVaultLocalResumeStartup(
-  args: AiVaultResumeStartupArgs & {
+  args: launchAgent.AiVaultLocalResumeStartupArgs & {
     agentArgs?: string
     embedCwd: boolean
     /** Copy-path only: names the pasted line must strip off the agent itself.
@@ -124,7 +118,8 @@ export function buildAiVaultLocalResumeStartup(
     clearEnvNames?: readonly string[]
   }
 ): AiVaultResumeStartup {
-  const { session, settings, embedCwd, clearEnvNames } = args
+  const { session, launchedAs } = launchAgent.resolveAiVaultResumeLaunch(args)
+  const { settings, embedCwd, clearEnvNames } = args
   const { platform, codexHome, liveShell } = args.host
   const resumeFilePath = normalizeAiVaultResumeFilePath(session.filePath, platform)
   // Why: Pi resumes by transcript path, spelled for the shell it runs in (#24408).
@@ -134,11 +129,11 @@ export function buildAiVaultLocalResumeStartup(
   })
   const cwd = embedCwd ? session.cwd : null
   const startupCwd = !embedCwd && session.cwd ? { cwd: session.cwd } : {}
-  if (localProviderSession && isResumableTuiAgent(session.agent)) {
+  if (localProviderSession && resumeSession.isResumableTuiAgent(session.agent)) {
     const startupPlan = buildAgentResumeStartupPlan({
       agent: session.agent,
       providerSession: localProviderSession,
-      cmdOverrides: resumeCommandOverrides(args),
+      cmdOverrides: resumeCommandOverrides({ ...args, session }),
       platform,
       agentHostPlatform: args.host.agentHostPlatform,
       shell: liveShell,
@@ -159,9 +154,10 @@ export function buildAiVaultLocalResumeStartup(
     })
     if (startupPlan) {
       return {
+        ...launchedAs,
         command:
           session.agent === 'omp'
-            ? buildAiVaultResumeCommand({
+            ? resumeCommand.buildAiVaultResumeCommand({
                 agent: session.agent,
                 sessionId: session.sessionId,
                 resumeFilePath,
@@ -172,7 +168,7 @@ export function buildAiVaultLocalResumeStartup(
                 shell: liveShell,
                 clearEnvNames
               })
-            : buildAiVaultResumeShellCommand({
+            : resumeCommand.buildAiVaultResumeShellCommand({
                 resumeCommand: startupPlan.launchCommand,
                 cwd,
                 platform,
@@ -181,7 +177,7 @@ export function buildAiVaultLocalResumeStartup(
                 clearEnvNames
               }),
         ...(startupPlan.env ? { env: startupPlan.env } : {}),
-        ...realHomeCodexResumeEnvDeletion(session),
+        ...resumeCommand.realHomeCodexResumeEnvDeletion(session),
         ...startupCwd,
         launchConfig: startupPlan.launchConfig,
         providerSession: localProviderSession
@@ -190,7 +186,8 @@ export function buildAiVaultLocalResumeStartup(
   }
 
   return {
-    command: buildAiVaultResumeCommand({
+    ...launchedAs,
+    command: resumeCommand.buildAiVaultResumeCommand({
       agent: session.agent,
       sessionId: session.sessionId,
       // Forward OMP transcript paths during local rebuilds so custom/WSL stores cannot fall back to default-store ID lookup.
@@ -204,7 +201,7 @@ export function buildAiVaultLocalResumeStartup(
       clearEnvNames
     }),
     ...startupCwd,
-    ...realHomeCodexResumeEnvDeletion(session)
+    ...resumeCommand.realHomeCodexResumeEnvDeletion(session)
   }
 }
 
@@ -218,7 +215,7 @@ export function buildAiVaultForkStartup(
     ...session,
     filePath: normalizeAiVaultResumeFilePath(session.filePath, platform)
   })
-  if (!providerSession || !isResumableTuiAgent(session.agent)) {
+  if (!providerSession || !resumeSession.isResumableTuiAgent(session.agent)) {
     return null
   }
   const plan = buildAgentResumeStartupPlan({
@@ -242,7 +239,7 @@ export function buildAiVaultForkStartup(
     return null
   }
   return {
-    command: buildAiVaultResumeShellCommand({
+    command: resumeCommand.buildAiVaultResumeShellCommand({
       resumeCommand: plan.launchCommand,
       cwd: null,
       platform,
@@ -250,7 +247,7 @@ export function buildAiVaultForkStartup(
       shell: liveShell
     }),
     ...(plan.env ? { env: plan.env } : {}),
-    ...realHomeCodexResumeEnvDeletion(session),
+    ...resumeCommand.realHomeCodexResumeEnvDeletion(session),
     ...(session.cwd ? { cwd: session.cwd } : {}),
     launchConfig: plan.launchConfig
   }
