@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { getDefaultSettings } from '../../../../shared/constants'
 import { makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
+import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/layout-owner-switch'
 import { layoutApplyTestDouble } from '@/runtime/layout-apply-test-double'
 
@@ -161,6 +162,209 @@ describe('terminal tab title batches', () => {
     // read the changed owner twice. A second fleet traversal would add 300 more.
     expect(bucketVisits).toBe(302)
     expect(store.getState().tabsByWorktree['wt-299']?.[0]?.title).toBe('Second warm title')
+  })
+
+  it('preserves ordered duplicate updates and last-owner duplicate-id routing', () => {
+    const store = createTestStore()
+    seedStore(store, {
+      tabsByWorktree: {
+        first: [makeTab({ id: 'duplicate-tab', worktreeId: 'first', title: 'First owner' })],
+        second: [makeTab({ id: 'duplicate-tab', worktreeId: 'second', title: 'Second owner' })]
+      }
+    })
+
+    store.getState().updateTabTitles([
+      { tabId: 'duplicate-tab', title: 'Intermediate' },
+      { tabId: 'duplicate-tab', title: 'Final' }
+    ])
+
+    expect(store.getState().tabsByWorktree.first?.[0]?.title).toBe('First owner')
+    expect(store.getState().tabsByWorktree.second?.[0]?.title).toBe('Final')
+  })
+
+  it('updates every same-owner backing duplicate but only the first unified row', async () => {
+    const store = createTestStore()
+    seedStore(store, {
+      settings: { ...getDefaultSettings('/tmp'), tabAutoGenerateTitle: true },
+      tabsByWorktree: {
+        owner: [
+          makeTab({ id: 'duplicate-tab', worktreeId: 'owner', title: 'First backing' }),
+          makeTab({ id: 'duplicate-tab', worktreeId: 'owner', title: 'Second backing' })
+        ]
+      },
+      unifiedTabsByWorktree: {
+        owner: [
+          makeUnifiedTab({
+            id: 'duplicate-tab',
+            worktreeId: 'owner',
+            groupId: 'group-1',
+            label: 'First visible'
+          }),
+          makeUnifiedTab({
+            id: 'duplicate-tab',
+            worktreeId: 'owner',
+            groupId: 'group-2',
+            label: 'Second visible'
+          })
+        ]
+      }
+    })
+
+    store.getState().updateTabTitles([{ tabId: 'duplicate-tab', title: 'Final live title' }])
+    store.getState().setGeneratedTabTitlesFromAgentPrompts([
+      {
+        paneKey: makePaneKey('duplicate-tab', LEAF_ID),
+        prompt: 'Generated duplicate title for remote startup'
+      }
+    ])
+
+    expect(store.getState().tabsByWorktree.owner?.map((tab) => tab.title)).toEqual([
+      'Final live title',
+      'Final live title'
+    ])
+    // The live title is the window's own write in both builds.
+    expect(store.getState().unifiedTabsByWorktree.owner?.map((tab) => tab.label)).toEqual([
+      'Final live title',
+      'Second visible'
+    ])
+    if (ORCA_LAYOUT_OWNER_IS_MAIN) {
+      // Main derives the generated title from its own agent status and its frame draws it: the
+      // window sends and writes none.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
+      expect(main.commands).toEqual([])
+      expect(store.getState().tabsByWorktree.owner?.map((tab) => tab.generatedTitle)).toEqual([
+        undefined,
+        undefined
+      ])
+      expect(
+        store.getState().unifiedTabsByWorktree.owner?.map((tab) => tab.generatedLabel)
+      ).toEqual([undefined, undefined])
+      return
+    }
+    expect(store.getState().tabsByWorktree.owner?.map((tab) => tab.generatedTitle)).toEqual([
+      'Generated duplicate title for remote',
+      'Generated duplicate title for remote'
+    ])
+    expect(store.getState().unifiedTabsByWorktree.owner?.map((tab) => tab.generatedLabel)).toEqual([
+      'Generated duplicate title for remote',
+      undefined
+    ])
+  })
+
+  it('matches sequential live and generated title semantics in event order', () => {
+    const sequentialStore = createTestStore()
+    const batchStore = createTestStore()
+    const fixture = {
+      settings: { ...getDefaultSettings('/tmp'), tabAutoGenerateTitle: true },
+      tabsByWorktree: {
+        owner: [makeTab({ id: 'tab-1', worktreeId: 'owner', title: 'Terminal 1' })]
+      },
+      unifiedTabsByWorktree: {
+        owner: [makeUnifiedTab({ id: 'tab-1', worktreeId: 'owner', groupId: 'group-1' })]
+      }
+    }
+    seedStore(sequentialStore, structuredClone(fixture))
+    seedStore(batchStore, structuredClone(fixture))
+    const liveUpdates = [
+      { tabId: 'tab-1', title: 'Codex' },
+      { tabId: 'tab-1', title: '⠋ Codex is thinking' },
+      { tabId: 'tab-1', title: '⠙ Codex is thinking' },
+      { tabId: 'tab-1', title: '' },
+      { tabId: 'tab-1', title: 'Final stable title' }
+    ]
+    const generatedUpdates = [
+      { paneKey: makePaneKey('tab-1', LEAF_ID), prompt: 'First generated title wins here' },
+      { paneKey: makePaneKey('tab-1', LEAF_ID), prompt: 'Ignored later generated title' },
+      {
+        paneKey: makePaneKey('tab-1', LEAF_ID),
+        prompt: 'Forced replacement generated title',
+        options: { replaceExistingGeneratedTitle: true }
+      }
+    ]
+
+    for (const update of liveUpdates) {
+      sequentialStore.getState().updateTabTitle(update.tabId, update.title)
+    }
+    for (const update of generatedUpdates) {
+      sequentialStore
+        .getState()
+        .setGeneratedTabTitleFromAgentPrompt(update.paneKey, update.prompt, update.options)
+    }
+    batchStore.getState().updateTabTitles(liveUpdates)
+    batchStore.getState().setGeneratedTabTitlesFromAgentPrompts(generatedUpdates)
+
+    expect(batchStore.getState().tabsByWorktree).toEqual(sequentialStore.getState().tabsByWorktree)
+    expect(batchStore.getState().unifiedTabsByWorktree).toEqual(
+      sequentialStore.getState().unifiedTabsByWorktree
+    )
+    expect(batchStore.getState().sortEpoch).toBe(sequentialStore.getState().sortEpoch)
+  })
+
+  it('mirrors rolling agent titles onto the unified label and gates writes but not clears', () => {
+    const seedRollingStore = (tabRollingAgentTitle: boolean, tab?: Partial<TerminalTab>) => {
+      const store = createTestStore()
+      seedStore(store, {
+        settings: { ...getDefaultSettings('/tmp'), tabRollingAgentTitle },
+        tabsByWorktree: {
+          owner: [makeTab({ id: 'tab-1', worktreeId: 'owner', title: 'Terminal 1', ...tab })]
+        },
+        unifiedTabsByWorktree: {
+          owner: [makeUnifiedTab({ id: 'tab-1', worktreeId: 'owner', groupId: 'group-1' })]
+        }
+      })
+      return store
+    }
+    const readRolling = (store: ReturnType<typeof createTestStore>) => ({
+      tab: store.getState().tabsByWorktree.owner?.[0]?.rollingTitle ?? null,
+      unified: store.getState().unifiedTabsByWorktree.owner?.[0]?.rollingLabel ?? null
+    })
+
+    const enabled = seedRollingStore(true)
+    enabled.getState().setRollingAgentTitles([{ tabId: 'tab-1', title: 'Wiring the resolver' }])
+    const written = readRolling(enabled)
+    enabled.getState().setRollingAgentTitles([{ tabId: 'tab-1', title: null }])
+    const cleared = readRolling(enabled)
+
+    const disabled = seedRollingStore(false)
+    disabled.getState().setRollingAgentTitles([{ tabId: 'tab-1', title: 'Should not land' }])
+    const whileDisabled = readRolling(disabled)
+
+    const renamed = seedRollingStore(true, { customTitle: 'Payments' })
+    renamed.getState().setRollingAgentTitles([{ tabId: 'tab-1', title: 'Should not land' }])
+    const whileRenamed = readRolling(renamed)
+
+    expect({ written, cleared, whileDisabled, whileRenamed }).toEqual({
+      written: { tab: 'Wiring the resolver', unified: 'Wiring the resolver' },
+      cleared: { tab: null, unified: null },
+      whileDisabled: { tab: null, unified: null },
+      whileRenamed: { tab: null, unified: null }
+    })
+  })
+
+  it('writes rolling agent titles directly to structured session tabs', () => {
+    const store = createTestStore()
+    seedStore(store, {
+      settings: { ...getDefaultSettings('/tmp'), tabRollingAgentTitle: true },
+      tabsByWorktree: { owner: [] },
+      unifiedTabsByWorktree: {
+        owner: [
+          makeUnifiedTab({
+            id: 'structured-tab-1',
+            entityId: 'session-1',
+            worktreeId: 'owner',
+            groupId: 'group-1',
+            contentType: 'agent-session',
+            agentSessionAgent: 'codex'
+          })
+        ]
+      }
+    })
+
+    store.getState().setRollingAgentTitles([{ tabId: 'structured-tab-1', title: 'Foxes' }])
+    expect(store.getState().unifiedTabsByWorktree.owner?.[0]?.rollingLabel).toBe('Foxes')
+
+    store.getState().setRollingAgentTitles([{ tabId: 'structured-tab-1', title: null }])
+    expect(store.getState().unifiedTabsByWorktree.owner?.[0]?.rollingLabel).toBeNull()
   })
 
   it('coalesces generated titles while preserving first-write and replacement semantics', async () => {
