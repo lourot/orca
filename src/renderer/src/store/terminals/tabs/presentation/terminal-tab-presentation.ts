@@ -8,8 +8,8 @@ import { scheduleRuntimeGraphSync } from '@/runtime/sync-runtime-graph/graph-syn
 import { detectAgentStatusFromTitle } from '../../../../../../shared/agent-status/title/agent-title-status'
 import {
   applyGeneratedTabTitleUpdates,
-  applyTerminalTabTitleUpdates,
-  type TerminalTabTitleUpdate
+  applyRollingAgentTitleUpdates,
+  applyTerminalTabTitleUpdates
 } from './terminal-tab-title-batch'
 import {
   enqueueBatchedRuntimePaneTitleWrite,
@@ -37,6 +37,7 @@ export function createTerminalTabPresentationActions(
   | 'setAiVaultTabTitle'
   | 'setGeneratedTabTitleFromAgentPrompt'
   | 'setGeneratedTabTitlesFromAgentPrompts'
+  | 'setRollingAgentTitles'
   | 'clearTabLaunchAgent'
   | 'setRuntimePaneTitle'
   | 'clearRuntimePaneTitle'
@@ -155,6 +156,18 @@ export function createTerminalTabPresentationActions(
       }
       set((state) => {
         const result = applyGeneratedTabTitleUpdates(state, updates)
+        if (result.runtimeGraphChanged) {
+          scheduleRuntimeGraphSync()
+        }
+        return result.patch ?? state
+      })
+    },
+    setRollingAgentTitles: (updates) => {
+      if (updates.length === 0) {
+        return
+      }
+      set((state) => {
+        const result = applyRollingAgentTitleUpdates(state, updates)
         if (result.runtimeGraphChanged) {
           scheduleRuntimeGraphSync()
         }

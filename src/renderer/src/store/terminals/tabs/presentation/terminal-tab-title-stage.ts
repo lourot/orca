@@ -36,7 +36,32 @@ export type GeneratedTabTitleUpdate = {
   options?: { replaceExistingGeneratedTitle?: boolean }
 }
 
-export function getFallbackTabTitle(tab: TerminalTab): string {
+/** `title: null` clears the tier - used when the setting is turned off. */
+export type RollingAgentTitleUpdate = { tabId: string; title: string | null }
+
+type TitleState = Pick<
+  AppState,
+  'activeWorktreeId' | 'settings' | 'sortEpoch' | 'tabsByWorktree' | 'unifiedTabsByWorktree'
+>
+
+type TitlePatch = Partial<Pick<AppState, 'sortEpoch' | 'tabsByWorktree' | 'unifiedTabsByWorktree'>>
+
+type TitleUpdateResult = {
+  patch: TitlePatch | null
+  runtimeGraphChanged: boolean
+}
+
+type OwnerStage = {
+  tabs: TerminalTab[]
+  tabsChanged: boolean
+  tabIndexesById: Map<string, number[]>
+  unifiedTabs: Tab[]
+  unifiedTabsChanged: boolean
+  unifiedIndexByTabId: Map<string, number>
+  unifiedIndexById: Map<string, number>
+}
+
+function getFallbackTabTitle(tab: TerminalTab): string {
   return (
     tab.customTitle?.trim() ||
     tab.quickCommandLabel?.trim() ||
@@ -115,8 +140,10 @@ export function getOwnerStage(
     }
   }
   const unifiedIndexByTabId = new Map<string, number>()
+  const unifiedIndexById = new Map<string, number>()
   for (let index = 0; index < unifiedTabs.length; index += 1) {
     const tab = unifiedTabs[index]
+    unifiedIndexById.set(tab.id, index)
     if (tab.contentType === 'terminal' && !unifiedIndexByTabId.has(tab.entityId)) {
       unifiedIndexByTabId.set(tab.entityId, index)
     }
@@ -127,7 +154,8 @@ export function getOwnerStage(
     tabIndexesById,
     unifiedTabs,
     unifiedTabsChanged: false,
-    unifiedIndexByTabId
+    unifiedIndexByTabId,
+    unifiedIndexById
   }
   stages.set(worktreeId, stage)
   return stage
@@ -150,8 +178,8 @@ export function updateStageTabs(
 export function updateStageUnifiedLabel(
   stage: OwnerStage,
   tabId: string,
-  key: 'generatedLabel' | 'label',
-  value: string
+  key: 'generatedLabel' | 'label' | 'rollingLabel',
+  value: string | null
 ): void {
   const index = stage.unifiedIndexByTabId.get(tabId)
   if (index === undefined || stage.unifiedTabs[index]?.[key] === value) {
@@ -164,7 +192,19 @@ export function updateStageUnifiedLabel(
   stage.unifiedTabs[index] = { ...stage.unifiedTabs[index], [key]: value }
 }
 
-export function stageGeneratedTabTitleUpdates(
+function updateStageStructuredLabel(stage: OwnerStage, tabId: string, value: string | null): void {
+  const index = stage.unifiedIndexById.get(tabId)
+  if (index === undefined || stage.unifiedTabs[index]?.rollingLabel === value) {
+    return
+  }
+  if (!stage.unifiedTabsChanged) {
+    stage.unifiedTabs = [...stage.unifiedTabs]
+    stage.unifiedTabsChanged = true
+  }
+  stage.unifiedTabs[index] = { ...stage.unifiedTabs[index], rollingLabel: value }
+}
+
+function finishTitleStages(
   state: TitleState,
   stages: Map<string, OwnerStage>,
   updates: readonly GeneratedTabTitleUpdate[]
@@ -259,4 +299,59 @@ export function finishTitleStages(
     runtimeGraphChanged: options.runtimeGraphChanged ?? tabsChanged,
     ...(liveUpdates ? { liveUpdates } : {})
   }
+}
+
+export function applyRollingAgentTitleUpdates(
+  state: TitleState,
+  updates: readonly RollingAgentTitleUpdate[]
+): TitleUpdateResult {
+  const ownerByTabId = getTerminalTabOwners(state.tabsByWorktree)
+  const structuredOwnerByTabId = new Map<string, string>()
+  for (const [worktreeId, tabs] of Object.entries(state.unifiedTabsByWorktree)) {
+    for (const tab of tabs) {
+      if (tab.contentType === 'agent-session') {
+        structuredOwnerByTabId.set(tab.id, worktreeId)
+      }
+    }
+  }
+  const stages = new Map<string, OwnerStage>()
+  for (const { tabId, title } of updates) {
+    const ownerWorktreeId = ownerByTabId.get(tabId) ?? structuredOwnerByTabId.get(tabId)
+    if (!ownerWorktreeId) {
+      continue
+    }
+    const stage = getOwnerStage(state, stages, ownerWorktreeId)
+    const tabIndexes = stage.tabIndexesById.get(tabId)
+    const currentTab = tabIndexes ? stage.tabs[tabIndexes[0]] : undefined
+    const nextTitle = title?.trim() || null
+    // Clearing always applies; only writes are gated, so turning the setting
+    // off can retire titles it previously wrote.
+    if (nextTitle && state.settings?.tabRollingAgentTitle !== true) {
+      continue
+    }
+    if (currentTab && tabIndexes) {
+      if (nextTitle && (currentTab.customTitle?.trim() || currentTab.quickCommandLabel?.trim())) {
+        continue
+      }
+      if ((currentTab.rollingTitle ?? null) === nextTitle) {
+        continue
+      }
+      updateStageTabs(stage, tabIndexes, (tab) => ({ ...tab, rollingTitle: nextTitle }))
+      updateStageUnifiedLabel(stage, tabId, 'rollingLabel', nextTitle)
+      continue
+    }
+    const currentStructuredTab = stage.unifiedTabs[stage.unifiedIndexById.get(tabId) ?? -1]
+    if (
+      !currentStructuredTab ||
+      currentStructuredTab.contentType !== 'agent-session' ||
+      (nextTitle &&
+        (currentStructuredTab.customLabel?.trim() ||
+          currentStructuredTab.quickCommandLabel?.trim())) ||
+      (currentStructuredTab.rollingLabel ?? null) === nextTitle
+    ) {
+      continue
+    }
+    updateStageStructuredLabel(stage, tabId, nextTitle)
+  }
+  return finishTitleStages(state, stages)
 }

@@ -11,7 +11,13 @@ import { aiVaultTitleOfSession } from '../../ai-vault/contracts/ai-vault-session
 
 export type ConversationNameTab = Pick<
   TerminalTab,
-  'customTitle' | 'quickCommandLabel' | 'aiVaultTitle' | 'generatedTitle' | 'title' | 'defaultTitle'
+  | 'customTitle'
+  | 'quickCommandLabel'
+  | 'aiVaultTitle'
+  | 'rollingTitle'
+  | 'generatedTitle'
+  | 'title'
+  | 'defaultTitle'
 >
 
 // Synthetic status labels describe state rather than a conversation name.
@@ -116,6 +122,7 @@ export function getAgentRowConversationName(
     {
       customTitle: tab.customTitle,
       quickCommandLabel: tab.quickCommandLabel,
+      rollingTitle: tab.rollingTitle,
       liveTitle,
       sessionTitle: aiVaultTitleOfSession(tab.aiVaultTitle, agentType, providerSessionId),
       generatedTitle: tab.generatedTitle

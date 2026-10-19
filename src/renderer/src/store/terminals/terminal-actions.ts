@@ -19,9 +19,9 @@ import type { AgentStartedTelemetry } from '../../lib/workspace/creation/worktre
 import type { AiVaultSessionTitle } from '../../../../shared/ai-vault/contracts/ai-vault-session-title'
 import type {
   GeneratedTabTitleUpdate,
-  RuntimePaneTitleOptions,
+  RollingAgentTitleUpdate,
   TerminalTabTitleUpdate
-} from './tabs/presentation/terminal-tab-title-batch'
+} from './terminal-tab-title-batch'
 import type {
   NativeChatLaunchDraft,
   NativeChatLaunchPrompt
@@ -137,6 +137,8 @@ export type TerminalActions = {
     }
   ) => void
   setGeneratedTabTitlesFromAgentPrompts: (updates: readonly GeneratedTabTitleUpdate[]) => void
+  /** Write (or clear, with `title: null`) the rolling agent title tier. */
+  setRollingAgentTitles: (updates: readonly RollingAgentTitleUpdate[]) => void
   clearTabLaunchAgent: (tabId: string) => void
   /** alsoTabTitle applies updateTabTitle in the same store update. */
   setRuntimePaneTitle: (

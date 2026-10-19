@@ -20,9 +20,9 @@ import {
   getAgentStatusHooksTitle
 } from './behavior/agent-status-hooks-copy'
 import {
-  getAgentCliUpdateCheckDescription,
-  getAgentCliUpdateCheckTitle
-} from './behavior/agent-cli-update-check-copy'
+  getRollingAgentTitleDescription,
+  getRollingAgentTitleTitle
+} from '../rolling-agent-title-copy'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { AgentLaunchSettingsSection } from './launch/AgentLaunchSettingsSection'
@@ -117,6 +117,7 @@ export function AgentsPane({
           </>
         ) : null}
         <AgentGeneratedTabTitlesSetting settings={settings} updateSettings={updateSettings} />
+        <RollingAgentTitleSetting settings={settings} updateSettings={updateSettings} />
         {!isPairedWebClientWindow() ? (
           <AgentAwakeSetting settings={settings} updateSettings={updateSettings} />
         ) : null}
@@ -174,6 +175,19 @@ function AgentGeneratedTabTitlesSetting({ settings, updateSettings }: AgentSetti
       checked={enabled}
       onChange={() => updateSettings({ tabAutoGenerateTitle: !enabled })}
       ariaLabel={getAgentGeneratedTabTitlesTitle(t)}
+    />
+  )
+}
+
+export function RollingAgentTitleSetting({ settings, updateSettings }: AgentSettingProps) {
+  const enabled = settings.tabRollingAgentTitle === true
+  return (
+    <SettingsSwitchRow
+      label={getRollingAgentTitleTitle()}
+      description={getRollingAgentTitleDescription()}
+      checked={enabled}
+      onChange={() => updateSettings({ tabRollingAgentTitle: !enabled })}
+      ariaLabel={getRollingAgentTitleTitle()}
     />
   )
 }
