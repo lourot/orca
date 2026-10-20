@@ -1,12 +1,15 @@
-import type { BrowserExtensionsBannerAssignmentReply } from '../../../shared/browser/extensions/browser-extensions-banner'
-import type { ResourceViewAdmission } from '../../../shared/diagnostics/resource-view-admission'
-import type { PerfNoticeSignals } from '../../../shared/diagnostics/perf-notice-signals'
-import type { TelemetryConsentState } from '../../../shared/telemetry/telemetry-consent-types'
-import type { FrameMainWindowState } from '../../../shared/diagnostics/frame-window-state'
-import type { MemorySnapshot, StatsSummary } from '../../../shared/diagnostics/process-stats-types'
+import type { ResourceViewAdmission } from '../../shared/resource-view-admission'
+import type { TelemetryConsentState } from '../../shared/telemetry-consent-types'
+import type {
+  MemorySnapshot,
+  ProjectActivity,
+  StatsSummary
+} from '../../shared/process-stats-types'
 
 export type StatsApi = {
   getSummary: () => Promise<StatsSummary>
+  /** Keyed by repo id; projects without recent agent turns are absent. */
+  getProjectActivity: () => Promise<Record<string, ProjectActivity>>
 }
 
 // Diagnostics IPC payloads; mirror the runtime types in `src/main/observability/{index,bundle}.ts`.
