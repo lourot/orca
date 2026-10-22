@@ -4,34 +4,12 @@ import { isTuiAgent } from '../agent-launch/catalog/tui-agent-config'
 import { normalizeStoredTaskSourceContext } from '../work-items/task-source-context'
 import { normalizeWorkspaceLinkedItem } from '../workspace-attachments/workspace-linked-item'
 import { isWorkspaceLinkedItemSourceContextMatch } from '../workspace-attachments/workspace-linked-item-source-context'
-import { normalizeWorkspaceCreatorProvenance } from '../workspace/identity/workspace-creator-provenance'
+import { normalizeWorkspaceCreatorProvenance } from '../workspace-creator-provenance'
+import { normalizeWorkspaceColorTag } from '../workspace-color-tag'
 import { getWorkspaceAttachments } from '../workspace-attachments/workspace-attachments'
-import { isSmartTier } from '../sidebar-list/sorting/sort-stamps'
-import { normalizeOrcadRetainedMarker } from '../remote-runtime/orcad-lifecycle/orcad-retained-marker'
-import type { WorkspaceBotOwner } from '../worktree/types'
-
-function normalizeWorkspaceBotOwner(value: unknown): WorkspaceBotOwner | undefined {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    !('installationId' in value) ||
-    !('botId' in value) ||
-    !('how' in value)
-  ) {
-    return undefined
-  }
-  const { installationId, botId, how } = value
-  if (
-    typeof installationId !== 'string' ||
-    installationId.trim().length === 0 ||
-    typeof botId !== 'string' ||
-    botId.trim().length === 0 ||
-    (how !== 'created' && how !== 'handed-over')
-  ) {
-    return undefined
-  }
-  return { installationId, botId, how }
-}
+import { isSmartTier } from '../sidebar-list/sort-stamps'
+import { normalizeOrcadRetainedMarker } from '../orcad-retained-marker'
+import { normalizeWorktreeTags } from '../worktree/worktree-tags'
 
 export function normalizeFolderWorkspaceName(
   name: string | null | undefined,
@@ -86,6 +64,8 @@ export function normalizeFolderWorkspaces(
     const creatorProvenance = normalizeWorkspaceCreatorProvenance(raw.creatorProvenance)
     const botOwner = normalizeWorkspaceBotOwner(raw.botOwner)
     const orcadRetained = normalizeOrcadRetainedMarker(raw.orcadRetained)
+    const colorTag = normalizeWorkspaceColorTag(raw.colorTag)
+    const tags = normalizeWorktreeTags(raw.tags)
     seen.add(raw.id)
     // Do not persist fetch-time executionHostId: it may name an unowned runtime authority and lacks a generation fence.
     // connectionId is the durable pin main projects from.
@@ -135,6 +115,8 @@ export function normalizeFolderWorkspaces(
       ...(typeof raw.workspaceStatus === 'string' && raw.workspaceStatus.trim().length > 0
         ? { workspaceStatus: raw.workspaceStatus }
         : {}),
+      ...(colorTag !== null ? { colorTag } : {}),
+      ...(tags.length > 0 ? { tags } : {}),
       ...(isTuiAgent(raw.createdWithAgent) ? { createdWithAgent: raw.createdWithAgent } : {}),
       ...(raw.pendingFirstAgentMessageRename === true
         ? { pendingFirstAgentMessageRename: true }

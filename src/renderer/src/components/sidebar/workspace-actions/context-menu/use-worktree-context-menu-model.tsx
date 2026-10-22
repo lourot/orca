@@ -4,6 +4,7 @@ import { useRepoById } from '@/store/repos/use-repository-catalog'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { useContextWorkspaceStatuses } from '../../workspace-status/presentation/use-workspace-board-statuses'
 import { useMenuScopedWorktreeCatalog } from './use-menu-scoped-worktree-catalog'
+import { useContextColorTag } from '../../worktree-context-menu-shared-meta'
 import { useMenuLineageParent } from './use-menu-lineage-parent'
 import {
   hasSleepableWorkspaceActivity,
@@ -39,6 +40,8 @@ import { useWorktreeContextMenuSecondaryActions } from './use-worktree-context-m
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { getWorktreeContextMenuBatchLabels } from './workspace-batch-action-labels'
 import { useTranslate } from '@/i18n/use-translate'
+import { useWorktreeReintegration } from '../../use-worktree-reintegration'
+import { useWorktreeContextMenuLifecycle } from '../../use-worktree-context-menu-lifecycle'
 
 export type WorktreeContextMenuProps = {
   worktree: Worktree
@@ -93,7 +96,6 @@ export function useWorktreeContextMenuModel({
   const pendingParentPickerRef = useRef<PendingParentPicker | null>(null)
   const parentPickerFallbackTimerRef = useRef<number | null>(null)
   const parentPickerUnmountTimerRef = useRef<number | null>(null)
-  const lifecycleStartedRef = useRef(false)
   const isDeleting = deleteState?.isDeleting ?? false
   const { repoMap, worktreeMap, allWorktrees } = useMenuScopedWorktreeCatalog(menuOpen)
   // Closed menus select stable empty maps; opening reads live maps without subscribing idle wrappers to teardown churn.
@@ -186,11 +188,16 @@ export function useWorktreeContextMenuModel({
   const deletingSubtree = lineageMenuActions.targets.some(
     (item) => getDeleteStateForWorktreeHost(item, deleteStateByWorktreeId)?.isDeleting
   )
+  const reintegration = useWorktreeReintegration(
+    worktree.id,
+    menuOpen && !isMultiContext && !isDeleting && !worktree.isMainWorktree && !worktree.isBare
+  )
   const contextDeletePending = isMultiContext ? deletingContext : deletingSubtree
   const contextWorkspaceStatus = useMemo(
     () => getSharedWorkspaceStatus(activeContextWorktrees, statusesForWorktree),
     [activeContextWorktrees, statusesForWorktree]
   )
+  const contextColorTag = useContextColorTag(activeContextWorktrees, allWorktrees, menuOpen)
   const batchDeleteWorktrees = useMemo(
     () =>
       activeContextWorktrees.filter((item) => {
@@ -249,32 +256,16 @@ export function useWorktreeContextMenuModel({
     [folderWorkspaceId, onOpenChange, worktree.hostId, worktree.id, worktree.instanceId]
   )
 
-  useEffect(() => {
-    if (!onLifecycleComplete) {
-      return
-    }
-    if (menuOpen) {
-      lifecycleStartedRef.current = true
-    }
-    if (
-      !lifecycleStartedRef.current ||
-      menuOpen ||
-      createGroupDialogOpen ||
-      createGroupDialogActiveRef.current ||
-      parentPicker !== null ||
-      pendingParentPickerRef.current !== null
-    ) {
-      return
-    }
-    const timer = window.setTimeout(() => {
-      if (createGroupDialogActiveRef.current || pendingParentPickerRef.current !== null) {
-        return
-      }
-      lifecycleStartedRef.current = false
-      onLifecycleComplete?.()
-    }, 0)
-    return () => window.clearTimeout(timer)
-  }, [createGroupDialogOpen, menuOpen, onLifecycleComplete, parentPicker])
+  useWorktreeContextMenuLifecycle({
+    menuOpen,
+    overlayOpen:
+      createGroupDialogOpen || parentPicker !== null || reintegration.confirmation !== null,
+    overlayPending: useCallback(
+      () => createGroupDialogActiveRef.current || pendingParentPickerRef.current !== null,
+      []
+    ),
+    onLifecycleComplete
+  })
 
   useEffect(() => {
     const closeMenu = (): void => setMenuOpenState(false)
@@ -369,9 +360,11 @@ export function useWorktreeContextMenuModel({
     children,
     contentClassName,
     contextDeletePending,
+    contextColorTag,
     contextMenuOpenedAtRef,
     contextWorkspaceStatus,
     createGroupDialogOpen,
+    reintegration,
     cyclicLineageIds,
     deleteLabel,
     deletingContext,

@@ -34,6 +34,9 @@ import { buildWorktreePurgeState } from '../teardown/worktree-purge-state'
 import { replaceRecordEntries } from '@/store/record-transitions/keyed-record-transitions'
 import { flushPurgedWorkspaceEdits } from '../teardown/removed-workspace-unsaved-files'
 import { hostWorktreeTarget } from '../../../../../../shared/worktree/host-qualified-identity'
+import { isDisplayNamePersistencePending } from '../metadata/worktree-meta-persist'
+import { preserveConcurrentColorTag } from './fetched-worktree-color-tag'
+import { branchName } from '@/lib/git-utils'
 import {
   forgetAuthoritativelyRemovedWorktrees,
   forgetPersistedWorktreeMetaForRemovals,
@@ -91,10 +94,20 @@ export function mergeFetchedWorktrees(
     const matchesRefreshHost = (worktree: Worktree): boolean =>
       worktreeMatchesHost(worktree, args.hostId, matchOptions)
     const currentWorktrees = s.worktreesByRepo[args.repoId]
-    const preservedWorktrees = preserveConcurrentDisplayName(
-      preserveConcurrentManualOrder(
-        args.refresh.result.worktrees,
-        args.requestStartedWorktrees,
+    const refreshResult = {
+      ...args.refresh.result,
+      worktrees: preserveConcurrentColorTag(
+        preserveConcurrentDisplayName(
+          preserveConcurrentManualOrder(
+            args.refresh.result.worktrees,
+            args.requestStartedWorktrees,
+            currentWorktrees,
+            (worktree) => worktreeMatchesHost(worktree, args.hostId, matchOptions)
+          ),
+          args.requestStartedWorktrees,
+          currentWorktrees,
+          (worktree) => worktreeMatchesHost(worktree, args.hostId, matchOptions)
+        ),
         currentWorktrees,
         matchesRefreshHost
       ),

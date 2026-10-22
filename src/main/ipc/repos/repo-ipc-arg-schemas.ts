@@ -51,6 +51,14 @@ export const FolderWorkspaceCreateArgs = lazyZodSchema(() =>
       linkedItems: WorkspaceAttachmentsSchema.optional(),
 
       linkedTaskSourceContext: TaskSourceContextSchema.nullable().optional(),
+      comment: z.string().optional(),
+      isArchived: z.boolean().optional(),
+      isUnread: z.boolean().optional(),
+      isPinned: z.boolean().optional(),
+      sortOrder: z.number().finite().optional(),
+      manualOrder: z.number().finite().optional(),
+      workspaceStatus: z.string().optional(),
+      colorTag: z.string().nullable().optional(),
       createdWithAgent: z.string().refine(isTuiAgent).optional(),
       pendingFirstAgentMessageRename: z.boolean().optional()
     })
