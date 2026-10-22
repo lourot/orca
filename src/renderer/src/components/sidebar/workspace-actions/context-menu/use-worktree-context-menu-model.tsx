@@ -8,6 +8,7 @@ import {
 } from '../../../../../../shared/sidebar-list/worktree-lineage-projection'
 import { useContextWorkspaceStatuses } from '../../workspace-status/presentation/use-workspace-board-statuses'
 import { useMenuScopedWorktreeCatalog } from './use-menu-scoped-worktree-catalog'
+import { useContextColorTag } from '../../worktree-context-menu-shared-meta'
 import { getEligibleWorktreeParents } from '../parenting/worktree-parent-candidates'
 import {
   hasSleepableWorkspaceActivity,
@@ -37,6 +38,8 @@ import { useWorktreeParentPickerTransition } from '../parenting/use-worktree-par
 import { useWorktreeContextMenuSecondaryActions } from './use-worktree-context-menu-secondary-actions'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/close-all-context-menus'
 import { getWorktreeContextMenuBatchLabels } from './workspace-batch-action-labels'
+import { useWorktreeReintegration } from '../../use-worktree-reintegration'
+import { useWorktreeContextMenuLifecycle } from '../../use-worktree-context-menu-lifecycle'
 
 export type WorktreeContextMenuProps = {
   worktree: Worktree
@@ -92,7 +95,6 @@ export function useWorktreeContextMenuModel({
   } | null>(null)
   const parentPickerFallbackTimerRef = useRef<number | null>(null)
   const parentPickerUnmountTimerRef = useRef<number | null>(null)
-  const lifecycleStartedRef = useRef(false)
   const isDeleting = deleteState?.isDeleting ?? false
   const { repoMap, worktreeMap, allWorktrees } = useMenuScopedWorktreeCatalog(menuOpen)
   // Closed menus select stable empty maps; opening reads live maps without subscribing idle wrappers to teardown churn.
@@ -181,11 +183,16 @@ export function useWorktreeContextMenuModel({
   const deletingSubtree = lineageMenuActions.targets.some(
     (item) => getDeleteStateForWorktreeHost(item, deleteStateByWorktreeId)?.isDeleting
   )
+  const reintegration = useWorktreeReintegration(
+    worktree.id,
+    menuOpen && !isMultiContext && !isDeleting && !worktree.isMainWorktree && !worktree.isBare
+  )
   const contextDeletePending = isMultiContext ? deletingContext : deletingSubtree
   const contextWorkspaceStatus = useMemo(
     () => getSharedWorkspaceStatus(activeContextWorktrees, statusesForWorktree),
     [activeContextWorktrees, statusesForWorktree]
   )
+  const contextColorTag = useContextColorTag(activeContextWorktrees, allWorktrees, menuOpen)
   const batchDeleteWorktrees = useMemo(
     () =>
       activeContextWorktrees.filter((item) => {
@@ -248,32 +255,16 @@ export function useWorktreeContextMenuModel({
     [onOpenChange]
   )
 
-  useEffect(() => {
-    if (!onLifecycleComplete) {
-      return
-    }
-    if (menuOpen) {
-      lifecycleStartedRef.current = true
-    }
-    if (
-      !lifecycleStartedRef.current ||
-      menuOpen ||
-      createGroupDialogOpen ||
-      createGroupDialogActiveRef.current ||
-      parentPicker !== null ||
-      pendingParentPickerRef.current !== null
-    ) {
-      return
-    }
-    const timer = window.setTimeout(() => {
-      if (createGroupDialogActiveRef.current || pendingParentPickerRef.current !== null) {
-        return
-      }
-      lifecycleStartedRef.current = false
-      onLifecycleComplete?.()
-    }, 0)
-    return () => window.clearTimeout(timer)
-  }, [createGroupDialogOpen, menuOpen, onLifecycleComplete, parentPicker])
+  useWorktreeContextMenuLifecycle({
+    menuOpen,
+    overlayOpen:
+      createGroupDialogOpen || parentPicker !== null || reintegration.confirmation !== null,
+    overlayPending: useCallback(
+      () => createGroupDialogActiveRef.current || pendingParentPickerRef.current !== null,
+      []
+    ),
+    onLifecycleComplete
+  })
 
   useEffect(() => {
     const closeMenu = (): void => setMenuOpenState(false)
@@ -359,9 +350,11 @@ export function useWorktreeContextMenuModel({
     children,
     contentClassName,
     contextDeletePending,
+    contextColorTag,
     contextMenuOpenedAtRef,
     contextWorkspaceStatus,
     createGroupDialogOpen,
+    reintegration,
     cyclicLineageIds,
     deleteLabel,
     deletingContext,
