@@ -70,7 +70,7 @@ describe('getEditorExternalWatchTargets', () => {
     runtimeEnvironmentId?: string | null
     rightSidebarOpen?: boolean
     rightSidebarTab?: EditorExternalWatchTargetState['rightSidebarTab']
-    rightSidebarExplorerView?: EditorExternalWatchTargetState['rightSidebarExplorerView']
+    fileSearchWatchWorktreeIds?: readonly string[]
     gitStatusHugeByWorktree?: EditorExternalWatchTargetState['gitStatusHugeByWorktree']
     sshConnectionStates?: EditorExternalWatchTargetState['sshConnectionStates']
   }): EditorExternalWatchTargetState => ({
@@ -80,7 +80,7 @@ describe('getEditorExternalWatchTargets', () => {
     activeWorktreeId: args.activeWorktreeId ?? null,
     rightSidebarOpen: args.rightSidebarOpen ?? false,
     rightSidebarTab: args.rightSidebarTab ?? 'explorer',
-    rightSidebarExplorerView: args.rightSidebarExplorerView ?? 'files',
+    fileSearchWatchWorktreeIds: args.fileSearchWatchWorktreeIds,
     gitStatusHugeByWorktree: args.gitStatusHugeByWorktree ?? {},
     sshConnectionStates: args.sshConnectionStates ?? new Map(),
     folderWorkspaces: [],
@@ -273,6 +273,82 @@ describe('getEditorExternalWatchTargets', () => {
       )
     }
   )
+
+  it('does not watch the active worktree while the sidebar is hidden', () => {
+    const repo = makeRepo('repo-active')
+    const worktree = makeWorktree(repo.id, 'wt-active')
+
+    expect(
+      getEditorExternalWatchTargets(makeState({ repo, worktree, activeWorktreeId: worktree.id }))
+        .targets
+    ).toEqual([])
+  })
+
+  it('keeps watching the active worktree when the file explorer is visible', () => {
+    const repo = makeRepo('repo-active-visible')
+    const worktree = makeWorktree(repo.id, 'wt-active-visible')
+
+    expect(
+      getEditorExternalWatchTargets(
+        makeState({
+          repo,
+          worktree,
+          activeWorktreeId: worktree.id,
+          rightSidebarOpen: true,
+          rightSidebarTab: 'explorer'
+        })
+      ).targets
+    ).toEqual([
+      {
+        worktreeId: 'wt-active-visible',
+        worktreePath: '/repo-active-visible/worktree',
+        connectionId: undefined,
+        runtimeEnvironmentId: null
+      }
+    ])
+  })
+
+  it('watches multi-workspace search roots on the local host with the sidebar closed', () => {
+    const repo = makeRepo('repo-search-roots')
+    const worktree = makeWorktree(repo.id, 'wt-search-root')
+
+    expect(
+      getEditorExternalWatchTargets(
+        makeState({ repo, worktree, fileSearchWatchWorktreeIds: [worktree.id] })
+      ).targets
+    ).toEqual([
+      {
+        worktreeId: 'wt-search-root',
+        worktreePath: '/repo-search-roots/worktree',
+        connectionId: undefined,
+        runtimeEnvironmentId: null
+      }
+    ])
+  })
+
+  it('keeps watching the active worktree when Source Control is visible', () => {
+    const repo = makeRepo('repo-source-control')
+    const worktree = makeWorktree(repo.id, 'wt-source-control')
+
+    expect(
+      getEditorExternalWatchTargets(
+        makeState({
+          repo,
+          worktree,
+          activeWorktreeId: worktree.id,
+          rightSidebarOpen: true,
+          rightSidebarTab: 'source-control'
+        })
+      ).targets
+    ).toEqual([
+      {
+        worktreeId: 'wt-source-control',
+        worktreePath: '/repo-source-control/worktree',
+        connectionId: undefined,
+        runtimeEnvironmentId: null
+      }
+    ])
+  })
 
   it('does not watch Source Control-only worktrees when git status is paused as huge', () => {
     const repo = makeRepo('repo-source-control-huge')
