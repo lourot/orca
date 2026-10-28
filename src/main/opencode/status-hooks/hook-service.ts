@@ -38,8 +38,13 @@ import {
 } from './overlay-dir-names'
 import { OpenCodeDirGcLifecycle } from './overlay-dir-gc-lifecycle'
 
-import { writeCanonicalOpenCodePluginAtomically } from '../../../shared/agent-launch/plugins/opencode/opencode-plugin-atomic-write'
-import { writeOpenCodePluginConfig } from './opencode-plugin-config-writer'
+export { getOpenCode2PluginSource, getOpenCodeFamilyPluginSource, getOpenCodePluginSource }
+
+import { writeCanonicalOpenCodePluginAtomically } from '../../shared/opencode-plugin-atomic-write'
+import {
+  writeOpenCodePluginConfig,
+  writeOpenCodeTextOnlyAgent
+} from './opencode-plugin-config-writer'
 
 type OpenCodeHookVariant = {
   pluginFileName: string
@@ -291,6 +296,8 @@ export class OpenCodeHookService {
 
   private writePluginToConfigDir(configDir: string): void {
     this.writePluginToDirectory(configDir, 'canonical')
+    // Why canonical only: OpenCode's shared background service reads this dir, not Orca's overlays.
+    writeOpenCodeTextOnlyAgent(configDir)
   }
 
   private writePluginToDirectory(configDir: string, ownership: 'canonical' | 'overlay'): void {

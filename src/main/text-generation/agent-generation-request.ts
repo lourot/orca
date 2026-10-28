@@ -16,17 +16,15 @@ import {
   type CommitMessagePlan
 } from '../../shared/source-control/ai/generation/commit-message-plan'
 import type { ResolvedSourceControlAiGenerationParams } from '../../shared/source-control/ai/source-control-ai-operation-resolution'
-import { openCodeVariantRetryPlan } from '../../shared/text-generation/launch/opencode-generation-command'
-import { cursorUnsupportedTrustRetryPlan } from './failures/cursor-unsupported-trust-retry'
-import { copilotUnavailableModelRetryPlan } from './failures/copilot-unavailable-model-retry'
-import { codexUnavailableModelRetryPlan } from './failures/codex-unavailable-model-retry'
-import { runLocalPlanForAgent } from './execution/source-control-local-generation'
-import { SOURCE_CONTROL_GENERATION_TIMEOUT_MS } from './execution/source-control-generation-limits'
-import { managedGenerationBinary } from './execution/managed-generation-binary'
-import { runCancelableLocalGeneration } from './execution/source-control-generation-lanes'
-import { runOpenCodeTextTask } from '../opencode/text-tasks/opencode-text-task'
-import { cleanAgentAnswer, emptyResultFailure } from './failures/source-control-agent-failure'
-import { runRemoteSourceControlPlan } from './execution/source-control-remote-generation'
+import {
+  openCodeTextOnlyStandaloneRetryPlan,
+  openCodeVariantRetryPlan
+} from '../../shared/opencode-generation-command'
+import { copilotUnavailableModelRetryPlan } from './copilot-unavailable-model-retry'
+import { runLocalPlanForAgent } from './source-control-local-generation'
+import { runOpenCodeTextTask } from '../opencode/opencode-text-task'
+import { emptyResultFailure } from './source-control-agent-failure'
+import { runRemoteSourceControlPlan } from './source-control-remote-generation'
 import type {
   CommitMessageGenerationTarget,
   InternalTextGenerationResult,
@@ -168,12 +166,27 @@ export async function runGenerationRequest(input: {
     },
     failedExit: (outcome) => (outcome.success ? undefined : outcome.failureOutput)
   })
+  let lastPlan = plan
   if (
     input.operation !== 'jira-issue-summary' &&
     !result.success &&
     input.params.agentId === 'opencode'
   ) {
     const retry = openCodeVariantRetryPlan(plan, result.failureOutput?.stderr ?? '')
+    if (retry) {
+      lastPlan = retry
+      result = await execute(retry)
+    }
+  }
+  if (
+    !result.success &&
+    (input.params.agentId === 'opencode' || input.params.agentId === 'opencode2')
+  ) {
+    const failure = result.failureOutput
+    const retry = openCodeTextOnlyStandaloneRetryPlan(
+      lastPlan,
+      `${failure?.stdout ?? ''}\n${failure?.stderr ?? ''}`
+    )
     if (retry) {
       result = await execute(retry)
     }
