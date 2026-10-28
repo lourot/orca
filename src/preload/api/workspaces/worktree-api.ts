@@ -235,6 +235,7 @@ export type FolderWorkspacesApi = {
         | 'firstAgentMessageRenameError'
         | 'lastActivityAt'
         | 'diffComments'
+        | 'generalNotes'
       >
     > &
       DiffCommentBaseMutation

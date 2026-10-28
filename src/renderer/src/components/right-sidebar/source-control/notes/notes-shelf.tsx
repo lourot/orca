@@ -1,7 +1,8 @@
 import { useDiffCommentView } from '@/components/diff-comments/use-diff-comment-owner'
 import type { AppState } from '@/store/types'
 import React from 'react'
-import { Check, ChevronDown, Copy, MessageSquare, MoreHorizontal, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, Copy, MessageSquare, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
+import { DiffNotesSendMenu } from '@/components/editor/diff/review/DiffNotesSendMenu'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,15 +11,20 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
-import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
+import { cn } from '@/lib/utils'
+import type { DiffComment, GeneralNote } from '../../../../../../shared/diff-comment-types'
 import type { PendingDiffCommentsClear } from './diff-comments-clear-dialog-state'
 import { DiffCommentsInlineList } from './diff-comments-list'
+import { GeneralNotesSection } from './general-notes-section'
 
 export function SourceControlNotesShelf({
   activeWorktreeId,
   diffCommentsForActive,
-  diffCommentCount,
+  generalNotesForActive,
+  noteCount,
+  generalNoteComposerOpen,
+  openGeneralNoteComposer,
+  closeGeneralNoteComposer,
   diffCommentsExpanded,
   setDiffCommentsExpanded,
   diffCommentsCopied,
@@ -29,7 +35,12 @@ export function SourceControlNotesShelf({
 }: {
   activeWorktreeId: string
   diffCommentsForActive: DiffComment[]
-  diffCommentCount: number
+  generalNotesForActive: readonly GeneralNote[]
+  /** File notes plus general notes. */
+  noteCount: number
+  generalNoteComposerOpen: boolean
+  openGeneralNoteComposer: () => void
+  closeGeneralNoteComposer: () => void
   diffCommentsExpanded: boolean
   setDiffCommentsExpanded: React.Dispatch<React.SetStateAction<boolean>>
   diffCommentsCopied: boolean
@@ -56,9 +67,9 @@ export function SourceControlNotesShelf({
         >
           <MessageSquare className="size-3.5 shrink-0" />
           <span>{t('auto.components.right.sidebar.SourceControl.cc474e0b8c', 'Notes')}</span>
-          {diffCommentCount > 0 && (
+          {noteCount > 0 && (
             <span className="text-[11px] leading-none text-muted-foreground tabular-nums">
-              {diffCommentCount}
+              {noteCount}
             </span>
           )}
           <ChevronDown
@@ -69,7 +80,33 @@ export function SourceControlNotesShelf({
           />
         </button>
         <div className="ml-1 flex shrink-0 items-center gap-1.5">
-          {diffCommentCount > 0 && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  onClick={openGeneralNoteComposer}
+                  aria-label={t('generalNotes.add', 'Add note for the AI')}
+                >
+                  <Plus className="size-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={6}>
+                {t('generalNotes.add', 'Add note for the AI')}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <DiffNotesSendMenu
+            owner={owner}
+            worktreeId={activeWorktreeId}
+            groupId={placementGroupId ?? activeGroupId ?? activeWorktreeId}
+            comments={diffCommentsForActive}
+            generalNotes={generalNotesForActive}
+            triggerClassName="size-6"
+            respondToOpenRequest
+          />
+          {noteCount > 0 && (
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -120,16 +157,16 @@ export function SourceControlNotesShelf({
             <DropdownMenuContent align="end" className="min-w-[180px]">
               <DropdownMenuItem
                 className="text-destructive focus:text-destructive"
-                disabled={diffCommentCount === 0}
+                disabled={noteCount === 0}
                 onSelect={() => {
-                  if (!owner || !activeWorktreeId || diffCommentCount === 0) {
+                  if (!owner || !activeWorktreeId || noteCount === 0) {
                     return
                   }
                   setPendingDiffCommentsClear({
                     kind: 'all',
                     worktreeId: activeWorktreeId,
                     owner,
-                    ids: diffCommentsForActive.map((comment) => comment.id)
+                    count: noteCount
                   })
                 }}
               >
@@ -141,23 +178,33 @@ export function SourceControlNotesShelf({
         </div>
       </div>
       {diffCommentsExpanded && (
-        <DiffCommentsInlineList
-          comments={diffCommentsForActive}
-          onDelete={(id) => void (owner && deleteDiffComment(owner, id))}
-          onOpen={(comment) => handleOpenComment(comment)}
-          onClearFile={(filePath) =>
-            owner &&
-            setPendingDiffCommentsClear({
-              kind: 'file',
-              owner,
-              worktreeId: activeWorktreeId,
-              filePath,
-              ids: diffCommentsForActive
-                .filter((comment) => comment.filePath === filePath)
-                .map((comment) => comment.id)
-            })
-          }
-        />
+        <div className="bg-muted/20">
+          <GeneralNotesSection
+            owner={owner}
+            worktreeId={activeWorktreeId}
+            composerOpen={generalNoteComposerOpen}
+            onComposerClose={closeGeneralNoteComposer}
+          />
+          {/* Why: the "hover a line" hint only helps when there are no notes of either kind. */}
+          {(diffCommentsForActive.length > 0 || (noteCount === 0 && !generalNoteComposerOpen)) && (
+            <DiffCommentsInlineList
+              comments={diffCommentsForActive}
+              onDelete={(id) => void (owner && deleteDiffComment(owner, id))}
+              onOpen={(comment) => handleOpenComment(comment)}
+              onClearFile={(filePath) =>
+                owner &&
+                setPendingDiffCommentsClear({
+                  kind: 'file',
+                  owner,
+                  count: diffCommentsForActive.filter((comment) => comment.filePath === filePath)
+                    .length,
+                  worktreeId: activeWorktreeId,
+                  filePath
+                })
+              }
+            />
+          )}
+        </div>
       )}
     </div>
   )

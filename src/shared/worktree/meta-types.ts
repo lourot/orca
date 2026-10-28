@@ -12,18 +12,10 @@ import type {
   WorkspaceStatus
 } from './types'
 import type { TuiAgent } from '../agent-launch/catalog/tui-agent'
-import type { OrcaWorkspaceLayout } from './paths/orca-workspace-layout'
-import type { DiffComment, MobileDiffReviewState } from '../file-review/diff-comment-types'
-import type { SmartTier } from '../sidebar-list/sorting/sort-stamps'
-import type { ExternalConversationLink } from '../connectors/external-conversation-link'
-import type { TaskFolderMemberCheckout } from '../project/task-folder/task-folder-types'
-
-export type ArchivedCheckout = {
-  branch: string
-  archivedAt: number
-  /** isArchived before the archive, so a refused archive puts it back. */
-  wasArchived?: boolean
-}
+import type { OrcaWorkspaceLayout } from '../global-settings-types'
+import type { DiffComment, GeneralNote, MobileDiffReviewState } from '../diff-comment-types'
+import type { SmartTier } from '../sidebar-list/sort-stamps'
+import type { ExternalConversationLink } from '../external-conversation-link'
 
 export type WorktreeMeta = {
   /** Immutable per-workspace-instance ID used to reject stale lineage after path reuse. */
@@ -114,6 +106,7 @@ export type WorktreeMeta = {
   /** User-assigned grouping color, as a normalized `#rrggbb` hex. Null/absent means untagged. */
   colorTag?: string | null
   diffComments?: DiffComment[]
+  generalNotes?: GeneralNote[]
   /** Prior path-derived IDs let session GC/hydration retain sessions across folder renames. Removed with the worktree. */
   priorWorktreeIds?: string[]
   mobileDiffReview?: MobileDiffReviewState

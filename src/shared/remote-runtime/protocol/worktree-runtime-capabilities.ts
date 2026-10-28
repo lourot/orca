@@ -59,10 +59,16 @@ export const WORKTREE_VISIBILITY_SOURCE_DEFAULTS_RUNTIME_CAPABILITY =
 // Capable clients wait for deletion and display removing rows. Legacy clients receive acceptance early, so hosts hide those rows to avoid showing them as normal workspaces.
 export const WORKTREE_BACKGROUND_REMOVAL_RUNTIME_CAPABILITY =
   'worktree.background-removal.v1' as const
+// Why: older hosts strip `generalNotes` from worktree.set and folderWorkspace.update yet answer
+// success, so a client must not save general notes to a host that does not advertise this.
+export const WORKTREE_GENERAL_NOTES_RUNTIME_CAPABILITY = 'worktree.general-notes.v1' as const
 
 // Hosts that record another owner's verified automation run on the workspaces it creates there.
 export const WORKTREE_CLIENT_AUTOMATION_PROVENANCE_RUNTIME_CAPABILITY =
   'worktree.create.client-automation-provenance.v1' as const
+
+// worktree.set accepts `tags`/`addTags`/`removeTags`, folderWorkspace.update `tags`; older hosts strip them silently.
+export const WORKTREE_TAGS_RUNTIME_CAPABILITY = 'worktree.tags.v1' as const
 
 export const WORKTREE_CREATE_AGENT_OPTIONS_RUNTIME_CAPABILITY =
   'worktree.create-agent-options.v1' as const
@@ -157,6 +163,8 @@ export const WORKTREE_RUNTIME_CAPABILITIES = [
   WORKTREE_VISIBILITY_DEFAULTS_RUNTIME_CAPABILITY,
   WORKTREE_VISIBILITY_SOURCE_DEFAULTS_RUNTIME_CAPABILITY,
   WORKTREE_CLIENT_AUTOMATION_PROVENANCE_RUNTIME_CAPABILITY,
+  WORKTREE_GENERAL_NOTES_RUNTIME_CAPABILITY,
+  WORKTREE_TAGS_RUNTIME_CAPABILITY,
   WORKTREE_CROSS_STORE_LINEAGE_RUNTIME_CAPABILITY,
   WORKTREE_SET_FOLDER_PARENT_RUNTIME_CAPABILITY,
   WORKSPACE_SELECTOR_FOLDER_MATCH_RUNTIME_CAPABILITY,

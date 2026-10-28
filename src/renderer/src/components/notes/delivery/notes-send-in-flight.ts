@@ -2,7 +2,11 @@ import {
   diffCommentOwnerKey,
   type DiffCommentOwner
 } from '@/store/slices/diff-comments/diff-comment-owner'
-import type { DiffCommentDeliverySnapshot } from '@/store/slices/diff-comments/create-diff-comments-slice'
+import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
+import {
+  isGeneralNoteSnapshot,
+  type ReviewNoteDeliverySnapshot
+} from '@/store/slices/diff-comments/create-diff-comments-slice'
 
 // Hold submitted notes out of later sends until delivery settles; restore on failure and let the owner remove delivered notes.
 const holds = new Map<unknown, number>()
@@ -74,8 +78,11 @@ export function getNotesInFlightVersion(): number {
 /** A note's identity for delivery: an edit makes it a new pending note, as for its removal. */
 export function diffCommentSendKey(
   owner: DiffCommentOwner,
-  note: DiffCommentDeliverySnapshot
+  note: ReviewNoteDeliverySnapshot
 ): string {
+  if (isGeneralNoteSnapshot(note)) {
+    return JSON.stringify([diffCommentOwnerKey(owner), note.id, note.body, 'general'])
+  }
   return JSON.stringify([
     diffCommentOwnerKey(owner),
     note.id,

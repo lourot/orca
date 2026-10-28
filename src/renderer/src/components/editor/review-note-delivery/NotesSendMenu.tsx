@@ -19,15 +19,9 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { cn } from '@/lib/class-names'
-import { SendNotesButton, type SendNotesButtonSize } from './SendNotesButton'
-
-const ReviewNotesSendMenuContent = lazy(() =>
-  import('./ReviewNotesSendMenuContent').then((module) => ({
-    default: module.ReviewNotesSendMenuContent
-  }))
-)
-import type { DiffCommentDeliverySnapshot } from '@/store/slices/diff-comments/create-diff-comments-slice'
+import { cn } from '@/lib/utils'
+import { ReviewNotesSendMenuContent } from './ReviewNotesSendMenuContent'
+import type { ReviewNoteDeliverySnapshot } from '@/store/slices/diff-comments/create-diff-comments-slice'
 import {
   diffCommentSendKey,
   holdNotesForSend,
@@ -91,7 +85,7 @@ export function buildNotesSendTargetModeId(modeIdParts: readonly string[]): stri
   return `note-send:${modeIdParts.map((part) => `${part.length}:${part}`).join('|')}`
 }
 
-export function NotesSendMenu<TNote extends DiffCommentDeliverySnapshot>({
+export function NotesSendMenu<TNote extends ReviewNoteDeliverySnapshot>({
   owner,
   worktreeId,
   groupId,

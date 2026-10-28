@@ -1,7 +1,9 @@
-import type { DiffComment } from '../../../../../shared/file-review/diff-comment-types'
-import type { DiffCommentBaseMutation } from '../../../../../shared/file-review/diff-comment-mutation'
-import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import { callRuntimeRpc } from '../../../runtime/rpc/calls/runtime-rpc-call'
+import { assertRuntimeEnvironmentCapability } from '../../../runtime/rpc/compatibility/runtime-capability-proof'
+import { translate } from '@/i18n/i18n'
+import { WORKTREE_GENERAL_NOTES_RUNTIME_CAPABILITY } from '../../../../../shared/worktree-runtime-capabilities'
+import type { ReviewNoteField } from './worktree-diff-comments-selector'
+import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { DiffCommentOwner } from './diff-comment-owner'
 import { toRuntimeWorktreeSelector } from '../../../runtime/rpc/targets/runtime-worktree-selector'
 import { callHostRoute } from '@/runtime/rpc/calls/host-route-call'
@@ -9,20 +11,33 @@ import { hostRouteForAuthority } from '@/runtime/rpc/targets/runtime-client-targ
 import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { hasRuntimeRpcErrorCode } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 
-// Why: a list sent without a base replaces the host's whole list, erasing other clients' notes.
-type HostDiffCommentWrite =
-  | { diffComments: DiffComment[]; diffCommentsBase: DiffComment[] }
-  | Required<Pick<DiffCommentBaseMutation, 'deliveredDiffCommentSnapshots'>>
+/** Refuses general notes for a server that would strip them and still answer success. */
+async function assertHostKeepsField(field: ReviewNoteField, environmentId: string): Promise<void> {
+  if (field === 'generalNotes') {
+    await assertRuntimeEnvironmentCapability(
+      environmentId,
+      WORKTREE_GENERAL_NOTES_RUNTIME_CAPABILITY,
+      translate(
+        'generalNotes.hostUpdateRequired',
+        'Update Orca on this host to save general notes.'
+      )
+    )
+  }
+}
 
-/** Persist a review-note change on its owning host and return the authoritative notes. */
+/** Writes a workspace's whole review-note list to the host that owns it. */
 export async function writeDiffCommentsToHost(
   owner: DiffCommentOwner,
-  updates: HostDiffCommentWrite
-): Promise<DiffComment[] | undefined> {
+  field: ReviewNoteField,
+  notes: readonly unknown[]
+): Promise<void> {
   const worktreeId = owner.worktreeId
   const scope = parseWorkspaceKey(worktreeId)
   if (scope?.type === 'folder' && owner.kind === 'folder') {
     const runtimeEnvironmentId = owner.runtimeEnvironmentId
+    if (runtimeEnvironmentId) {
+      await assertHostKeepsField(field, runtimeEnvironmentId)
+    }
     const updated = runtimeEnvironmentId
       ? (
           await callHostRoute<{ folderWorkspace: FolderWorkspace | null }>(
@@ -32,15 +47,15 @@ export async function writeDiffCommentsToHost(
               at: 'local'
             }),
             'folderWorkspace.update',
-            { folderWorkspaceId: scope.folderWorkspaceId, updates },
+            { folderWorkspaceId: scope.folderWorkspaceId, updates: { [field]: notes } },
             { timeoutMs: 15_000 }
           )
         ).folderWorkspace
       : await window.api.folderWorkspaces.update({
           folderWorkspaceId: scope.folderWorkspaceId,
-          updates
+          updates: { [field]: notes }
         })
-    if (!updated || ('diffComments' in updates && !updated.diffComments)) {
+    if (!updated?.[field]) {
       throw new Error('Failed to persist folder workspace review notes')
     }
     return updated.diffComments ?? []
@@ -54,7 +69,7 @@ export async function writeDiffCommentsToHost(
     const meta = await window.api.worktrees.updateMeta({
       worktreeId,
       executionHostId: at,
-      updates
+      updates: { [field]: notes }
     })
     // Why: main answers null when it refuses or drops the write; reporting success would lose the notes.
     if (!meta) {
@@ -62,13 +77,11 @@ export async function writeDiffCommentsToHost(
     }
     return meta.diffComments ?? []
   }
-  const { worktree } = await callRuntimeRpc<{ worktree?: { diffComments?: DiffComment[] } }>(
+  await assertHostKeepsField(field, endpoint.environmentId)
+  await callRuntimeRpc(
     { kind: 'environment', environmentId: endpoint.environmentId },
     'worktree.set',
-    {
-      worktree: toRuntimeWorktreeSelector(worktreeId),
-      ...updates
-    },
+    { worktree: toRuntimeWorktreeSelector(worktreeId), [field]: notes },
     { timeoutMs: 15_000 }
   )
   return worktree && (worktree.diffComments ?? [])

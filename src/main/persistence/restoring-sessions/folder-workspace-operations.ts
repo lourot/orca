@@ -16,12 +16,9 @@ import { removeWorkspaceSessionOwnerEverywhere } from './session-owner-removal'
 import { findRepoRowForHostScopedWrite } from '../tracking-repos/repo-update-operations'
 import type { WorkspaceAttachmentMutation } from '../../../shared/workspace-attachments/workspace-attachment-mutation'
 import { normalizeWorkspaceAttachmentUpdate } from '../../../shared/workspace-attachments/workspace-attachments'
-import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-list/feed/sidebar-inputs-switch'
-import { folderWorkspaceWriteOptions } from './folder-workspace-write-options'
-import type { StateWriteOptions } from '../loading-store/profile-writing/write-scheduling'
-import { findFolderWorkspace } from './folder-workspace-index'
-import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-comment-mutation'
-import { applyDiffCommentWrite } from '../../../shared/file-review/diff-comment-mutation'
+import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-inputs-switch'
+import { FOLDER_WORKSPACE_NOTE_FIELDS } from '../../folder-workspace-diff-comments'
+import { applyWorkspaceColorTagUpdate } from '../../../shared/workspace-color-tag'
 
 export type FolderWorkspaceMutationOperations = {
   state: PersistedState
@@ -143,7 +140,7 @@ export class FolderWorkspacePersistenceOperations {
         | 'lastTerminalUseAt'
         | 'diffComments'
         | 'externalConversations'
-        | 'botOwner'
+        | 'generalNotes'
       >
     > &
       WorkspaceAttachmentMutation &
@@ -234,13 +231,7 @@ export class FolderWorkspacePersistenceOperations {
     if (updates.workspaceStatus !== undefined) {
       workspace.workspaceStatus = updates.workspaceStatus
     }
-    if (updates.colorTag !== undefined) {
-      if (updates.colorTag === null) {
-        delete workspace.colorTag
-      } else {
-        workspace.colorTag = updates.colorTag
-      }
-    }
+    applyWorkspaceColorTagUpdate(workspace, updates.colorTag)
     if (updates.createdWithAgent !== undefined) {
       workspace.createdWithAgent = updates.createdWithAgent
     }
@@ -261,8 +252,8 @@ export class FolderWorkspacePersistenceOperations {
     if (updates.lastTerminalUseAt !== undefined && Number.isFinite(updates.lastTerminalUseAt)) {
       workspace.lastTerminalUseAt = updates.lastTerminalUseAt
     }
-    if (updates.diffComments !== undefined || updates.deliveredDiffCommentSnapshots !== undefined) {
-      workspace.diffComments = applyDiffCommentWrite(workspace.diffComments, updates)
+    for (const field of FOLDER_WORKSPACE_NOTE_FIELDS) {
+      Object.assign(workspace, updates[field] === undefined ? {} : { [field]: updates[field] })
     }
     for (const key of ['externalConversations', 'botOwner'] as const) {
       if (updates[key] !== undefined) {

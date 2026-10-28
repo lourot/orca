@@ -3,9 +3,9 @@ import type { WorktreeCatalogVersion } from './catalog/catalog-version'
 import type { AutomationExecutionTargetType } from '../automations/automation-definition'
 import type { TaskSourceContext } from '../work-items/task-source-context'
 import type { TuiAgent } from '../agent-launch/catalog/tui-agent'
-import type { DiffComment, MobileDiffReviewState } from '../file-review/diff-comment-types'
-import type { EphemeralVmCheckoutMode } from '../workspace-setup/orca-yaml-hook-types'
-import type { BuiltInWorktreeVisibilitySourceId } from '../repository/repo-types'
+import type { DiffComment, GeneralNote, MobileDiffReviewState } from '../diff-comment-types'
+import type { EphemeralVmCheckoutMode } from '../orca-yaml-hook-types'
+import type { BuiltInWorktreeVisibilitySourceId } from '../repo-types'
 import type { WorktreeIdentity } from './identity'
 import type { WorktreeScanFailureKind } from './catalog/worktree-scan-failure'
 import type { SmartTier } from '../sidebar-list/sorting/sort-stamps'
@@ -164,9 +164,12 @@ export type Worktree = {
   /** Path-derived worktree ids this worktree had before folder renames. */
   priorWorktreeIds?: string[]
   workspaceStatus?: WorkspaceStatus
+  /** See WorktreeMeta.tags. */
+  tags?: string[]
   /** User-assigned grouping color, as a normalized `#rrggbb` hex. Null/absent means untagged. */
   colorTag?: string | null
   diffComments?: DiffComment[]
+  generalNotes?: GeneralNote[]
   mobileDiffReview?: MobileDiffReviewState
   automationProvenance?: AutomationWorkspaceProvenance
   cliProvenance?: CliWorkspaceProvenance

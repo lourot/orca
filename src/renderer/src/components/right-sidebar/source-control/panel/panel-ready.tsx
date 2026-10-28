@@ -30,8 +30,12 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     bulkUnstagePaths,
     clearSelection,
     compareBaseRef,
+    closeGeneralNoteComposer,
     deleteDiffComment,
-    diffCommentCount,
+    generalNoteComposerOpen,
+    generalNotesForActive,
+    noteCount,
+    openGeneralNoteComposer,
     diffCommentsCopied,
     diffCommentsExpanded,
     diffCommentsForActive,
@@ -144,8 +148,15 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
             suppressedGitHubPRState?.status === 'matched' ? suppressedGitHubPRState.number : null
           }
           onRelinkSuppressedGitHubPR={handleRelinkSuppressedGitHubPR}
-          panelActions={panelActions}
-          onRefreshBranchCompare={panelActions.onRefreshBranchCompare}
+          sourceControlViewMode={sourceControlViewMode}
+          viewModeToggleDisabled={settings === null}
+          onToggleViewMode={handleToggleSourceControlViewMode}
+          onChangeBaseRef={() => setBaseRefDialogOpen(true)}
+          onRefreshBranchCompare={() => void refreshBranchCompare()}
+          branchCompareRefreshDisabled={!branchSummary || branchSummary.status === 'loading'}
+          diffCommentCount={noteCount}
+          onExpandNotes={() => setDiffCommentsExpanded(true)}
+          onAddGeneralNote={openGeneralNoteComposer}
           branchSummary={branchSummary}
           branchLineTotal={branchLineTotal}
           compareBaseRef={compareBaseRef}
@@ -167,11 +178,16 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
           toolsInFileListHeader={isGitHistoryVisible}
         />
 
-        {activeWorktreeId && worktreePath && diffCommentCount > 0 && (
+        {/* Why: hidden with no notes and no open composer — an empty Notes shelf is pure chrome; the overflow menu's "Add note for the AI" opens it. */}
+        {activeWorktreeId && worktreePath && (noteCount > 0 || generalNoteComposerOpen) && (
           <SourceControlNotesShelf
             activeWorktreeId={activeWorktreeId}
             diffCommentsForActive={diffCommentsForActive}
-            diffCommentCount={diffCommentCount}
+            generalNotesForActive={generalNotesForActive}
+            noteCount={noteCount}
+            generalNoteComposerOpen={generalNoteComposerOpen}
+            openGeneralNoteComposer={openGeneralNoteComposer}
+            closeGeneralNoteComposer={closeGeneralNoteComposer}
             diffCommentsExpanded={diffCommentsExpanded}
             setDiffCommentsExpanded={setDiffCommentsExpanded}
             diffCommentsCopied={diffCommentsCopied}

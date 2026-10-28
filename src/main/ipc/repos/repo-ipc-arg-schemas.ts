@@ -5,16 +5,8 @@ import { TaskSourceContextSchema } from '../../../shared/work-items/task-source-
 import { WorkspaceLinkedItemSchema } from '../../../shared/workspace-attachments/workspace-linked-item-schema'
 import { WorkspaceAttachmentsSchema } from '../../../shared/workspace-attachments/workspace-attachment-schema'
 import { isWorkspaceLinkedItemSourceContextMatch } from '../../../shared/workspace-attachments/workspace-linked-item-source-context'
-import {
-  DiffCommentDeliverySnapshotSchema,
-  DiffCommentSchema
-} from '../../../shared/file-review/diff-comment-schema'
-import {
-  FolderWorkspaceHookCreateShape,
-  FolderWorkspaceDelete,
-  FolderWorkspaceSelector,
-  assertFolderWorkspaceStartup
-} from '../../../shared/rpc-contract/workspaces/folder-workspace-params'
+import { DiffCommentSchema, GeneralNoteSchema } from '../../../shared/diff-comment-schema'
+import { normalizeExecutionHostId } from '../../../shared/execution-host'
 
 export * from './project-group-ipc-arg-schemas'
 
@@ -59,8 +51,13 @@ export const FolderWorkspaceCreateArgs = lazyZodSchema(() =>
       manualOrder: z.number().finite().optional(),
       workspaceStatus: z.string().optional(),
       colorTag: z.string().nullable().optional(),
+      tags: z.array(z.string()).optional(),
       createdWithAgent: z.string().refine(isTuiAgent).optional(),
-      pendingFirstAgentMessageRename: z.boolean().optional()
+      pendingFirstAgentMessageRename: z.boolean().optional(),
+      firstAgentMessageRenameError: z.string().nullable().optional(),
+      lastActivityAt: z.number().finite().optional(),
+      diffComments: z.array(DiffCommentSchema).optional(),
+      generalNotes: z.array(GeneralNoteSchema).optional()
     })
     .superRefine(assertFolderWorkspaceLinkedSourceContextMatch)
     .superRefine(assertFolderWorkspaceStartup)

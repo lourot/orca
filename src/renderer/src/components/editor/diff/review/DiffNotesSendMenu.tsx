@@ -2,8 +2,16 @@ import { useAppStore } from '@/store'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import type { DiffCommentOwner } from '@/store/slices/diff-comments/diff-comment-owner'
 import React, { useCallback, useMemo } from 'react'
-import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
-import { formatDiffComments } from '../../../../../../shared/file-review/diff-comments-format'
+import {
+  isGeneralNote,
+  type DiffComment,
+  type GeneralNote,
+  type ReviewNote
+} from '../../../../../../shared/diff-comment-types'
+import {
+  formatDiffComments,
+  formatReviewNotes
+} from '../../../../../../shared/diff-comments-format'
 import { NotesSendMenu, type NotesSendMenuScope } from '../../review-note-delivery/NotesSendMenu'
 import type { SendNotesButtonSize } from '../../review-note-delivery/SendNotesButton'
 import {
@@ -18,12 +26,14 @@ import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 
 // Expire unconsumed keyboard requests so navigating away cannot reopen the menu on a later mount.
 const OPEN_REQUEST_TTL_MS = 5000
+const NO_GENERAL_NOTES: readonly GeneralNote[] = Object.freeze([])
 
 export function DiffNotesSendMenu({
   owner,
   worktreeId,
   groupId,
   comments,
+  generalNotes = NO_GENERAL_NOTES,
   filePath,
   showFileScope = false,
   triggerClassName,
@@ -38,6 +48,8 @@ export function DiffNotesSendMenu({
   worktreeId: string
   groupId: string
   comments: readonly DiffComment[]
+  // Why a prop: only a surface that lists general notes may send them, since delivery deletes them.
+  generalNotes?: readonly GeneralNote[]
   filePath?: string
   showFileScope?: boolean
   triggerClassName?: string
@@ -63,19 +75,22 @@ export function DiffNotesSendMenu({
       ),
     [openRequest]
   )
-  const unsentNotes = useMemo(() => comments.filter((comment) => !comment.sentAt), [comments])
+  const unsentNotes = useMemo<ReviewNote[]>(
+    () => [...generalNotes, ...comments].filter((note) => !note.sentAt),
+    [comments, generalNotes]
+  )
   const fileNotes = useMemo(
     () => (filePath ? comments.filter((comment) => comment.filePath === filePath) : []),
     [comments, filePath]
   )
   const unsentFileNotes = useMemo(() => fileNotes.filter((comment) => !comment.sentAt), [fileNotes])
   const canSendFileScope = showFileScope && Boolean(filePath)
-  const scopes = useMemo<NotesSendMenuScope<DiffComment>[]>(() => {
-    const allNotesScope = {
+  const scopes = useMemo<NotesSendMenuScope<ReviewNote>[]>(() => {
+    const allNotesScope: NotesSendMenuScope<ReviewNote> = {
       id: 'all',
       label: t('auto.components.editor.DiffNotesSendMenu.8b87612461', 'All unsent notes'),
       notes: unsentNotes,
-      formatPrompt: formatDiffComments
+      formatPrompt: formatReviewNotes
     }
     if (!canSendFileScope) {
       return [allNotesScope]
@@ -85,7 +100,8 @@ export function DiffNotesSendMenu({
         id: 'file',
         label: t('auto.components.editor.DiffNotesSendMenu.f1aa04b5cf', 'This file'),
         notes: unsentFileNotes,
-        formatPrompt: formatDiffComments
+        formatPrompt: (notes: readonly ReviewNote[]) =>
+          formatDiffComments(notes.filter((note): note is DiffComment => !isGeneralNote(note)))
       },
       allNotesScope
     ]
