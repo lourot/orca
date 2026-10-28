@@ -1,4 +1,4 @@
-import type { DiffComment } from '../../../shared/diff-comment-types'
+import type { DiffComment, GeneralNote } from '../../../shared/diff-comment-types'
 import { authorityKey, type HostAuthority } from '../../../shared/host-authority'
 import type { Worktree } from '../../../shared/worktree/types'
 import type { AppState } from './types'
@@ -77,4 +77,45 @@ export function selectWorktreeDiffCommentsOrEmpty(
   worktreeId: string | null | undefined
 ): DiffComment[] {
   return selectWorktreeDiffComments(state, worktreeId) ?? EMPTY_DIFF_COMMENTS
+}
+
+const EMPTY_GENERAL_NOTES: readonly GeneralNote[] = Object.freeze([])
+
+/** The workspace record fields holding a note list; worktree rows and folder workspaces both have them. */
+export type ReviewNoteField = 'diffComments' | 'generalNotes'
+type ReviewNoteHolder = Partial<Pick<Worktree, ReviewNoteField>> | null | undefined
+
+/** One per-workspace note list. Both kinds share this module's twin and queue rules. */
+export type ReviewNoteKind<T> = {
+  field: ReviewNoteField
+  read: (holder: ReviewNoteHolder) => T[] | undefined
+}
+
+export const DIFF_COMMENT_KIND: ReviewNoteKind<DiffComment> = {
+  field: 'diffComments',
+  read: (holder) => holder?.diffComments
+}
+
+export const GENERAL_NOTE_KIND: ReviewNoteKind<GeneralNote> = {
+  field: 'generalNotes',
+  read: (holder) => holder?.generalNotes
+}
+
+export function selectWorktreeGeneralNotesOrEmpty(
+  state: DiffCommentSelectorState,
+  worktreeId: string | null | undefined
+): readonly GeneralNote[] {
+  if (!worktreeId) {
+    return EMPTY_GENERAL_NOTES
+  }
+  const scope = parseWorkspaceKey(worktreeId)
+  if (scope?.type === 'folder') {
+    return (
+      findFolderWorkspaceOwner(state, scope.folderWorkspaceId)?.generalNotes ?? EMPTY_GENERAL_NOTES
+    )
+  }
+  const copy = resolveSourceCopy(state, worktreeId, 'selection')
+  return copy.kind === 'resolved'
+    ? (findCopyRows(state, worktreeId, copy.owner).at(-1)?.generalNotes ?? EMPTY_GENERAL_NOTES)
+    : EMPTY_GENERAL_NOTES
 }

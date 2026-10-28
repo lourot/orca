@@ -1,19 +1,27 @@
-import { toast } from 'sonner'
-import { translate } from '@/i18n/i18n'
-import type { StateCreator } from 'zustand'
-import type { AppState } from '../types'
-import type { DiffComment } from '../../../../shared/diff-comment-types'
-import { createBrowserUuid } from '@/lib/browser-uuid'
-import { isMarkdownComment } from '@/lib/diff-comment-compat'
+import { deliverySnapshotMatches } from './review-note-normalize'
 import {
+  clearDeliveredGeneralNotes,
+  commitReviewNotes,
+  createGeneralNoteActions,
+  type GeneralNoteActions
+} from './general-note-actions'
+import {
+  GENERAL_NOTES,
   enqueueDiffCommentPersist,
   mutateDiffComments,
   normalizeDiffComment
 } from './diff-comment-persistence'
+import { toast } from 'sonner'
+import { translate } from '@/i18n/i18n'
+import type { StateCreator } from 'zustand'
+import type { AppState } from '../types'
+import type { DiffComment, GeneralNote } from '../../../../shared/diff-comment-types'
+import { createBrowserUuid } from '@/lib/browser-uuid'
+import { isMarkdownComment } from '@/lib/diff-comment-compat'
 import { selectWorktreeDiffCommentsOrEmpty } from '../worktree-diff-comments-selector'
 import { readOwnedDiffComments, type DiffCommentOwner } from '../diff-comment-owner'
 
-export type DiffCommentsSlice = {
+export type DiffCommentsSlice = GeneralNoteActions & {
   getDiffComments: (worktreeId: string | null | undefined) => DiffComment[]
   addDiffComment: (
     owner: DiffCommentOwner,
@@ -22,7 +30,7 @@ export type DiffCommentsSlice = {
   updateDiffComment: (owner: DiffCommentOwner, commentId: string, body: string) => Promise<boolean>
   clearDeliveredDiffComments: (
     owner: DiffCommentOwner,
-    comments: readonly DiffCommentDeliverySnapshot[]
+    comments: readonly ReviewNoteDeliverySnapshot[]
   ) => Promise<boolean>
   markDiffCommentsSent: (
     owner: DiffCommentOwner,
@@ -44,6 +52,7 @@ export type DiffCommentsSlice = {
 export type DiffCommentsClearOptions = {
   // Why: markdown notes hidden by the Markdown Review Notes setting must survive a clear the user can't see them in.
   keepMarkdownNotes?: boolean
+  includeGeneralNotes?: boolean
 }
 
 export type DiffCommentDeliverySnapshot = Pick<
@@ -51,23 +60,18 @@ export type DiffCommentDeliverySnapshot = Pick<
   'body' | 'filePath' | 'id' | 'lineNumber' | 'selectedText' | 'source' | 'startLine'
 >
 
-function generateId(): string {
-  return createBrowserUuid()
+export type GeneralNoteDeliverySnapshot = Pick<GeneralNote, 'body' | 'id' | 'filePath'>
+export type ReviewNoteDeliverySnapshot = DiffCommentDeliverySnapshot | GeneralNoteDeliverySnapshot
+
+/** Same test as the shared `isGeneralNote`, for the delivery snapshots the send menu holds. */
+export function isGeneralNoteSnapshot(
+  note: ReviewNoteDeliverySnapshot
+): note is GeneralNoteDeliverySnapshot {
+  return note.filePath === undefined
 }
 
-function deliverySnapshotMatches(
-  comment: DiffComment,
-  snapshot: DiffCommentDeliverySnapshot
-): boolean {
-  return (
-    comment.id === snapshot.id &&
-    comment.body === snapshot.body &&
-    comment.filePath === snapshot.filePath &&
-    comment.lineNumber === snapshot.lineNumber &&
-    comment.startLine === snapshot.startLine &&
-    comment.selectedText === snapshot.selectedText &&
-    comment.source === snapshot.source
-  )
+function generateId(): string {
+  return createBrowserUuid()
 }
 
 // Why: best-effort telemetry runs only after the note is on disk, so a throw here must not report a failed save.
@@ -98,6 +102,8 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
 ) => ({
   // Why the shared selector: rendered surfaces and actions must read the same twin's notes.
   getDiffComments: (worktreeId) => selectWorktreeDiffCommentsOrEmpty(get(), worktreeId),
+
+  ...createGeneralNoteActions(set, get),
 
   addDiffComment: async (owner, input) => {
     if (!readOwnedDiffComments(get(), owner) || owner.worktreeId !== input.worktreeId) {
@@ -180,7 +186,12 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
     if (comments.length === 0) {
       return true
     }
-    const snapshotsById = new Map(comments.map((comment) => [comment.id, comment]))
+    const general = comments.filter(isGeneralNoteSnapshot)
+    const fileNotes = comments.filter(
+      (note): note is DiffCommentDeliverySnapshot => !isGeneralNoteSnapshot(note)
+    )
+    const generalCleared = await clearDeliveredGeneralNotes(set, get, owner, general)
+    const snapshotsById = new Map(fileNotes.map((comment) => [comment.id, comment]))
     const result = mutateDiffComments(set, owner, (existing) => {
       const next = existing.filter((comment) => {
         const snapshot = snapshotsById.get(comment.id)
@@ -190,7 +201,7 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
       return next.length === existing.length ? null : next
     })
     if (!result) {
-      return true
+      return generalCleared
     }
     try {
       await enqueueDiffCommentPersist(set, worktreeId, get, result)
@@ -199,7 +210,7 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
       return false
     }
     recordReviewNoteInteraction(get)
-    return true
+    return generalCleared
   },
 
   markDiffCommentsSent: async (owner, commentIds, sentAt = Date.now()) => {
@@ -257,6 +268,14 @@ export const createDiffCommentsSlice: StateCreator<AppState, [], [], DiffComment
   },
 
   clearDiffComments: async (owner, options) => {
+    if (options?.includeGeneralNotes) {
+      const outcome = await commitReviewNotes(set, get, owner, GENERAL_NOTES, (notes) =>
+        notes.length ? [] : null
+      )
+      if (typeof outcome !== 'string') {
+        return false
+      }
+    }
     if (!readOwnedDiffComments(get(), owner)) {
       return false
     }

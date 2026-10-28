@@ -23,7 +23,7 @@ type RuntimeExecutionHost = Extract<ParsedExecutionHost, { kind: 'runtime' }>
 export type FolderWorkspaceRuntimeOwnerState = SingleRuntimeLegacyOwnerState & {
   folderWorkspaces?: readonly (Pick<
     FolderWorkspace,
-    'id' | 'projectGroupId' | 'connectionId' | 'executionHostId' | 'diffComments'
+    'id' | 'projectGroupId' | 'connectionId' | 'executionHostId' | 'diffComments' | 'generalNotes'
   > &
     Partial<Pick<FolderWorkspace, 'folderPath'>>)[]
   repos?: QualifiedFolderHostState['repos']
@@ -52,7 +52,7 @@ export function findFolderWorkspaceOwner(
   executionHostId?: ExecutionHostId
 ): Pick<
   FolderWorkspace,
-  'id' | 'projectGroupId' | 'connectionId' | 'executionHostId' | 'diffComments'
+  'id' | 'projectGroupId' | 'connectionId' | 'executionHostId' | 'diffComments' | 'generalNotes'
 > | null {
   const preferred = getPreferredFolderExecutionHostId(state, folderWorkspaceId, executionHostId)
   const result = resolveQualifiedIndexedFolderWorkspace(state, folderWorkspaceId, preferred)

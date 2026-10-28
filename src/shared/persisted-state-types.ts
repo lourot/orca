@@ -10,7 +10,7 @@ import type { MigrationUnsupportedPtyEntry } from './agent-status/contracts/agen
 import type { FeatureInteractionTelemetryBucketState } from './feature-interactions'
 import type { CodexResetCreditAttemptLedger } from './codex-reset-credit-attempt-ledger'
 import type { ChatUiLaunchTipAudience } from './native-chat/chat-ui-launch-tip-audience'
-import type { DiffComment } from './diff-comment-types'
+import type { DiffComment, GeneralNote } from './diff-comment-types'
 import type { FolderWorkspace } from './folder-workspaces/folder-workspace-types'
 import type { WorkspaceKey } from './workspace-scope'
 import type { GlobalSettings } from './global-settings-types'
@@ -68,6 +68,8 @@ export type PersistedState = {
    * Write-only projection: load hydrates FolderWorkspace.diffComments and deletes this key from Store state;
    * only buildStateToSave produces it. Never read Store.state.folderWorkspaceDiffComments outside load. */
   folderWorkspaceDiffComments?: Record<string, DiffComment[]>
+  /** Folder-workspace general notes, persisted like `folderWorkspaceDiffComments` and for the same reason. */
+  folderWorkspaceGeneralNotes?: Record<string, GeneralNote[]>
   /** Sparse-checkout presets keyed by repoId. */
   sparsePresetsByRepo: Record<string, SparsePreset[]>
   /** Never reuse issued workspace names: cwd-keyed agent state could leak from prior occupants. Keep compact watermark tiers

@@ -4,7 +4,7 @@ import { TaskSourceContextSchema } from '../../../shared/task-source-context-sch
 import { WorkspaceLinkedItemSchema } from '../../../shared/workspace-attachments/workspace-linked-item-schema'
 import { WorkspaceAttachmentsSchema } from '../../../shared/workspace-attachments/workspace-attachment-schema'
 import { isWorkspaceLinkedItemSourceContextMatch } from '../../../shared/workspace-attachments/workspace-linked-item-source-context'
-import { DiffCommentSchema } from '../../../shared/diff-comment-schema'
+import { DiffCommentSchema, GeneralNoteSchema } from '../../../shared/diff-comment-schema'
 import { normalizeExecutionHostId } from '../../../shared/execution-host'
 
 export const ProjectGroupCreateArgs = z.object({
@@ -172,11 +172,13 @@ export const FolderWorkspaceUpdateArgs = z.object({
       manualOrder: z.number().finite().optional(),
       workspaceStatus: z.string().optional(),
       colorTag: z.string().nullable().optional(),
+      tags: z.array(z.string()).optional(),
       createdWithAgent: z.string().refine(isTuiAgent).optional(),
       pendingFirstAgentMessageRename: z.boolean().optional(),
       firstAgentMessageRenameError: z.string().nullable().optional(),
       lastActivityAt: z.number().finite().optional(),
-      diffComments: z.array(DiffCommentSchema).optional()
+      diffComments: z.array(DiffCommentSchema).optional(),
+      generalNotes: z.array(GeneralNoteSchema).optional()
     })
     .superRefine(assertFolderWorkspaceLinkedSourceContextMatch)
 })
