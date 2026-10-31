@@ -58,7 +58,9 @@ type RepoBackedTaskSourceSummaryArgs = {
 
 export function getTaskSourceContextSummary(
   args:
-    | ({ provider: Extract<TaskProvider, 'github' | 'gitlab'> } & RepoBackedTaskSourceSummaryArgs)
+    | ({
+        provider: Extract<TaskProvider, 'github' | 'gitlab' | 'backlog'>
+      } & RepoBackedTaskSourceSummaryArgs)
     | {
         provider: Extract<TaskProvider, 'linear' | 'jira'>
         providerLabel: string
@@ -72,6 +74,7 @@ export function getTaskSourceContextSummary(
   switch (args.provider) {
     case 'github':
     case 'gitlab':
+    case 'backlog':
       return getRepoBackedTaskSourceSummary(args)
     case 'linear':
       return getAccountBackedTaskSourceSummary(args.providerLabel, {
@@ -208,13 +211,14 @@ export function getAccountBackedTaskSourceSummary(
   }
 }
 
-function getProviderIdentityLabel(
-  identity: TaskProviderIdentity | null | undefined
-): string | null {
+/** Uses a human-readable provider identity when present, including the source checkout path for Backlog. */
+function getProviderIdentityLabel(identity: TaskProviderIdentity | null | undefined) {
   if (!identity) {
     return null
   }
   switch (identity.provider) {
+    case 'backlog':
+      return identity.projectPath
     case 'github':
       return `${identity.owner}/${identity.repo}`
     case 'gitlab':

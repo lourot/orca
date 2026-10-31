@@ -12,7 +12,7 @@ export type DirectWorkItemLaunchInputs = AgentLaunchInputViews &
   Pick<AgentSessionLaunchRequest, 'requestedSurface' | 'preferredSurface'>
 
 export type LaunchableWorkItem = {
-  provider?: TaskProvider
+  provider?: Exclude<TaskProvider, 'backlog'>
   title: string
   url: string
   type: 'issue' | 'pr' | 'mr'
