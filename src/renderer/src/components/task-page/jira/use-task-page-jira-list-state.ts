@@ -1,3 +1,4 @@
+import type { JiraIssueListMeta } from '../../../../../shared/jira/jira-issue-list-limit'
 import { useTaskPageJiraQuickFilters } from './use-task-page-jira-quick-filters'
 import type { JiraStatusCatalogItem } from './task-page-jira-status-catalog'
 import { useTaskPageJiraSavedFilters } from './use-task-page-jira-saved-filters'
@@ -59,6 +60,11 @@ export function useTaskPageJiraListState(model: TaskPageLinearViewStateModel) {
     selectedJiraSiteId
   )
   const [jiraIssues, setJiraIssues] = useState<JiraIssue[]>([])
+  // Whether jiraIssues arrived in the order of the query's own ORDER BY; the board then keeps it.
+  const [jiraIssuesInQueryOrder, setJiraIssuesInQueryOrder] = useState(false)
+  const [jiraIssueListMeta, setJiraIssueListMeta] = useState<JiraIssueListMeta>({
+    truncated: false
+  })
   const [jiraLoading, setJiraLoading] = useState(false)
   const [jiraError, setJiraError] = useState<TaskPageJiraLoadError | null>(null)
   const [jiraErrorDetailsOpen, setJiraErrorDetailsOpen] = useState(false)
@@ -216,6 +222,10 @@ export function useTaskPageJiraListState(model: TaskPageLinearViewStateModel) {
     ...jiraProjectScope,
     jiraIssues,
     setJiraIssues,
+    jiraIssuesInQueryOrder,
+    setJiraIssuesInQueryOrder,
+    jiraIssueListMeta,
+    setJiraIssueListMeta,
     jiraLoading,
     setJiraLoading,
     jiraError,

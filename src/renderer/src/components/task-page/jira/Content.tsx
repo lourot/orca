@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { activateAndRevealWorktree } from '@/lib/worktree-activation'
 import type { TaskPageComposerActionsModel } from '../use-task-page-composer-actions'
@@ -14,6 +15,7 @@ import { TaskPageJiraIssueList } from '@/components/task-page/jira/task-page-jir
 import { TaskPageJiraBoardView } from '@/components/task-page/jira/task-page-jira-board-view'
 import { TaskPageJiraViewControls } from '@/components/task-page/jira/task-page-jira-view-controls'
 import { formatRelativeTime } from '../task-page-source-context'
+import { TaskPageJiraIssueCount } from './IssueCount'
 import { getJiraStatusTone } from '@/components/task-page/jira/task-page-jira-status-tone'
 import JiraIssueWorkspace from '@/components/JiraIssueWorkspace'
 import { TaskPageLinearContent } from '../linear/Content'
@@ -41,6 +43,7 @@ export function TaskPageJiraContent({
     jiraDetailSourceContext,
     openJiraDetailPage,
     jiraIssues,
+    jiraIssueListMeta,
     jiraLoading,
     jiraError,
     jiraErrorDetailsOpen,
@@ -67,6 +70,7 @@ export function TaskPageJiraContent({
     accountBackedTaskSourceHostId,
     setJiraRefreshNonce
   } = model
+  const [listScrollElement, setListScrollElement] = useState<HTMLDivElement | null>(null)
   const boardTarget = ipcOrRuntimeTargetForHostId(
     jiraTaskSourceContext?.hostId ?? accountBackedTaskSourceHostId
   )
@@ -117,12 +121,11 @@ export function TaskPageJiraContent({
             sprintDisabled={jiraHasWorkspace}
           />
           <div className="flex shrink-0 items-center gap-2 text-2xs text-muted-foreground">
-            <span>
-              {translate('auto.components.TaskPage.shownCount', '{{count}} shown', {
-                count: displayedJiraIssues.length,
-                defaultValue_one: '{{count}} shown'
-              })}
-            </span>
+            <TaskPageJiraIssueCount
+              shown={displayedJiraIssues.length}
+              loaded={jiraIssues.length}
+              meta={jiraIssueListMeta}
+            />
             {jiraViewMode === 'list' ? (
               <JiraListColumnsMenu ids={jiraColumnIds} onToggle={toggleJiraColumn} />
             ) : null}
@@ -130,6 +133,7 @@ export function TaskPageJiraContent({
         </div>
 
         <div
+          ref={setListScrollElement}
           className="min-h-0 flex-1 overflow-auto scrollbar-sleek"
           style={{
             scrollbarGutter: 'stable'
@@ -237,6 +241,7 @@ export function TaskPageJiraContent({
               issues={sortedJiraIssues}
               onOpenIssue={openJiraDetailPage}
               onStartWorkspace={handleUseJiraItem}
+              scrollElement={listScrollElement}
               selectedIssue={selectedJiraIssue}
               showSiteContext={selectedJiraSiteId === 'all'}
               statusDirection={jiraOrderBy === 'status' ? jiraOrderDirection : 'asc'}
