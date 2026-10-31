@@ -70,6 +70,7 @@ export function buildDefaultSettings(args: {
     editorInsertFinalNewline: false,
     editorEndOfLine: 'auto',
     editorAutoSaveDelayMs: args.editorAutoSaveDelayMs,
+    editorNormalizeOnSave: true,
     editorMinimapEnabled: false,
     editorInlineBlame: false,
     // Why empty: the editor keeps following the terminal font unless the user opts in.

@@ -39,6 +39,7 @@ import {
   type EditorSaveResult,
   type EditorSaveTrigger
 } from './editor-save-disk-precondition'
+import { normalizeSavedText } from '../../editor-save-normalization'
 import { editorSaveTransform } from '../transforms/editor-save-transform-pipeline'
 import { withEditorFileWriteLock } from './editor-file-write-lock'
 import {
@@ -170,6 +171,7 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         buffered
       )
     }
+    contentToSave = normalizeSavedText(store.getState(), liveFile, contentToSave, trigger)
     // Stamp before writing so watcher echoes cannot reload the editor’s own save.
     recordSelfWrite(
       liveFile.filePath,
