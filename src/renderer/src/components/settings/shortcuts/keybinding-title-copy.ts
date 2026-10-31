@@ -107,6 +107,10 @@ const STATIC_TITLE_COPY = {
   'editor.find': () => translate('keybindings.title.editorFind', 'Find in editor'),
   'editor.replace': () => translate('keybindings.title.editorReplace', 'Replace in editor'),
   'editor.save': () => translate('keybindings.title.6a99c55b2d', 'Save file'),
+  'editor.reloadFromDisk': () =>
+    translate('keybindings.title.editorReloadFromDisk', 'Reload from Disk'),
+  'editor.copyRelativePathWithLines': () =>
+    translate('keybindings.title.editorCopyRelativePathWithLines', 'Copy Relative Path with Lines'),
   'editor.markdownPreview': () =>
     translate('keybindings.title.e25a3e5f9a', 'Show Markdown preview'),
   'editor.toggleWordWrap': () => translate('keybindings.title.2f207aa199', 'Toggle word wrap'),
