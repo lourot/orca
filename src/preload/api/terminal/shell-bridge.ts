@@ -5,15 +5,11 @@ import type {
   ShellOpenExternalEditorResult,
   ShellOpenFileResult,
   ShellOpenLocalPathResult
-} from '../../../shared/shell/opening/shell-open-types'
-import type { RuntimeFileOpenPosition } from '../../../shared/file-access/runtime-editor-file-open'
-import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
-import type { ShellPathExistence } from '../../../shared/file-access/path-existence-batch'
-import type { PreloadApi } from '../../api-types'
-import type {
-  ForwardedUrlOpenRequest,
-  ForwardedUrlOpenResult
-} from '../../../shared/workspace/ports/forwarded-url-open'
+} from '../../shared/shell/opening/shell-open-types'
+import type { ExecutionHostId } from '../../shared/execution-host'
+import type { ShellPathExistence } from '../../shared/file-access/path-existence-batch'
+import type { GitGuiBlameRequest, GitGuiBlameResult } from '../../shared/git-gui-blame-types'
+import type { PreloadApi } from '../api-types'
 
 export const shellApi = {
   openPath: (path: string, ownerHostId: ExecutionHostId): Promise<void> =>
@@ -29,6 +25,9 @@ export const shellApi = {
     request: ShellOpenExternalEditorRequest
   ): Promise<ShellOpenExternalEditorResult> =>
     ipcRenderer.invoke('shell:openInExternalEditor', request),
+
+  openGitGuiBlame: (request: GitGuiBlameRequest): Promise<GitGuiBlameResult> =>
+    ipcRenderer.invoke('shell:openGitGuiBlame', request),
 
   openUrl: (url: string): Promise<void> => ipcRenderer.invoke('shell:openUrl', url),
 
