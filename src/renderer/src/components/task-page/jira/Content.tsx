@@ -1,4 +1,4 @@
-import { RailPageScroll } from '@/components/rail-page/RailPage'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import type { TaskPageComposerActionsModel } from '../use-task-page-composer-actions'
@@ -15,8 +15,9 @@ import { TaskPageJiraIssueList } from '@/components/task-page/jira/listing/task-
 import { TaskPageJiraBoardView } from '@/components/task-page/jira/boards/task-page-jira-board-view'
 import { TaskPageJiraViewControls } from '@/components/task-page/jira/task-page-jira-view-controls'
 import { formatRelativeTime } from '../task-page-source-context'
-import { getJiraStatusTone } from '@/components/task-page/jira/listing/task-page-jira-status-tone'
-import JiraIssueWorkspace from '@/components/task-page/jira/issue-workspace/JiraIssueWorkspace'
+import { TaskPageJiraIssueCount } from './IssueCount'
+import { getJiraStatusTone } from '@/components/task-page/jira/task-page-jira-status-tone'
+import JiraIssueWorkspace from '@/components/JiraIssueWorkspace'
 import { TaskPageLinearContent } from '../linear/Content'
 import {
   ipcOrRuntimeTargetForHostId,
@@ -43,7 +44,9 @@ export function TaskPageJiraContent({
     selectedJiraIssue,
     jiraDetailSourceContext,
     openJiraDetailPage,
+    openJiraIssueByKey,
     jiraIssues,
+    jiraIssueListMeta,
     jiraLoading,
     jiraError,
     jiraErrorDetailsOpen,
@@ -57,6 +60,7 @@ export function TaskPageJiraContent({
     jiraColumns,
     toggleJiraColumn,
     displayedJiraIssues,
+    jiraIssuesInQueryOrder,
     displayedJiraStatusOrder,
     displayedJiraProjectScope,
     sortedJiraIssues,
@@ -71,6 +75,7 @@ export function TaskPageJiraContent({
     accountBackedTaskSourceHostId,
     setJiraRefreshNonce
   } = model
+  const [listScrollElement, setListScrollElement] = useState<HTMLDivElement | null>(null)
   const boardTarget = ipcOrRuntimeTargetForHostId(
     jiraTaskSourceContext?.hostId ?? accountBackedTaskSourceHostId
   )
@@ -124,19 +129,24 @@ export function TaskPageJiraContent({
             sprintDisabled={jiraHasWorkspace}
           />
           <div className="flex shrink-0 items-center gap-2 text-2xs text-muted-foreground">
-            <span>
-              {t('auto.components.TaskPage.shownCount', '{{count}} shown', {
-                count: displayedJiraIssues.length,
-                defaultValue_one: '{{count}} shown'
-              })}
-            </span>
+            <TaskPageJiraIssueCount
+              shown={displayedJiraIssues.length}
+              loaded={jiraIssues.length}
+              meta={jiraIssueListMeta}
+            />
             {jiraViewMode === 'list' ? (
               <JiraListColumnsMenu ids={jiraColumnIds} onToggle={toggleJiraColumn} />
             ) : null}
           </div>
         </div>
 
-        <RailPageScroll className="min-h-0 flex-1 overflow-auto scrollbar-sleek">
+        <div
+          ref={setListScrollElement}
+          className="min-h-0 flex-1 overflow-auto scrollbar-sleek"
+          style={{
+            scrollbarGutter: 'stable'
+          }}
+        >
           {jiraViewMode === 'list' ? (
             <TaskPageJiraSortControls
               columns={jiraColumns}
@@ -202,7 +212,7 @@ export function TaskPageJiraContent({
           {jiraViewMode === 'board' ? (
             <TaskPageJiraBoardView
               key={`${boardScopeKey}:${selectedJiraSiteId}`}
-              issues={sortedJiraIssues}
+              issues={jiraIssuesInQueryOrder ? displayedJiraIssues : sortedJiraIssues}
               statusOrder={displayedJiraStatusOrder}
               selectedIssue={selectedJiraIssue}
               sourceContext={jiraTaskSourceContext}
@@ -214,6 +224,7 @@ export function TaskPageJiraContent({
                 displayedJiraProjectScope
               )}
               onOpenIssue={openJiraDetailPage}
+              onOpenIssueKey={openJiraIssueByKey}
               onStartWorkspace={handleUseJiraItem}
               showSiteContext={selectedJiraSiteId === 'all'}
               loading={jiraLoading}
@@ -240,7 +251,9 @@ export function TaskPageJiraContent({
               getStatusTone={getJiraStatusTone}
               issues={sortedJiraIssues}
               onOpenIssue={openJiraDetailPage}
+              onOpenIssueKey={openJiraIssueByKey}
               onStartWorkspace={handleUseJiraItem}
+              scrollElement={listScrollElement}
               selectedIssue={selectedJiraIssue}
               showSiteContext={selectedJiraSiteId === 'all'}
               statusDirection={jiraOrderBy === 'status' ? jiraOrderDirection : 'asc'}
@@ -252,6 +265,7 @@ export function TaskPageJiraContent({
           issue={selectedJiraIssue}
           onUse={handleUseJiraItem}
           onClose={closeTaskDetailPage}
+          onOpenIssueKey={openJiraIssueByKey}
           sourceContext={jiraDetailSourceContext}
         />
       </div>

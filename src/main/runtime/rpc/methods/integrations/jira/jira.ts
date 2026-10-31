@@ -5,7 +5,8 @@ import {
 import { notShared, defineMethod, defineStreamingMethod, type RpcContext } from '../../../core'
 import { assertIntegrationCredentialCaller } from '../../../callers/integration-credential-caller'
 import { JIRA_ATTACHMENT_IMAGE_METHODS } from './jira-attachment-image'
-import { JiraFavouriteFilterParams } from '../../../../../../shared/rpc-contract/jira/jira-favourite-filter-params'
+import { JIRA_ISSUE_LIST_METHODS } from './jira-issue-list-methods'
+import { JiraFavouriteFilterParams } from '../../../../../../shared/rpc-contract/jira-favourite-filter-params'
 import {
   AssignableUsers,
   GenerateIssueSummary,
@@ -17,11 +18,9 @@ import {
   IssueComment,
   IssueKey,
   IssueUpdate,
-  ListIssues,
   ProjectIssueTypeFields,
   ProjectIssueTypes,
   ProjectStatusOrder,
-  SearchIssues,
   SelectSite,
   SiteSelection,
   UserSearch
@@ -59,6 +58,7 @@ const JIRA_ACCESS_CHANGE_REFUSAL =
 
 export const JIRA_METHODS = [
   ...JIRA_ATTACHMENT_IMAGE_METHODS,
+  ...JIRA_ISSUE_LIST_METHODS,
   defineMethod({
     name: 'jira.generateIssueSummary',
     ...notShared('workspace'),
@@ -136,26 +136,6 @@ export const JIRA_METHODS = [
     ...notShared('workspace'),
     params: SiteSelection,
     handler: async (params, { runtime }) => runtime.jiraTestConnection(params?.siteId)
-  }),
-  defineMethod({
-    name: 'jira.searchIssues',
-    ...notShared('workspace'),
-    params: SearchIssues,
-    handler: async (params, { runtime, signal }) =>
-      runtime.jiraSearchIssues(params.jql, params.limit, params.siteId, signal, params.strict)
-  }),
-  defineMethod({
-    name: 'jira.listIssues',
-    ...notShared('workspace'),
-    params: ListIssues,
-    handler: async (params, { runtime }) =>
-      runtime.jiraListIssues(
-        params?.filter,
-        params?.limit,
-        params?.siteId,
-        params?.strict,
-        params?.filters
-      )
   }),
   defineMethod({
     name: 'jira.getIssue',

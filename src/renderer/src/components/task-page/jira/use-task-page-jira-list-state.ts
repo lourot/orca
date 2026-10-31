@@ -1,7 +1,8 @@
-import { useTaskPageJiraQuickFilters } from './filters/use-task-page-jira-quick-filters'
-import type { JiraStatusCatalogItem } from './filters/task-page-jira-status-catalog'
-import { useTaskPageJiraSavedFilters } from './filters/use-task-page-jira-saved-filters'
-import { useTaskPageJiraFavouriteFilters } from './filters/use-task-page-jira-favourite-filters'
+import type { JiraIssueListMeta } from '../../../../../shared/jira/jira-issue-list-limit'
+import { useTaskPageJiraQuickFilters } from './use-task-page-jira-quick-filters'
+import type { JiraStatusCatalogItem } from './task-page-jira-status-catalog'
+import { useTaskPageJiraSavedFilters } from './use-task-page-jira-saved-filters'
+import { useTaskPageJiraFavouriteFilters } from './use-task-page-jira-favourite-filters'
 import type { JiraFavouriteFilter } from '../../../../../shared/jira/jira-favourite-filters'
 import type { JiraSavedFilter } from '../../../../../shared/jira/jira-saved-filters'
 import type { TaskPageLinearViewStateModel } from '../linear/use-task-page-linear-view-state'
@@ -55,6 +56,11 @@ export function useTaskPageJiraListState(model: TaskPageLinearViewStateModel) {
     [accountBackedTaskSourceHostId, jiraTaskSourceContext]
   )
   const [jiraIssues, setJiraIssues] = useState<JiraIssue[]>([])
+  // Whether jiraIssues arrived in the order of the query's own ORDER BY; the board then keeps it.
+  const [jiraIssuesInQueryOrder, setJiraIssuesInQueryOrder] = useState(false)
+  const [jiraIssueListMeta, setJiraIssueListMeta] = useState<JiraIssueListMeta>({
+    truncated: false
+  })
   const [jiraLoading, setJiraLoading] = useState(false)
   const [jiraError, setJiraError] = useState<TaskPageJiraLoadError | null>(null)
   const [jiraErrorDetailsOpen, setJiraErrorDetailsOpen] = useState(false)
@@ -214,6 +220,10 @@ export function useTaskPageJiraListState(model: TaskPageLinearViewStateModel) {
     setJiraStatusCatalog,
     jiraIssues,
     setJiraIssues,
+    jiraIssuesInQueryOrder,
+    setJiraIssuesInQueryOrder,
+    jiraIssueListMeta,
+    setJiraIssueListMeta,
     jiraLoading,
     setJiraLoading,
     jiraError,

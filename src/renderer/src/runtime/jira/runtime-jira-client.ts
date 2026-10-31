@@ -1,7 +1,3 @@
-import {
-  JIRA_STATUS_FILTER_RUNTIME_CAPABILITY,
-  JIRA_STATUS_FILTER_UPDATE_REQUIRED
-} from '../../../../shared/jira/jira-quick-filters'
 import type {
   JiraComment,
   JiraConnectArgs,
@@ -22,9 +18,13 @@ import type {
 } from '../../../../shared/jira/jira-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { searchLocalJiraIssues } from './local-jira-search-cancellation'
-import { assertRuntimeEnvironmentCapability } from '../rpc/compatibility/runtime-capability-proof'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
-import type { IntegrationHostWritePin } from '../rpc/environment-revisions/runtime-environment-revision'
+import { assertJiraListFilterCapabilities } from './runtime-jira-issue-list-client'
+export {
+  jiraListIssueListForTarget,
+  jiraSearchIssueList,
+  jiraSearchIssueListForTarget
+} from './runtime-jira-issue-list-client'
 import { clearJiraImageCache } from './runtime-jira-image-cache'
 import { isRuntimeProviderSearchQueryWithinLimit } from '../issue-search/runtime-provider-search-bounds'
 import { rowLessSourceTarget } from '../hosts/selection/default-creation-host'
@@ -46,8 +46,6 @@ import {
   jiraListPrioritiesForTarget,
   jiraListTransitionsForTarget
 } from './runtime-jira-detail-client'
-
-import { JIRA_CURRENT_SPRINT_RUNTIME_CAPABILITY } from '../../../../shared/jira/jira-detail-capabilities'
 
 export type JiraConnectResult = { ok: true; viewer: JiraViewer } | { ok: false; error: string }
 
@@ -194,24 +192,7 @@ export async function jiraListIssuesForTarget(
 ): Promise<JiraIssue[]> {
   const args = { filter, limit, siteId: siteId ?? undefined, ...(filters ? { filters } : {}) }
   if (target.kind === 'environment') {
-    if (filters?.currentSprint) {
-      await assertRuntimeEnvironmentCapability(
-        target.environmentId,
-        JIRA_CURRENT_SPRINT_RUNTIME_CAPABILITY,
-        translate(
-          'auto.runtime.jira.currentSprintNeedsUpdate',
-          'Update the remote Orca server to filter preset issues by current sprint.'
-        )
-      )
-    }
-    if (filters?.statuses?.length) {
-      await assertRuntimeEnvironmentCapability(
-        target.environmentId,
-        JIRA_STATUS_FILTER_RUNTIME_CAPABILITY,
-        JIRA_STATUS_FILTER_UPDATE_REQUIRED,
-        15_000
-      )
-    }
+    await assertJiraListFilterCapabilities(target.environmentId, filters)
     return callRuntimeRpc<JiraIssue[]>(target, 'jira.listIssues', args, { timeoutMs: 30_000 })
   }
   return window.api.jira.listIssues(args)
