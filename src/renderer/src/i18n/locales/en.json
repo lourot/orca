@@ -26230,8 +26230,8 @@
       "cancel": "Cancel",
       "noTransition": "No status change to {{column}} is available for {{key}}.",
       "queryTooLong": "The Jira query is too long. Shorten the query or clear filters.",
-      "reorderColumn": "Reorder {{column}}",
-      "reorderColumnHint": "Issues in this lane: {{count}}. Use the Left and Right arrow keys to move it."
+      "dueDate": "Due {{date}}",
+      "overdue": "Overdue, due {{date}}"
     },
     "favourites": {
       "loadFailed": "Could not load Jira favourites.",

@@ -24,6 +24,10 @@ import {
 } from './task-page-jira-board-sections'
 import { useJiraBoardColumnOrder } from './use-jira-board-column-order'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { getJiraPriorityTone } from './task-page-jira-status-tone'
+import { TaskDueDate } from '../task-due-date-label'
+import { TaskTypeIcon } from '../task-type-icon'
+import { TaskBlockedBy } from '../task-blocked-by'
 
 export function jiraBoardIssueRefKey(issue: Pick<JiraIssue, 'key' | 'siteId'>): string {
   return `${issue.siteId ?? 'site'}:${issue.key}`
@@ -44,6 +48,7 @@ type TaskPageJiraBoardProps = {
   issues: JiraIssue[]
   onMoveIssue: (issue: JiraIssue, section: TaskPageJiraBoardSection) => Promise<void>
   onOpenIssue: (issue: JiraIssue) => void
+  onOpenIssueKey?: (key: string, siteId: string | undefined) => void
   onStartWorkspace: (issue: JiraIssue) => void
   selectedIssue: JiraIssue | null
   showSiteContext: boolean
@@ -65,6 +70,7 @@ export function TaskPageJiraBoard({
   issues,
   onMoveIssue,
   onOpenIssue,
+  onOpenIssueKey,
   onStartWorkspace,
   selectedIssue,
   showSiteContext,
@@ -245,9 +251,15 @@ export function TaskPageJiraBoard({
                     <div className="flex min-w-0 items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex min-w-0 items-center gap-1.5 font-mono text-2xs text-muted-foreground">
+                          <TaskTypeIcon type={issue.issueType.name} />
                           <span className="truncate">{issue.key}</span>
                           {issue.priority ? (
-                            <span className="truncate font-sans text-3xs">
+                            <span
+                              className={cn(
+                                'truncate font-sans text-3xs font-medium',
+                                getJiraPriorityTone(issue.priority.name)
+                              )}
+                            >
                               {issue.priority.name}
                             </span>
                           ) : null}
@@ -255,6 +267,11 @@ export function TaskPageJiraBoard({
                         <h3 className="mt-1 line-clamp-2 text-[13px] font-medium leading-snug text-foreground">
                           {issue.title}
                         </h3>
+                        <TaskBlockedBy
+                          ids={issue.blockedBy}
+                          onOpen={onOpenIssueKey && ((key) => onOpenIssueKey(key, issue.siteId))}
+                          className="mt-1 text-2xs"
+                        />
                       </div>
                       <div className="flex shrink-0 items-center gap-1 md:opacity-0 md:transition-opacity md:group-hover/card:opacity-100 md:group-focus-within/card:opacity-100">
                         <DropdownMenu>
@@ -370,6 +387,10 @@ export function TaskPageJiraBoard({
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         <span className="max-w-[120px] truncate text-3xs">{contextLabel}</span>
+                        <TaskDueDate
+                          dueDate={issue.dueDate ?? ''}
+                          done={issue.status.categoryKey === 'done'}
+                        />
                         <span>{formatUpdatedAt(issue.updatedAt)}</span>
                       </div>
                     </div>
