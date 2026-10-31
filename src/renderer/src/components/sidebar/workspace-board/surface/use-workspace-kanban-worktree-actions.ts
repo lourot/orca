@@ -18,6 +18,7 @@ import type {
 import type { WorktreeMetaBatchUpdate } from '../../../../store/slices/worktree-helpers'
 import type { WorktreeManualOrderCatalog } from '../../worktree-list/drag/worktree-manual-order-catalog'
 import { isWorkspaceStatusAllowedOnHost } from '@/store/host-workspace-status-columns'
+import { selectIsSleepingWorktree } from '../../workspace-actions/sleep/use-worktree-sleep-state'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 
 type LaneView = { items: readonly Worktree[] }
@@ -110,7 +111,9 @@ export function useWorkspaceKanbanWorktreeActions(args: {
       const state = useAppStore.getState()
       const rows = drop.worktreeKeys.flatMap((key) => {
         const current = args.worktreeByKey.get(key)
-        return current && isWorkspaceStatusAllowedOnHost(state, current, drop.status)
+        return current &&
+          !selectIsSleepingWorktree(state, current.id) &&
+          isWorkspaceStatusAllowedOnHost(state, current, drop.status)
           ? [current]
           : []
       })
@@ -205,7 +208,11 @@ export function useWorkspaceKanbanWorktreeActions(args: {
   const pinWorktree = useCallback(
     (worktreeId: string) => {
       const current = args.worktreeById.get(worktreeId)
-      if (!current || current.isPinned) {
+      if (
+        !current ||
+        current.isPinned ||
+        selectIsSleepingWorktree(useAppStore.getState(), current.id)
+      ) {
         return
       }
       void args.updateWorktreeMeta(
@@ -221,7 +228,11 @@ export function useWorkspaceKanbanWorktreeActions(args: {
       const updates: WorktreeMetaBatchUpdate[] = []
       for (const worktreeId of worktreeIds) {
         const current = args.worktreeById.get(worktreeId)
-        if (current && !current.isPinned) {
+        if (
+          current &&
+          !current.isPinned &&
+          !selectIsSleepingWorktree(useAppStore.getState(), current.id)
+        ) {
           updates.push({
             worktreeId,
             updates: { isPinned: true },
