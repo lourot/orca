@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JiraClientForSite } from './authenticated-request'
 import { getAgileFieldIds, pickAgileFieldIds } from './jira-agile-fields'
-import { mapSprint } from './jira-issue-mapping'
+import { mapJiraIssue, mapSprint } from './jira-issue-mapping'
 
 import type { JiraSite } from '../../shared/jira/jira-types'
 
@@ -159,5 +159,101 @@ describe('jira agile fields', () => {
         vi.useRealTimers()
       }
     })
+  })
+
+  it('maps parent, estimates and agile custom fields onto the issue', () => {
+    const issue = mapJiraIssue(
+      site,
+      {
+        id: '1',
+        key: 'ALP-1',
+        fields: {
+          summary: 'Story',
+          parent: { key: 'ALP-9', fields: { summary: 'Big epic', issuetype: { name: 'Epic' } } },
+          timeoriginalestimate: 7200,
+          timeestimate: 3600,
+          duedate: '2026-11-05',
+          customfield_1: [{ name: 'Sprint 2', state: 'active' }],
+          customfield_3: 5
+        }
+      },
+      undefined,
+      { sprint: 'customfield_1', storyPoints: ['customfield_3'] }
+    )
+    expect(issue.parent).toEqual({ key: 'ALP-9', title: 'Big epic', issueTypeName: 'Epic' })
+    expect(issue.originalEstimateSeconds).toBe(7200)
+    expect(issue.remainingEstimateSeconds).toBe(3600)
+    expect(issue.dueDate).toBe('2026-11-05')
+    expect(mapJiraIssue(site, { id: '2', key: 'ALP-2', fields: {} }).dueDate).toBeUndefined()
+    expect(issue.sprint).toBe('Sprint 2')
+    expect(issue.storyPoints).toBe(5)
+  })
+
+  it('lists only open issues that block this one as blockedBy', () => {
+    const link = (
+      type: { name: string; inward: string },
+      side: 'inwardIssue' | 'outwardIssue',
+      key: string,
+      category = 'indeterminate'
+    ) => ({ type, [side]: { key, fields: { status: { statusCategory: { key: category } } } } })
+    const blocks = { name: 'Blocks', inward: 'is blocked by' }
+    const issue = mapJiraIssue(site, {
+      id: '1',
+      key: 'ALP-1',
+      fields: {
+        issuelinks: [
+          link(blocks, 'inwardIssue', 'ALP-2'),
+          link(blocks, 'inwardIssue', 'ALP-3', 'done'),
+          link(blocks, 'outwardIssue', 'ALP-4'),
+          link({ name: 'Relates', inward: 'relates to' }, 'inwardIssue', 'ALP-5'),
+          link({ name: 'Dependency', inward: 'Is Blocked By' }, 'inwardIssue', 'ALP-6', 'new')
+        ]
+      }
+    })
+    expect(issue.blockedBy).toEqual(['ALP-2', 'ALP-6'])
+    expect(mapJiraIssue(site, { id: '2', key: 'ALP-2', fields: {} }).blockedBy).toBeUndefined()
+  })
+
+  it("maps every link from this issue's side, and the sub-tasks", () => {
+    const linked = (key: string, category: string) => ({
+      key,
+      fields: {
+        summary: `Title ${key}`,
+        status: { name: `Status ${key}`, statusCategory: { key: category } },
+        issuetype: { name: 'Bug' }
+      }
+    })
+    const blocks = { name: 'Blocks', inward: 'is blocked by', outward: 'blocks' }
+    const issue = mapJiraIssue(site, {
+      id: '1',
+      key: 'ALP-1',
+      fields: {
+        issuelinks: [
+          { type: blocks, inwardIssue: linked('ALP-2', 'done') },
+          { type: blocks, outwardIssue: linked('ALP-3', 'new') },
+          {
+            type: { name: 'Relates', inward: 'relates to', outward: 'relates to' },
+            outwardIssue: linked('ALP-4', 'indeterminate')
+          }
+        ],
+        subtasks: [linked('ALP-5', 'new')]
+      }
+    })
+    const link = (relation: string, key: string, category: string) => ({
+      relation,
+      key,
+      title: `Title ${key}`,
+      statusName: `Status ${key}`,
+      statusCategoryKey: category,
+      issueTypeName: 'Bug'
+    })
+    expect(issue.links).toEqual([
+      link('is blocked by', 'ALP-2', 'done'),
+      link('blocks', 'ALP-3', 'new'),
+      link('relates to', 'ALP-4', 'indeterminate')
+    ])
+    expect(issue.subtasks).toEqual([link('subtask', 'ALP-5', 'new')])
+    const bare = mapJiraIssue(site, { id: '2', key: 'ALP-2', fields: {} })
+    expect([bare.links, bare.subtasks]).toEqual([undefined, undefined])
   })
 })
