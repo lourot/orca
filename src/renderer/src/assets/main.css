@@ -5692,7 +5692,8 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   }
 }
 
-/* Holding Alt fades the browser annotate palette so the page under it can be picked; its own tooltips go too. */
-:root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
-  display: none;
+/* Rendered whitespace in a muted green that reads on light and dark editor themes. Set on
+   .lines-content: Monaco draws the dots in an overlay beside .view-lines, not inside it. */
+.monaco-editor .lines-content {
+  --vscode-editorWhitespace-foreground: #507050;
 }
