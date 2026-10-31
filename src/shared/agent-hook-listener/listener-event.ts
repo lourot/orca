@@ -52,6 +52,8 @@ export type AgentHookEventPayload = {
   teammateName?: string
   /** Agent/subagent type from the source hook payload, when present. */
   toolAgentType?: string
+  /** Claude PermissionRequest raised in auto mode, whose dialog times out unanswered without a hook. */
+  claudePromptTimesOut?: true
   /** Provider-owned conversation/session id needed to resume a sleeping agent. */
   providerSession?: AgentProviderSessionMetadata
   /** In-process status correlation only; never a new locator, persisted field or relay field. */
