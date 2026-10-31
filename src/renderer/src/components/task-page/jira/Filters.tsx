@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { shouldSuppressEnterSubmit } from '@/lib/workspace/creation/new-workspace-enter-guard'
 import { JiraProjectPicker } from '@/components/task-page/jira/project-selection/jira-project-picker'
 import { matchesJiraProject } from '../../../../../shared/jira/jira-project-reference'
+import { TaskPageJiraJqlPromptPopover } from './JqlPromptPopover'
 export function TaskPageJiraFilters({
   model
 }: {
@@ -178,108 +179,9 @@ export function TaskPageJiraFilters({
               </PopoverContent>
             </Popover>
           ) : null}
-          <RailPageSearch
-            inputRef={inputRef}
-            hasValue={Boolean(jiraSearchInput)}
-            disabled={jiraSavedFiltersPending}
-          >
-            <div className="relative min-w-0 w-full">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                ref={inputRef}
-                value={jiraSearchInput}
-                disabled={jiraSavedFiltersPending}
-                onChange={(e) => {
-                  void clearJiraSavedFilterSelection().catch(() => {})
-                  setJiraSearchInput(e.target.value)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    if (
-                      shouldSuppressEnterSubmit(
-                        {
-                          isComposing: e.nativeEvent.isComposing,
-                          shiftKey: e.shiftKey
-                        },
-                        false
-                      )
-                    ) {
-                      return
-                    }
-                    e.preventDefault()
-                    const trimmed = jiraSearchInput.trim()
-                    setJiraSearchInput(trimmed)
-                    setAppliedJiraSearch(trimmed)
-                    setTaskResumeState({
-                      jiraQuery: trimmed
-                    })
-                    if (!jiraHasWorkspace) {
-                      setJiraRefreshNonce((n) => n + 1)
-                    }
-                  }
-                }}
-                placeholder={
-                  jiraHasWorkspace
-                    ? t('jira.workspace.search', 'Search linked issues')
-                    : t(
-                        'auto.components.TaskPage.99c2755218',
-                        'Search issues or enter JQL, e.g. project = ABC'
-                      )
-                }
-                density="compact"
-                surface="background"
-                inset="leadingIcon"
-                adornment={jiraSearchInput ? 'trailing' : 'shortcut'}
-              />
-              {jiraSearchInput ? (
-                <button
-                  type="button"
-                  aria-label={t('auto.components.TaskPage.b797bdd7c3', 'Clear search')}
-                  onClick={() => {
-                    inputRef.current?.focus({ preventScroll: true })
-                    void clearJiraSavedFilterSelection().catch(() => {})
-                    setJiraSearchInput('')
-                    setAppliedJiraSearch('')
-                    setTaskResumeState({
-                      jiraQuery: ''
-                    })
-                    if (!jiraHasWorkspace) {
-                      setJiraRefreshNonce((n) => n + 1)
-                    }
-                  }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition hover:text-foreground"
-                >
-                  <X className="size-4" />
-                </button>
-              ) : null}
-            </div>
-          </RailPageSearch>
-        </>
-      }
-      notices={
-        jiraSavedFiltersError || (!jiraHasWorkspace && model.jiraQuickFiltersError) ? (
-          <>
-            {jiraSavedFiltersError ? (
-              <p role="alert" className="text-xs text-destructive">
-                {jiraSavedFiltersError}
-              </p>
-            ) : null}
-            {!jiraHasWorkspace && model.jiraQuickFiltersError ? (
-              <div role="alert" className="flex items-center gap-2 text-xs text-destructive">
-                <span>{model.jiraQuickFiltersError}</span>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  disabled={model.jiraQuickFiltersLoading || model.jiraQuickFiltersPending}
-                  onClick={model.retryJiraQuickFilters}
-                >
-                  {t('jira.savedFilters.retry', 'Retry')}
-                </Button>
-              </div>
-            ) : null}
-          </>
-        ) : null
-      }
-    />
+        </div>
+        {jiraHasWorkspace ? null : <TaskPageJiraJqlPromptPopover model={model} />}
+      </div>
+    </div>
   )
 }
