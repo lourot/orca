@@ -12,6 +12,7 @@ import type { JiraIssue } from '../../../../shared/jira/jira-types'
 import { useAppStore } from '@/store'
 import { useShallow } from 'zustand/react/shallow'
 import { findTaskPageJiraIssue } from '@/components/task-page/jira/task-page-jira-cache-selectors'
+import { openJiraIssueByKey as openJiraIssueByKeyFrom } from '@/components/task-page/jira/task-page-jira-open-by-key'
 export function useTaskPageDetailRouting(model: TaskPageGitHubIssueDraftModel) {
   const {
     pageData,
@@ -245,6 +246,17 @@ export function useTaskPageDetailRouting(model: TaskPageGitHubIssueDraftModel) {
     },
     [jiraTaskSourceContext, openTaskPage]
   )
+  const openJiraIssueByKey = useCallback(
+    (key: string, siteId: string | undefined) =>
+      void openJiraIssueByKeyFrom({
+        state: useAppStore.getState(),
+        sourceContext: jiraTaskSourceContext,
+        key,
+        siteId,
+        open: openJiraDetailPage
+      }),
+    [jiraTaskSourceContext, openJiraDetailPage]
+  )
 
   const nextModel = Object.assign(model, {
     linearSelectionRequest: linearSelection.request,
@@ -267,7 +279,8 @@ export function useTaskPageDetailRouting(model: TaskPageGitHubIssueDraftModel) {
     selectedJiraIssue: selectedJiraIssue,
     jiraDetailSourceContext: jiraDetailSourceContext,
     setSelectedJiraIssue: setSelectedJiraIssue,
-    openJiraDetailPage: openJiraDetailPage
+    openJiraDetailPage: openJiraDetailPage,
+    openJiraIssueByKey: openJiraIssueByKey
   })
   return nextModel
 }
