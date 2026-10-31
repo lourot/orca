@@ -1,11 +1,12 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { useAppStore } from '@/store'
-import {
-  NO_ACTIVITY_STAMPS,
-  withWorkspaceActivityStamps
-} from '@/store/slices/worktrees/session/workspace-activity-stamps'
+import { useShallow } from 'zustand/react/shallow'
+import { selectIsSleepingWorktree } from '../../workspace-actions/sleep/use-worktree-sleep-state'
 import { useVisibleWorkspaceKanbanWorktreeIds } from '../surface/use-visible-workspace-kanban-worktree-ids'
-import { groupWorkspaceKanbanWorktrees } from './workspace-kanban-worktree-groups'
+import {
+  compareWorkspaceKanbanWorktrees,
+  groupWorkspaceKanbanWorktrees
+} from './workspace-kanban-worktree-groups'
 import { buildWorkspaceKanbanLaneViews } from '../search/workspace-kanban-search'
 import { useWorkspaceKanbanSearch } from '../search/use-workspace-kanban-search'
 import { registerWorkspaceKanbanSidebarDropGroups } from '../drag/workspace-kanban-sidebar-drop'
@@ -31,9 +32,23 @@ export function useWorkspaceKanbanBoardProjection(args: {
   const visibleWorktreeIds = useVisibleWorkspaceKanbanWorktreeIds({
     repoMap: args.repoMap
   })
-  // Why worktree stamps only, outside Manual: the board shows no folders and Manual reads no activity.
-  const worktreeActivityStamps = useAppStore((s) =>
-    args.sortBy === 'manual' ? NO_ACTIVITY_STAMPS : s.worktreeActivityStamps
+  const sleepingIdentities = useAppStore(
+    useShallow((state) =>
+      args.allWorktrees
+        .filter((worktree) => selectIsSleepingWorktree(state, worktree.id))
+        .map(getWorktreeHostIdentity)
+    )
+  )
+  const sleepingWorktreeIds = useMemo(() => new Set(sleepingIdentities), [sleepingIdentities])
+  const sleepingWorktrees = useMemo(
+    () =>
+      args.allWorktrees
+        .filter((worktree) => {
+          const identity = getWorktreeHostIdentity(worktree)
+          return visibleWorktreeIds.has(identity) && sleepingWorktreeIds.has(identity)
+        })
+        .sort((a, b) => compareWorkspaceKanbanWorktrees(a, b, args.sortBy)),
+    [args.allWorktrees, args.sortBy, sleepingWorktreeIds, visibleWorktreeIds]
   )
   const worktreesByStatus = useMemo(
     () =>
@@ -43,15 +58,16 @@ export function useWorkspaceKanbanBoardProjection(args: {
           folderActivityStamps: NO_ACTIVITY_STAMPS
         }),
         visibleWorktreeIds,
+        sleepingWorktreeIds,
         workspaceStatuses: args.workspaceStatuses,
         sortBy: args.sortBy
       }),
     [
-      worktreeActivityStamps,
       args.allWorktrees,
       args.sortBy,
       args.workspaceStatuses,
-      visibleWorktreeIds
+      visibleWorktreeIds,
+      sleepingWorktreeIds
     ]
   )
   const worktreeById = useMemo(
@@ -65,8 +81,11 @@ export function useWorkspaceKanbanBoardProjection(args: {
     [args.allWorktrees]
   )
   const boardWorktrees = useMemo(
-    () => args.workspaceStatuses.flatMap((status) => worktreesByStatus.get(status.id) ?? []),
-    [args.workspaceStatuses, worktreesByStatus]
+    () => [
+      ...sleepingWorktrees,
+      ...args.workspaceStatuses.flatMap((status) => worktreesByStatus.get(status.id) ?? [])
+    ],
+    [args.workspaceStatuses, worktreesByStatus, sleepingWorktrees]
   )
   // Lane members are host identities, as in the sidebar's drag groups.
   const boardDragGroups = useMemo<WorktreeDragGroup[]>(
@@ -109,6 +128,17 @@ export function useWorkspaceKanbanBoardProjection(args: {
         : boardWorktrees,
     [boardWorktrees, search.matchingWorktreeIds]
   )
+  const sleepingLaneView = useMemo(
+    () => ({
+      items: search.matchingWorktreeIds
+        ? sleepingWorktrees.filter((worktree) =>
+            search.matchingWorktreeIds?.has(getWorktreeHostIdentity(worktree))
+          )
+        : sleepingWorktrees,
+      totalCount: sleepingWorktrees.length
+    }),
+    [search.matchingWorktreeIds, sleepingWorktrees]
+  )
   const activeWorktreeIdentity = args.activeWorktreeId
     ? composeWorktreeHostIdentity(
         args.activeWorkspaceExecutionHostId ?? undefined,
@@ -125,6 +155,8 @@ export function useWorkspaceKanbanBoardProjection(args: {
     search,
     worktreeById,
     worktreeByKey,
-    worktreesByStatus
+    worktreesByStatus,
+    sleepingLaneView,
+    sleepingWorktreeIds
   }
 }

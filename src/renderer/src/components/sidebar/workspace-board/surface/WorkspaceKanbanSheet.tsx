@@ -21,6 +21,7 @@ type WorkspaceKanbanSheetProps = {
   sidebarOpen: boolean
   sidebarWidth: number
   statusBarVisible: boolean
+  contentWidth: number
 }
 
 export default function WorkspaceKanbanSheet({
@@ -33,7 +34,8 @@ export default function WorkspaceKanbanSheet({
   preserveOpenForMenu,
   sidebarOpen,
   sidebarWidth,
-  statusBarVisible
+  statusBarVisible,
+  contentWidth
 }: WorkspaceKanbanSheetProps): React.JSX.Element {
   const railWidth = useAppStore(selectAppRailWidth)
   const { left: drawerLeft, leftCss: drawerLeftCss } = resolveSidebarDrawerLeftEdge({
@@ -91,7 +93,8 @@ export default function WorkspaceKanbanSheet({
           top: WORKSPACE_TOP_CHROME_HEIGHT,
           bottom: drawerBottom,
           height: 'auto',
-          width: workspaceBoardSheetWidth(drawerLeftCss)
+          // Reserve the sheet border so a one-pixel overflow cannot add a scrollbar.
+          width: `min(calc(100vw - ${drawerLeftCss}), ${Math.max(1294, contentWidth + 1)}px)`
         }}
         data-contextual-tour-target="workspace-board-surface"
         data-workspace-board-sheet=""
