@@ -31,8 +31,11 @@ import { installMonacoDiffViewportTokenization } from './monaco-diff-viewport-to
 import { installMonacoPeekReferencesPreviewOptions } from './monaco-peek-preview-options'
 import { installMonacoContextMenuPaste } from '@/components/editor/monaco/install-monaco-context-menu-paste'
 import { runMonacoSetupSteps } from './monaco-setup-steps'
+import { defineMonacoFindMatchThemes } from '../../monaco-find-match-colors'
 import { installMonacoTsWorkerIdleStop } from './monaco-ts-worker-idle-stop'
 import { onPluginFontLoadsChanged } from '@/store/plugins/appearance/plugin-fonts'
+import { installKeywordHighlights } from '@/components/editor/keyword-highlight-decorations'
+import { installMarkdownListEditing } from '@/components/editor/markdown-list-editing-commands'
 
 globalThis.MonacoEnvironment = {
   getWorker(_workerId, label) {
@@ -91,6 +94,7 @@ runMonacoSetupSteps([
   ['JSONL language registration', () => registerJsonlLanguage(monaco)],
   ['dotenv language registration', () => registerDotenvLanguage(monaco)],
   ['Quarto language registration', () => registerQuartoLanguage(monaco)],
+  ['find match colors', () => defineMonacoFindMatchThemes(monaco)],
   ['Markdown language registration', () => registerMarkdownLanguage(monaco)],
   ['shell Markdown alias registration', () => registerShellMarkdownAliases(monaco)],
   ['delayer cancellation guard', installMonacoDelayerCancellationGuard],
@@ -101,7 +105,9 @@ runMonacoSetupSteps([
   ['context-menu paste', () => installMonacoContextMenuPaste(monaco)],
   ['TS worker idle stop', () => installMonacoTsWorkerIdleStop(monaco)],
   // Monaco caches glyph widths, so a plugin font that loads after first paint must re-measure.
-  ['plugin font remeasure', () => onPluginFontLoadsChanged(() => monaco.editor.remeasureFonts())]
+  ['plugin font remeasure', () => onPluginFontLoadsChanged(() => monaco.editor.remeasureFonts())],
+  ['keyword highlights', () => installKeywordHighlights(monaco)],
+  ['Markdown list editing', () => installMarkdownListEditing(monaco)]
 ])
 
 loader.config({ monaco })
