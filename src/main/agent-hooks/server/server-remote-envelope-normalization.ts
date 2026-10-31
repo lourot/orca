@@ -52,6 +52,7 @@ export type RemoteAgentStatusEnvelope = {
   toolAgentId?: string
   teammateName?: string
   toolAgentType?: string
+  claudePromptTimesOut?: unknown
   providerSession?: unknown
   providerSessionOnly?: unknown
   restatesClientRow?: unknown
@@ -202,5 +203,19 @@ export function normalizeRemoteEnvelopeFields(envelope: {
         : undefined,
     providerSession: normalizeAgentProviderSession(envelope.providerSession) ?? undefined,
     agentPresence: readAgentProcessPresence(envelope.agentPresence)
+  }
+}
+
+/** Claude flags a relay sends beside the status; older relays omit them. */
+export function normalizeRemoteClaudeFlags(envelope: {
+  claudeRunningNonAgentTask?: unknown
+  claudePromptTimesOut?: unknown
+}): { claudeRunningNonAgentTask?: boolean; claudePromptTimesOut?: true } {
+  return {
+    claudeRunningNonAgentTask:
+      typeof envelope.claudeRunningNonAgentTask === 'boolean'
+        ? envelope.claudeRunningNonAgentTask
+        : undefined,
+    ...(envelope.claudePromptTimesOut === true ? { claudePromptTimesOut: true } : {})
   }
 }

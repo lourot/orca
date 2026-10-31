@@ -24,7 +24,8 @@ import {
   suppressOpenCodeSharedServerPost,
   trackOpenCodePaneLaunchToken
 } from '../opencode-session-registry'
-import { claudeRowHasUnlistedLiveWork } from '../providers/claude/lifecycle/claude-pane-hold-evidence'
+import { claudeRowHasUnlistedLiveWork } from '../providers/claude-pane-hold-evidence'
+import { readClaudePromptTimesOut } from '../providers/claude-auto-mode-prompt'
 import { readString } from '../tool-input-preview'
 import { readClaudeBatchSettledRequests } from '../claude-settled-permission-requests'
 import { hasSeparateHookSessionAdmission, readPaneSessionContext } from '../pane-provider-session'
@@ -299,6 +300,7 @@ export function normalizeHookPayload(
         ? readString(hookPayloadRecord, 'teammate_name')
         : undefined,
     toolAgentType: readString(hookPayloadRecord, 'agent_type'),
+    claudePromptTimesOut: readClaudePromptTimesOut(source, eventName, hookPayloadRecord),
     ...(source === 'claude'
       ? {
           claudeRunningNonAgentTask: claudeRowHasUnlistedLiveWork(state, paneKey)
@@ -311,6 +313,9 @@ export function normalizeHookPayload(
     ...dispatched.hostTurnSignals,
     ...turnOrder.hostTurnSignals,
     ...(dispatched.replyCandidate ? { replyCandidate: dispatched.replyCandidate } : {}),
-    payload: transportPayload
+    payload:
+      source === 'claude'
+        ? { ...transportPayload, effort: providerSession?.effort }
+        : transportPayload
   }
 }

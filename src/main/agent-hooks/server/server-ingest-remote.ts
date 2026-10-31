@@ -21,6 +21,7 @@ import {
 } from '../../../shared/agent-status/transport/agent-status-legacy-adapter'
 import { isValidPiProviderSessionOnly } from './server-status-identity'
 import {
+  normalizeRemoteClaudeFlags,
   normalizeRemoteEnvelopeFields,
   resolveStatedPayload,
   type RemoteAgentStatusEnvelope
@@ -284,10 +285,11 @@ export abstract class AgentHookServerIngestRemote extends AgentHookServerIngestS
       providerSession: providerSession ?? restatedRow?.providerSession,
       providerSessionOnly: envelope.providerSessionOnly === true ? true : undefined,
       isReplay: envelope.isReplay === true ? true : undefined,
-      claudeRunningNonAgentTask:
-        typeof envelope.claudeRunningNonAgentTask === 'boolean'
-          ? envelope.claudeRunningNonAgentTask
-          : undefined,
+      ...(isTurnEndedAt(envelope.turnEndedAt) ? { turnEndedAt: envelope.turnEndedAt } : {}),
+      ...(isTurnEndDisposition(envelope.turnEndDisposition)
+        ? { turnEndDisposition: envelope.turnEndDisposition }
+        : {}),
+      ...normalizeRemoteClaudeFlags(envelope),
       codexRosterAuthority: this.relaySessions.codexRosterAuthority(
         trimmedConnectionId,
         normalizedPayload,
