@@ -1,5 +1,4 @@
-import { dismissVisibleSparsePresetEditor } from '@/components/sparse/sparse-preset-draft'
-import { hasComposerModalUnsavedDraft, type ComposerModalData } from './composer-modal-data'
+import { quickCreatePrompt, type ComposerModalData } from './new-workspace/composer-modal-data'
 import { toast } from 'sonner'
 import {
   formatWorkspaceCreateError,
@@ -140,8 +139,7 @@ function QuickTabBody({
     selectAddedProjectGroup
   } = useComposerState({
     initialName: modalData.prefilledName ?? '',
-    // Quick create ignores legacy prompt-prefill payloads.
-    initialPrompt: '',
+    initialPrompt: quickCreatePrompt(modalData),
     initialNote: modalData.recovery?.note,
     initialLinkedWorkItem: modalData.linkedWorkItem ?? null,
     initialGitHubWorkItem: modalData.initialGitHubWorkItem ?? null,

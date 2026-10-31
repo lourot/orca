@@ -21,7 +21,7 @@ export const HOST_OPERATION_OWNERSHIP = {
   aiVault: 'host',
   artifacts: 'host',
   automation: 'host',
-  bots: 'host',
+  backlog: 'host',
   browser: 'host',
   clipboard: 'host',
   computer: 'host',

@@ -18,14 +18,16 @@ import {
 import { buildQuickCreationRequest, type QuickSubmitOptions } from './quick-creation-request'
 import type { PendingSmartGitHubSubmitResolution } from '../linked-work-items/source-selection-decisions'
 import { resolveAgentSessionLaunchRoute } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
+import { assertBacklogLaunchTarget } from '@/lib/backlog-task-source'
+import { useQuickCreateEphemeralVmRecipe } from './quick-create-ephemeral-vm-recipe'
 
+/** Builds the quick-create executor with cancellation checks and Backlog prompt delivery as a draft. */
 export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
   const {
+    agentPrompt,
     clearNewWorkspaceDraft,
     createMultiple,
     effectivePresetId,
-    ephemeralVmRecipes,
-    ephemeralVmsEnabled,
     isSubmissionCancelled,
     linkedGitLabIssue,
     linkedGitLabMR,
@@ -37,20 +39,20 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
     prepareQuickSubmit,
     resetForNextCreate,
     resolvedInitialWorkspaceStatus,
-    selectedEphemeralVmRecipeId,
     selectedRepoAgentLaunchFact,
     selectedRepoExecutionHostId,
     selectedRepoIsGit,
     selectedRepoIsRemote,
     selectedRepoTarget,
     selectedRepoStartupShell,
-    selectedWorkspaceTarget,
     settings,
     sparseEnabled,
     taskSourceContext,
     telemetrySource
   } = input
+  const resolveEphemeralVmRecipe = useQuickCreateEphemeralVmRecipe(input)
 
+  /** Validates Backlog's source target before preparation, then queues creation without awaiting its completion. */
   const executeQuickCreation = useCallback(
     async (
       smartGitHubResolution: PendingSmartGitHubSubmitResolution,
@@ -62,13 +64,10 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
       handoff?: ComposerCreateHandoff,
       preSnapshottedMemberBaseBranches?: Record<string, string>
     ): Promise<void> => {
-      const activeProjectId =
-        workspaceRunContext?.projectId ??
-        (selectedWorkspaceTarget.status === 'ready'
-          ? selectedWorkspaceTarget.target.projectId
-          : null)
-      const memberBaseBranches =
-        preSnapshottedMemberBaseBranches ?? getComposerMemberBaseBranches(activeProjectId)
+      assertBacklogLaunchTarget(
+        taskSourceContext,
+        workspaceRunContext?.hostId ?? selectedRepoExecutionHostId
+      )
       const prepared = await prepareQuickSubmit(
         smartGitHubResolution,
         requestedAgent,
@@ -99,13 +98,20 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         submitBaseBranch,
         createDisplayName,
         pendingFirstAgentMessageRename,
-        trimmedNote
+        trimmedNote,
+        tags
       } = prepared
 
       const promptLinkedWorkItem = agent === null ? null : submitLinkedWorkItem
-
-      const { prompt: quickPrompt, draftPrompt: quickDraftPrompt } =
-        resolveQuickCreateLinkedWorkItemPrompt(promptLinkedWorkItem, trimmedNote)
+      const resolvedPrompt = resolveQuickCreateLinkedWorkItemPrompt(
+        promptLinkedWorkItem,
+        trimmedNote
+      )
+      const quickPrompt = taskSourceContext?.provider === 'backlog' ? '' : resolvedPrompt.prompt
+      const quickDraftPrompt =
+        taskSourceContext?.provider === 'backlog'
+          ? [trimmedNote, agentPrompt].filter(Boolean).join('\n\n') || null
+          : resolvedPrompt.draftPrompt
 
       const startupPolicySettlement = await settleComposerSubmit(
         persistSetupAgentStartupPolicy(),
@@ -125,21 +131,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         )
       }
 
-      let ephemeralVmRecipe: WorktreeCreationRequest['ephemeralVmRecipe']
-
-      const activeEphemeralVmRecipeId = ephemeralVmsEnabled ? selectedEphemeralVmRecipeId : null
-
-      if (activeEphemeralVmRecipeId && selectedWorkspaceTarget.status === 'ready') {
-        const selectedRecipe = ephemeralVmRecipes.find(
-          (recipe) => recipe.id === activeEphemeralVmRecipeId
-        )
-        ephemeralVmRecipe = {
-          sourceRepoId: repoId,
-          recipeId: activeEphemeralVmRecipeId,
-          projectId: selectedWorkspaceTarget.target.projectId,
-          ...(selectedRecipe?.checkoutMode ? { checkoutMode: selectedRecipe.checkoutMode } : {})
-        }
-      }
+      const { activeEphemeralVmRecipeId, ephemeralVmRecipe } = resolveEphemeralVmRecipe(repoId)
 
       const promptDelivery = quickDraftPrompt ? 'draft' : 'auto-submit'
       // Why: the verdict is persisted on the request as data and re-entered once the worktree exists.
@@ -174,7 +166,10 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         route: agentLaunchRoute,
         launchInputs: options?.launchInputs,
         legacyLaunchInputs: options?.legacyLaunchInputs,
-        ephemeralVm: Boolean(ephemeralVmRecipe)
+        ephemeralVm: Boolean(ephemeralVmRecipe),
+        ...(taskSourceContext?.provider === 'backlog'
+          ? { promptOverride: { prompt: quickPrompt, draftPrompt: quickDraftPrompt } }
+          : {})
       })
 
       if (isSubmissionCancelled()) {
@@ -245,6 +240,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
           : hookPreparation,
         pendingFirstAgentMessageRename,
         note: trimmedNote,
+        tags,
         startupPlan: quickStartup.startupPlan,
         quickPrompt,
         launchDraftPrompt: quickDraftPrompt,
@@ -281,11 +277,10 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
       }
     },
     [
+      agentPrompt,
       clearNewWorkspaceDraft,
       createMultiple,
       effectivePresetId,
-      ephemeralVmRecipes,
-      ephemeralVmsEnabled,
       isSubmissionCancelled,
       linkedGitLabIssue,
       linkedGitLabMR,
@@ -296,15 +291,14 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
       persistSetupAgentStartupPolicy,
       prepareQuickSubmit,
       resetForNextCreate,
+      resolveEphemeralVmRecipe,
       resolvedInitialWorkspaceStatus,
-      selectedEphemeralVmRecipeId,
       selectedRepoAgentLaunchFact,
       selectedRepoExecutionHostId,
       selectedRepoIsGit,
       selectedRepoIsRemote,
       selectedRepoTarget,
       selectedRepoStartupShell,
-      selectedWorkspaceTarget,
       settings,
       sparseEnabled,
       taskSourceContext,
