@@ -40,30 +40,8 @@ const buttonVariants = cva(
         'theme-accent':
           'bg-theme-accent-fill text-theme-accent-foreground hover:bg-theme-accent-fill-hover',
         ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
-        // A quiet secondary action under a title, such as a toast's "Show list": muted until hovered.
-        'ghost-muted': mutedGhostButtonClasses,
-        // `ghost-muted` at the edge of a clipped pane, where an outset focus ring would lose a side.
-        'ghost-muted-inset': `${mutedGhostButtonClasses} ${insetFocusRingClasses}`,
-        // `ghost-muted` for a quiet Remove that turns red only while hovered.
-        'ghost-muted-destructive':
-          'text-muted-foreground hover:bg-accent hover:text-destructive dark:hover:bg-accent/50',
-        // `ghost-muted` for a Details toggle that stays filled while its list is open.
-        'ghost-muted-disclosure': `${mutedGhostButtonClasses} aria-expanded:bg-accent aria-expanded:text-accent-foreground`,
-        // A row action over its hovered row's accent fill, where ghost's accent hover would not show.
-        'ghost-on-accent': `text-accent-foreground hover:bg-foreground/10 ${disabledOnAccentButtonClasses}`,
-        // `ghost-on-accent` at a clipped list's edge, where an outset ring would lose a side.
-        'ghost-on-accent-inset': `text-accent-foreground hover:bg-foreground/10 ${disabledOnAccentButtonClasses} ${insetFocusRingClasses}`,
-        // `ghost-on-accent`'s outlined partner: outline's accent hover would not show on the accent fill.
-        'outline-on-accent': `${outlineButtonClasses} hover:bg-foreground/5 ${disabledOnAccentButtonClasses} disabled:border-border disabled:shadow-none disabled:hover:border-border dark:disabled:border-border dark:disabled:bg-accent dark:disabled:hover:bg-accent`,
-        disclosure:
-          'text-xs focus-visible:ring-inset hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
-        'ghost-inset': `hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 transition-colors ${insetFocusRingClasses}`,
-        // Keep icon states visible on muted fields, which share accent's light-theme fill.
-        'muted-field-icon':
-          'text-muted-foreground hover:bg-foreground/[0.08] hover:text-foreground focus-visible:bg-foreground/[0.08] focus-visible:text-foreground aria-expanded:bg-foreground/[0.08] aria-expanded:text-foreground data-[state=open]:bg-foreground/[0.08] data-[state=open]:text-foreground aria-pressed:bg-foreground/15 aria-pressed:text-foreground data-[active=true]:bg-foreground/15 data-[active=true]:text-foreground',
-        // The head queued card's Steer: ghost, filled as the primary while the composer previews Steer queued.
-        'queued-head-steer':
-          'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 [[data-native-chat-root]:has([data-native-chat-steer-preview=steer-queued])_&]:bg-primary [[data-native-chat-root]:has([data-native-chat-steer-preview=steer-queued])_&]:text-primary-foreground',
+        success:
+          'border border-status-success-border bg-status-success-background text-status-success hover:bg-status-success/20',
         link: 'text-primary underline-offset-4 hover:underline',
         // A link in muted prose that must read as clickable at rest, such as a held ask's "send anyway":
         // foreground, always underlined, at the sentence's weight.
