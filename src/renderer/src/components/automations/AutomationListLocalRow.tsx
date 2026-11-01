@@ -26,10 +26,7 @@ import { AgentIcon } from '@/lib/agent-catalog'
 import { cn } from '@/lib/utils'
 import type { AutomationRun } from '../../../../shared/automations-types'
 import { getAutomationRunRepoId } from '../../../../shared/automation-run-identity'
-import {
-  formatUiAutomationSchedule,
-  formatUiAutomationScheduleTitle
-} from './automation-schedule-label'
+import { formatUiAutomationSchedule } from './automation-schedule-label'
 import {
   getExecutionHostLabel,
   getLocalExecutionHostLabel,
@@ -59,6 +56,7 @@ import {
 } from '@/lib/list-table-layout'
 import { isPortaledRowMenuClick, isRowActivationKey } from '@/lib/list-row-interaction'
 import { AutomationListStatusCell } from './AutomationListStatusCell'
+import * as forkCells from './automation-list-row-cells'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { wslMovedProjectForAutomation } from '@/store/repos/wsl-moved-projects'
@@ -82,7 +80,8 @@ export type AutomationListLocalRowProps = {
   hostLabelById?: ReadonlyMap<string, string>
   isActionEnabled?: (row: AutomationListRow, action: AutomationRowAction) => boolean
   onSelect: (rowKey: string) => void
-  onRunNow: (row: AutomationListRow) => void
+  onRunNow: (row: AutomationListRow) => void | Promise<void>
+  onViewRun?: () => void
   onEdit: (row: AutomationListRow) => void
   onDuplicate: (row: AutomationListRow) => void
   onToggle: (row: AutomationListRow) => void
@@ -111,6 +110,7 @@ export function AutomationListLocalRow({
   isActionEnabled,
   onSelect,
   onRunNow,
+  onViewRun,
   onEdit,
   onDuplicate,
   onToggle,
@@ -196,7 +196,9 @@ export function AutomationListLocalRow({
             ? translate('auto.components.automations.AutomationsPage.2faecab10b', 'Run Now')
             : automationRunAvailability.message
         }
-        onSelect={() => onRunNow(row)}
+        onSelect={() => {
+          void onRunNow(row)
+        }}
       />
       <MenuItem
         disabled={!allows(row, 'edit')}
@@ -262,21 +264,21 @@ export function AutomationListLocalRow({
           <span className={LIST_TABLE_STICKY_ROW_CELL_CLASS}>
             <span className="min-w-0 truncate font-medium">{automation.name}</span>
           </span>
-          <span
-            className="min-w-0 truncate text-muted-foreground"
-            title={formatUiAutomationScheduleTitle(automation.rrule, scheduleLabel)}
-          >
-            {scheduleLabel}
-          </span>
+          <forkCells.AutomationScheduleCell rrule={automation.rrule} label={scheduleLabel} />
           <span className="min-w-0 truncate text-muted-foreground" title={projectLabel}>
             {projectLabel}
           </span>
           <span className="min-w-0 truncate text-muted-foreground" title={hostLabel}>
             {hostLabel}
           </span>
-          <span className="min-w-0 truncate text-muted-foreground" title={nextRunLabel}>
-            {nextRunLabel}
-          </span>
+          <forkCells.AutomationNextRunCell
+            automation={automation}
+            label={nextRunLabel}
+            now={relativeNow}
+            disabled={!canRunNow}
+            onRun={() => onRunNow(row)}
+            onViewRun={onViewRun}
+          />
           <AutomationListLastRunCell snapshot={lastRunSnapshot} now={relativeNow} />
           <AutomationListStatusCell enabled={automation.enabled} movedToDistro={movedToDistro} />
           <Tooltip>
@@ -318,13 +320,10 @@ export function AutomationListLocalRow({
                 <Pencil className="size-3.5" />
                 {translate('auto.components.automations.AutomationsPage.f4612e3f78', 'Edit')}
               </DropdownMenuItem>
-              <DropdownMenuItem
+              <forkCells.AutomationDuplicateDropdownItem
                 disabled={!allows(row, 'duplicate')}
                 onSelect={() => onDuplicate(row)}
-              >
-                <Copy className="size-3.5" />
-                {translate('automations.duplicate.action', 'Duplicate')}
-              </DropdownMenuItem>
+              />
               <DropdownMenuItem disabled={!allows(row, 'toggle')} onSelect={() => onToggle(row)}>
                 {automation.enabled ? (
                   <Pause className="size-3.5" />
