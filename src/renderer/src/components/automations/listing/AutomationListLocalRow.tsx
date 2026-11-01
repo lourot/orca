@@ -12,7 +12,7 @@ import {
 } from '../hosts/automation-captured-owner'
 import type { RuntimeEnvironmentSshBucket } from '../../../store/slices/ssh/runtime-environment-ssh'
 import React from 'react'
-import { Link, MoreHorizontal, Pause, Pencil, Play, ShieldCheck, Trash2 } from 'lucide-react'
+import { Copy, MoreHorizontal, Pause, Pencil, Play, ShieldCheck, Trash2 } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { MenuItem, MenuRunItem, MenuSeparator } from './AutomationListRowContextMenuItems'
 import { pendingAutomationSetupReviewFromSummary } from '../authoring/automation-setup-review'
@@ -53,12 +53,10 @@ import {
   LIST_TABLE_ROW_CLASS,
   LIST_TABLE_ROW_SELECTED_CLASS,
   LIST_TABLE_STICKY_ROW_CELL_CLASS
-} from '@/lib/list-interaction/list-table-layout'
-import {
-  isPortaledRowMenuClick,
-  isRowActivationKey
-} from '@/lib/list-interaction/list-row-interaction'
-import { AutomationListNextRunCell } from './AutomationListNextRunCell'
+} from '@/lib/list-table-layout'
+import { isPortaledRowMenuClick, isRowActivationKey } from '@/lib/list-row-interaction'
+import { AutomationListStatusCell } from './AutomationListStatusCell'
+import * as forkCells from './automation-list-row-cells'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { wslMovedProjectForAutomation } from '@/store/repos/wsl-moved-projects'
@@ -85,8 +83,10 @@ export type AutomationListLocalRowProps = {
   /** The list spans more than one host. */
   showHost?: boolean
   onSelect: (rowKey: string) => void
-  onRunNow: (row: AutomationListRow) => void
+  onRunNow: (row: AutomationListRow) => void | Promise<void>
+  onViewRun?: () => void
   onEdit: (row: AutomationListRow) => void
+  onDuplicate: (row: AutomationListRow) => void
   onToggle: (row: AutomationListRow) => void
   onDelete: (row: AutomationListRow) => void
   onReviewSetup?: (row: AutomationListRow, content: SetupTrustMismatch) => void
@@ -116,7 +116,9 @@ export function AutomationListLocalRow({
   showHost = false,
   onSelect,
   onRunNow,
+  onViewRun,
   onEdit,
+  onDuplicate,
   onToggle,
   onDelete,
   onReviewSetup
@@ -188,7 +190,7 @@ export function AutomationListLocalRow({
       disabled={!canRunNow}
       onSelect={() => {
         if (canRunNow) {
-          onRunNow(row)
+          void onRunNow(row)
         }
       }}
     >
@@ -213,7 +215,9 @@ export function AutomationListLocalRow({
             ? t('auto.components.automations.AutomationsPage.2faecab10b', 'Run Now')
             : automationRunAvailability.message
         }
-        onSelect={() => onRunNow(row)}
+        onSelect={() => {
+          void onRunNow(row)
+        }}
       />
       <MenuItem
         disabled={!allows(row, 'edit')}
@@ -224,6 +228,12 @@ export function AutomationListLocalRow({
       {copyUrl ? (
         <MenuItem icon={<Link className="size-3.5" />} label={copyUrlLabel} onSelect={copyUrl} />
       ) : null}
+      <MenuItem
+        disabled={!allows(row, 'duplicate')}
+        icon={<Copy className="size-3.5" />}
+        label={t('automations.duplicate.action', 'Duplicate')}
+        onSelect={() => onDuplicate(row)}
+      />
       <MenuItem
         disabled={!allows(row, 'toggle')}
         icon={automation.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
@@ -281,37 +291,26 @@ export function AutomationListLocalRow({
             isSelected && LIST_TABLE_ROW_SELECTED_CLASS
           )}
         >
-          <span className={cn(LIST_TABLE_STICKY_ROW_CELL_CLASS, 'gap-2.5')}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="flex shrink-0 items-center" aria-label={agentTooltipLabel}>
-                  <AgentIcon agent={automation.agentId} size={16} />
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={4}>
-                {agentTooltipLabel}
-              </TooltipContent>
-            </Tooltip>
-            <span className="flex min-w-0 flex-col">
-              <span className="min-w-0 truncate font-medium">{automation.name}</span>
-              <AutomationWontFireMark automation={automation} bots={bots} />
-              <span
-                className="min-w-0 truncate text-xs text-muted-foreground"
-                title={scheduleLabel}
-              >
-                {scheduleLabel}
-              </span>
-            </span>
+          <span className={LIST_TABLE_STICKY_ROW_CELL_CLASS}>
+            <span className="min-w-0 truncate font-medium">{automation.name}</span>
           </span>
+          <forkCells.AutomationScheduleCell rrule={automation.rrule} label={scheduleLabel} />
           <span className="min-w-0 truncate text-muted-foreground" title={projectLabel}>
             {projectLabel}
           </span>
-          {showHost ? (
-            <span className="min-w-0 truncate text-muted-foreground" title={hostLabel}>
-              {hostLabel}
-            </span>
-          ) : null}
-          <AutomationListNextRunCell
+          <span className="min-w-0 truncate text-muted-foreground" title={hostLabel}>
+            {hostLabel}
+          </span>
+          <forkCells.AutomationNextRunCell
+            automation={automation}
+            label={nextRunLabel}
+            now={relativeNow}
+            disabled={!canRunNow}
+            onRun={() => onRunNow(row)}
+            onViewRun={onViewRun}
+          />
+          <AutomationListLastRunCell snapshot={lastRunSnapshot} now={relativeNow} />
+          <AutomationListStatusCell
             enabled={automation.enabled}
             nextRunLabel={nextRunLabel}
             nextRunTitle={nextRunTitle}
@@ -346,12 +345,10 @@ export function AutomationListLocalRow({
                 <Pencil className="size-3.5" />
                 {t('auto.components.automations.AutomationsPage.f4612e3f78', 'Edit')}
               </DropdownMenuItem>
-              {copyUrl ? (
-                <DropdownMenuItem onSelect={copyUrl}>
-                  <Link className="size-3.5" />
-                  {copyUrlLabel}
-                </DropdownMenuItem>
-              ) : null}
+              <forkCells.AutomationDuplicateDropdownItem
+                disabled={!allows(row, 'duplicate')}
+                onSelect={() => onDuplicate(row)}
+              />
               <DropdownMenuItem disabled={!allows(row, 'toggle')} onSelect={() => onToggle(row)}>
                 {automation.enabled ? (
                   <Pause className="size-3.5" />

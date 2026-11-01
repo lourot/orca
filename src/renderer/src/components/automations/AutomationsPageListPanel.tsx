@@ -45,6 +45,7 @@ export function AutomationsPageListPanel({
     runActions,
     editorActions,
     managementActions,
+    duplicateAction,
     externalActions,
     presentation
   } = controller
@@ -111,81 +112,61 @@ export function AutomationsPageListPanel({
             </>
           )
         }
-      />
-      {loadingList ? (
-        <AutomationsPageSkeleton tabs={tabs} notice={notice} />
-      ) : (
-        <AutomationsListPanel
-          tabs={tabs}
-          notice={notice}
-          hasListItems={hasListItems}
-          hasFilteredListItems={hasFilteredListItems}
-          listSearchQuery={listSearchQuery}
-          isListSearchQueryTooLarge={isListSearchQueryTooLarge}
-          onListSearchQueryChange={setListSearchQuery}
-          listFilter={listFilter}
-          onListFilterChange={onListFilterChange}
-          searchCounts={searchCounts}
-          hostCatalog={hostCatalog}
-          uncheckedHostsLine={(focusFallbackRef) => (
-            <ExternalAutomationUncheckedHostsLine
-              summary={list.externalManagersUnchecked}
-              focusFallbackRef={focusFallbackRef}
-              onRetry={() => {
-                for (const host of list.externalManagersUnchecked?.hosts ?? []) {
-                  if (host.entry) {
-                    hostCatalog.recover('retry', host.entry)
-                  }
-                }
-                void pageRefresh.refresh({
-                  refreshExternalScopeKeys: list.scopedExternal.failures.map((failure) =>
-                    externalAutomationScopeKey(failure.scope)
-                  )
-                })
-              }}
-            />
-          )}
-          onSelectHost={hostCatalog.selectHost}
-          onRecoverHost={(action, entry) => {
-            hostCatalog.recover(action, entry)
-            if (action === 'retry') {
-              void pageRefresh.refresh()
-            }
-          }}
-          sortedListItems={list.sortedListItems}
-          listSort={local.listSort}
-          onListSortChange={(field) =>
-            local.setListSort(nextAutomationListSort(local.listSort, field))
-          }
-          selectedRowKey={selectedRow?.key ?? null}
-          selectedExternalKey={local.selectedExternalKey}
-          relativeNow={relativeNow}
-          repoMap={repoMap}
-          worktreeMap={worktreeMap}
-          repoForRow={store.repoForRow}
-          worktreeForRow={store.worktreeForRow}
-          projectHostSetups={projectHostSetups}
-          sshConnectionStates={sshConnectionStates}
-          sshStateByEnvironment={sshStateByEnvironment}
-          runtimeStatusByEnvironmentId={runtimeStatusByEnvironmentId}
-          hostTargetFor={destination.automationHostTargetFor}
-          hostLabelById={presentation.hostLabelById}
-          isActionEnabled={destination.isAutomationRowActionEnabled}
-          needsMigration={(row) => !!destination.rowRecoveryHost(row.key)?.servedBy}
-          externalActionKey={externalActionKey}
-          selectAutomationRow={list.selectAutomationRow}
-          selectExternalKey={local.selectExternalKey}
-          setActivePaneTab={setActivePaneTab}
-          runNow={(row) => void runActions.runNow(row)}
-          openEditDialog={(row) => void editorActions.openEditDialog(row)}
-          toggleAutomation={(row) => void managementActions.toggleAutomation(row)}
-          reviewSkippedSetup={managementActions.reviewSkippedSetup}
-          requestDeleteAutomation={managementActions.requestDeleteAutomation}
-          requestExternalAction={externalActions.requestExternalAction}
-          openCreateDialog={editorActions.openCreateDialog}
-          onOpenDetail={onOpenDetail}
-        />
-      )}
-    </>
+      }}
+      sortedListItems={list.sortedListItems}
+      listSort={local.listSort}
+      onListSortChange={(field) => local.setListSort(nextAutomationListSort(local.listSort, field))}
+      selectedRowKey={selectedRow?.key ?? null}
+      selectedExternalKey={local.selectedExternalKey}
+      selectedExternal={selectedExternal}
+      relativeNow={relativeNow}
+      repoMap={repoMap}
+      worktreeMap={worktreeMap}
+      repoForRow={store.repoForRow}
+      worktreeForRow={store.worktreeForRow}
+      projectHostSetups={projectHostSetups}
+      sshConnectionStates={sshConnectionStates}
+      sshStateByEnvironment={sshStateByEnvironment}
+      runtimeStatusByEnvironmentId={runtimeStatusByEnvironmentId}
+      hostTargetFor={destination.automationHostTargetFor}
+      hostLabelById={presentation.hostLabelById}
+      isActionEnabled={(row, action) =>
+        action === 'duplicate'
+          ? duplicateAction.isEnabled(row)
+          : destination.isAutomationRowActionEnabled(row, action)
+      }
+      needsMigration={(row) => !!destination.rowRecoveryHost(row.key)?.servedBy}
+      externalActionKey={externalActionKey}
+      selectAutomationRow={list.selectAutomationRow}
+      selectExternalKey={local.selectExternalKey}
+      setActivePaneTab={setActivePaneTab}
+      runNow={runActions.runNow}
+      runTargets={controller.listRunTargets.targets}
+      runTargetFailures={controller.listRunTargets.failures}
+      onViewRun={({ run, acquisition }) => controller.openRunWorkspace(run, acquisition)}
+      openEditDialog={(row) => void editorActions.openEditDialog(row)}
+      duplicateAutomation={(row) => void duplicateAction.duplicateAutomation(row)}
+      toggleAutomation={(row) => void managementActions.toggleAutomation(row)}
+      reviewSkippedSetup={managementActions.reviewSkippedSetup}
+      requestDeleteAutomation={managementActions.requestDeleteAutomation}
+      requestExternalAction={externalActions.requestExternalAction}
+      openCreateDialog={editorActions.openCreateDialog}
+      canCreateAutomation={destination.canCreateAutomation}
+      onOpenDetail={onOpenDetail}
+      onRefresh={() => {
+        controller.listRunTargets.refresh()
+        hostCatalog.refreshHosts()
+        void pageRefresh.refresh()
+      }}
+      onRetryRunTargets={controller.listRunTargets.refresh}
+      onRecoverRunTarget={(row, action) =>
+        hostCatalog.recover(action, destination.rowRecoveryHost(row.key))
+      }
+      isRefreshing={isLoading}
+      onOpenRuns={() => {
+        hostCatalog.selectHost({ kind: 'all' })
+        setPageView('runs')
+      }}
+    />
   )
 }

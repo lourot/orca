@@ -109,6 +109,7 @@ export type AutomationsListPanelProps = {
   setActivePaneTab: (tab: AutomationPaneTab) => void
   runNow: (row: AutomationListRow) => void
   openEditDialog: (row: AutomationListRow) => void
+  duplicateAutomation: (row: AutomationListRow) => void
   toggleAutomation: (row: AutomationListRow) => void
   reviewSkippedSetup?: (row: AutomationListRow, content: SetupTrustMismatch) => void
   requestDeleteAutomation: (row: AutomationListRow) => void
@@ -163,6 +164,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
     setActivePaneTab,
     runNow,
     openEditDialog,
+    duplicateAutomation,
     toggleAutomation,
     reviewSkippedSetup,
     requestDeleteAutomation,
@@ -299,6 +301,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
     },
     onRunNow: runNow,
     onEdit: openEditDialog,
+    onDuplicate: duplicateAutomation,
     onToggle: toggleAutomation,
     onDelete: requestDeleteAutomation,
     onReviewSetup: reviewSkippedSetup
