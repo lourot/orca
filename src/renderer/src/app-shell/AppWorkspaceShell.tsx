@@ -40,6 +40,7 @@ const ActivityPrototypePage = lazy(() => import('../components/activity/Activity
 const Settings = lazy(() => import('../components/settings/Settings'))
 const SkillsPage = lazy(() => import('../components/skills/SkillsPage'))
 const ArtifactsPage = lazy(() => import('../components/artifacts/ArtifactsPage'))
+const MessagesPage = lazy(() => import('../components/messages/MessagesPage'))
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
@@ -146,6 +147,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'settings' ? <Settings /> : null}
       {activeView === 'skills' ? <SkillsPage /> : null}
       {activeView === 'artifacts' ? <ArtifactsPage /> : null}
+      {activeView === 'messages' ? <MessagesPage /> : null}
       {activeView === 'tasks' ? <TaskPage /> : null}
       {activeView === 'automations' ? <AutomationsPage /> : null}
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
@@ -245,25 +247,43 @@ export function AppWorkspaceShell(props: {
             </div>
           ) : null}
           <div className="flex flex-row flex-1 min-h-0 overflow-hidden">
-            <AppShellLeftColumn
-              layout={layout}
-              titlebarLeftControls={titlebarLeftControls}
-              rail={
-                <AppRail
-                  listVisible={layout.showSidebar && layout.sidebarOpen}
-                  style={layout.leftSidebarStyle}
-                />
-              }
-              list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
-            />
-            <div
-              className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
-              data-workspace-shell-content=""
-              data-shell-card-inset-left={insetCardLeft ? '' : undefined}
-              data-shell-card-right-connected={connectedToRightSidebar ? '' : undefined}
-            >
-              {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
-              {layout.stackedSidebarOpen ? (
+            {layout.showSidebar ? (
+              layout.leftTitlebarChromeLayout.shouldMount ? (
+                /* Remove the collapsed header from flex layout so panes reclaim the left edge. */
+                <div
+                  className={`flex min-h-0 flex-col shrink-0${layout.sidebarOpen ? '' : ' relative w-0 overflow-visible'}`}
+                >
+                  <div
+                    // The floating header covers the center border; restore the seam and size to its own controls.
+                    className={`titlebar-left${
+                      layout.leftTitlebarChromeLayout.isFloating
+                        ? ' titlebar-left-floating absolute top-0 left-0 z-10 w-max border-r border-border'
+                        : ''
+                    }`}
+                    style={{
+                      // Why: custom sidebar appearances are scoped to the sidebar root; mirror those vars onto the header in the same left-column panel.
+                      ...(layout.sidebarOpen ? layout.leftSidebarStyle : undefined),
+                      // Why: size from the wrapper's live width so the header tracks in-flight drag resizes (persisted to Zustand only on mouseup).
+                      width: layout.sidebarOpen ? '100%' : undefined
+                    }}
+                  >
+                    {titlebarLeftControls}
+                  </div>
+                  {/* Keep a shrinkable flex viewport below the fixed header so the sidebar can scroll. */}
+                  <div className="flex min-h-0 flex-1">
+                    <WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />
+                  </div>
+                </div>
+              ) : (
+                <WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />
+              )
+            ) : null}
+            <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
+              {/* Automations/artifacts/messages own their headers; another titlebar would leave an empty stripe. */}
+              {layout.stackedSidebarOpen &&
+              layout.activeView !== 'automations' &&
+              layout.activeView !== 'artifacts' &&
+              layout.activeView !== 'messages' ? (
                 <div className="titlebar">{titlebarMainStrip}</div>
               ) : null}
               {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
