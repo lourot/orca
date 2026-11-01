@@ -1,3 +1,7 @@
+import {
+  ShowBrowserTabsButtonSetting,
+  ShowMessagesButtonSetting
+} from '../ShowMessagesButtonSetting'
 import type React from 'react'
 
 import type { GlobalSettings } from '../../../../../shared/global-settings-types'
@@ -311,6 +315,18 @@ export function AppearanceWindowSidebarSection({
                       }
                     />
                   </SearchableSetting>
+
+                  <ShowMessagesButtonSetting
+                    settings={settings}
+                    updateSettings={updateSettings}
+                    searchEntry={sidebarEntries[3]}
+                  />
+
+                  <ShowBrowserTabsButtonSetting
+                    settings={settings}
+                    updateSettings={updateSettings}
+                    searchEntry={sidebarEntries[4]}
+                  />
 
                   <SearchableSetting
                     title={getShowPinnedWorktreesInGroupsEntry().title}

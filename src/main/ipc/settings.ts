@@ -53,6 +53,7 @@ const registryRoot = getRuntimeEnvironmentRegistryRoot
 const APPEARANCE_MENU_KEYS: readonly (keyof GlobalSettings)[] = [
   'showTasksButton',
   'showAutomationsButton',
+  'showMessagesButton',
   'showMobileButton',
   'showTitlebarAppName'
 ]
