@@ -211,7 +211,7 @@ export function registerCoreHandlers(
     registerCrashReportingHandlers(crashReports)
   }
   registerExportHandlers()
-  registerStatsHandlers(stats)
+  registerStatsHandlers(stats, store)
   registerMemoryHandlers(store)
   registerNotificationHandlers(store, runtime)
   registerNotebookHandlers(store)
