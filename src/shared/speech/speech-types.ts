@@ -105,7 +105,11 @@ export type SpeechErrorEvent = {
   sessionId: string
 }
 
-export type DictationState = 'idle' | 'starting' | 'listening' | 'stopping' | 'error'
+export type DictationState = 'idle' | 'starting' | 'listening' | 'stopping' | 'polishing' | 'error'
+
+export type DictationCleanupResult =
+  | { ok: true; text: string }
+  | { ok: false; error: string; canceled?: boolean }
 
 // See dictation-shortcut-mode.ts for Auto.
 export type DictationMode = 'toggle' | 'hold'
@@ -123,6 +127,10 @@ export type VoiceSettings = {
   /** Drops "um", "uh" and their equivalents in the dictation language before text is inserted. */
   removeFillerWords: boolean
   terminalConfirmBeforeInsert: boolean
+  /** Send the finished transcript to the dictation-cleanup agent before inserting it. */
+  transcriptCleanupEnabled: boolean
+  /** With transcript cleanup on, wrap dictation for agent terminals and chats in a note that it came from speech. */
+  markDictatedTextForAgents: boolean
   openAiApiKeyConfigured: boolean
   /** null = system default input device */
   microphoneDeviceId: string | null

@@ -12,6 +12,7 @@ import { WindowsCommandLineBudgetError } from '../../../shared/shell/launch/wind
 import {
   agentHostFailure,
   finalizeFromAgentOutput,
+  includesStdoutDetail,
   userFacingUnsafeWindowsBatchArgs
 } from '../failures/source-control-agent-failure'
 import {
@@ -231,7 +232,8 @@ export function runLocalSourceControlPlan(
           stderr,
           label: plan.label,
           outputFormat: plan.outputFormat,
-          operation
+          operation,
+          includeStdoutDetail: includesStdoutDetail(operation)
         })
       } catch (error) {
         console.error('[commit-message] Failed to parse local generator output:', error)

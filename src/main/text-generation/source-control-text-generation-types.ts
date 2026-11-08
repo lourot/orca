@@ -53,7 +53,6 @@ export type TextGenerationOperation =
   | 'branch-name'
   | 'jira-issue-summary'
   | 'conversation-name'
-  | 'bot-suggestions'
   | 'dictation-cleanup'
 
 export type CommitMessageGenerationTarget =
@@ -89,6 +88,15 @@ export type GenerateBranchNameResult =
 
 export type GenerateConversationNameResult =
   | { success: true; name: string; agentLabel?: string }
+  | {
+      success: false
+      error: string
+      canceled?: boolean
+      failureOutput?: AgentGenerationFailureOutput
+    }
+
+export type GenerateDictationCleanupResult =
+  | { success: true; text: string; agentLabel?: string }
   | {
       success: false
       error: string

@@ -7,6 +7,7 @@ import { useTerminalProgrammaticPasteEvent } from '../../input/paste/use-termina
 import { useTerminalDictationInsertEvent } from '../../input/paste/use-terminal-dictation-insert-event'
 import { useEffect, useRef } from 'react'
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
+import { useTerminalPaneDictation } from '../../input/paste/use-terminal-pane-dictation'
 import type { PtyTransport } from '../../pty-transport/pty-transport-types'
 import type { IDisposable } from '@xterm/xterm'
 import { useAppStore } from '@/store/index'
@@ -226,4 +227,5 @@ export function useTerminalPaneGlobalEffects({
   useTerminalProgrammaticPasteEvent({ tabId, managerRef, paneTransportsRef })
 
   useTerminalDictationInsertEvent({ isActiveRef, managerRef, paneTransportsRef, tabId })
+  useTerminalPaneDictation({ tabId, managerRef, paneTransportsRef })
 }

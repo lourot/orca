@@ -96,13 +96,67 @@ export async function registerCoreHandlers(
   if (!rendererCheckpoint) {
     throw new Error('Renderer shutdown checkpoint must be composed before core handlers')
   }
-  return (registration ??= (async () => {
-    registerAppHandlers(store, {
-      rendererCheckpoint,
-      onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
-      onQuit: lifecycleOptions.onQuit,
-      // Restart/profile switching closes this through will-quit; this callback covers relaunch exit.
-      onBeforeRelaunchExit: () => closeNotificationDismissalsBeforeRelaunch(runtime)
+  registered = true
+
+  registerAppHandlers(store, {
+    quitResumeRecordsFor: (session) => runtime.quitResumeRecordsFor(session),
+    ...(ORCA_LAYOUT_OWNER_IS_MAIN
+      ? {
+          reconnectFactsFor: (session, partition) =>
+            runtime.shutdownReconnectFactsFor(session, partition)
+        }
+      : {}),
+    onBeforeRelaunch: lifecycleOptions.onBeforeRelaunch,
+    // Restart/profile switching closes this through will-quit; this callback covers relaunch exit.
+    onBeforeRelaunchExit: () => closeNotificationDismissalsBeforeRelaunch(runtime)
+  })
+  registerCliHandlers()
+  registerPreflightHandlers(store)
+  registerUsageProviderHandlers({ claudeUsage, codexUsage, openCodeUsage, museUsage })
+  registerCodexAccountHandlers(codexAccounts, () => store.getSettings())
+  registerAgentHookHandlers(runtime, { getPtyIdForPaneKey })
+  registerCodexConfigSyncHandlers(codexAccounts.runtimeHomeService)
+  registerClaudeAccountHandlers(claudeAccounts)
+  registerOpenCodeGoCredentialsHandlers(rateLimits)
+  registerMiniMaxCredentialsHandlers(rateLimits)
+  registerZcodePlanCredentialsHandlers(rateLimits)
+  registerGrokAccountHandlers()
+  registerCursorAccountHandlers()
+  registerRateLimitHandlers(rateLimits, codexAccounts)
+  registerGitHubHandlers(store, stats, runtime)
+  registerGitLabHandlers(store)
+  registerHostedReviewHandlers(store, stats)
+  registerLinearHandlers()
+  registerJiraHandlers()
+  registerJiraIssueSummaryGenerationHandlers(store, commitMessageAgentEnv)
+  registerBitbucketHandlers()
+  registerFeedbackHandlers()
+  if (crashReports) {
+    registerCrashReportingHandlers(crashReports)
+  }
+  registerExportHandlers()
+  registerStatsHandlers(stats, store)
+  registerMemoryHandlers(store)
+  registerNotificationHandlers(store, runtime)
+  registerNotebookHandlers(store)
+  registerOnboardingHandlers(store)
+  registerDashboardPopoutHandlers(store, keybindings)
+  registerWorkspaceSpaceWindowHandlers(store)
+  registerTerminalPreviewHandlers(runtime)
+  registerDeveloperPermissionHandlers()
+  // Diagnostics and telemetry register independent channels and keep separate data paths.
+  registerDiagnosticsHandlers()
+  registerTerminalRenderDesyncEvidenceHandler()
+  registerComputerUsePermissionHandlers()
+  registerSettingsHandlers(store, agentAwakeService)
+  registerSkillsHandlers(store, runtime)
+  registerSkillDeleteIpcHandlers(store, runtime)
+  if (automations) {
+    registerAutomationHandlers(store, automations)
+  }
+  if (keybindings) {
+    registerKeybindingHandlers(keybindings, () => {
+      void pluginService?.reconcileActivationState()
     })
     registerLazyRareIpcHandlers(store)
     registerLazySetupIpcHandlers(store, codexAccounts, keybindings)

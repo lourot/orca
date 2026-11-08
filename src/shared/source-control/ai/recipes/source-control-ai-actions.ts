@@ -17,9 +17,8 @@ import {
 // Keep the variable registry separate for max-lines headroom; no re-export so consumer searches stay complete.
 
 export type SourceControlTextActionId = 'commitMessage' | 'pullRequest' | 'branchName'
-/** Text actions outside any repository: they read global settings only, never a repo's overrides. */
-export type GlobalAiTextActionId = 'conversationName' | 'dictationCleanup'
-export type AiTextActionId = SourceControlTextActionId | GlobalAiTextActionId
+export type RepoIndependentAiTextActionId = 'conversationName' | 'dictationCleanup'
+export type AiTextActionId = SourceControlTextActionId | RepoIndependentAiTextActionId
 
 export type SourceControlLaunchActionId =
   | 'fixCommitFailure'
@@ -100,7 +99,10 @@ export const AI_TEXT_ACTION_IDS = [
   'dictationCleanup'
 ] as const satisfies readonly AiTextActionId[]
 
-export function isGlobalAiTextAction(actionId: string): actionId is GlobalAiTextActionId {
+/** Whether the action runs outside any repo, so per-repo Source Control AI overrides never apply. */
+export function isRepoIndependentAiTextAction(
+  actionId: AiActionId
+): actionId is RepoIndependentAiTextActionId {
   return actionId === 'conversationName' || actionId === 'dictationCleanup'
 }
 

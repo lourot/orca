@@ -4,7 +4,7 @@ import type {
   CommitMessageAiModelCapability
 } from '../generation/commit-message-ai-types'
 import { LOCAL_COMMIT_MESSAGE_HOST_KEY } from '../generation/commit-message-host-key'
-import { getCommitMessageAgentSpec } from '../generation/commit-message-agent-spec'
+import { isRepoIndependentAiTextAction } from '../recipes/source-control-ai-actions'
 import type { TuiAgent } from '../../../agent-launch/catalog/tui-agent'
 import type {
   RepoSourceControlAiOverrides,
@@ -208,11 +208,11 @@ export function selectPersistedModelId(args: {
   operation: AiTextOperation
   hostKey: string
   agentId: TuiAgent
-  isAvailable: (modelId: string) => boolean
-}): string | undefined {
-  const { source, legacy, repoOverrides, operation, hostKey, agentId } = args
-  const picks = [
-    isGlobalAiTextAction(operation)
+  defaultModelId: string
+}): string {
+  const { source, legacy, repoOverrides, operation, hostKey, agentId, defaultModelId } = args
+  return (
+    (isRepoIndependentAiTextAction(operation)
       ? undefined
       : readSourceControlAiModelChoiceForHost(
           repoOverrides?.modelOverridesByOperation?.[operation],
@@ -250,7 +250,7 @@ export function resolveThinkingLevel(args: {
     return undefined
   }
   const persisted =
-    (isGlobalAiTextAction(args.operation)
+    (isRepoIndependentAiTextAction(args.operation)
       ? undefined
       : args.repoOverrides?.modelOverridesByOperation?.[args.operation]?.selectedThinkingByModel?.[
           args.model.id

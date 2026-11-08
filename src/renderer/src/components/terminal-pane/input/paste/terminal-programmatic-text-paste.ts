@@ -13,6 +13,8 @@ type HandleTerminalProgrammaticTextPasteArgs = {
   getManager: () => PaneManager | null
   getPaneTransports: () => Map<number, PtyTransport>
   focusAfterPaste?: () => boolean
+  /** Rewrites the text for the resolved pane, from whether it is in bracketed-paste mode. */
+  textForPane?: (bracketedPasteMode: boolean) => string
 }
 
 export async function handleTerminalProgrammaticTextPaste({
@@ -20,7 +22,8 @@ export async function handleTerminalProgrammaticTextPaste({
   tabId,
   getManager,
   getPaneTransports,
-  focusAfterPaste = () => true
+  focusAfterPaste = () => true,
+  textForPane
 }: HandleTerminalProgrammaticTextPasteArgs): Promise<boolean> {
   if (!detail?.tabId || detail.tabId !== tabId || !detail.text) {
     return false
@@ -51,7 +54,7 @@ export async function handleTerminalProgrammaticTextPaste({
     })
   const result = await pasteTextIntoTerminalPane({
     pane,
-    text: detail.text,
+    text: textForPane ? textForPane(pane.terminal.modes?.bracketedPasteMode === true) : detail.text,
     source: 'programmatic',
     ptyId,
     runtime: resolveTerminalPasteRuntime({

@@ -2,6 +2,7 @@ import type { SecretAtRestProtection } from '../../../shared/secure-storage/secr
 import type { DictationCleanupResult } from '../../../shared/speech/dictation/dictation-cleanup'
 import { ipcRenderer } from 'electron'
 import type {
+  DictationCleanupResult,
   DictationContext,
   OpenAiCompatibleSpeechProvider,
   OpenAiCompatibleSpeechProviderSummary,
@@ -100,14 +101,10 @@ export const speechApi = {
     audioPorts.delete(sessionId)
     return ipcRenderer.invoke('speech:cancelDictation', sessionId)
   },
-  cleanUpDictation: (
-    text: string,
-    context: DictationContext | undefined,
-    requestId: string
-  ): Promise<DictationCleanupResult> =>
-    ipcRenderer.invoke('speech:cleanUpDictation', { text, context, requestId }),
-  cancelDictationCleanup: (requestId: string): Promise<void> =>
-    ipcRenderer.invoke('speech:cancelDictationCleanup', requestId),
+  cleanupTranscript: (sessionId: string, transcript: string): Promise<DictationCleanupResult> =>
+    ipcRenderer.invoke('speech:cleanupTranscript', { sessionId, transcript }),
+  cancelCleanup: (sessionId: string): Promise<void> =>
+    ipcRenderer.invoke('speech:cancelCleanup', { sessionId }),
 
   onPartialTranscript: (callback: (data: SpeechTranscriptEvent) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, data: SpeechTranscriptEvent): void =>

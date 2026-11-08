@@ -7,6 +7,7 @@ import {
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import type { Repo } from '../../repository/repo-types'
 import {
+  isRepoIndependentAiTextAction,
   readSourceControlActionDefault,
   resolveSourceControlActionCommandTemplate,
   type AiActionId,
@@ -45,7 +46,7 @@ export function resolveInstructionsFromNormalized(
   operation: AiTextOperation,
   legacyCustomPrompt: string | undefined
 ): string {
-  const repoInstruction = isGlobalAiTextAction(operation)
+  const repoInstruction = isRepoIndependentAiTextAction(operation)
     ? undefined
     : readRepoInstructionOverride(repoOverrides?.instructionsByOperation, operation)
   if (repoInstruction !== undefined) {
@@ -80,7 +81,7 @@ export function hasConfiguredSourceControlAiInstructions(args: {
   repo?: Pick<Repo, 'sourceControlAi'> | null
   operation: AiTextOperation
 }): boolean {
-  const repoInstruction = isGlobalAiTextAction(args.operation)
+  const repoInstruction = isRepoIndependentAiTextAction(args.operation)
     ? undefined
     : readRepoInstructionOverride(
         normalizeRepoSourceControlAiOverrides(args.repo?.sourceControlAi)?.instructionsByOperation,
@@ -116,10 +117,10 @@ export function resolveActionRecipeForTextOperation(
   operation: AiTextOperation
 ): { agentId?: TuiAgent | CustomAgentId | null; commandInputTemplate: string; agentArgs?: string } {
   const globalRecipe = readSourceControlActionDefault(source.actions, operation)
-  const repoRecipe = isGlobalAiTextAction(operation)
+  const repoRecipe = isRepoIndependentAiTextAction(operation)
     ? undefined
     : repoOverrides?.actionOverrides?.[operation]
-  const repoInstruction = isGlobalAiTextAction(operation)
+  const repoInstruction = isRepoIndependentAiTextAction(operation)
     ? undefined
     : readRepoInstructionOverride(repoOverrides?.instructionsByOperation, operation)
   const fallbackTemplate =
@@ -195,7 +196,7 @@ export function captureSourceControlActionSelection(input: {
     input.settings?.commitMessageAi
   )
   const globalRecipe = readSourceControlActionDefault(source.actions, input.actionId)
-  const repoRecipe = isGlobalAiTextAction(input.actionId)
+  const repoRecipe = isRepoIndependentAiTextAction(input.actionId)
     ? undefined
     : normalizeRepoSourceControlAiOverrides(input.repo?.sourceControlAi)?.actionOverrides?.[
         input.actionId

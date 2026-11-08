@@ -34,11 +34,17 @@ import {
 import { normalizeRepoSourceControlAiOverrides as normalizeRepoOverrides } from './settings/source-control-ai-repo-settings'
 import { normalizeSourceControlAiSettings as normalizeSettings } from './settings/source-control-ai-settings'
 import { hasActionAgentRecipe } from './recipes/source-control-ai-command-template'
+import {
+  isRepoIndependentAiTextAction,
+  type RepoIndependentAiTextActionId
+} from './recipes/source-control-ai-actions'
 import type {
   AiTextOperation,
   SourceControlAiModelChoice,
   SourceControlAiPrCreationDefaults
 } from './settings/source-control-ai-settings-types'
+
+export { DEFAULT_SOURCE_CONTROL_AI_PR_CREATION_DEFAULTS } from './settings/source-control-ai-settings'
 
 export type ResolvedSourceControlAiGenerationParams = {
   agentId: TuiAgent | 'custom'
@@ -104,26 +110,22 @@ const AGENT_CANNOT_GENERATE = {
   dictationCleanup: 'agentCannotGenerateDictationCleanup'
 } as const satisfies Record<AiTextOperation, TextGenerationFailureCode>
 
-// Each failure names the settings page where the action's agent is chosen.
-const AGENT_UNSUPPORTED = {
-  commitMessage: 'sourceControlAgentUnsupported',
-  pullRequest: 'sourceControlAgentUnsupported',
-  branchName: 'sourceControlAgentUnsupported',
-  conversationName: 'chatNameAgentUnsupported',
-  dictationCleanup: 'dictationCleanupAgentUnsupported'
-} as const satisfies Record<AiTextOperation, TextGenerationFailureCode>
+const REPO_INDEPENDENT_FAILURES = {
+  conversationName: {
+    agentUnsupported: 'chatNameAgentUnsupported',
+    customCommandEmpty: 'chatNameCustomCommandEmpty'
+  },
+  dictationCleanup: {
+    agentUnsupported: 'dictationCleanupAgentUnsupported',
+    customCommandEmpty: 'dictationCleanupCustomCommandEmpty'
+  }
+} as const satisfies Record<
+  RepoIndependentAiTextActionId,
+  { agentUnsupported: TextGenerationFailureCode; customCommandEmpty: TextGenerationFailureCode }
+>
 
-const CUSTOM_COMMAND_EMPTY = {
-  commitMessage: 'sourceControlCustomCommandEmpty',
-  pullRequest: 'sourceControlCustomCommandEmpty',
-  branchName: 'sourceControlCustomCommandEmpty',
-  conversationName: 'chatNameCustomCommandEmpty',
-  // The custom command is set under Source Control AI for every action that isn't a chat name.
-  dictationCleanup: 'sourceControlCustomCommandEmpty'
-} as const satisfies Record<AiTextOperation, TextGenerationFailureCode>
-
-function supportedAgentLabels(operation: AiTextOperation): string {
-  return listCommitMessageAgentCapabilities(operation)
+function supportedAgentLabels(): string {
+  return listCommitMessageAgentCapabilities()
     .map((capability) => capability.label)
     .join(', ')
 }
@@ -139,13 +141,14 @@ export function resolveSourceControlAiForOperation(
 ): ResolveSourceControlAiResult {
   const legacy = input.settings.commitMessageAi
   const source = normalizeSettings(input.settings.sourceControlAi, legacy)
-  const repoOverrides = isGlobalAiTextAction(input.operation)
-    ? null
-    : normalizeRepoOverrides(input.repo?.sourceControlAi)
+  const repoIndependent = isRepoIndependentAiTextAction(input.operation)
+    ? REPO_INDEPENDENT_FAILURES[input.operation]
+    : null
+  const repoOverrides = repoIndependent ? null : normalizeRepoOverrides(input.repo?.sourceControlAi)
   const agentUnsupported = (): { ok: false } & TextGenerationFailureFields =>
     resolveFailure(
-      textGenerationFailure(AGENT_UNSUPPORTED[input.operation], {
-        agents: supportedAgentLabels(input.operation)
+      textGenerationFailure(repoIndependent?.agentUnsupported ?? 'sourceControlAgentUnsupported', {
+        agents: supportedAgentLabels()
       })
     )
   const prCreationDefaults = resolvePrCreationDefaults(
@@ -181,7 +184,11 @@ export function resolveSourceControlAiForOperation(
   }
   if (isCustomAgentId(agentChoice)) {
     if (!customAgentCommand) {
-      return resolveFailure(textGenerationFailure(CUSTOM_COMMAND_EMPTY[input.operation]))
+      return resolveFailure(
+        textGenerationFailure(
+          repoIndependent?.customCommandEmpty ?? 'sourceControlCustomCommandEmpty'
+        )
+      )
     }
     return {
       ok: true,

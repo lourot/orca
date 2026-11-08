@@ -1,6 +1,7 @@
 import type { SecretAtRestProtection } from '../../../shared/secure-storage/secret-at-rest-protection'
 import type { DictationCleanupResult } from '../../../shared/speech/dictation/dictation-cleanup'
 import type {
+  DictationCleanupResult,
   DictationContext,
   OpenAiCompatibleSpeechProvider,
   OpenAiCompatibleSpeechProviderSummary,
@@ -37,6 +38,8 @@ export type SpeechApi = {
   /** Resolves true when this chunk filled a cloud session's upload cap. */
   feedAudio: (samples: Float32Array, sampleRate: number, sessionId?: string) => Promise<boolean>
   stopDictation: (sessionId?: string) => Promise<void>
+  cleanupTranscript: (sessionId: string, transcript: string) => Promise<DictationCleanupResult>
+  cancelCleanup: (sessionId: string) => Promise<void>
   /** Drops the session's audio and any text it hasn't returned yet, without transcribing the rest. */
   cancelDictation: (sessionId: string) => Promise<void>
   /** Absent in the paired web client: its host cleans up inside `speech.dictation.finish`. */

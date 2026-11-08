@@ -20,7 +20,8 @@ import { BROWSER_KEYBOARD_PROXY_SELECTOR } from '@/lib/text-input/focus/editable
 /** Each returns whether the text landed. */
 type ComposerInsert = (text: string) => boolean
 type TerminalInput = {
-  insert: (text: string, paneId: number) => Promise<boolean>
+  /** `agentText` is the same words wrapped for an agent; the pane picks one by its paste mode. */
+  insert: (text: string, paneId: number, agentText?: string) => Promise<boolean>
   /** Enter as if typed, once the pane has taken the dictated text and if the send still stands. */
   pressEnter: (paneId: number, stillQueued: () => boolean) => Promise<void>
 }
@@ -196,18 +197,21 @@ function readContentEditableNeighbours(element: HTMLElement): { before: string; 
 /**
  * Spaces dictated text from the text around where it lands, inserts it, and resolves whether it landed.
  * A terminal's line can't be read, so `previousText` (the session's last landed text) stands in for it.
+ * `agentText`, the same words wrapped for an agent, replaces `text` where the target can take it.
  */
 export async function insertText(
-  text: string,
+  rawText: string,
   target: DictationInsertionTarget,
-  previousText = ''
+  previousText = '',
+  agentText?: string
 ): Promise<boolean> {
+  const text = agentText ?? rawText
   if (target.kind === 'composer') {
     return target.insert(text)
   }
   if (target.kind === 'terminal') {
     const input = terminalTargets.get(target.tabId)
-    return input ? input.insert(spaced(text, previousText, ''), target.paneId) : false
+    return input ? input.insert(spaced(rawText, previousText, ''), target.paneId, agentText) : false
   }
   if (target.kind === 'browser') {
     // The page spaces the text from its own field.
