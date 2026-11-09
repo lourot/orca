@@ -18,6 +18,7 @@ import {
 } from '../form-controls/SettingsFormControls'
 import { translate } from '@/i18n/i18n'
 import { RichMarkdownSpellcheckSetting } from './RichMarkdownSpellcheckSetting'
+import { JiraKeyLinksSetting } from '../JiraKeyLinksSetting'
 import { MarkdownDefaultViewSetting } from './MarkdownDefaultViewSetting'
 import { DiffShowWhitespaceSetting } from './DiffShowWhitespaceSetting'
 import { EditorWordWrapSetting } from './EditorWordWrapSetting'
@@ -384,6 +385,8 @@ export function GeneralEditorSettingsSection({
       <MarkdownDefaultViewSetting settings={settings} />
 
       <RichMarkdownSpellcheckSetting settings={settings} updateSettings={updateSettings} />
+
+      <JiraKeyLinksSetting settings={settings} updateSettings={updateSettings} />
 
       <SearchableSetting
         title={translate(
