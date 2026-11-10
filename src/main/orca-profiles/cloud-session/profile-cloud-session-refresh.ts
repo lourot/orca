@@ -271,6 +271,14 @@ export async function runWithFreshOrcaCloudSession<T>(
     if (!isAccessTokenRejected(error)) {
       throw error
     }
+    // Reuse a rotation that already happened or is in flight; start a new one only once per backoff.
+    const key = orcaCloudSessionKey(active.profile.id, userDataPath)
+    const stored = readCloudSession(active.profile.id, userDataPath)
+    const rotatedSince =
+      stored.status === 'found' && stored.session.refreshToken !== session.session.refreshToken
+    if (!rotatedSince && !inflightCloudSessionRefreshes.has(key) && !takeForcedRefreshSlot(key)) {
+      throw error
+    }
     const refreshed = await refreshAfterRejectedAccessToken(
       config,
       active,
