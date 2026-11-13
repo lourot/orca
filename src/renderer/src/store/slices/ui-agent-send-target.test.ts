@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
 import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 import { makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
-import '../../../../shared/agent-session/view/structured-agent-session-projection'
+import { structuredAgentSessionPaneKey } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import { buildAgentNotificationId } from '../../../../shared/agent-notification-id'
 import type { AppState } from '../types'
 import { createUIStore } from './ui-slice-test-harness'
@@ -130,8 +130,9 @@ describe('createUISlice agent send target mode', () => {
   const readyPaneKey = makePaneKey(tabId, readyLeafId)
   const workingPaneKey = makePaneKey(tabId, workingLeafId)
 
-  function seedAgentSendState(store: StoreApi<AppState>): void {
+  function seedAgentSendState(store: StoreApi<AppState>, statusAgeMinutes = 0): void {
     const now = Date.now()
+    const statusAt = now - statusAgeMinutes * 60 * 1000
     store.setState({
       tabsByWorktree: {
         [worktreeId]: [
@@ -170,8 +171,8 @@ describe('createUISlice agent send target mode', () => {
         [readyPaneKey]: {
           state: 'done',
           prompt: 'previous',
-          updatedAt: now,
-          stateStartedAt: now,
+          updatedAt: statusAt,
+          stateStartedAt: statusAt,
           agentType: 'codex',
           paneKey: readyPaneKey,
           stateHistory: []
@@ -179,8 +180,8 @@ describe('createUISlice agent send target mode', () => {
         [workingPaneKey]: {
           state: 'working',
           prompt: 'busy',
-          updatedAt: now,
-          stateStartedAt: now,
+          updatedAt: statusAt,
+          stateStartedAt: statusAt,
           agentType: 'codex',
           paneKey: workingPaneKey,
           stateHistory: []
@@ -226,48 +227,157 @@ describe('createUISlice agent send target mode', () => {
     expect(mocks.sendNotesToActiveAgentSession).not.toHaveBeenCalled()
   })
 
-  it('sends to the live leaf PTY, runs delivery callback, tracks followup, and closes', async () => {
+  it('does not reveal the sidebar when the current workspace has no eligible targets', () => {
     const store = createAgentSendStore()
-    const onPromptDelivered = vi.fn()
-    const onPromptHandedOff = vi.fn()
     seedAgentSendState(store)
+    store.setState({
+      terminalLayoutsByTabId: {
+        [tabId]: {
+          root: {
+            type: 'split',
+            direction: 'vertical',
+            first: { type: 'leaf', leafId: readyLeafId },
+            second: { type: 'leaf', leafId: workingLeafId }
+          },
+          activeLeafId: readyLeafId,
+          expandedLeafId: null,
+          ptyIdsByLeafId: {
+            [readyLeafId]: 'pty-ready',
+            [workingLeafId]: 'pty-working'
+          }
+        }
+      },
+      ptyIdsByTabId: {
+        [tabId]: []
+      }
+    })
+
+    store.getState().openAgentSendPopoverTargetMode({
+      id: 'send-1',
+      worktreeId,
+      source: 'browser-annotations',
+      prompt: 'Review this',
+      label: 'Browser annotations',
+      launchSource: 'notes_send'
+    })
+
+    expect(store.getState().agentSendPopoverTargetMode).toMatchObject({
+      id: 'send-1',
+      eligiblePaneKeys: [],
+      disabledPaneKeys: {
+        [readyPaneKey]: 'Terminal is no longer available',
+        [workingPaneKey]: 'Terminal is no longer available'
+      }
+    })
+    expect(store.getState().pendingRevealWorktree).toBeNull()
+  })
+
+  it.each([0, 31])(
+    'sends to the live leaf PTY after %i idle minutes and settles delivery',
+    async (ageMinutes) => {
+      const store = createAgentSendStore()
+      const onPromptDelivered = vi.fn()
+      const onPromptHandedOff = vi.fn()
+      seedAgentSendState(store, ageMinutes)
+      store.getState().openAgentSendPopoverTargetMode({
+        id: 'send-1',
+        worktreeId,
+        source: 'diff-notes',
+        prompt: 'Review this',
+        label: 'All unsent notes',
+        launchSource: 'notes_send',
+        onPromptDelivered,
+        onPromptHandedOff
+      })
+
+      await expect(store.getState().sendPromptToSidebarAgentTarget(readyPaneKey)).resolves.toBe(
+        true
+      )
+
+      // The notes leave the next send for exactly this send's lifetime.
+      expect(onPromptHandedOff).toHaveBeenCalledOnce()
+      await expect(onPromptHandedOff.mock.calls[0][0]).resolves.toMatchObject({ status: 'sent' })
+
+      expect(mocks.sendNotesToActiveAgentSession).toHaveBeenCalledWith({
+        worktreeId,
+        prompt: 'Review this',
+        noteTarget: { tabId, leafId: readyLeafId }
+      })
+      expect(onPromptDelivered).toHaveBeenCalledTimes(1)
+      expect(mocks.track).toHaveBeenCalledWith('agent_prompt_sent', {
+        agent_kind: 'codex',
+        launch_source: 'notes_send',
+        request_kind: 'followup'
+      })
+      expect(mocks.toastSuccess).toHaveBeenCalledWith('Sent to Codex')
+      expect(store.getState().agentSendPopoverTargetMode).toBeNull()
+    }
+  )
+
+  const chatTabId = 'structured-agent-session-claude_1'
+  const chatPaneKey = structuredAgentSessionPaneKey(chatTabId, 'claude_1')
+
+  function seedChatState(
+    store: StoreApi<AppState>,
+    agentStatusByPaneKey: AppState['agentStatusByPaneKey']
+  ): void {
+    store.setState({
+      agentStatusByPaneKey,
+      tabsByWorktree: {},
+      terminalLayoutsByTabId: {},
+      ptyIdsByTabId: {},
+      unifiedTabsByWorktree: {
+        [worktreeId]: [
+          {
+            id: chatTabId,
+            entityId: 'claude_1',
+            groupId: 'group-1',
+            worktreeId,
+            contentType: 'agent-session',
+            agentSessionAgent: 'claude',
+            label: 'Claude Chat',
+            customLabel: null,
+            color: null,
+            sortOrder: 0,
+            createdAt: Date.now()
+          }
+        ]
+      }
+    })
+  }
+
+  it('does not reveal the sidebar for a chat before its first turn, which has no row there', () => {
+    const store = createAgentSendStore()
+    seedChatState(store, {})
+
     store.getState().openAgentSendPopoverTargetMode({
       id: 'send-1',
       worktreeId,
       source: 'diff-notes',
       prompt: 'Review this',
       label: 'All unsent notes',
-      launchSource: 'notes_send',
-      onPromptDelivered,
-      onPromptHandedOff
+      launchSource: 'notes_send'
     })
 
-    await expect(store.getState().sendPromptToSidebarAgentTarget(readyPaneKey)).resolves.toBe(true)
-
-    // The notes leave the next send for exactly this send's lifetime.
-    expect(onPromptHandedOff).toHaveBeenCalledOnce()
-    await expect(onPromptHandedOff.mock.calls[0][0]).resolves.toMatchObject({ status: 'sent' })
-
-    expect(mocks.sendNotesToActiveAgentSession).toHaveBeenCalledWith({
-      worktreeId,
-      prompt: 'Review this',
-      noteTarget: { tabId, leafId: readyLeafId }
-    })
-    expect(onPromptDelivered).toHaveBeenCalledTimes(1)
-    expect(mocks.track).toHaveBeenCalledWith('agent_prompt_sent', {
-      agent_kind: 'codex',
-      launch_source: 'notes_send',
-      request_kind: 'followup'
-    })
-    expect(mocks.toastSuccess).toHaveBeenCalledWith('Sent to Codex')
-    expect(store.getState().agentSendPopoverTargetMode).toBeNull()
+    expect(store.getState().agentSendPopoverTargetMode?.eligiblePaneKeys).toEqual([])
+    expect(store.getState().pendingRevealWorktree).toBeNull()
   })
 
-  it('keeps target mode open and does not run delivery callback when send fails', async () => {
+  it('sends to a structured chat by its session, not a terminal', async () => {
     const store = createAgentSendStore()
     const onPromptDelivered = vi.fn()
-    seedAgentSendState(store)
-    mocks.sendNotesToActiveAgentSession.mockResolvedValue({ status: 'not-ready' })
+    const now = Date.now()
+    seedChatState(store, {
+      [chatPaneKey]: {
+        state: 'done',
+        prompt: 'previous',
+        updatedAt: now,
+        stateStartedAt: now,
+        agentType: 'claude',
+        paneKey: chatPaneKey,
+        stateHistory: []
+      }
+    })
     store.getState().openAgentSendPopoverTargetMode({
       id: 'send-1',
       worktreeId,
@@ -277,20 +387,80 @@ describe('createUISlice agent send target mode', () => {
       launchSource: 'notes_send',
       onPromptDelivered
     })
+    expect(store.getState().agentSendPopoverTargetMode?.eligiblePaneKeys).toEqual([chatPaneKey])
+
+    await expect(store.getState().sendPromptToSidebarAgentTarget(chatPaneKey)).resolves.toBe(true)
+
+    expect(mocks.sendStructuredAgentSessionMessage).toHaveBeenCalledWith({
+      sessionId: 'claude_1',
+      target: { kind: 'local' },
+      text: 'Review this',
+      callerKeepsText: true
+    })
+    expect(mocks.relaunchFailedStructuredAgentSessionWithMessage).toHaveBeenCalledWith(
+      worktreeId,
+      'claude_1',
+      'Review this',
+      { callerKeepsText: true }
+    )
+    expect(mocks.sendNotesToActiveAgentSession).not.toHaveBeenCalled()
+    expect(onPromptDelivered).toHaveBeenCalledTimes(1)
+    expect(mocks.toastSuccess).toHaveBeenCalledWith('Sent to Claude')
+  })
+
+  it('sends nothing to a sidebar agent when every note is already on its way', async () => {
+    const store = createAgentSendStore()
+    const onPromptHandedOff = vi.fn()
+    seedAgentSendState(store)
+    store.getState().openAgentSendPopoverTargetMode({
+      id: 'send-1',
+      worktreeId,
+      source: 'diff-notes',
+      prompt: '',
+      label: 'All unsent notes',
+      launchSource: 'notes_send',
+      onPromptHandedOff
+    })
 
     await expect(store.getState().sendPromptToSidebarAgentTarget(readyPaneKey)).resolves.toBe(false)
 
-    expect(onPromptDelivered).not.toHaveBeenCalled()
-    expect(mocks.track).not.toHaveBeenCalled()
-    expect(mocks.toastError).toHaveBeenCalledWith("Couldn't send to Codex", {
-      description: 'selected:not-ready'
-    })
-    expect(store.getState().agentSendPopoverTargetMode).toMatchObject({
-      id: 'send-1',
-      status: 'error',
-      error: 'selected:not-ready'
-    })
+    expect(mocks.sendNotesToActiveAgentSession).not.toHaveBeenCalled()
+    expect(onPromptHandedOff).not.toHaveBeenCalled()
   })
+
+  it.each(['not-ready', 'no-agent', 'permission', 'partial-submit-failed'] as const)(
+    'keeps notes after a stale target refuses delivery: %s',
+    async (status) => {
+      const store = createAgentSendStore()
+      const onPromptDelivered = vi.fn()
+      seedAgentSendState(store, 31)
+      mocks.sendNotesToActiveAgentSession.mockResolvedValue({ status })
+      store.getState().openAgentSendPopoverTargetMode({
+        id: 'send-1',
+        worktreeId,
+        source: 'diff-notes',
+        prompt: 'Review this',
+        label: 'All unsent notes',
+        launchSource: 'notes_send',
+        onPromptDelivered
+      })
+
+      await expect(store.getState().sendPromptToSidebarAgentTarget(readyPaneKey)).resolves.toBe(
+        false
+      )
+
+      expect(onPromptDelivered).not.toHaveBeenCalled()
+      expect(mocks.track).not.toHaveBeenCalled()
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't send to Codex", {
+        description: `selected:${status}`
+      })
+      expect(store.getState().agentSendPopoverTargetMode).toMatchObject({
+        id: 'send-1',
+        status: 'error',
+        error: `selected:${status}`
+      })
+    }
+  )
 
   it('acknowledges delivery when the picker closes before the send completes', async () => {
     const store = createAgentSendStore()
