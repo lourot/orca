@@ -31,6 +31,7 @@ vi.mock('../runtime/types', () => {
 vi.mock('../runtime-client', async () => {
   class RuntimeClient {
     call = callMock
+    userDataPath = '/tmp/orca-dev-profile'
     getCliStatus = vi.fn()
     openOrca = vi.fn()
   }

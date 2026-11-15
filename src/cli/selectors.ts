@@ -17,6 +17,7 @@ import {
   type WorkspaceSelectionPurpose,
   type HostScopedWorktreeSelection
 } from './caller-host-worktree-selection'
+import { resolveLocalCallerWorktreeSelector } from './caller-terminal-workspace'
 
 export type ComputerCliTarget = {
   session?: string
@@ -196,7 +197,7 @@ export async function getBrowserWorktreeSelector(
   if (client.isRemote) {
     return undefined
   }
-  return optionalCurrentWorktreeSelector(cwd, client, purpose)
+  return resolveLocalCallerWorktreeSelector(cwd, client, purpose)
 }
 
 export async function getTerminalHandle(
