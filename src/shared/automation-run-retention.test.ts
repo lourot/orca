@@ -94,6 +94,16 @@ describe('pruneAutomationRuns', () => {
     ])
   })
 
+  // "Skip if own" would lose sight of a session still open behind a long streak of skip rows.
+  it('keeps the newest run that recorded a pane, even past the cap', () => {
+    const runs = [
+      run({ id: 'old-pane', automationId: 'a', createdAt: -2, terminalPaneKey: 'tab:old' }),
+      run({ id: 'session', automationId: 'a', createdAt: -1, terminalPaneKey: 'tab:leaf' }),
+      ...makeRuns('a', 10)
+    ]
+    expect(pruneAutomationRuns(runs, 3).map((r) => r.id)).toEqual(['session', 'a-7', 'a-8', 'a-9'])
+  })
+
   it('shrinks a realistic runaway history to the cap', () => {
     const runaway = [
       ...makeRuns('a', 2796),

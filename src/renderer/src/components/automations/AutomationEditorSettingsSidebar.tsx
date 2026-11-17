@@ -9,7 +9,11 @@ import type { ProjectHostSetup } from '../../../../shared/project-types'
 import type { Repo } from '../../../../shared/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { AgentCatalogEntry } from '@/lib/agent-catalog'
-import { AUTOMATION_EDITOR_SECTION_LABEL_CLASS, Field } from './automation-page-parts'
+import {
+  AUTOMATION_EDITOR_SECTION_LABEL_CLASS,
+  AUTOMATION_EDITOR_SEGMENTED_GRID_CLASS,
+  Field
+} from './automation-page-parts'
 import { AutomationCooldownField } from './AutomationCooldownField'
 import { AutomationMissedRunGraceField } from './AutomationMissedRunGraceField'
 import { AutomationRunOverlapField } from './AutomationRunOverlapField'
@@ -146,7 +150,7 @@ export function AutomationEditorSettingsSidebar({
         <div className="mb-4">
           <AutomationSessionField
             draft={draft}
-            toggleGroupClassName={segmentedGroupClassName}
+            toggleGroupClassName={AUTOMATION_EDITOR_SEGMENTED_GRID_CLASS}
             toggleItemClassName={segmentedItemClassName}
             onDraftChange={onDraftChange}
           />

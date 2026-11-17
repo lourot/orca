@@ -6,16 +6,16 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { Repo } from '../../shared/repo-types'
 import type { Automation, AutomationCreateInput } from '../../shared/automations-types'
+import { removeTreeSync } from '../../shared/windows-transient-lock-removal'
 import type { Store } from '../persistence'
+import { closeTestStores, createStore, testState } from '../persistence/persistence-test-harness'
 import { AutomationService } from './service'
-import { installFakeAppEnvironment } from '../../../config/scripts/vitest-host-ports-setup'
-
-const testState = { dir: '' }
+import { isRunSessionLive, isWorkspaceAgentOpen } from './automation-run-guards'
 
 vi.mock('electron', () => ({
   app: {
@@ -27,14 +27,6 @@ vi.mock('electron', () => ({
     decryptString: (ciphertext: Buffer) => ciphertext.toString('utf-8').slice('encrypted:'.length)
   }
 }))
-
-async function createStore(): Promise<Store> {
-  vi.resetModules()
-  installFakeAppEnvironment({ getPath: () => testState.dir })
-  const { Store: StoreClass, initDataPath } = await import('../persistence')
-  initDataPath()
-  return new StoreClass()
-}
 
 const makeRepo = (): Repo => ({
   id: 'r1',
@@ -123,9 +115,10 @@ describe('automation run guards', () => {
     vi.setSystemTime(new Date('2026-05-13T08:00:00Z'))
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await closeTestStores()
     vi.useRealTimers()
-    rmSync(testState.dir, { recursive: true, force: true })
+    removeTreeSync(testState.dir)
   })
 
   it('skips an occurrence inside the cooldown window', async () => {
@@ -228,7 +221,7 @@ describe('automation run guards', () => {
   // crashed-session row an existing store already holds -- into a dead automation.
   it.each([
     ['a dispatch that never reported back', 'dispatched' as const, '2026-05-14T10:01:00Z'],
-    ['a row an executor never picked up', null, '2026-05-13T09:04:00Z']
+    ['a handoff the executor dropped', null, '2026-05-13T10:01:00Z']
   ])('stops blocking on %s', async (_label, reported, when) => {
     const { store, automation } = await seedAutomation({ skipWhileRunActive: true })
     const service = attachedService(store)
@@ -239,6 +232,8 @@ describe('automation run guards', () => {
     }
     await passAt(service, when)
 
+    // A second row proves the stale run was stepped over rather than still being the newest.
+    expect(store.listAutomationRuns(automation.id)).toHaveLength(2)
     expect(newestRun(store, automation.id).status).toBe('dispatching')
   })
 
@@ -277,4 +272,169 @@ describe('automation run guards', () => {
       expect(nextRunAt(store, automation.id)).toBeGreaterThan(beforeSkip)
     }
   )
+
+  describe('skip while session open', () => {
+    const PANE_KEY = 'tab-1:3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e'
+
+    /** Dispatches one occurrence into a terminal and lets the run finish; the pane stays open. */
+    async function runIntoTerminal(
+      store: Store,
+      service: AutomationService,
+      automation: Automation,
+      when: string
+    ): Promise<void> {
+      await passAt(service, when)
+      store.updateAutomationRun({
+        runId: newestRun(store, automation.id).id,
+        status: 'dispatched',
+        workspaceId: 'r1::wt1',
+        terminalPaneKey: PANE_KEY,
+        terminalPtyId: 'pty-1',
+        error: null
+      })
+      reportRunStatus(store, automation.id, 'completed')
+    }
+
+    function probedService(store: Store, openPaneKeys: Set<string> | null): AutomationService {
+      const service = new AutomationService(store, {
+        tickMs: 60_000,
+        ...(openPaneKeys
+          ? { isRunSessionOpen: async (run) => openPaneKeys.has(run.terminalPaneKey ?? '') }
+          : {})
+      })
+      service.setWebContents({ isDestroyed: () => false, send: vi.fn() } as never)
+      return service
+    }
+
+    it.each([
+      ['skips while its session is open', true, new Set([PANE_KEY]), 'skipped_run_active'],
+      ['runs once its session is closed', true, new Set<string>(), 'dispatching'],
+      ['runs when the setting is off', false, new Set([PANE_KEY]), 'dispatching'],
+      ['runs when no host can see panes', true, null, 'dispatching']
+    ])('%s', async (_label, skipWhileSessionOpen, openPaneKeys, expected) => {
+      const { store, automation } = await seedAutomation({ skipWhileSessionOpen })
+      const service = probedService(store, openPaneKeys)
+
+      await runIntoTerminal(store, service, automation, '2026-05-13T09:01:00Z')
+      await passAt(service, '2026-05-13T10:01:00Z')
+
+      expect(newestRun(store, automation.id).status).toBe(expected)
+      if (expected === 'skipped_run_active') {
+        expect(newestRun(store, automation.id).errorCode).toBe('skippedSessionOpen')
+      }
+    })
+
+    it('folds repeated open-session skips into one record', async () => {
+      const { store, automation } = await seedAutomation({ skipWhileSessionOpen: true })
+      const service = probedService(store, new Set([PANE_KEY]))
+
+      await runIntoTerminal(store, service, automation, '2026-05-13T09:01:00Z')
+      await passAt(service, '2026-05-13T10:01:00Z')
+      await passAt(service, '2026-05-13T11:01:00Z')
+
+      const skips = store
+        .listAutomationRuns(automation.id)
+        .filter((run) => run.status === 'skipped_run_active')
+      expect(skips).toHaveLength(1)
+      expect(skips[0].occurrenceCount).toBe(2)
+    })
+
+    it('refuses a manual request while its session is open', async () => {
+      const { store, automation } = await seedAutomation({ skipWhileSessionOpen: true })
+      const service = probedService(store, new Set([PANE_KEY]))
+
+      await runIntoTerminal(store, service, automation, '2026-05-13T09:01:00Z')
+      vi.setSystemTime(new Date('2026-05-13T09:30:00Z'))
+      const run = await service.runNow(automation.id)
+
+      expect(run).toMatchObject({
+        status: 'skipped_run_active',
+        errorCode: 'skippedSessionOpen',
+        trigger: 'manual'
+      })
+    })
+  })
+
+  describe('skip while any agent is open', () => {
+    function agentProbedService(
+      store: Store,
+      openWorktrees: Set<string> | null
+    ): AutomationService {
+      const service = new AutomationService(store, {
+        tickMs: 60_000,
+        ...(openWorktrees
+          ? { isWorkspaceAgentOpen: async (worktreeId) => openWorktrees.has(worktreeId) }
+          : {})
+      })
+      service.setWebContents({ isDestroyed: () => false, send: vi.fn() } as never)
+      return service
+    }
+
+    it.each([
+      [
+        'skips while an agent is open in its workspace',
+        true,
+        new Set(['r1::wt1']),
+        'skipped_run_active'
+      ],
+      ['runs when the agent is in another workspace', true, new Set(['r1::wt2']), 'dispatching'],
+      ['runs when no agent is open', true, new Set<string>(), 'dispatching'],
+      ['runs when the setting is off', false, new Set(['r1::wt1']), 'dispatching'],
+      ['runs when no host can see agents', true, null, 'dispatching']
+    ])('%s', async (_label, skipWhileAgentOpen, openWorktrees, expected) => {
+      const { store, automation } = await seedAutomation({ skipWhileAgentOpen })
+      const service = agentProbedService(store, openWorktrees)
+
+      await passAt(service, '2026-05-13T09:01:00Z')
+
+      expect(newestRun(store, automation.id).status).toBe(expected)
+      if (expected === 'skipped_run_active') {
+        expect(newestRun(store, automation.id).errorCode).toBe('skippedAgentOpen')
+      }
+    })
+
+    it('folds repeated open-agent skips into one record', async () => {
+      const { store, automation } = await seedAutomation({ skipWhileAgentOpen: true })
+      const service = agentProbedService(store, new Set(['r1::wt1']))
+
+      await passAt(service, '2026-05-13T09:01:00Z')
+      await passAt(service, '2026-05-13T10:01:00Z')
+
+      const skips = store.listAutomationRuns(automation.id)
+      expect(skips).toHaveLength(1)
+      expect(skips[0]).toMatchObject({ status: 'skipped_run_active', occurrenceCount: 2 })
+    })
+
+    // A probe that cannot see an agent must never silence the schedule.
+    it.each([
+      ['open', true],
+      ['none', false],
+      ['unknown', false]
+    ] as const)('maps a workspace verdict of %s to blocking=%s', async (verdict, expected) => {
+      const runtime = { readWorkspaceAgentOpen: async () => verdict }
+      expect(await isWorkspaceAgentOpen(runtime, 'r1::wt1', null)).toBe(expected)
+    })
+
+    it.each([
+      ['live', true],
+      ['sleeping', true],
+      ['none', false],
+      ['unknown', false]
+    ] as const)('maps a pane verdict of %s to open=%s', async (verdict, expected) => {
+      const runtime = { readPaneAgentOpen: async () => verdict }
+      const run = { terminalPaneKey: 'tab:leaf', workspaceId: 'r1::wt1' }
+      expect(await isRunSessionLive(runtime, run)).toBe(expected)
+    })
+
+    it('lets Run now start beside an open agent', async () => {
+      const { store, automation } = await seedAutomation({ skipWhileAgentOpen: true })
+      const service = agentProbedService(store, new Set(['r1::wt1']))
+      vi.setSystemTime(new Date('2026-05-13T09:30:00Z'))
+
+      const run = await service.runNow(automation.id)
+
+      expect(run.status).not.toBe('skipped_run_active')
+      expect(run.trigger).toBe('manual')
+    })
+  })
 })

@@ -24,6 +24,7 @@ import { getAutomationSourceDisplay } from './automation-source-display'
 import { translate } from '@/i18n/i18n'
 import { AutomationPromptDisclosure } from './AutomationPromptDisclosure'
 import { automationRunErrorText } from './automation-run-error-copy'
+import { automationSessionModeLabel } from './automation-session-mode-label'
 
 type AutomationDetailProps = {
   automation: Automation | null
@@ -298,27 +299,7 @@ export function AutomationDetail({
         />
         <DetailMetric
           label={translate('auto.components.automations.AutomationDetail.15ea446b93', 'Session')}
-          value={
-            automation.reuseSession
-              ? translate(
-                  'auto.components.automations.AutomationDetail.reuseLiveSession',
-                  'Reuse live session'
-                )
-              : automation.skipWhileSessionOpen
-                ? translate(
-                    'auto.components.automations.AutomationDetail.skipWhileSessionOpen',
-                    'Skip while a session is open'
-                  )
-                : automation.keepSessionOpen
-                  ? translate(
-                      'auto.components.automations.AutomationDetail.freshEachRunKeptOpen',
-                      'Fresh each run, left open'
-                    )
-                  : translate(
-                      'auto.components.automations.AutomationDetail.freshEachRun',
-                      'Fresh each run'
-                    )
-          }
+          value={automationSessionModeLabel(automation)}
         />
         {sourceDisplay ? (
           <DetailMetric

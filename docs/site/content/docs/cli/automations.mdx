@@ -129,6 +129,34 @@ orca automations create \
 
 Use `orca automations edit <automationId> --fresh-session --json` to switch the automation back to a fresh terminal per run.
 
+## Skip runs while the previous session is open
+
+Add `--skip-if-session-open` ("Skip if own" in the editor) when an automation should never have more than one session at a time. While the agent in a session this automation started is still running, or that session is asleep with its tab open, scheduled runs and Run now are skipped and recorded in run history as `skipped_run_active`. Once you close that tab, or the agent exits back to the shell, the next run starts a fresh session. It works with both existing-workspace and new-worktree automations:
+
+```bash
+orca automations edit <automationId> --skip-if-session-open --json
+```
+
+## Skip runs while any agent is open in the workspace
+
+Add `--skip-if-agent-open` ("Skip if any" in the editor) to skip scheduled runs while any agent is running or asleep in the automation's existing workspace, including agents you started yourself and this automation's own previous session until you close it or its agent exits. Terminals without an agent and editor tabs don't count. Run now still starts. It needs an existing workspace:
+
+```bash
+orca automations edit <automationId> --skip-if-agent-open --json
+```
+
+`--reuse-session`, `--skip-if-session-open`, `--skip-if-agent-open`, and `--fresh-session` are mutually exclusive; `--fresh-session` turns any of them off.
+
+## Keep a fresh session open after the run
+
+By default, a fresh-session run closes its terminal when the agent finishes cleanly. Failed runs, and terminals you clicked into or typed in during the run, stay open. Add `--keep-session-open` to leave every run's terminal open so you can read or continue the conversation; `--close-session-when-done` restores the default:
+
+```bash
+orca automations edit <automationId> --keep-session-open --json
+```
+
+Reuse and skip-if-open always leave the session open, since the next run depends on it.
+
 ## Extra agent arguments
 
 Add arguments to the agent command for one automation, for example a different model:

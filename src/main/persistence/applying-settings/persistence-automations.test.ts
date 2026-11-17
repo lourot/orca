@@ -136,6 +136,39 @@ describe('Store', () => {
     expect(store.listAutomations()).toHaveLength(1)
   })
 
+  it('keeps the session modes mutually exclusive', async () => {
+    const store = await createStore()
+    store.addRepo(makeRepo())
+    const automation = store.createAutomation({
+      name: 'Digest',
+      prompt: 'Summarize changes',
+      agentId: 'claude',
+      projectId: 'r1',
+      workspaceMode: 'existing',
+      workspaceId: 'wt1',
+      skipWhileSessionOpen: true,
+      timezone: 'UTC',
+      rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0',
+      dtstart: new Date('2026-05-13T00:00:00Z').getTime()
+    })
+
+    // An older client knows only reuseSession; turning it on must not leave skip behind.
+    const reused = store.updateAutomation(automation.id, { reuseSession: true })
+    expect(reused).toMatchObject({ reuseSession: true })
+    expect(reused.skipWhileSessionOpen).toBeUndefined()
+
+    const skipping = store.updateAutomation(automation.id, { skipWhileSessionOpen: true })
+    expect(skipping).toMatchObject({ reuseSession: false, skipWhileSessionOpen: true })
+
+    const skippingAny = store.updateAutomation(automation.id, { skipWhileAgentOpen: true })
+    expect(skippingAny).toMatchObject({ reuseSession: false, skipWhileAgentOpen: true })
+    expect(skippingAny.skipWhileSessionOpen).toBeUndefined()
+
+    expect(() =>
+      store.updateAutomation(automation.id, { reuseSession: true, skipWhileSessionOpen: true })
+    ).toThrow('Choose only one')
+  })
+
   it('persists session reuse only for existing-workspace automations', async () => {
     const store = await createStore()
     store.addRepo(makeRepo())

@@ -164,6 +164,9 @@
           "ddba78647e": "Custom cron",
           "f0202f3a89": "Daily"
         },
+        "AutomationSessionField": {
+          "skipIfAnyHelp": "Skip if any skips scheduled runs while any agent is running or asleep in this workspace, including ones you started and this automation's own previous session. Run now still starts."
+        },
         "AutomationsPage": {
           "moveOriginalKept": "Created on {host}, but the original could not be deleted. Remove it on the old host.",
           "moveOriginalUnverified": "Created on {host}, but the original deletion could not be verified. Check the old host before retrying.",
@@ -1310,6 +1313,7 @@
       "remoteSchedulingUnavailable": "Remote-server automation scheduling is not available from this Orca client yet. Run this automation on the remote server or update Orca when durable remote scheduling is available.",
       "repoDetached": "Repository is no longer attached to the selected automation host.",
       "repoUnavailable": "Repository for the selected automation host is no longer available.",
+      "skippedAgentOpen": "An agent is still open in this workspace, so the run was skipped.",
       "skippedCooldown": "This automation ran recently, so the scheduled run was skipped.",
       "skippedRunActive": "A previous run was still active, so the scheduled run was skipped.",
       "skippedSessionOpen": "This automation's previous session is still open, so the run was skipped.",

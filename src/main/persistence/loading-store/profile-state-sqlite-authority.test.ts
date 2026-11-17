@@ -589,6 +589,7 @@ describe('Store with an injected SQLite profile-state authority', () => {
   })
 
   it('prunes normalized automation rows and reloads the retained window', () => {
+    const NEW_PANE_KEY = 'tab-new:3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e'
     const directory = mkdtempSync(join(tmpdir(), 'orca-store-profile-state-automation-retention-'))
     temporaryDirectories.push(directory)
     const dataFile = join(directory, 'orca-data.json')
@@ -615,7 +616,12 @@ describe('Store with an injected SQLite profile-state authority', () => {
     }
     for (let index = 0; index < MAX_AUTOMATION_RUNS_PER_AUTOMATION + 2; index += 1) {
       const run = store.createAutomationRun(automation, 100 + index, 'scheduled')
-      store.updateAutomationRun({ runId: run.id, status: 'completed' })
+      // The newest run with a pane is always retained; give newer runs one so the fixture's goes.
+      store.updateAutomationRun({
+        runId: run.id,
+        status: 'completed',
+        terminalPaneKey: NEW_PANE_KEY
+      })
     }
 
     const reloaded = new Store({

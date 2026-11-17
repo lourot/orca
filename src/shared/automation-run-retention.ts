@@ -20,6 +20,14 @@ export function pruneAutomationRuns(
     for (const run of automationRuns.slice(0, Math.max(0, maxPerAutomation))) {
       kept.add(run.id)
     }
+    // "Skip if own" finds its open session through the newest run that recorded a pane.
+    const newestPaneRun =
+      automationRuns.length > maxPerAutomation
+        ? automationRuns.find((run) => run.terminalPaneKey)
+        : undefined
+    if (newestPaneRun) {
+      kept.add(newestPaneRun.id)
+    }
   }
 
   // Survivors keep their original append order — callers index by position.

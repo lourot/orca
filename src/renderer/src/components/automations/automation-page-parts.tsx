@@ -133,6 +133,10 @@ export function getAutomationRunStatusLabel(status: AutomationRun['status']): st
   return deriveAutomationRunStatusLabel(status)
 }
 
+/** The editor's segmented look on two rows, for choices too wide for one. */
+export const AUTOMATION_EDITOR_SEGMENTED_GRID_CLASS =
+  'grid w-full grid-cols-2 rounded-md bg-muted p-0.5'
+
 export const AUTOMATION_EDITOR_SECTION_LABEL_CLASS =
   'text-[11px] font-semibold uppercase tracking-[0.05em]'
 

@@ -34,6 +34,10 @@ export function buildAutomationEditDraft(automation: Automation): AutomationDraf
     }),
     reuseSession: automation.workspaceMode === 'existing' && automation.reuseSession,
     skipWhileSessionOpen: automation.skipWhileSessionOpen === true && !automation.reuseSession,
+    skipWhileAgentOpen:
+      automation.workspaceMode === 'existing' &&
+      automation.skipWhileAgentOpen === true &&
+      !automation.reuseSession,
     keepSessionOpen: automation.keepSessionOpen === true,
     precheckCommand: automation.precheck?.command ?? '',
     precheckTimeoutSeconds: String(automation.precheck?.timeoutSeconds ?? 60),

@@ -68,7 +68,8 @@ export function AutomationWorkspaceField({
             onDraftChange((current) => ({
               ...current,
               workspaceMode: workspaceMode as AutomationWorkspaceMode,
-              reuseSession: workspaceMode === 'existing' ? current.reuseSession : false
+              reuseSession: workspaceMode === 'existing' ? current.reuseSession : false,
+              skipWhileAgentOpen: workspaceMode === 'existing' ? current.skipWhileAgentOpen : false
             }))
           }
           size="sm"
