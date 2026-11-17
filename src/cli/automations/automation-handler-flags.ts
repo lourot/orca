@@ -11,6 +11,8 @@ import { EVENT_ONLY_SCHEDULE } from '../../shared/automation-event-triggers'
 import { TRIGGER_REFUSAL_HINTS } from '../specs/automation-trigger-hints'
 import { isTuiAgent } from '../../shared/agent-launch/catalog/tui-agent-config'
 import {
+  getOptionalNonNegativeIntegerFlag,
+  getOptionalPositiveIntegerFlag,
   getOptionalStringFlag,
   getOptionalStringFlagAllowingEmpty,
   getRequiredStringFlag
@@ -217,19 +219,58 @@ export function getEnabledFlag(flags: Map<string, string | boolean>): boolean | 
   return getExclusiveBooleanPairFlag(flags, 'enabled', 'disabled')
 }
 
-export function getReuseSessionFlag(flags: Map<string, string | boolean>): boolean | undefined {
-  return getExclusiveBooleanPairFlag(flags, 'reuse-session', 'fresh-session')
-}
-
 export function getSkipWhileRunActiveFlag(
   flags: Map<string, string | boolean>
 ): boolean | undefined {
   return getExclusiveBooleanPairFlag(flags, 'skip-while-run-active', 'allow-overlapping-runs')
 }
 
-export function getBaseBranchFlag(flags: Map<string, string | boolean>): string | null | undefined {
-  const value = getOptionalStringFlagAllowingEmpty(flags, 'base-branch')
-  return value === undefined ? undefined : value.trim() || null
+export function getKeepSessionOpenFlag(flags: Map<string, string | boolean>): boolean | undefined {
+  return getExclusiveBooleanPairFlag(flags, 'keep-session-open', 'close-session-when-done')
+}
+
+/** Missed-run grace, cooldown and overlap guards, shared by `automations create` and `update`. */
+export function getRunGuardFlags(flags: Map<string, string | boolean>): {
+  missedRunGraceMinutes: number | undefined
+  minMinutesSinceLastRun: number | undefined
+  skipWhileRunActive: boolean | undefined
+} {
+  return {
+    missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
+    minMinutesSinceLastRun: getOptionalNonNegativeIntegerFlag(flags, 'min-minutes-since-last-run'),
+    skipWhileRunActive: getSkipWhileRunActiveFlag(flags)
+  }
+}
+
+export function getPrecheckFlag(
+  flags: Map<string, string | boolean>
+): AutomationPrecheck | null | undefined {
+  const hasPrecheck = flags.has('precheck')
+  const timeoutSeconds = getOptionalPositiveIntegerFlag(flags, 'precheck-timeout')
+  if (!hasPrecheck) {
+    if (timeoutSeconds !== undefined) {
+      throw new RuntimeClientError('invalid_argument', '--precheck-timeout requires --precheck')
+    }
+    return undefined
+  }
+  const value = flags.get('precheck')
+  if (typeof value !== 'string') {
+    throw new RuntimeClientError('invalid_argument', '--precheck requires a command')
+  }
+  const command = value.trim()
+  if (!command) {
+    return null
+  }
+  if (timeoutSeconds !== undefined && timeoutSeconds > MAX_AUTOMATION_PRECHECK_TIMEOUT_SECONDS) {
+    throw new RuntimeClientError(
+      'invalid_argument',
+      `--precheck-timeout must be at most ${MAX_AUTOMATION_PRECHECK_TIMEOUT_SECONDS} seconds`
+    )
+  }
+  return {
+    command,
+    timeoutSeconds: timeoutSeconds ?? DEFAULT_AUTOMATION_PRECHECK_TIMEOUT_SECONDS
+  }
 }
 
 export function getSourceContextFlag(

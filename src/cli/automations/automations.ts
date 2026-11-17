@@ -44,12 +44,12 @@ import {
   getOptionalProviderFlag,
   getPromptFlag,
   getProviderFlag,
-  getReuseSessionFlag,
   getScheduleFlag,
   getSkipWhileRunActiveFlag,
   getSourceContextFlag,
   getWorkspaceModeFlag
 } from './automation-handler-flags'
+import { getSessionModeFlags } from './automation-session-mode-flags'
 import { getExtraAgentArgsFlag } from './automation-extra-agent-args-flag'
 import { getPrecheckFlag, readPrecheckFlags, resolvePrecheck } from './automation-precheck-flag'
 import { assertAutomationFieldsSupported } from './automation-host-support'
@@ -162,9 +162,9 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       repo: target.repo,
       workspace: target.workspace,
       workspaceMode,
-      baseBranch: getBaseBranchFlag(flags) ?? undefined,
-      reuseSession: getReuseSessionFlag(flags),
-      ...getTimezoneFlags(flags),
+      baseBranch: getOptionalStringFlag(flags, 'base-branch'),
+      ...getSessionModeFlags(flags),
+      timezone: getOptionalStringFlag(flags, 'timezone'),
       enabled: getEnabledFlag(flags),
       missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
       minMinutesSinceLastRun: getOptionalNonNegativeIntegerFlag(
@@ -220,9 +220,9 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       repo: target.repo,
       workspace: target.workspace,
       workspaceMode: getWorkspaceModeFlag(flags),
-      baseBranch: getBaseBranchFlag(flags),
-      reuseSession: getReuseSessionFlag(flags),
-      ...getTimezoneFlags(flags),
+      baseBranch: getOptionalStringFlag(flags, 'base-branch'),
+      ...getSessionModeFlags(flags),
+      timezone: getOptionalStringFlag(flags, 'timezone'),
       enabled: getEnabledFlag(flags),
       missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
       minMinutesSinceLastRun: getOptionalNonNegativeIntegerFlag(

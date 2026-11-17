@@ -50,6 +50,13 @@ const COPY: Record<
   },
   missedGraceWindow: () =>
     translate('automations.runFailures.missedGraceWindow', EN.missedGraceWindow),
+  skippedCooldown: () => translate('automations.runFailures.skippedCooldown', EN.skippedCooldown),
+  skippedRunActive: () =>
+    translate('automations.runFailures.skippedRunActive', EN.skippedRunActive),
+  skippedSessionOpen: () =>
+    translate('automations.runFailures.skippedSessionOpen', EN.skippedSessionOpen),
+  skippedAgentOpen: () =>
+    translate('automations.runFailures.skippedAgentOpen', EN.skippedAgentOpen),
   targetMissing: () => translate('automations.runFailures.targetMissing', EN.targetMissing),
   targetReplaced: () => translate('automations.runFailures.targetReplaced', EN.targetReplaced),
   workspaceHostAmbiguous: () =>

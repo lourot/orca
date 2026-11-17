@@ -68,6 +68,9 @@ export type AutomationDraft = {
   baseBranch: string
   setupDecision?: Extract<SetupDecision, 'run' | 'skip'>
   reuseSession: boolean
+  skipWhileSessionOpen: boolean
+  skipWhileAgentOpen: boolean
+  keepSessionOpen: boolean
   precheckCommand: string
   precheckTimeoutSeconds: string
   preset: AutomationSchedulePreset

@@ -4,14 +4,21 @@ import { OrcaRuntimeWithCloseStructuredAgentSessionTab } from '../chat/structure
 import type {
   AgentLaunchTabPublished,
   AgentLaunchTabPublishRequest
-} from '../../../../shared/agent-launch/contracts/agent-launch-tab-publication'
-import type { AgentLaunchPlacementReceipt } from '../../../../shared/agent-launch/contracts/agent-launch-intent'
-import type { AgentLaunchPaneAddress } from '../../../../shared/agent-launch/contracts/agent-launch-pane-verdict'
-import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
-import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
-import type { TerminalIdentityReadContext } from '../../terminal/query/terminal-identity-read-context'
-import { windowOwns } from '../person/person-workspace-target'
+} from '../../../shared/agent-launch/contracts/agent-launch-tab-publication'
+import type { AgentLaunchPlacementReceipt } from '../../../shared/agent-launch/contracts/agent-launch-intent'
+import type { AgentLaunchPaneAddress } from '../../../shared/agent-launch/contracts/agent-launch-pane-verdict'
+import { parseExecutionHostId } from '../../../shared/execution-host'
+import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/layout-owner-switch'
+import type { RuntimePtyWorktreeRecord } from '../terminal/records/runtime-terminal-state-records'
+import type { WorktreePtyHostFence } from '../workspaces/removal/worktree-pty-host-fence'
+import {
+  readPaneAgentOpen,
+  readWorkspaceAgentOpen,
+  type OpenAgentProbeDeps,
+  type PaneAgentOpen,
+  type WorkspaceAgentOpen
+} from '../workspace-open-agents'
+import type { TerminalIdentityReadContext } from '../terminal/query/terminal-identity-read-context'
 
 /** Where the tab landed against where the launch asked for it, as the window reports it. */
 function placementFallback(
@@ -30,22 +37,69 @@ export abstract class OrcaRuntimeWithMainLayoutAgentLaunchTabs extends OrcaRunti
     paneKey: string,
     context?: TerminalIdentityReadContext
   ): RuntimePtyWorktreeRecord | null
+  protected abstract getLivePtyIdsForWorktree(
+    worktreeId: string,
+    freshPtyIds?: ReadonlySet<string>,
+    hostFence?: WorktreePtyHostFence
+  ): Set<string>
+  protected abstract collectAgentStatusPaneKeysForPty(ptyId: string): Set<string>
+  protected abstract recheckHookAgentPresenceForPty(
+    ptyId: string
+  ): Promise<'live' | 'unverifiable' | 'exited' | null>
+  protected abstract readPtyForegroundProcessFromController(
+    ptyId: string
+  ): Promise<{ available: boolean; process: string | null }> | null
 
   /** Whether a running process holds this pane now: such a pane is attached to, never launched into. */
-  hasLiveTerminalForPaneKey(paneKey: string, context?: TerminalIdentityReadContext): boolean {
-    return this.getLivePtyIdForPaneKey(paneKey, context) !== null
+  hasLiveTerminalForPaneKey(paneKey: string): boolean {
+    return this.getLiveTerminalPtyIdForPaneKey(paneKey) !== null
   }
 
-  getLivePtyIdForPaneKey(paneKey: string, context?: TerminalIdentityReadContext): string | null {
-    const pty = this.getPtyRecordForPaneKey(paneKey, context)
-    if (!pty) {
-      return null
-    }
+  /** The PTY a running process holds this pane with, from desktop tabs and headless panes alike. */
+  getLiveTerminalPtyIdForPaneKey(paneKey: string): string | null {
+    const pty = this.getPtyRecordForPaneKey(paneKey)
     // Main's bound terminal may survive listing gaps; only certified exit frees its pane.
     const live = ORCA_LAYOUT_OWNER_IS_MAIN
-      ? this.getPtyLivenessVerdict(pty.ptyId)?.status !== 'exited'
-      : pty.connected === true
-    return live ? pty.ptyId : null
+      ? !!pty && this.getPtyLivenessVerdict(pty.ptyId)?.status !== 'exited'
+      : pty?.connected === true
+    return live && pty ? pty.ptyId : null
+  }
+
+  /** A live agent in the pane, or a sleeping agent conversation there; for automation skip guards. */
+  readPaneAgentOpen(paneKey: string, worktreeId: string): Promise<PaneAgentOpen> {
+    return readPaneAgentOpen(this.openAgentProbeDeps(), paneKey, worktreeId)
+  }
+
+  /** Any live or sleeping agent in the workspace on one host (`null` is local); for automation skip guards. */
+  readWorkspaceAgentOpen(
+    worktreeId: string,
+    connectionId: string | null
+  ): Promise<WorkspaceAgentOpen> {
+    return readWorkspaceAgentOpen(this.openAgentProbeDeps(), worktreeId, connectionId)
+  }
+
+  private openAgentProbeDeps(): OpenAgentProbeDeps {
+    return {
+      livePtyIdsForWorktree: (worktreeId, connectionId) =>
+        this.getLivePtyIdsForWorktree(worktreeId, undefined, {
+          resolvedConnectionId: connectionId
+        }),
+      livePtyIdForPaneKey: (paneKey) => this.getLiveTerminalPtyIdForPaneKey(paneKey),
+      agentIdentityOfPty: (ptyId) => {
+        const pty = this.ptysById.get(ptyId)
+        return pty?.launchAgent ?? pty?.foregroundAgent ?? pty?.launchCommandAgent ?? null
+      },
+      paneKeysForPty: (ptyId) => this.collectAgentStatusPaneKeysForPty(ptyId),
+      statusRowsForPane: (paneKey) => this.getAgentStatusRowsForPane(paneKey),
+      hookAgentPresence: (ptyId) => this.recheckHookAgentPresenceForPty(ptyId),
+      foregroundProcess: async (ptyId) => {
+        const read = await this.readPtyForegroundProcessFromController(ptyId)
+        return read?.available ? read.process : undefined
+      },
+      shellForeground: async (ptyId) =>
+        (await this.ptyController?.confirmShellForeground?.(ptyId)) === true,
+      sessionForWorktree: (worktreeId) => this.getWorkspaceSessionForWorktree(worktreeId)
+    }
   }
 
   /** Whether main's layout holds the tab's workspace, so main writes the tab itself. */
