@@ -7,10 +7,11 @@ import { clampGrabPayload } from './browser-grab-payload'
 
 describe('buildGuestOverlayScript', () => {
   it.each([
-    ['arm', '439b0ce31b117a77e1191aab0cb7302be1dc3c237c007b5d28b427dadeba51c5'],
-    ['awaitClick', '8ba243bf8379049145b89cc11732364d323ab832e2f1b07139bfa7e3f14bfed5'],
+    ['arm', '48d939def309beb82d1544a0952b83e5f83aa107eb84074b46f700488b15ca4d'],
+    ['awaitClick', '54f2d5a977e29dbfeb8c7f586b110dad7ce4b8bdd03062225bf7e7158db99735'],
     ['finalize', '91bd9836b0536c9579e0d4648d30679c0b4a5893d9a43110a70e67d6804fd291'],
     ['extractHover', 'cf0ee3ac61669daefa7db9389233c1abfe9f0fb9e7257300c761987aac914b02'],
+    ['readSelectedText', '0d5ec40b6db11f35a3db5d007e28105e61633728f947a0ba9ed2ed457f355353'],
     ['teardown', 'b794f7e6baadefdce1b34f4a68d744a765e5519312b228fae57628cf34a9a152']
   ] as const)('preserves the serialized %s guest script', (action, expectedSha256) => {
     expect(createHash('sha256').update(buildGuestOverlayScript(action)).digest('hex')).toBe(

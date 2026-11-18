@@ -114,11 +114,12 @@ describe('useGrabMode', () => {
     }
 
     render().toggle()
-    await Promise.resolve()
 
-    const grab = render()
-    expect(grab.state).toBe('error')
-    expect(grab.error).toBe('Could not start element selection on this page.')
+    await vi.waitFor(() => {
+      const grab = render()
+      expect(grab.state).toBe('error')
+      expect(grab.error).toBe('Could not start element selection on this page.')
+    })
   })
 
   it('arms immediately and treats a second toggle as cancellation while enable is pending', async () => {
@@ -374,5 +375,46 @@ describe('useGrabMode', () => {
     expect(preventDefault).toHaveBeenCalled()
     expect(setGrabMode).toHaveBeenLastCalledWith({ browserPageId: 'page-1', enabled: false })
     expect(render().state).toBe('idle')
+  })
+
+  it('opens the pick without a screenshot when the capture never answers', async () => {
+    vi.useFakeTimers()
+    try {
+      const harness = createReactHookHarness()
+      vi.doMock('react', () => harness.react)
+      vi.doMock('@/hooks/useMountedRef', () => ({
+        useMountedRef: () => ({ current: true })
+      }))
+      vi.stubGlobal('window', {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        api: {
+          browser: {
+            setGrabMode: vi.fn(async () => ({ ok: true })),
+            awaitGrabSelection: vi.fn().mockResolvedValueOnce({
+              kind: 'selected',
+              payload: { target: { rectViewport: { x: 0, y: 0, width: 1, height: 1 } } }
+            }),
+            captureSelectionScreenshot: vi.fn(() => new Promise(() => {})),
+            cancelGrab: vi.fn()
+          }
+        }
+      })
+      const { useGrabMode } = await import('./useGrabMode')
+      const render = () => {
+        harness.beginRender()
+        // oxlint-disable-next-line react-hooks/rules-of-hooks -- test harness mocks React's hook dispatcher directly.
+        return useGrabMode('page-1')
+      }
+
+      render().toggle()
+      await vi.advanceTimersByTimeAsync(4_000)
+
+      const grab = render()
+      expect(grab.state).toBe('confirming')
+      expect(grab.payload?.screenshot).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

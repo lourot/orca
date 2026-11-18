@@ -29,7 +29,7 @@ import {
   resetGrabTestEnvironment
 } from './browser-manager-grab-test-harness'
 
-const { guestExecuteJavaScriptMock } = grabMocks
+const { guestExecuteJavaScriptMock, guestSetBackgroundThrottlingMock } = grabMocks
 
 describe('browserManager grab operations', () => {
   let guest: Electron.WebContents
@@ -66,6 +66,50 @@ describe('browserManager grab operations', () => {
       const selection = await selectionPromise
       expect(selection.kind).toBe('cancelled')
       expect(selection.opId).toBe('op-1')
+    })
+
+    it('returns false if injection fails', async () => {
+      guestExecuteJavaScriptMock.mockRejectedValue(new Error('Injection failed'))
+      const result = await browserManager.setGrabMode('tab-1', true, guest)
+      expect(result).toBe(false)
+    })
+
+    it('answers when the arm script never settles, so later grab requests are not queued forever', async () => {
+      vi.useFakeTimers()
+      try {
+        guestExecuteJavaScriptMock.mockImplementation(() => new Promise(() => {}))
+        const result = browserManager.setGrabMode('tab-1', true, guest)
+
+        await vi.advanceTimersByTimeAsync(5_000)
+
+        await expect(result).resolves.toBe(false)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('keeps an armed guest unthrottled across a pick screenshot until grab mode ends', async () => {
+      vi.useFakeTimers()
+      try {
+        grabMocks.guestCapturePageMock.mockResolvedValue({ isEmpty: () => true })
+        await browserManager.setGrabMode('tab-1', true, guest)
+        await browserManager.captureSelectionScreenshot(
+          'tab-1',
+          { x: 0, y: 0, width: 10, height: 10 },
+          guest
+        )
+        await vi.runAllTimersAsync()
+
+        // Re-throttling here would replay a hide on the visible guest mid-annotation.
+        expect(guestSetBackgroundThrottlingMock).not.toHaveBeenCalledWith(true)
+
+        await browserManager.setGrabMode('tab-1', false, guest)
+        await vi.runAllTimersAsync()
+
+        expect(guestSetBackgroundThrottlingMock).toHaveBeenLastCalledWith(true)
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 })

@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type {
+  BrowserCaptureSelectionScreenshotResult,
   BrowserGrabPayload,
   BrowserGrabRejectReason,
-  BrowserGrabScreenshot
+  BrowserGrabResult,
+  BrowserGrabScreenshot,
+  BrowserSetGrabModeResult
 } from '../../../../../shared/browser-grab-types'
+import { withTimeout } from '../../../../../shared/promise-timeout-fallback'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { translate } from '@/i18n/i18n'
 import { isEditableKeyboardTarget } from '../host-guest/browser-keyboard'
@@ -15,6 +19,8 @@ export type GrabModeHook = {
   state: GrabModeState
   payload: BrowserGrabPayload | null
   error: string | null
+  /** Bumped each time main ends an armed pick for sitting idle, so the surface can say why it stopped. */
+  idleTimeoutCount: number
   /** Right-click selection opens the full action menu instead of auto-copying. */
   contextMenu: boolean
   toggle: () => void
@@ -24,6 +30,10 @@ export type GrabModeHook = {
   /** Called after Attach to AI — exits grab mode entirely. */
   exit: () => void
 }
+
+// Main bounds its own capture; this covers a lost reply so the note card still opens without a screenshot.
+const SELECTION_SCREENSHOT_TIMEOUT_MS = 4_000
+const NO_SCREENSHOT: BrowserCaptureSelectionScreenshotResult = { ok: false, reason: 'timeout' }
 
 let opIdCounter = 0
 function nextOpId(): string {
@@ -59,6 +69,7 @@ export function useGrabMode(browserPageId: string): GrabModeHook {
   const [state, setState] = useState<GrabModeState>('idle')
   const [payload, setPayload] = useState<BrowserGrabPayload | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [idleTimeoutCount, setIdleTimeoutCount] = useState(0)
   const [contextMenu, setContextMenu] = useState(false)
   const activeOpIdRef = useRef<string | null>(null)
   const grabTabIdRef = useRef<string | null>(null)
@@ -90,10 +101,10 @@ export function useGrabMode(browserPageId: string): GrabModeHook {
     grabTabIdRef.current = tabId
     setState('armed')
 
-    const setResult = await window.api.browser.setGrabMode({
-      browserPageId: tabId,
-      enabled: true
-    })
+    // A rejected invoke (lost reply) must end in the error state, not a stuck 'armed'.
+    const setResult = await window.api.browser
+      .setGrabMode({ browserPageId: tabId, enabled: true })
+      .catch((): BrowserSetGrabModeResult => ({ ok: false, reason: 'injection-failed' }))
     if (
       !mountedRef.current ||
       armGenerationRef.current !== armGeneration ||
@@ -122,10 +133,9 @@ export function useGrabMode(browserPageId: string): GrabModeHook {
     activeOpIdRef.current = opId
 
     setState('awaiting')
-    const result = await window.api.browser.awaitGrabSelection({
-      browserPageId: tabId,
-      opId
-    })
+    const result = await window.api.browser
+      .awaitGrabSelection({ browserPageId: tabId, opId })
+      .catch((): BrowserGrabResult => ({ opId, kind: 'error', reason: 'Selection failed' }))
 
     if (!mountedRef.current || activeOpIdRef.current !== opId || grabTabIdRef.current !== tabId) {
       return
@@ -135,16 +145,17 @@ export function useGrabMode(browserPageId: string): GrabModeHook {
 
     if (result.kind === 'selected' || result.kind === 'context-selected') {
       let screenshot: BrowserGrabScreenshot | null = null
-      try {
-        const ssResult = await window.api.browser.captureSelectionScreenshot({
+      // Screenshot failure is non-fatal; a hung capture must not keep the note card from opening.
+      const ssResult = await withTimeout(
+        window.api.browser.captureSelectionScreenshot({
           browserPageId: tabId,
           rect: result.payload.target.rectViewport
-        })
-        if (ssResult.ok) {
-          screenshot = ssResult.screenshot as BrowserGrabScreenshot
-        }
-      } catch {
-        // Screenshot failure is non-fatal
+        }),
+        SELECTION_SCREENSHOT_TIMEOUT_MS,
+        NO_SCREENSHOT
+      )
+      if (ssResult.ok) {
+        screenshot = ssResult.screenshot as BrowserGrabScreenshot
       }
       if (
         !mountedRef.current ||
@@ -161,32 +172,39 @@ export function useGrabMode(browserPageId: string): GrabModeHook {
       grabTabIdRef.current = null
       setState('idle')
       setPayload(null)
+      if (result.reason === 'timeout') {
+        setIdleTimeoutCount((count) => count + 1)
+      }
     } else {
       grabTabIdRef.current = null
       setState('error')
-      setError(result.reason)
+      // The raw reason is a main-process diagnostic, not a sentence for the toolbar.
+      setError(getGrabEnableError('injection-failed'))
     }
   }, [browserPageId, mountedRef])
 
   const cancel = useCallback(() => {
-    const targetTabId = grabTabIdRef.current ?? browserPageId
+    const targetTabId = grabTabIdRef.current
     armGenerationRef.current += 1
-    void window.api.browser.setGrabMode({
-      browserPageId: targetTabId,
-      enabled: false
-    })
-    if (activeOpIdRef.current) {
-      void window.api.browser.cancelGrab({
-        browserPageId: targetTabId
+    // Navigation cancels every page's capture; an idle page has nothing in main to tear down.
+    if (targetTabId !== null) {
+      void window.api.browser.setGrabMode({
+        browserPageId: targetTabId,
+        enabled: false
       })
-      activeOpIdRef.current = null
+      if (activeOpIdRef.current) {
+        void window.api.browser.cancelGrab({
+          browserPageId: targetTabId
+        })
+      }
     }
+    activeOpIdRef.current = null
     grabTabIdRef.current = null
     setState('idle')
     setPayload(null)
     setError(null)
     setContextMenu(false)
-  }, [browserPageId])
+  }, [])
 
   const toggle = useCallback(() => {
     if ((state === 'idle' || state === 'error') && grabTabIdRef.current === null) {
@@ -249,5 +267,5 @@ export function useGrabMode(browserPageId: string): GrabModeHook {
     return () => removeAppKeyListener('keydown', handleKeyDown)
   }, [state, cancel])
 
-  return { state, payload, error, contextMenu, toggle, cancel, rearm, exit }
+  return { state, payload, error, idleTimeoutCount, contextMenu, toggle, cancel, rearm, exit }
 }

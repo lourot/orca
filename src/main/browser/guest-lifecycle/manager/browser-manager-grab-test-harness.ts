@@ -31,6 +31,7 @@ export function makeGuest(id: number, mocks: GrabTestMocks): Electron.WebContent
     setBackgroundThrottling: mocks.guestSetBackgroundThrottlingMock,
     setWindowOpenHandler: mocks.guestSetWindowOpenHandlerMock,
     on: mocks.guestOnMock,
+    once: vi.fn(),
     off: mocks.guestOffMock,
     openDevTools: vi.fn(),
     executeJavaScript: mocks.guestExecuteJavaScriptMock,
@@ -64,6 +65,8 @@ export function routeWebContentsIds(
 
 export function resetGrabTestEnvironment(mocks: GrabTestMocks): Electron.WebContents {
   vi.clearAllMocks()
+  // Production drops it with the page's grab state in IPC; tests share one manager.
+  browserManager.releaseGrabGuestActive('tab-1')
   mocks.guestIsDestroyedMock.mockReturnValue(false)
   mocks.guestExecuteJavaScriptMock.mockResolvedValue(true)
   mocks.guestExecuteJavaScriptInIsolatedWorldMock.mockResolvedValue(true)

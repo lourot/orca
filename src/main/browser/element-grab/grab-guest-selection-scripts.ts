@@ -8,6 +8,12 @@ export const AWAIT_CLICK_SCRIPT = `(async function() {
       return;
     }
 
+    // Pick what is under the pointer now: the hover element may be stale if animation frames stalled.
+    function elementAtEvent(e) {
+      var hit = typeof grab.pickAt === 'function' ? grab.pickAt(e.clientX, e.clientY) : null;
+      return hit || grab.getCurrentElement();
+    }
+
     function extractSelectedPayload(el) {
       try {
         return grab.extractPayload(el);
@@ -21,7 +27,7 @@ export const AWAIT_CLICK_SCRIPT = `(async function() {
     // The overlay blocks the press and hands it here; a later await replaces this one.
     grab.onPick = function(e) {
       grab.onPick = null;
-      var el = grab.getCurrentElement();
+      var el = elementAtEvent(e);
       if (!el) {
         grab.cleanup();
         reject(new Error('cancelled'));
@@ -72,6 +78,13 @@ export const EXTRACT_HOVER_SCRIPT = `(function() {
   } catch (e) {
     return null;
   }
+})()`
+
+// Read-only: the picked element stays outlined and armed.
+export const READ_SELECTED_TEXT_SCRIPT = `(function() {
+  'use strict';
+  var grab = window.__orcaGrab;
+  return grab && typeof grab.readSelectedText === 'function' ? grab.readSelectedText() : null;
 })()`
 
 export const TEARDOWN_SCRIPT = `(function() {

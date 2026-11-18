@@ -60,22 +60,28 @@ export const GRAB_GUEST_OVERLAY_SCRIPT = `  var host = document.createElement('d
     hoverLabel.style.display = 'block';
   }
 
-  function onPointerMove(e) {
+  function hitTest(x, y) {
     // Exclude the overlay from hit testing to find the page element underneath.
+    var previousPointerEvents = host.style.pointerEvents;
     host.style.pointerEvents = 'none';
-    var el = document.elementFromPoint(e.clientX, e.clientY);
+    var el = document.elementFromPoint(x, y);
     // Document hit-testing stops at a shadow host; closed roots stay opaque.
     // Page code can shadow shadowRoot (e.g. a form control named "shadowRoot"); keep the deepest real hit.
     try {
       while (el && el.shadowRoot) {
-        var inner = el.shadowRoot.elementFromPoint(e.clientX, e.clientY);
+        var inner = el.shadowRoot.elementFromPoint(x, y);
         if (!inner || inner === el) break;
         el = inner;
       }
     } catch (err) {
     } finally {
-      host.style.pointerEvents = 'all';
+      host.style.pointerEvents = previousPointerEvents;
     }
+    return el;
+  }
+
+  function onPointerMove(e) {
+    var el = hitTest(e.clientX, e.clientY);
     if (el) {
       requestAnimationFrame(function() { updateHighlight(el); });
     }
@@ -157,6 +163,16 @@ export const GRAB_GUEST_OVERLAY_SCRIPT = `  var host = document.createElement('d
     host: host,
     extractPayload: extractPayload,
     getCurrentElement: function() { return currentEl; },
+    // The hover element is set in requestAnimationFrame, which a throttled guest may never run.
+    pickAt: function(x, y) {
+      var el = hitTest(x, y);
+      if (el) updateHighlight(el);
+      return currentEl;
+    },
+    // Text selected inside the picked element while its note is still open.
+    readSelectedText: function() {
+      return selectedEl && selectedEl.isConnected ? getSelectedText(selectedEl) || null : null;
+    },
     // Release pointer events while preserving the selection outline for the copy menu.
     freezeHighlight: function(selectionId) {
       stopPointerInput();

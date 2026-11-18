@@ -1,11 +1,15 @@
 import type { BrowserGrabRect, BrowserGrabScreenshot } from '../../../shared/browser-grab-types'
 import { GRAB_BUDGET } from '../../../shared/browser-grab-types'
+import { GRAB_CAPTURE_TIMEOUT_MS, settleGrabAwait } from '../browser-grab-await-timeout'
 
 const HIDE_BROWSER_GRAB_OVERLAY_SCRIPT = `(function(){
   var g = window.__orcaGrab;
   if (g && g.host) g.host.style.display = 'none';
   document.querySelectorAll('[data-orca-browser-annotation-overlay]').forEach(function(el) {
-    el.setAttribute('data-orca-previous-display', el.style.display || '');
+    // An overlapping capture already hid it; saving 'none' would keep the badge hidden for good.
+    if (!el.hasAttribute('data-orca-previous-display')) {
+      el.setAttribute('data-orca-previous-display', el.style.display || '');
+    }
     el.style.display = 'none';
   });
 })()`
@@ -35,21 +39,37 @@ export async function captureSelectionScreenshot(
     }
 
     // Hide selection overlays during capture and attempt restoration even if capture fails.
-    await guest.executeJavaScript(HIDE_BROWSER_GRAB_OVERLAY_SCRIPT).catch(() => {})
-    let image: Electron.NativeImage
+    // Every guest call is bounded: a hung capture would keep the note card from opening.
+    await settleGrabAwait(
+      guest.executeJavaScript(HIDE_BROWSER_GRAB_OVERLAY_SCRIPT),
+      undefined,
+      'capture-overlay-script',
+      GRAB_CAPTURE_TIMEOUT_MS
+    )
+    let image: Electron.NativeImage | null
     try {
-      image = await guest.capturePage()
+      image = await settleGrabAwait(guest.capturePage(), null, 'capture', GRAB_CAPTURE_TIMEOUT_MS)
     } finally {
-      await guest.executeJavaScript(RESTORE_BROWSER_GRAB_OVERLAY_SCRIPT).catch(() => {})
+      await settleGrabAwait(
+        guest.executeJavaScript(RESTORE_BROWSER_GRAB_OVERLAY_SCRIPT),
+        undefined,
+        'capture-overlay-script',
+        GRAB_CAPTURE_TIMEOUT_MS
+      )
     }
-    if (image.isEmpty()) {
+    if (!image || image.isEmpty()) {
       return null
     }
 
     const bitmapSize = image.getSize()
     // Derive bitmap/CSS scaling from this guest, avoiding primary-display DPI assumptions.
-    const viewportCSSWidth: number = await guest.executeJavaScript('window.innerWidth')
-    if (!viewportCSSWidth || viewportCSSWidth <= 0) {
+    const viewportCSSWidth: unknown = await settleGrabAwait(
+      guest.executeJavaScript('window.innerWidth'),
+      null,
+      'viewport-width',
+      GRAB_CAPTURE_TIMEOUT_MS
+    )
+    if (typeof viewportCSSWidth !== 'number' || viewportCSSWidth <= 0) {
       return null
     }
     const scaleFactor = bitmapSize.width / viewportCSSWidth

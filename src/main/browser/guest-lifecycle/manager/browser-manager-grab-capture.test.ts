@@ -74,6 +74,28 @@ describe('browserManager grab operations', () => {
       expect(guestExecuteJavaScriptMock).toHaveBeenNthCalledWith(3, 'window.innerWidth')
     })
 
+    it('gives up on a capture that never settles and releases the paint hold', async () => {
+      vi.useFakeTimers()
+      try {
+        guestCapturePageMock.mockImplementation(() => new Promise(() => {}))
+        const screenshot = browserManager.captureSelectionScreenshot(
+          'tab-1',
+          { x: 0, y: 0, width: 10, height: 10 },
+          guest
+        )
+
+        await vi.advanceTimersByTimeAsync(3_000)
+
+        await expect(screenshot).resolves.toBeNull()
+        expect(grabMocks.rendererSendMock).toHaveBeenLastCalledWith('browser:capturePaintHold', {
+          browserPageId: 'tab-1',
+          held: false
+        })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('omits screenshots that exceed the byte budget', async () => {
       const oversizedBuffer = Buffer.alloc(GRAB_BUDGET.screenshotMaxBytes + 1)
       guestCapturePageMock.mockResolvedValue({

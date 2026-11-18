@@ -128,6 +128,7 @@ function mount({
     state: 'armed',
     payload: null,
     error: null,
+    idleTimeoutCount: 0,
     contextMenu: false,
     toggle: vi.fn(),
     cancel: vi.fn(),
