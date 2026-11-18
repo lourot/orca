@@ -49,6 +49,7 @@ vi.mock('@/store', async () => {
       tabsByWorktree: {},
       ptyIdsByTabId: {},
       browserTabsByWorktree: {},
+      folderWorkspaces: [],
       worktreesByRepo: {},
       repos: []
     }))

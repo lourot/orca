@@ -80,6 +80,7 @@ export function normalizeLoadedUiState(
   const expandedCardPropsMigrated = parsed.ui?._expandedWorktreeCardPropertiesDefaulted === true
   const jiraIssueCardPropDefaulted = parsed.ui?._jiraIssueWorktreeCardPropertyDefaulted === true
   const hostCardPropDefaulted = parsed.ui?._hostWorktreeCardPropertyDefaulted === true
+  const tagsCardPropDefaulted = parsed.ui?._tagsWorktreeCardPropertyDefaulted === true
   const hadExperimentOn = readDeprecatedExperimentFlag(parsed)
   const deliberateUncheck =
     hadExperimentOn && Array.isArray(rawCardProps) && !rawCardProps.includes('inline-agents')
@@ -129,7 +130,13 @@ export function normalizeLoadedUiState(
       hostCardPropDefaulted || jiraCandidate.includes('host')
         ? jiraCandidate
         : [...jiraCandidate, 'host' as const]
-    const normalized = normalizeWorktreeCardProperties(hostCandidate)
+    // Why: 'tags' joined the Default-mode list after profiles saved theirs; backfill once, but
+    // never into Compact, whose preset stays quiet.
+    const tagsCandidate =
+      tagsCardPropDefaulted || loadedCompactWorktreeCards || hostCandidate.includes('tags')
+        ? hostCandidate
+        : [...hostCandidate, 'tags' as const]
+    const normalized = normalizeWorktreeCardProperties(tagsCandidate)
     const changed =
       normalized.length !== rawCardProps.length ||
       normalized.some((property, index) => property !== rawCardProps[index])
@@ -140,7 +147,8 @@ export function normalizeLoadedUiState(
     !inlineAgentsMigrated ||
     !expandedCardPropsMigrated ||
     !jiraIssueCardPropDefaulted ||
-    !hostCardPropDefaulted
+    !hostCardPropDefaulted ||
+    !tagsCardPropDefaulted
   ) {
     markNeedsSave()
   }
@@ -235,6 +243,7 @@ export function normalizeLoadedUiState(
     _inlineAgentsDefaultedForAllUsers: true,
     _expandedWorktreeCardPropertiesDefaulted: true,
     _jiraIssueWorktreeCardPropertyDefaulted: true,
-    _hostWorktreeCardPropertyDefaulted: true
+    _hostWorktreeCardPropertyDefaulted: true,
+    _tagsWorktreeCardPropertyDefaulted: true
   }
 }

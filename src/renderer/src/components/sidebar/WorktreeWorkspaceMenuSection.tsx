@@ -3,8 +3,9 @@ import { MessageSquarePlus, Pencil } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
 import { WorktreeStatusMenuItems } from './WorktreeStatusMenuItems'
+import { WorktreeTagsMenuItems } from './WorktreeTagsMenuItems'
 
-/** The context menu's "Workspace" section: update details, add a general note, move status. */
+/** The context menu's "Workspace" section: update details, add a general note, move status, tag. */
 export function WorktreeWorkspaceMenuSection({
   model
 }: {
@@ -34,6 +35,10 @@ export function WorktreeWorkspaceMenuSection({
         isMultiContext={isMultiContext}
         onAssignWorkspaceStatus={model.handleAssignWorkspaceStatus}
         workspaceStatuses={model.workspaceStatuses}
+      />
+      <WorktreeTagsMenuItems
+        contextWorktrees={model.activeContextWorktrees}
+        disabled={model.deletingContext}
       />
     </>
   )

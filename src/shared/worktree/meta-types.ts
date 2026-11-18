@@ -90,6 +90,8 @@ export type WorktreeMeta = {
   orcaCreationWorkspaceLayout?: OrcaWorkspaceLayout
   /** User-assigned workspace board status for manual sidebar organization. */
   workspaceStatus?: WorkspaceStatus
+  /** User-authored tags for cross-repo sidebar filtering. Absent when untagged, never `[]`. */
+  tags?: string[]
   /** User-assigned grouping color, as a normalized `#rrggbb` hex. Null/absent means untagged. */
   colorTag?: string | null
   diffComments?: DiffComment[]

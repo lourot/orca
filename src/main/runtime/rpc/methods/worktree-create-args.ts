@@ -59,6 +59,7 @@ export function buildManagedWorktreeCreateArgs(
     displayNameKind: params.displayNameKind,
     telemetrySource: params.telemetrySource,
     workspaceStatus: params.workspaceStatus,
+    tags: params.tags,
     manualOrder: params.manualOrder,
     ...(params.nestWorkspaces !== undefined ? { nestWorkspaces: params.nestWorkspaces } : {}),
     ...(params.refreshLocalBaseRefOnWorktreeCreate !== undefined

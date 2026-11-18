@@ -62,6 +62,7 @@ export const FolderWorkspaceUpdate = z.object({
       manualOrder: OptionalFiniteNumber,
       workspaceStatus: OptionalString,
       colorTag: z.string().nullable().optional(),
+      tags: z.array(z.string()).optional(),
       createdWithAgent: z.string().refine(isTuiAgent).optional(),
       pendingFirstAgentMessageRename: z.boolean().optional(),
       firstAgentMessageRenameError: z.string().nullable().optional(),

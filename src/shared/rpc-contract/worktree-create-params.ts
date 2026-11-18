@@ -60,6 +60,7 @@ export const WorktreeCreate = z
       })
       .optional(),
     workspaceStatus: OptionalString,
+    tags: z.array(z.string()).optional(),
     manualOrder: OptionalFiniteNumber,
     // Why: the client's "Nest Workspaces" choice; absent (older clients) keeps the host's own setting.
     nestWorkspaces: z.boolean().optional(),

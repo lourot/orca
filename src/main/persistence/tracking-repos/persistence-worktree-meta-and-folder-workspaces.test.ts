@@ -297,6 +297,26 @@ describe('Store', () => {
     ])
   })
 
+  it('tags folder workspaces, normalizes on write, and clears with an empty list', async () => {
+    const store = await createStore()
+    const group = store.createProjectGroup({
+      name: 'Platform',
+      parentPath: '/workspace/platform',
+      createdFrom: 'folder-scan'
+    })
+    const workspace = store.createFolderWorkspace({ projectGroupId: group.id, name: 'Ticket' })
+
+    expect(
+      store.updateFolderWorkspace(workspace.id, { tags: ['Billing', 'BILLING', ' web '] })?.tags
+    ).toEqual(['Billing', 'web'])
+    store.flush()
+    const restored = await createStore()
+    expect(restored.getFolderWorkspace(workspace.id)?.tags).toEqual(['Billing', 'web'])
+
+    const cleared = restored.updateFolderWorkspace(workspace.id, { tags: [] })
+    expect(cleared).not.toHaveProperty('tags')
+  })
+
   it('persists exact folder workspace paths without a group folder on create, update and reload', async () => {
     const store = await createStore()
     const group = store.createProjectGroup({

@@ -2527,6 +2527,11 @@
       "linkedCount_other": "{{count}} linked",
       "showLinked_one": "Show {{count}} linked review or task",
       "showLinked_other": "Show {{count}} linked reviews and tasks"
+    },
+    "tags": {
+      "limitReached": "{{count}} workspaces already have the maximum of 32 tags",
+      "limitReached_one": "{{count}} workspace already has the maximum of 32 tags",
+      "limitReached_other": "{{count}} workspaces already have the maximum of 32 tags"
     }
   },
   "workspaceSpace": {

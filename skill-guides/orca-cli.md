@@ -83,6 +83,7 @@ ORCA worktree create --name related-task --parent-worktree active --json
 ORCA worktree create --name child-task --parent-worktree active --agent codex --prompt "hi" --json
 ORCA worktree create --name independent-task --no-parent --json
 ORCA worktree create --name review-task --parent-worktree active --pr 123 --json
+ORCA worktree create --repo id:<repoId> --name billing-fix --tag billing --tag api --json
 ```
 
 A native folder parent with an explicit Git destination:
@@ -110,8 +111,11 @@ ORCA worktree set --worktree id:<repoId>::<worktreePath> --display-name "My Task
 ORCA worktree set --worktree active --comment "reproduced bug; testing fix" --json
 ORCA worktree set --worktree active --workspace-status in-review --json
 ORCA worktree set --worktree active --unread --json
+ORCA worktree set --worktree active --tag billing --untag api --json
+ORCA worktree set --worktree active --tags null --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --parent-worktree id:<parentRepoId>::<parentPath> --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --no-parent --json
+ORCA worktree set --worktree active --base-ref <ref> --json
 ORCA worktree set --worktree active --gitlab-issue '#42' --gitlab-mr '!77' --json
 ORCA worktree set --worktree active --pr null --gitlab-mr null --json
 ORCA worktree rm --worktree id:<repoId>::<worktreePath> --force --json
@@ -194,6 +198,8 @@ ORCA worktree set --worktree active --comment "fix implemented; running integrat
 Update after a repro, fix, validation, handoff, or blocker. Keep it short and current. A failed comment update is not an error to surface unless the user asked for Orca state.
 
 Card status uses `--workspace-status <id>`; defaults are `todo`, `in-progress`, `in-review`, `completed`. `--unread` puts the workspace's unread dot in the sidebar to ask for a person's attention; `--read` clears it.
+
+Tags label workspaces for the sidebar's tag filter. `--tag` and `--untag` repeat and keep the other tags; `--tags a,b` replaces the set and `--tags null` clears it. `worktree create --tag` labels a new workspace in the same call. Tags match case-insensitively. `worktree set` tag flags apply to git worktrees only; older hosts refuse them.
 
 Issue/review links: `--pr` writes the GitHub pull request number; `--gitlab-issue` and
 `--gitlab-mr` write separate GitLab numbers and accept `#42` / `!77` respectively.

@@ -2,7 +2,7 @@ import type { WorkspaceViewChoice } from '../../../src/shared/workspace-view/wor
 import type { WorktreeCardProperty } from '../../../src/shared/ui-chrome-types'
 
 // Omit Ports: the phone has no port scan; desktop retains it.
-const PHONE_HIDDEN_CARD_PROPERTIES: ReadonlySet<WorktreeCardProperty> = new Set(['ports'])
+const PHONE_HIDDEN_CARD_PROPERTIES: ReadonlySet<WorktreeCardProperty> = new Set(['ports', 'tags'])
 
 export function phoneCardPropertyChoices<Choice extends WorkspaceViewChoice<WorktreeCardProperty>>(
   choices: readonly Choice[]

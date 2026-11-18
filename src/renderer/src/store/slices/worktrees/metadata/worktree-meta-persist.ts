@@ -1,4 +1,5 @@
 import { assertWorkspaceAttachmentWriteCapability } from '../../../../runtime/runtime-workspace-attachment-capabilities'
+import { assertWorkspaceTagWriteCapability } from '../../../../runtime/runtime-workspace-tag-capabilities'
 import type { WorkspaceAttachmentMutation } from '../../../../../../shared/workspace-attachments/workspace-attachment-mutation'
 import { getLegacyWorkspaceReviewSelectionUpdates } from '../../../../../../shared/workspace-attachments/workspace-attachment-legacy'
 import { WORKTREE_LINKED_ITEMS_RUNTIME_CAPABILITY } from '../../../../../../shared/workspace-attachments/workspace-attachment-capabilities'
@@ -164,6 +165,9 @@ async function persistWorktreeMetaUntracked(
         'Update the remote runtime to link Linear issues'
       )
     )
+  }
+  if ('tags' in updates) {
+    await assertWorkspaceTagWriteCapability(target)
   }
   let compatibleUpdates = updates
   const legacySelection = getLegacyWorkspaceReviewSelectionUpdates(updates)

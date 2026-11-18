@@ -96,6 +96,7 @@ describe('Store', () => {
       'jira-issue',
       'pr',
       'comment',
+      'tags',
       'ports',
       'inline-agents',
       'host'
@@ -165,6 +166,7 @@ describe('Store', () => {
       'automation',
       'cli',
       'comment',
+      'tags',
       'ports',
       'inline-agents',
       'host'
@@ -196,6 +198,7 @@ describe('Store', () => {
       'linear-issue',
       'jira-issue',
       'pr',
+      'tags',
       'ports',
       'inline-agents',
       'host'
@@ -220,7 +223,7 @@ describe('Store', () => {
     })
     const store = await createStore()
 
-    expect(store.getUI().worktreeCardProperties).toEqual(['status', 'unread', 'pr', 'host'])
+    expect(store.getUI().worktreeCardProperties).toEqual(['status', 'unread', 'pr', 'tags', 'host'])
     expect(store.getUI().worktreeCardProperties).not.toContain('branch')
     expect(store.getUI().worktreeCardProperties).not.toContain('ports')
     expect(store.getUI().worktreeCardProperties).not.toContain('inline-agents')
@@ -326,6 +329,7 @@ describe('Store', () => {
       'linear-issue',
       'jira-issue',
       'pr',
+      'tags',
       'ports',
       'inline-agents',
       'host'
@@ -359,6 +363,7 @@ describe('Store', () => {
       'issue',
       'linear-issue',
       'pr',
+      'tags',
       'host'
     ])
     expect(store.getUI().worktreeCardProperties).not.toContain('jira-issue')
@@ -470,7 +475,8 @@ describe('Store', () => {
         _inlineAgentsDefaultedForAllUsers: true,
         _expandedWorktreeCardPropertiesDefaulted: true,
         _jiraIssueWorktreeCardPropertyDefaulted: true,
-        _hostWorktreeCardPropertyDefaulted: true
+        _hostWorktreeCardPropertyDefaulted: true,
+        _tagsWorktreeCardPropertyDefaulted: true
       },
       githubCache: { pr: {}, issue: {} },
       workspaceSession: {}
@@ -479,6 +485,71 @@ describe('Store', () => {
 
     expect(store.getUI().worktreeCardProperties).toEqual(['status', 'unread', 'pr'])
     expect(store.getUI().worktreeCardProperties).not.toContain('host')
+  })
+
+  it('backfills tags once for Default profiles stamped before it joined the defaults', async () => {
+    writeDataFile({
+      schemaVersion: 1,
+      repos: [],
+      worktreeMeta: {},
+      settings: { compactWorktreeCards: false },
+      ui: {
+        worktreeCardProperties: ['status', 'unread', 'pr', 'host'],
+        _inlineAgentsDefaultedForAllUsers: true,
+        _expandedWorktreeCardPropertiesDefaulted: true,
+        _jiraIssueWorktreeCardPropertyDefaulted: true,
+        _hostWorktreeCardPropertyDefaulted: true
+      },
+      githubCache: { pr: {}, issue: {} },
+      workspaceSession: {}
+    })
+    const store = await createStore()
+
+    expect(store.getUI().worktreeCardProperties).toEqual(['status', 'unread', 'pr', 'tags', 'host'])
+    expect(store.getUI()._tagsWorktreeCardPropertyDefaulted).toBe(true)
+  })
+
+  it('preserves a deliberate tags removal after the backfill has run', async () => {
+    writeDataFile({
+      schemaVersion: 1,
+      repos: [],
+      worktreeMeta: {},
+      settings: { compactWorktreeCards: false },
+      ui: {
+        worktreeCardProperties: ['status', 'unread', 'pr', 'host'],
+        _inlineAgentsDefaultedForAllUsers: true,
+        _expandedWorktreeCardPropertiesDefaulted: true,
+        _jiraIssueWorktreeCardPropertyDefaulted: true,
+        _hostWorktreeCardPropertyDefaulted: true,
+        _tagsWorktreeCardPropertyDefaulted: true
+      },
+      githubCache: { pr: {}, issue: {} },
+      workspaceSession: {}
+    })
+    const store = await createStore()
+
+    expect(store.getUI().worktreeCardProperties).toEqual(['status', 'unread', 'pr', 'host'])
+  })
+
+  it('does not backfill tags into Compact profiles', async () => {
+    writeDataFile({
+      schemaVersion: 1,
+      repos: [],
+      worktreeMeta: {},
+      settings: { compactWorktreeCards: true },
+      ui: {
+        worktreeCardProperties: ['status', 'unread'],
+        _inlineAgentsDefaultedForAllUsers: true,
+        _expandedWorktreeCardPropertiesDefaulted: true,
+        _jiraIssueWorktreeCardPropertyDefaulted: true,
+        _hostWorktreeCardPropertyDefaulted: true
+      },
+      githubCache: { pr: {}, issue: {} },
+      workspaceSession: {}
+    })
+    const store = await createStore()
+
+    expect(store.getUI().worktreeCardProperties).not.toContain('tags')
   })
 
   it.each([

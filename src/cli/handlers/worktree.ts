@@ -1,11 +1,6 @@
+import type * as runtimeResults from '../../shared/runtime-types'
 import { parentCwdNextSteps, withWorktreeSelectorRecovery } from '../worktree-selector-recovery'
-import type {
-  RuntimeWorktreeListResult,
-  RuntimeWorktreePsResult,
-  RuntimeWorktreeRecord,
-  RuntimeWorktreeSetResult,
-  RuntimeWorktreeCreateResult
-} from '../../shared/runtime-types'
+
 import type { CommandHandler } from '../dispatch'
 import { printHookWarning, printPreservedBranchWarning } from './worktree-removal-warnings'
 import { requestWorktreeRemoval } from './worktree-removal-request'
@@ -28,9 +23,8 @@ import {
   resolveWorktreeCreateCwdContext,
   resolveCurrentWorktreeSelector
 } from '../selectors'
-import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
-import { parseCliAgent, readCliAgentLaunch } from '../agent-launch-request'
-import { createWorktreeWithAgent } from './worktree-create-agent-launch'
+import { readCliAgentLaunch } from '../agent-launch-request'
+import { createWorktreeWithAgent, getOptionalStartupAgent } from './worktree-create-agent-launch'
 import { printLineageSummary } from './worktree-lineage-summary'
 import { projectWorktreePsTerminalVerdict } from '../worktree-ps-terminal-verdict'
 import {
@@ -47,6 +41,8 @@ import {
 } from './worktree-create-parent-selector'
 import { getOptionalLinearIssueLinkFlag } from './worktree-linear-issue-link'
 import { getWorktreeReadFlags } from './worktree-unread-flag'
+import { getWorktreeCreateTags } from './worktree-tag-flags'
+import { getWorktreeSetTagAndBaseRefParams } from './worktree-base-ref-flags'
 import { getReviewTargetLinkFlags } from './worktree-review-link-flags'
 import { withSetupDecisionRecovery } from './worktree-setup-decision-recovery'
 import { assertGitLabLinkFlagProjectsMatch } from './worktree-gitlab-link-context'
@@ -55,20 +51,6 @@ import {
   getCreateReferenceInputs,
   resolveReferenceInputs
 } from '../reference-input'
-
-function getOptionalStartupAgent(flags: Map<string, string | boolean>): TuiAgent | undefined {
-  const agent = getPresentStringFlag(flags, 'agent')
-  if (agent === undefined) {
-    const needsAgent = ['prompt', 'model', 'effort', 'surface', 'retry-launch'].find((name) =>
-      flags.has(name)
-    )
-    if (needsAgent) {
-      throw new RuntimeClientError('invalid_argument', `--${needsAgent} requires --agent`)
-    }
-    return undefined
-  }
-  return parseCliAgent(agent)
-}
 
 function getOptionalSetupDecision(
   flags: Map<string, string | boolean>
@@ -88,13 +70,12 @@ function getOptionalSetupDecision(
 
 export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
   'worktree ps': async ({ flags, client, json }) => {
-    const result = await client.call<WithAnnotatedHostScope<RuntimeWorktreePsResult>>(
-      'worktree.ps',
-      {
-        limit: getOptionalPositiveIntegerFlag(flags, 'limit'),
-        ...(json && flags.has('agent-wait') ? { includeAgentWait: true } : {})
-      }
-    )
+    const result = await client.call<
+      WithAnnotatedHostScope<runtimeResults.RuntimeWorktreePsResult>
+    >('worktree.ps', {
+      limit: getOptionalPositiveIntegerFlag(flags, 'limit'),
+      ...(json && flags.has('agent-wait') ? { includeAgentWait: true } : {})
+    })
     await annotateOmittedHostScope(result.result)
     const worktrees = result.result.worktrees.map(projectWorktreePsTerminalVerdict)
     printResult({ ...result, result: { ...result.result, worktrees } }, json, () =>
@@ -102,26 +83,31 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
     )
   },
   'worktree list': async ({ flags, client, json }) => {
-    const result = await client.call<WithAnnotatedHostScope<RuntimeWorktreeListResult>>(
-      'worktree.list',
-      {
-        repo: getOptionalStringFlag(flags, 'repo'),
-        limit: getOptionalPositiveIntegerFlag(flags, 'limit')
-      }
-    )
+    const result = await client.call<
+      WithAnnotatedHostScope<runtimeResults.RuntimeWorktreeListResult>
+    >('worktree.list', {
+      repo: getOptionalStringFlag(flags, 'repo'),
+      limit: getOptionalPositiveIntegerFlag(flags, 'limit')
+    })
     await annotateOmittedHostScope(result.result)
     printResult(result, json, formatWorktreeList)
   },
   'worktree show': async ({ flags, client, cwd, json }) => {
-    const result = await client.call<{ worktree: RuntimeWorktreeRecord }>('worktree.show', {
-      worktree: await getRequiredWorktreeSelector(flags, 'worktree', cwd, client)
-    })
+    const result = await client.call<{ worktree: runtimeResults.RuntimeWorktreeRecord }>(
+      'worktree.show',
+      {
+        worktree: await getRequiredWorktreeSelector(flags, 'worktree', cwd, client)
+      }
+    )
     printResult(result, json, formatWorktreeShow)
   },
   'worktree current': async ({ client, cwd, json }) => {
-    const result = await client.call<{ worktree: RuntimeWorktreeRecord }>('worktree.show', {
-      worktree: await resolveCurrentWorktreeSelector(cwd, client, 'current')
-    })
+    const result = await client.call<{ worktree: runtimeResults.RuntimeWorktreeRecord }>(
+      'worktree.show',
+      {
+        worktree: await resolveCurrentWorktreeSelector(cwd, client, 'current')
+      }
+    )
     printResult(result, json, formatWorktreeShow)
   },
   'worktree create': async (context) => {
@@ -191,6 +177,7 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
       ...linearIssueLink,
       ...(linkedItems ? { linkedItems } : {}),
       comment: getOptionalStringFlag(flags, 'comment'),
+      tags: await getWorktreeCreateTags(flags, client),
       runHooks: flags.get('run-hooks') === true,
       activate,
       // CLI activation targets its runtime's desktop, never unrelated paired viewers.
@@ -214,7 +201,7 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
       return
     }
     const result = await withSetupDecisionRecovery(
-      client.call<RuntimeWorktreeCreateResult>('worktree.create', create)
+      client.call<runtimeResults.RuntimeWorktreeCreateResult>('worktree.create', create)
     )
     printHookWarning(result.result, json)
     printLineageSummary(result.result, json)
@@ -234,20 +221,18 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
     }
     const readFlags = getWorktreeReadFlags(flags)
     const reviewLinks = getReviewTargetLinkFlags(flags, { nullable: true })
-    const linearIssueLink = getOptionalLinearIssueLinkFlag(flags, 'linear-issue', {
-      allowNull: true
-    })
     const worktree = await getRequiredWorktreeSelector(flags, 'worktree', cwd, client)
     await assertGitLabLinkFlagProjectsMatch(flags, client, { worktree })
-    const pending = client.call<RuntimeWorktreeSetResult>('worktree.set', {
+    const pending = client.call<runtimeResults.RuntimeWorktreeSetResult>('worktree.set', {
       worktree,
       displayName: getOptionalStringFlag(flags, 'display-name'),
       ...reviewLinks,
-      ...linearIssueLink,
+      ...getOptionalLinearIssueLinkFlag(flags, 'linear-issue', { allowNull: true }),
       // An explicit empty value clears the stored comment.
       comment: getOptionalStringFlagAllowingEmpty(flags, 'comment'),
       workspaceStatus: getOptionalStringFlag(flags, 'workspace-status'),
       ...readFlags,
+      ...(await getWorktreeSetTagAndBaseRefParams(flags, client, worktree)),
       parentWorktree: await withWorktreeSelectorRecovery(
         getOptionalWorktreeSelector(flags, 'parent-worktree', cwd, client),
         parentCwdNextSteps(parentSelector),
@@ -273,9 +258,12 @@ export const WORKTREE_HANDLERS: Record<string, CommandHandler> = {
   },
   'worktree rm': async ({ flags, client, cwd, json }) => {
     const worktree = await getRequiredWorktreeSelector(flags, 'worktree', cwd, client)
-    const resolved = await client.call<{ worktree: RuntimeWorktreeRecord }>('worktree.show', {
-      worktree
-    })
+    const resolved = await client.call<{ worktree: runtimeResults.RuntimeWorktreeRecord }>(
+      'worktree.show',
+      {
+        worktree
+      }
+    )
     const hostId = resolved.result.worktree.hostId
     if (!hostId) {
       throw new RuntimeClientError(

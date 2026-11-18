@@ -47,6 +47,7 @@ export type RuntimeManagedWorktreeCreateArgs = {
   displayNameKind?: CreateWorktreeArgs['displayNameKind']
   telemetrySource?: WorkspaceCreateTelemetrySource
   workspaceStatus?: string
+  tags?: string[]
   manualOrder?: number
   nestWorkspaces?: boolean
   refreshLocalBaseRefOnWorktreeCreate?: boolean

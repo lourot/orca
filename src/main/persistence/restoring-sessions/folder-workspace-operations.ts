@@ -13,11 +13,12 @@ import { folderWorkspaceKey } from '../../../shared/workspace-scope'
 import { retireAtRestCommandContext } from '../../native-chat/agent-session-wire/at-rest-command-context'
 import { removeWorkspaceSessionOwnerEverywhere } from './session-owner-removal'
 import { findRepoRowForHostScopedWrite } from '../tracking-repos/repo-update-operations'
-import type { WorkspaceAttachmentMutation } from '../../../shared/workspace-attachments/workspace-attachment-mutation'
+import type { FolderWorkspacePersistenceUpdates } from './folder-workspace-update-types'
 import { normalizeWorkspaceAttachmentUpdate } from '../../../shared/workspace-attachments/workspace-attachments'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-inputs-switch'
-import { FOLDER_WORKSPACE_NOTE_FIELDS } from '../../folder-workspace-diff-comments'
+import { FOLDER_WORKSPACE_NOTE_FIELDS } from '../../workspaces/catalog/folder-workspace-diff-comments'
 import { applyWorkspaceColorTagUpdate } from '../../../shared/workspace-color-tag'
+import { applyNormalizedWorktreeTags } from '../../../shared/worktree/worktree-tags'
 
 export type FolderWorkspaceMutationOperations = {
   state: PersistedState
@@ -129,35 +130,7 @@ export class FolderWorkspacePersistenceOperations {
 
   updateFolderWorkspace(
     id: string,
-    updates: Partial<
-      Pick<
-        FolderWorkspace,
-        | 'name'
-        | 'folderPath'
-        | 'linkedTask'
-        | 'linkedItems'
-        | 'linkedTaskSourceContext'
-        | 'comment'
-        | 'isArchived'
-        | 'isUnread'
-        | 'isPinned'
-        | 'sortOrder'
-        | 'manualOrder'
-        | 'workspaceStatus'
-        | 'colorTag'
-        | 'createdWithAgent'
-        | 'pendingFirstAgentMessageRename'
-        | 'firstAgentMessageRenameError'
-        | 'lastActivityAt'
-        | 'smartTier'
-        | 'smartAt'
-        | 'lastTerminalUseAt'
-        | 'diffComments'
-        | 'externalConversations'
-        | 'generalNotes'
-      >
-    > &
-      WorkspaceAttachmentMutation
+    updates: FolderWorkspacePersistenceUpdates
   ): FolderWorkspace | null {
     const workspace = this.getFolderWorkspace(id)
     if (!workspace) {
@@ -244,6 +217,10 @@ export class FolderWorkspacePersistenceOperations {
       workspace.workspaceStatus = updates.workspaceStatus
     }
     applyWorkspaceColorTagUpdate(workspace, updates.colorTag)
+    if (updates.tags !== undefined) {
+      workspace.tags = updates.tags
+      applyNormalizedWorktreeTags(workspace)
+    }
     if (updates.createdWithAgent !== undefined) {
       workspace.createdWithAgent = updates.createdWithAgent
     }

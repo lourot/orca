@@ -678,6 +678,7 @@
       "automation": "Automation",
       "notes": "Notes",
       "ports": "Ports",
+      "tags": "Tags",
       "agentActivity": "Agent activity",
       "host": "Host",
       "githubIssues": "GitHub issues",

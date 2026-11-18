@@ -182,6 +182,7 @@ export type FolderWorkspacesApi = {
         | 'manualOrder'
         | 'workspaceStatus'
         | 'colorTag'
+        | 'tags'
         | 'createdWithAgent'
         | 'pendingFirstAgentMessageRename'
         | 'firstAgentMessageRenameError'

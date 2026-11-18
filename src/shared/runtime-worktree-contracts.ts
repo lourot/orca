@@ -83,6 +83,8 @@ export type RuntimeWorktreePsSummary = {
   childWorktreeIds: string[]
   displayName: string
   workspaceStatus: string
+  /** Absent when untagged, and from hosts that predate tags. */
+  tags?: string[]
   /** Optional so an older host that never publishes it stays wire-compatible. */
   colorTag?: string | null
   sortOrder: number

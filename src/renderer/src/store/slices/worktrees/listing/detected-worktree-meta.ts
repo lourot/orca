@@ -184,6 +184,7 @@ export function getFolderWorkspaceMetaUpdates(
         'lastActivityAt',
         'workspaceStatus',
         'colorTag',
+        'tags',
         'createdWithAgent',
         'pendingFirstAgentMessageRename',
         'firstAgentMessageRenameError',

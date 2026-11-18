@@ -139,6 +139,7 @@ export function folderWorkspaceToWorktree(folderWorkspace: FolderWorkspace): Wor
     pendingFirstAgentMessageRename: folderWorkspace.pendingFirstAgentMessageRename,
     firstAgentMessageRenameError: folderWorkspace.firstAgentMessageRenameError,
     workspaceStatus: folderWorkspace.workspaceStatus,
+    ...(folderWorkspace.tags !== undefined ? { tags: folderWorkspace.tags } : {}),
     colorTag: folderWorkspace.colorTag ?? null,
     diffComments: folderWorkspace.diffComments,
     generalNotes: folderWorkspace.generalNotes,
