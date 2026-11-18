@@ -77,6 +77,7 @@ type FolderWorkspaceUpdates = Partial<
     | 'manualOrder'
     | 'workspaceStatus'
     | 'colorTag'
+    | 'tags'
     | 'createdWithAgent'
     | 'pendingFirstAgentMessageRename'
     | 'firstAgentMessageRenameError'

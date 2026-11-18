@@ -125,6 +125,7 @@ ORCA worktree create --name related-task --parent-worktree active --json
 ORCA worktree create --name child-task --parent-worktree active --agent codex --prompt "hi" --json
 ORCA worktree create --name independent-task --no-parent --json
 ORCA worktree create --name review-task --parent-worktree active --pr 123 --json
+ORCA worktree create --repo id:<repoId> --name billing-fix --tag billing --tag api --json
 ```
 
 A native folder parent with an explicit Git destination:
@@ -156,9 +157,12 @@ ORCA worktree set --worktree id:<repoId>::<worktreePath> --display-name "My Task
 ORCA worktree set --worktree active --comment "reproduced bug; testing fix" --json
 ORCA worktree set --worktree active --workspace-status in-review --json
 ORCA worktree set --worktree active --unread --json
+ORCA worktree set --worktree active --tag billing --untag api --json
+ORCA worktree set --worktree active --tags null --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --parent-worktree id:<parentRepoId>::<parentPath> --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --no-parent --json
 ORCA worktree set --worktree id:<repoId>::<worktreePath> --parent-worktree folder:<folderId> --json
+ORCA worktree set --worktree active --base-ref <ref> --json
 ORCA worktree set --worktree active --gitlab-issue '#42' --gitlab-mr '!77' --json
 ORCA worktree set --worktree active --pr null --gitlab-mr null --json
 ORCA worktree rm --worktree id:<repoId>::<worktreePath> --force --json
@@ -252,6 +256,8 @@ Update after a repro, fix, validation, handoff, or blocker. Keep it short and cu
 
 Card status uses `--workspace-status <id>`; defaults are `todo`, `in-progress`, `in-review`, `completed`. `--unread` puts the workspace's unread dot in the sidebar to ask for a person's attention; `--read` clears it.
 
+Tags label workspaces for the sidebar's tag filter. `--tag` and `--untag` repeat and keep the other tags; `--tags a,b` replaces the set and `--tags null` clears it. `worktree create --tag` labels a new workspace in the same call. Tags match case-insensitively. `worktree set` tag flags apply to git worktrees only; older hosts refuse them.
+
 Issue/review links: `--pr` writes the GitHub pull request number; `--gitlab-issue` and
 `--gitlab-mr` write separate GitLab numbers and accept `#42` / `!77` respectively.
 All numbers must be positive safe integers. The GitLab flags also accept HTTP(S) URLs
@@ -299,8 +305,9 @@ Terminal rules:
 - A chat tab has no terminal handle, so `terminal rename` cannot rename it. Use `ORCA chat rename --session <sessionId> --name "New Name" --json` with the `sessionId` `agent launch` printed; inside a chat, omit `--session` to rename that chat.
 - `terminal create --title` and `terminal rename` set the tab title, which `terminal list` reports under `visualLayouts`. `terminal set-pane-title` sets one pane's title, reported as `terminals[].paneTitle`. `terminals[].title` may be the tab title or the running program's own title, which agents repaint constantly, so never match on it to re-find a terminal.
 - `terminals[].agentIdentity`, when present, is only the agent type (e.g. `codex`), not a session identity, so two Codex panes share it. To find a specific agent's terminal, join `worktree ps --json` `agents[].paneKey` (`<tabId>:<leafId>`) to the `tabId` and `leafId` of a `terminal list` row to get its handle.
-- `terminal switch` asks an Orca window to show a terminal, so run it only when the user asked to switch. Commands that act on one terminal take `--terminal <handle>`, so they never need a switch.
-- `terminal switch --environment <name>` asks that server's window first, then this machine's desktop app if the server succeeds without confirming; `navigated: false` means neither confirmed it.
+- `terminals[].providerSession` (also on `terminal show`), when present, is the pane agent's own conversation (`agent`, `key`, `id`, optional `cwd` and `transcriptPath`), not an Orca session id. Use it to address that agent through its own interface, such as a Claude Code `session_id` or an OpenCode session. It is absent when unknown, stale, exited, or on an SSH or remote host.
+- A paired server has no window. `terminal switch --environment <name>` moves the desktop app on this machine to that server's terminal, and reports `navigated: false` when no desktop here shows that server.
+- After messaging a pane's agent through its own interface (not `terminal send`), log it on the Messages page: `orca message-log record --terminal <handle> --text-file <f> --transport claude-inbox|opencode-api [--outcome refused --reason <why>]`. `terminal send` logs itself.
 - Use `terminal read` before `terminal send` unless the next input is obvious.
 - `terminal read` returns accumulated output with escape sequences stripped, not the rendered screen, so anything that repaints (shells, progress bars, TUIs) reads as stacked fragments. Use `--screen` whenever the answer depends on what the terminal actually shows.
 - `--screen` and `--cursor` are mutually exclusive: a screen read is the current frame and has no history to page.

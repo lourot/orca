@@ -1,6 +1,7 @@
 import { createFolderWorkspaceCreateAction } from './folder-workspace-creation'
 import { createFolderWorkspaceDeleteAction } from './folder-workspace-removal'
 import { assertWorkspaceAttachmentWriteCapability } from '../../runtime/workspace-links/runtime-workspace-attachment-capabilities'
+import * as writeChecks from '../../runtime/runtime-workspace-tag-capabilities'
 import { getWorkspaceAttachments } from '../../../../shared/workspace-attachments/workspace-attachments'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
@@ -94,8 +95,8 @@ export function createFolderWorkspaceMutationActions(
         }
       }
       const updateIdentity = getFolderWorkspaceUpdateIdentity(ownerHostId, folderWorkspaceId)
-      if (target.kind === 'environment' && updates.linkedItems !== undefined) {
-        await assertWorkspaceAttachmentWriteCapability(target, updates)
+      if (writeChecks.needsFolderWorkspaceWriteCapabilityCheck(target, updates)) {
+        await writeChecks.assertFolderWorkspaceWriteCapabilities(target, updates)
       }
       // Why: same gate as folderWorkspace.create — an older paired runtime would drop the Jira link silently.
       if (

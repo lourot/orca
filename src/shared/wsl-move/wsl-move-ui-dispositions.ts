@@ -218,6 +218,7 @@ export const UI_STATE_GLOBAL_FIELDS = [
   '_museStatusBarDefaultAdded',
   '_portsStatusBarDefaultAdded',
   '_sortBySmartMigrated',
+  '_tagsWorktreeCardPropertyDefaulted',
   '_workspaceStatusesDefaultOrderMigrated',
   '_workspaceStatusesDefaultVisualsMigrated',
   '_workspaceStatusesDefaultWorkflowMigrated',

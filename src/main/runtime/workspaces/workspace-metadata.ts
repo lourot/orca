@@ -2,44 +2,32 @@ import type {
   RemoteFetchResult,
   RemoteTrackingBase
 } from '../repositories/runtime-remote-fetch-controller'
-import type { WorktreeBaseStatusEvent } from '../../../shared/worktree/base-refs/base-ref-drift-types'
-import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
-import type { GitPushTarget, WorkspaceBotOwner } from '../../../shared/worktree/types'
+import type { WorktreeBaseStatusEvent } from '../../../shared/worktree/base-ref-drift-types'
+import { probeRuntimeWorktreeDrift } from './metadata/runtime-worktree-drift-probe'
 import {
   persistRuntimeManagedWorktreeSortOrder,
-  updateRuntimeManagedWorktreeMetadata
+  updateRuntimeManagedWorktreeMetadata,
+  type ManagedWorktreeMetaUpdates
 } from './metadata/runtime-managed-worktree-metadata'
-import type { CrossStoreParentRef } from '../../../shared/worktree/lineage-types'
 import { RuntimeWorktreeReviewBase } from './metadata/runtime-worktree-review-base'
-import type { WorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-import {
-  folderWorkspaceKey,
-  parseWorkspaceKey
-} from '../../../shared/workspace/identity/workspace-scope'
-import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
-import { WORKSPACE_RECORD_DOMAINS } from '../../persistence/profile-save-domains'
-import { countUnreadWorkspaces } from './metadata/unread-workspace-count'
-import { ownsHostReadMarks } from '../../bots/team-share/teammate-rules'
-import type { RpcCallerScope } from '../rpc/callers/rpc-caller-scope'
-
-function writesWorkspaceRecords(domains: readonly string[] | undefined): boolean {
-  return domains === undefined || WORKSPACE_RECORD_DOMAINS.some((d) => domains.includes(d))
-}
+import { installBaseRefRetargetOnBranchDeletion } from '../../worktree-base-ref-retarget'
+import { reconcileMissingBaseRefs } from '../../worktree-missing-base-ref-reconcile'
+import type { Repo } from '../../../shared/repo-types'
 
 export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase {
-  countUnreadWorkspaces(): number {
-    return countUnreadWorkspaces(this.store)
-  }
+  // Worktrees based on a branch Orca deletes move to a base that still exists.
+  protected readonly uninstallBaseRefRetarget = installBaseRefRetargetOnBranchDeletion(
+    this.store,
+    (repoId) => this.notifyWorktreesChanged(repoId, { invalidateGitScans: false })
+  )
 
-  /** Every unread write (window, phone, CLI, activation) lands in a workspace record; activity stamps that keep the flags are skipped. */
-  onUnreadStateWritten(listener: () => void): () => void {
-    return (
-      this.store?.onStateWritten?.((domains, options) => {
-        if (!options?.preservesUnreadState && writesWorkspaceRecords(domains)) {
-          listener()
-        }
-      }) ?? (() => {})
-    )
+  /** Clears bases whose ref was deleted outside Orca; throttled per repo, never blocks the listing. */
+  protected reconcileMissingBaseRefs(repo: Repo): void {
+    if (this.store) {
+      void reconcileMissingBaseRefs(this.store, repo, (repoId) =>
+        this.notifyWorktreesChanged(repoId, { invalidateGitScans: false })
+      ).catch((error: unknown) => console.warn('[worktrees] Base ref reconcile failed', error))
+    }
   }
 
   recordOptimisticReconcileToken(worktreeId: string): string {
@@ -85,23 +73,7 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
     })
   }
 
-  /** A teammate's write leaves the owner's unread mark (rule 6). */
-  async updateManagedWorktreeMeta(
-    worktreeSelector: string,
-    requested: Omit<Partial<WorktreeMeta>, 'pushTarget'> & {
-      pushTarget?: GitPushTarget | null
-      /** Paired Hand to bot owner stamp; verified against this store's installationId. */
-      handedOverBotOwner?: WorkspaceBotOwner
-      lineage?: {
-        parentWorktree?: string
-        matchFolderWorkspaces?: boolean
-        crossStoreParent?: CrossStoreParentRef
-        crossStoreParentIsBotHome?: true
-        noParent?: boolean
-      }
-    },
-    writer: RpcCallerScope | undefined
-  ) {
+  async updateManagedWorktreeMeta(worktreeSelector: string, updates: ManagedWorktreeMetaUpdates) {
     if (!this.store) {
       throw new Error('runtime_unavailable')
     }

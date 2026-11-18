@@ -115,6 +115,7 @@ export function mergeWorktree(
     ...(meta?.pushTarget !== undefined ? { pushTarget: meta.pushTarget } : {}),
     ...(meta?.priorWorktreeIds !== undefined ? { priorWorktreeIds: meta.priorWorktreeIds } : {}),
     workspaceStatus: meta?.workspaceStatus ?? DEFAULT_WORKSPACE_STATUS_ID,
+    ...(meta?.tags !== undefined ? { tags: meta.tags } : {}),
     colorTag: meta?.colorTag ?? null,
     diffComments: meta?.diffComments,
     generalNotes: meta?.generalNotes,
