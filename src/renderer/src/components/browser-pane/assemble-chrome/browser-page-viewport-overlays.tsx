@@ -111,6 +111,7 @@ export function BrowserPageViewportOverlays({
         guestSurfaceRef={webviewRef}
         browserOverlayViewport={browserOverlayViewport}
         worktreeId={worktreeId}
+        pageId={browserTab.id}
         currentUrl={browserTab.url}
         toolSwitch={toolSwitch}
         canPickElements={canPickElements}

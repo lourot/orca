@@ -5,18 +5,8 @@ import {
 import { GrabNativeKeySession } from '../../../element-grab/grab-native-key-session'
 import { isPickedElementPresent } from '../../../element-grab/grab-picked-element'
 import { webContents } from 'electron'
-import {
-  requestGrabExecution,
-  grabDocumentScope,
-  retireGrabOverlay,
-  whenGrabScriptLaneIdle,
-  type GrabDocumentScope
-} from '../../../element-grab/grab-guest-execution'
-import {
-  runGrabOverlayScript,
-  sendGrabLabelAvoidArea
-} from '../../../element-grab/grab-overlay-commands'
-import { clampGrabPayload } from '../../../element-grab/browser-grab-payload'
+import { buildGuestOverlayScript } from '../../../element-grab/grab-guest-script'
+import { clampGrabPayload, clampGrabSelectedText } from '../../../element-grab/browser-grab-payload'
 import { captureSelectionScreenshot as captureGrabSelectionScreenshot } from '../../../element-grab/browser-grab-screenshot'
 import { captureCleanDocumentPage } from '../../../element-grab/grab-clean-page-capture'
 import type { BrowserCleanPageCapture } from '../../../../../shared/browser/element-grab/browser-grab-clean-capture'
@@ -34,6 +24,32 @@ import type {
   BrowserGrabLabelAvoidArea
 } from '../../../../../shared/browser/element-grab/browser-grab-types'
 import { BrowserManagerViewport } from '../viewport/browser-manager-viewport'
+import {
+  buildResolveBrowserAnnotationAnchorsScript,
+  parseResolvedBrowserAnnotationAnchors,
+  type BrowserAnnotationAnchorRequest,
+  type BrowserResolvedAnnotationAnchor
+} from '../../../../../shared/browser-annotation-anchor-resolution'
+import { BROWSER_ANNOTATION_VIEWPORT_BRIDGE_WORLD_ID } from '../../../../../shared/browser/annotations/browser-annotation-viewport-bridge'
+import { GRAB_MODE_SCRIPT_TIMEOUT_MS, settleGrabAwait } from '../../../browser-grab-await-timeout'
+
+// Electron's executeJavaScript waits for did-stop-loading, so a guest destroyed mid-load never settles it.
+function runOverlayScript(guest: Electron.WebContents, mode: 'arm' | 'teardown'): Promise<boolean> {
+  const ran = new Promise<boolean>((resolve) => {
+    const settle = (result: boolean): void => {
+      guest.off('destroyed', onDestroyed)
+      resolve(result)
+    }
+    const onDestroyed = (): void => settle(false)
+    guest.once('destroyed', onDestroyed)
+    guest.executeJavaScript(buildGuestOverlayScript(mode)).then(
+      () => settle(true),
+      () => settle(false)
+    )
+  })
+  // A live guest whose load never stops would otherwise block every later grab request for the page.
+  return settleGrabAwait(ran, false, 'set-grab-mode', GRAB_MODE_SCRIPT_TIMEOUT_MS)
+}
 
 const LABEL_SYNC_ATTEMPTS = 4
 
@@ -45,78 +61,22 @@ type LabelSync = {
 }
 
 export abstract class BrowserManagerGrab extends BrowserManagerViewport {
-  /** One advisory footprint delivery per page; a newer footprint joins it instead of racing it. */
-  private readonly labelSyncByTabId = new Map<string, LabelSync>()
-  /** The annotate palette's footprint per page, re-sent to each newly armed picker. */
-  private readonly grabLabelAvoidAreaByTabId = new Map<
-    string,
-    { area: BrowserGrabLabelAvoidArea; rendererWebContentsId: number }
-  >()
-  /** Private preload key ownership for the current document and hosting renderer. */
-  private readonly nativeKeysByTabId = new Map<string, GrabNativeKeySession>()
-  isGrabPickedElementPresent(
-    selectionId: string,
-    guest: Electron.WebContents,
-    interactive = false
-  ): Promise<boolean | null> {
-    return isPickedElementPresent(guest, selectionId, interactive)
+  /** Throttle leases held while a page's picker is armed, so hover and capture keep painting. */
+  private readonly grabActiveReleaseByPageId = new Map<string, () => void>()
+
+  /** Ends the page's armed-picker lease; idle guests return to upstream's background throttling. */
+  releaseGrabGuestActive(browserTabId: string): void {
+    const release = this.grabActiveReleaseByPageId.get(browserTabId)
+    this.grabActiveReleaseByPageId.delete(browserTabId)
+    release?.()
   }
 
-  async setGrabLabelAvoidArea(
-    browserTabId: string,
-    area: BrowserGrabLabelAvoidArea | null,
-    rendererWebContentsId: number
-  ): Promise<boolean> {
-    const guest = this.getAuthorizedGuest(browserTabId, rendererWebContentsId)
-    const retained = this.grabLabelAvoidAreaByTabId.get(browserTabId)
-    // Guest loss permits only its recorded owner to clear the retained footprint.
-    if (!guest && (area !== null || retained?.rendererWebContentsId !== rendererWebContentsId)) {
-      return false
-    }
-    if (area) {
-      this.grabLabelAvoidAreaByTabId.set(browserTabId, { area, rendererWebContentsId })
-    } else {
-      this.grabLabelAvoidAreaByTabId.delete(browserTabId)
-    }
-    if (guest) {
-      return this.syncLabelAvoidArea(browserTabId, guest, grabDocumentScope(guest))
-    }
-    return true
-  }
-
-  /** Busy execution delays the footprint instead of failing it; each attempt reads the newest one. */
-  private syncLabelAvoidArea(
-    browserTabId: string,
-    guest: Electron.WebContents,
-    scope: GrabDocumentScope
-  ): Promise<boolean> {
-    const running = this.labelSyncByTabId.get(browserTabId)
-    if (running && running.guest === guest && running.scope === scope) {
-      running.dirty = true
-      return running.done
-    }
-    const sync: LabelSync = { guest, scope, dirty: true, done: Promise.resolve(false) }
-    this.labelSyncByTabId.set(browserTabId, sync)
-    const isCurrent = (): boolean => this.labelSyncByTabId.get(browserTabId) === sync
-    sync.done = (async (): Promise<boolean> => {
-      // Starts after the caller's synchronous turn so a footprint set in the same turn joins this attempt.
-      await Promise.resolve()
-      let applied = false
-      for (let attempt = 0; sync.dirty && attempt < LABEL_SYNC_ATTEMPTS && isCurrent(); attempt++) {
-        sync.dirty = false
-        const area = this.grabLabelAvoidAreaByTabId.get(browserTabId)?.area ?? null
-        applied = await sendGrabLabelAvoidArea(guest, area, scope)
-        if (!applied && !guest.isDestroyed() && scope.current) {
-          sync.dirty = true
-          await whenGrabScriptLaneIdle(guest)
-        }
-      }
-      if (isCurrent()) {
-        this.labelSyncByTabId.delete(browserTabId)
-      }
-      return applied
-    })()
-    return sync.done
+  private holdGrabGuestActive(browserTabId: string, guest: Electron.WebContents): void {
+    // Acquire before releasing the previous lease so a re-arm never drops the count to zero, which
+    // would re-throttle and replay a hide on the visible guest mid-annotation.
+    const previous = this.grabActiveReleaseByPageId.get(browserTabId)
+    this.grabActiveReleaseByPageId.set(browserTabId, this.holdGuestActive(guest.id))
+    previous?.()
   }
 
   /** Authorize tools for browsing and document guests; documents stay outside browsing maps. */
@@ -159,68 +119,23 @@ export abstract class BrowserManagerGrab extends BrowserManagerViewport {
     onUnavailable?: () => void,
     paletteKeys = true
   ): Promise<boolean> {
-    if (signal?.aborted || canDeliver?.() === false) {
-      return false
-    }
-    const scope = grabDocumentScope(guest)
-    this.nativeKeysByTabId.get(browserTabId)?.stop()
-    this.nativeKeysByTabId.delete(browserTabId)
     if (!enabled) {
+      const hadActiveGrabOp = this.hasActiveGrabOp(browserTabId)
       this.cancelGrabOp(browserTabId, 'user')
-      retireGrabOverlay(scope)
-      return (
-        (await runGrabOverlayScript(guest, 'teardown', signal, scope)) === true &&
-        scope.current &&
-        canDeliver?.() !== false &&
-        !signal?.aborted
-      )
+      this.releaseGrabGuestActive(browserTabId)
+      if (hadActiveGrabOp) {
+        return true
+      }
+      return runOverlayScript(guest, 'teardown')
     }
+    // Keep the guest unthrottled while armed so hover frames and the pick screenshot keep running.
+    this.holdGrabGuestActive(browserTabId, guest)
     // Arm eagerly so hover feedback appears before selection starts.
-    const armed = await runGrabOverlayScript(guest, 'arm', signal, scope)
-    if (signal?.aborted || canDeliver?.() === false || !scope.current) {
-      if (armed) {
-        retireGrabOverlay(scope)
-      }
-      return false
+    const armed = await runOverlayScript(guest, 'arm')
+    if (!armed) {
+      this.releaseGrabGuestActive(browserTabId)
     }
-    // Advisory: a busy lane delays the footprint but never turns a completed arm into a failure.
-    if (armed && this.grabLabelAvoidAreaByTabId.has(browserTabId)) {
-      void this.syncLabelAvoidArea(browserTabId, guest, scope)
-    }
-    let keys: GrabNativeKeySession | null = null
-    let keysReady = true
-    if (armed && host) {
-      const session = new GrabNativeKeySession(
-        guest,
-        host,
-        browserTabId,
-        () => {
-          if (this.nativeKeysByTabId.get(browserTabId) === session) {
-            this.nativeKeysByTabId.delete(browserTabId)
-          }
-        },
-        canDeliver,
-        onUnavailable,
-        paletteKeys
-      )
-      keys = session
-      this.nativeKeysByTabId.set(browserTabId, session)
-      keysReady =
-        (await recoverBrowserInputGuard(guest)) &&
-        (await session.setEnabled(!isAgentInjectingKeyboard(guest)))
-    }
-    const delivered =
-      armed === true && keysReady && scope.current && canDeliver?.() !== false && !signal?.aborted
-    // A failed key handshake, or one superseded meanwhile (a successor cancelled before it ran never retires this
-    // picker), must not leave the picker drawn or its keys live.
-    if (armed && !delivered) {
-      retireGrabOverlay(scope)
-      keys?.stop()
-      if (keys && this.nativeKeysByTabId.get(browserTabId) === keys) {
-        this.nativeKeysByTabId.delete(browserTabId)
-      }
-    }
-    return delivered
+    return armed
   }
 
   async awaitGrabSelection(
@@ -228,16 +143,10 @@ export abstract class BrowserManagerGrab extends BrowserManagerViewport {
     opId: string,
     guest: Electron.WebContents
   ): Promise<BrowserGrabResult> {
-    const keys = this.nativeKeysByTabId.get(browserTabId)
     const result = await this.grabSessionController.awaitGrabSelection(browserTabId, opId, guest)
-    if (
-      result.kind !== 'selected' &&
-      result.kind !== 'context-selected' &&
-      !this.grabSessionController.hasActiveGrabOp(browserTabId) &&
-      this.nativeKeysByTabId.get(browserTabId) === keys
-    ) {
-      keys?.stop()
-      this.nativeKeysByTabId.delete(browserTabId)
+    // 'user' also marks a replaced op, whose page is being re-armed and still needs the lease.
+    if (result.kind === 'error' || (result.kind === 'cancelled' && result.reason !== 'user')) {
+      this.releaseGrabGuestActive(browserTabId)
     }
     return result
   }
@@ -268,22 +177,41 @@ export abstract class BrowserManagerGrab extends BrowserManagerViewport {
     )
   }
 
-  captureCleanPage(
-    guest: Electron.WebContents,
-    signal: AbortSignal
-  ): Promise<BrowserCleanPageCapture | null> {
-    // A readback waiting for the lane must not submit after the page moved on to another document.
-    const scope = grabDocumentScope(guest)
-    const sameDocument = (): boolean => scope.current && grabDocumentScope(guest) === scope
-    const hold = (): (() => void) => this.holdPaintForCapture(guest.id)
-    return captureCleanDocumentPage(guest, signal, hold, sameDocument)
+  /** Re-finds saved notes' elements after a reload; runs isolated so page scripts cannot spoof it. */
+  async resolveAnnotationAnchors(
+    anchors: readonly BrowserAnnotationAnchorRequest[],
+    guest: Electron.WebContents
+  ): Promise<BrowserResolvedAnnotationAnchor[]> {
+    if (anchors.length === 0) {
+      return []
+    }
+    try {
+      const raw: unknown = await guest.executeJavaScriptInIsolatedWorld(
+        BROWSER_ANNOTATION_VIEWPORT_BRIDGE_WORLD_ID,
+        [{ code: buildResolveBrowserAnnotationAnchorsScript(anchors) }],
+        false
+      )
+      return parseResolvedBrowserAnnotationAnchors(raw, anchors)
+    } catch {
+      return []
+    }
   }
 
-  private async readHoverOverlayPayload(
-    guest: Electron.WebContents,
-    overlayAction:
-      | { action: 'extractHover' }
-      | { action: 'navigateDom'; argument: BrowserDomNavDirection }
+  /** Text selected inside the picked element since the pick; null when none or no pick is open. */
+  async readGrabSelectedText(guest: Electron.WebContents): Promise<string | null> {
+    try {
+      return clampGrabSelectedText(
+        await guest.executeJavaScript(buildGuestOverlayScript('readSelectedText'))
+      )
+    } catch {
+      return null
+    }
+  }
+
+  /** Preserve the active selection overlay and awaitClick listener. */
+  async extractHoverPayload(
+    _browserTabId: string,
+    guest: Electron.WebContents
   ): Promise<BrowserGrabPayload | null> {
     try {
       const execution = await requestGrabExecution(guest, '', {

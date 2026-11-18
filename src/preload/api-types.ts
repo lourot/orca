@@ -24,27 +24,27 @@ import type { AiVaultApi } from './api/ai-vault/ai-vault-api'
 import type { AppApi, E2EApi, PlatformApi } from './api/app-api'
 import type { AutomationsApi } from './api/automations/automation-api'
 import type { BrowserApi } from './api/browser/browser-api'
-import type { CliApi } from './api/cli-install/cli-install-api'
-import type { OrcaUninstallApi } from './api/orca-uninstall/orca-uninstall-api'
-import type { CrashReportsApi, FeedbackApi } from './api/diagnostics/crash-report-api'
-import type { DashboardApi, TerminalPreviewApi } from './api/window-ui/dashboard-api'
-import type { DocPreviewApi } from './api/document-preview/doc-preview-api'
-import type { EmulatorApi } from './api/emulator/emulator-api'
-import type { EphemeralVmApi } from './api/cloud-workspaces/ephemeral-vm-api'
-import type { ExportApi, FilesystemApi } from './api/filesystem/filesystem-api'
-import type { GitInspectionApi } from './api/source-control/git-inspection-api'
-import type { GitOperationApi } from './api/source-control/git-operation-api'
-import type { GithubAccountApi } from './api/github/github-account-api'
-import type { GithubPullRequestApi } from './api/github/github-pull-request-api'
-import type { GithubWorkItemApi } from './api/github/github-work-item-api'
-import type { GitLabApi } from './api/gitlab/gitlab-api'
-import type { BitbucketApi, HostedReviewApi } from './api/hosted-review/hosted-review-api'
-import type { JiraApi } from './api/work-items/jira-api'
-import type { LinearApi } from './api/work-items/linear-api'
-import type { MobileApi } from './api/mobile/mobile-api'
-import type { NativeChatApi } from './api/native-chat/native-chat-api'
-import type { OnboardingApi, StarNagApi } from './api/onboarding/onboarding-api'
-import type { OrcaProfileApi } from './api/profiles/orca-profile-api'
+import type { BrowserAnnotationAnchorApi } from './api/browser-annotation-anchor-api'
+import type { CliApi } from './api/cli-install-api'
+import type { CrashReportsApi, FeedbackApi } from './api/crash-report-api'
+import type { DashboardApi, TerminalPreviewApi } from './api/dashboard-api'
+import type { DocPreviewApi } from './api/doc-preview-api'
+import type { EmulatorApi } from './api/emulator-api'
+import type { EphemeralVmApi } from './api/ephemeral-vm-api'
+import type { ExportApi, FilesystemApi } from './api/filesystem-api'
+import type { GitInspectionApi } from './api/git-inspection-api'
+import type { GitOperationApi } from './api/git-operation-api'
+import type { GithubAccountApi } from './api/github-account-api'
+import type { GithubPullRequestApi } from './api/github-pull-request-api'
+import type { GithubWorkItemApi } from './api/github-work-item-api'
+import type { GitLabApi } from './api/gitlab-api'
+import type { BitbucketApi, HostedReviewApi } from './api/hosted-review-api'
+import type { JiraApi } from './api/jira-api'
+import type { LinearApi } from './api/linear-api'
+import type { MobileApi } from './api/mobile-api'
+import type { NativeChatApi } from './api/native-chat-api'
+import type { OnboardingApi, StarNagApi } from './api/onboarding-api'
+import type { OrcaProfileApi } from './api/orca-profile-api'
 import type {
   ComputerUsePermissionsApi,
   DeveloperPermissionsApi,
@@ -161,7 +161,7 @@ export type PreloadApi = {
   skills: SkillsApi
   pet: PetApi
   appIcon: AppIconApi
-  browser: BrowserApi
+  browser: BrowserApi & BrowserAnnotationAnchorApi
   browserPasswords: BrowserPasswordsApi
   emulator: EmulatorApi
   hooks: HooksApi

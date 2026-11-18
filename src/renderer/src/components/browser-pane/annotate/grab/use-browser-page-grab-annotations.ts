@@ -14,15 +14,14 @@ import { browserAnnotationLimitMessage } from '../delivery/browser-annotation-li
 import {
   createBrowserAnnotationId,
   createBrowserAnnotationPayload,
-  DEFAULT_BROWSER_ANNOTATION_PRIORITY,
-  forgetBrowserOverlayTarget
-} from '../../describe-page/browser-annotation-geometry'
-import { useGrabToastState } from './grab-toast-anchor'
-import { useBrowserPageAnnotationViewportTracking } from '../viewport/use-browser-page-annotation-viewport-tracking'
-import { grabHoverStillCurrent, runBrowserGrabActionShortcut } from './browser-page-grab-action'
-import { annotationAddedGrabToastMessage, copiedGrabToastMessage } from './grab-toast-messages'
-import { useGrabScreenshotCopy } from '../capture/use-grab-screenshot-copy'
-import { useGrabCopyHandlers } from './use-grab-copy-handlers'
+  DEFAULT_BROWSER_ANNOTATION_PRIORITY
+} from '../describe-page/browser-annotation-geometry'
+import { useBrowserPageAnnotationViewportTracking } from './use-browser-page-annotation-viewport-tracking'
+import { runBrowserGrabActionShortcut } from './browser-page-grab-action'
+import { grabToastPositionIn } from './browser-grab-toast-position'
+import { useGrabIdleTimeoutNotice } from './use-grab-idle-timeout-notice'
+import { usePendingAnnotationDraft } from './use-pending-annotation-draft'
+import { useGrabScreenshotCopy } from './use-grab-screenshot-copy'
 import type {
   BrowserPageGrabAnnotations,
   BrowserPageGrabAnnotationsOptions
@@ -44,21 +43,11 @@ export function useBrowserPageGrabAnnotations({
   const toolTargetIdRef = useRef(toolTargetId)
   const [grabIntent, setGrabIntent] = useState<GrabIntent>('copy')
   const grabIntentRef = useRef(grabIntent)
-  const [pendingAnnotationPayload, setPendingAnnotationPayload] =
-    useState<BrowserGrabPayload | null>(null)
-  const pendingAnnotationPayloadRef = useRef<BrowserGrabPayload | null>(null)
-  const grabSessionRef = useRef(0)
-  const grabIdle = grab.state === 'idle'
-  const { claimGrabToast, copyGrabScreenshot } = useGrabScreenshotCopy()
-  useLayoutEffect(() => {
-    grabSessionRef.current += 1
-    // A screenshot copy still writing to the clipboard belongs to the session it started in; its toast is stale now.
-    claimGrabToast()
-  }, [claimGrabToast, grabIdle, grabIntent, toolTargetId])
-  // Every way out of picking (Done, Esc, the toolbar, navigation) ends here: an unsaved comment card can't outlive it.
-  if (grab.state === 'idle' && pendingAnnotationPayload !== null) {
-    setPendingAnnotationPayload(null)
-  }
+  const draft = usePendingAnnotationDraft(browserTabId)
+  const { pendingAnnotationPayload, setPendingAnnotationPayload, pendingAnnotationPayloadRef } =
+    draft
+  // Place the toast beside the selected element without covering it.
+  const [grabToast, setGrabToast] = useState<BrowserPageGrabToastState | null>(null)
   const grabRef = useRef(grab)
   const grabPayloadRef = useRef(grab.payload)
   const browserAnnotationsLengthRef = useRef(browserAnnotationsLength)
@@ -87,24 +76,40 @@ export function useBrowserPageGrabAnnotations({
       claimGrabToast
     })
 
-  const multiSelection = useBrowserPageGrabMultiSelection({
-    grab,
-    grabIntent,
-    toolTargetIdRef,
-    browserAnnotationsLengthRef,
-    pendingAnnotationPayloadRef,
-    setPendingAnnotationPayload,
-    setBrowserOverlayViewport,
-    showGrabToast,
-    recordFeatureInteraction
-  })
-  const {
-    selectedPayloads,
-    selectedPayloadsRef,
-    setSelectedPayloads,
-    handleCopySelectedElements,
-    ...restMultiSelection
-  } = multiSelection
+  const dismissGrabToast = useCallback(() => {
+    claimGrabToast()
+    clearTimeout(grabToastTimerRef.current)
+    setGrabToast(null)
+    // Why: only rearm while 'confirming'; if a C/S shortcut already rearmed (state 'armed'), skip to avoid a double-rearm race.
+    if (
+      grabRef.current.state === 'confirming' &&
+      !(grabIntentRef.current === 'annotate' && pendingAnnotationPayloadRef.current)
+    ) {
+      grabRef.current.rearm()
+    }
+  }, [claimGrabToast])
+
+  const showGrabToast = useCallback(
+    (message: string, type: 'success' | 'error', payload?: BrowserGrabPayload | null) => {
+      if (!mountedRef.current) {
+        return
+      }
+      const position = grabToastPositionIn(payload, containerRef, webviewRef)
+      claimGrabToast()
+      clearTimeout(grabToastTimerRef.current)
+      setGrabToast({ message, type, ...position, payload: payload ?? null })
+      grabToastTimerRef.current = setTimeout(() => dismissGrabToast(), 2000)
+    },
+    [claimGrabToast, containerRef, dismissGrabToast, mountedRef, webviewRef]
+  )
+
+  const showGrabScreenshotToast = useCallback(
+    (copied: boolean, payload: BrowserGrabPayload): void =>
+      copied
+        ? showGrabToast(screenshottedGrabToastMessage(), 'success', payload)
+        : showGrabToast(imageCopyFailedMessage(), 'error', payload),
+    [showGrabToast]
+  )
 
   // The picker supports clipboard copying and independently dismissible annotation drafts.
   useEffect(() => {
@@ -156,9 +161,11 @@ export function useBrowserPageGrabAnnotations({
     showGrabToast
   ])
 
+  useGrabIdleTimeoutNotice(grab.idleTimeoutCount, isActive, grabIntentRef)
+
   useBrowserPageAnnotationViewportTracking({
     isActive,
-    pendingAnnotation: pendingAnnotationPayload,
+    pendingAnnotation: draft.unanchored ? null : pendingAnnotationPayload,
     annotationCount: browserAnnotationsLength,
     container: trackingContainer ?? containerRef.current,
     scroller:
@@ -242,45 +249,39 @@ export function useBrowserPageGrabAnnotations({
   })
 
   const handleAddBrowserAnnotation = useCallback(
-    (comment: string, intent: BrowserAnnotationIntent, imagePaths: string[] = []): void => {
-      const selected =
-        selectedPayloadsRef.current.length > 0
-          ? selectedPayloadsRef.current
-          : pendingAnnotationPayloadRef.current
-            ? [pendingAnnotationPayloadRef.current]
-            : []
-      const primary = selected[0]
-      if (!primary) {
+    async (comment: string, intent: BrowserAnnotationIntent, imagePaths: string[] = []) => {
+      const payload = pendingAnnotationPayloadRef.current
+      if (!payload) {
         return
       }
-      const additionalPayloads = selected.slice(1).map(createBrowserAnnotationPayload)
-      addBrowserPageAnnotation({
-        id: createBrowserAnnotationId(),
-        browserPageId: browserTabId,
-        comment,
-        intent,
-        priority: DEFAULT_BROWSER_ANNOTATION_PRIORITY,
-        createdAt: new Date().toISOString(),
-        payload: createBrowserAnnotationPayload(primary),
-        ...(additionalPayloads.length > 0 ? { additionalPayloads } : {}),
-        ...(imagePaths.length > 0 ? { imagePaths } : {})
-      })
+      // A draft kept across a reload has old geometry; the note is found again by selector.
+      const added = await draft.resolveAdd(payload, toolTargetIdRef.current)
+      if (!added) {
+        return
+      }
+      addBrowserPageAnnotation(
+        {
+          id: createBrowserAnnotationId(),
+          browserPageId: browserTabId,
+          comment,
+          intent,
+          priority: DEFAULT_BROWSER_ANNOTATION_PRIORITY,
+          createdAt: new Date().toISOString(),
+          payload: createBrowserAnnotationPayload(added.latest),
+          ...(imagePaths.length > 0 ? { imagePaths } : {})
+        },
+        { measured: added.measured }
+      )
       recordFeatureInteraction('browser-annotations')
       pendingAnnotationPayloadRef.current = null
       setPendingAnnotationPayload(null)
-      setSelectedPayloads([])
-      showGrabToast(annotationAddedGrabToastMessage(), 'success', selected.at(-1))
-      grab.rearm()
+      showGrabToast(annotationAddedGrabToastMessage(), 'success', added.measured ? payload : null)
+      // The reload already ended that pick; re-arming would start one the user did not ask for.
+      if (added.measured) {
+        grab.rearm()
+      }
     },
-    [
-      addBrowserPageAnnotation,
-      browserTabId,
-      grab,
-      recordFeatureInteraction,
-      selectedPayloadsRef,
-      setSelectedPayloads,
-      showGrabToast
-    ]
+    [addBrowserPageAnnotation, browserTabId, draft, grab, recordFeatureInteraction, showGrabToast]
   )
 
   const handleCancelPendingBrowserAnnotation = useCallback((): void => {
@@ -301,10 +302,17 @@ export function useBrowserPageGrabAnnotations({
     setSelectedPayloads([])
   }, [clearGrabToast, setSelectedPayloads])
 
+  const detachPendingBrowserCapture = useCallback(
+    () => draft.detach(cancelPendingBrowserCapture),
+    [draft, cancelPendingBrowserCapture]
+  )
+
   return {
+    pendingAnchoredAnnotationPayload: draft.unanchored ? null : pendingAnnotationPayload,
     grabIntent,
     startGrabIntent,
     pendingAnnotationPayload,
+    pendingAnnotationUnanchored: draft.unanchored,
     setPendingAnnotationPayload,
     selectedPayloads,
     handleCopySelectedElements,
@@ -317,6 +325,7 @@ export function useBrowserPageGrabAnnotations({
     handleAddBrowserAnnotation,
     handleCancelPendingBrowserAnnotation,
     cancelPendingBrowserCapture,
+    detachPendingBrowserCapture,
     handleGrabActionShortcut
   }
 }

@@ -20,6 +20,7 @@ import { createBrowserManagedProfileActions } from './profiles/browser-managed-p
 import { createBrowserProfileImportActions } from './profiles/browser-profile-import-actions'
 import { createBrowserCookieImportActions } from './profiles/browser-cookie-import-actions'
 import { createBrowserHistoryActions } from './history/browser-history-actions'
+import { createBrowserDetachedAnnotationActions } from './annotations/browser-detached-annotations'
 
 export const createBrowserSlice: StateCreator<AppState, [], [], BrowserSlice> = (set, get) => ({
   browserTabsByWorktree: {},
@@ -29,6 +30,8 @@ export const createBrowserSlice: StateCreator<AppState, [], [], BrowserSlice> = 
   browserAudioMutedTabIds: {},
   browserAnnotationsByPageId: {},
   browserAnnotationMarkerIdsByPageId: {},
+  browserAnnotationAnchorsByPageId: {},
+  detachedBrowserAnnotationsByWorktree: {},
   remoteBrowserPageHandlesByPageId: {},
   clientHostedBrowserCloseIntentsByEnvironment: {},
   activeBrowserTabId: null,
@@ -60,6 +63,7 @@ export const createBrowserSlice: StateCreator<AppState, [], [], BrowserSlice> = 
   ...createBrowserRemotePageHandleActions(set),
   ...createBrowserPageViewportActions(set),
   ...createBrowserAnnotationActions(set),
+  ...createBrowserDetachedAnnotationActions(set, get),
   ...createBrowserHydrationActions(set, get),
   ...createBrowserProfileSwitchActions(set, get),
   ...createBrowserProfileListActions(set, get),

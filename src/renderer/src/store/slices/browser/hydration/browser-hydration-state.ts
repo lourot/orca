@@ -82,16 +82,17 @@ export function projectHydratedBrowserSession(
           ]
       const nextPages = persistedPages.map((page) => {
         // Why: in-memory hydration callers can bypass the persistence schema's unknown-key stripping.
-        const { allowWindowClose: _legacyAllowWindowClose, ...savedPage } = page as typeof page & {
-          allowWindowClose?: boolean
-        }
+        const { allowWindowClose: _legacyAllowWindowClose, ...persistedPage } =
+          page as typeof page & {
+            allowWindowClose?: boolean
+          }
         // The store keeps a page's unsent notes beside its record, not on it.
-        const { annotations, ...persistedPage } = savedPage
+        const { annotations, ...pageRecord } = persistedPage
         if (annotations?.length) {
           browserAnnotationsByPageId[page.id] = annotations
         }
         return {
-          ...persistedPage,
+          ...pageRecord,
           workspaceId: tab.id,
           worktreeId,
           // Reassert creation’s URL fence for old/handwritten sessions; persisted grants died with their originating process.
@@ -197,6 +198,13 @@ export function projectHydratedBrowserSession(
     browserCertificateFailuresByPageId: {},
     browserAnnotationsByPageId,
     browserAnnotationMarkerIdsByPageId: {},
+    browserAnnotationAnchorsByPageId: {},
+    // Groups of worktrees gone since the last run go with them, as their tabs do.
+    detachedBrowserAnnotationsByWorktree: Object.fromEntries(
+      Object.entries(session.detachedBrowserAnnotationsByWorktree ?? {}).filter(
+        ([worktreeId, groups]) => validWorktreeIds.has(worktreeId) && groups.length > 0
+      )
+    ),
     browserUrlHistory: normalizeBrowserHistoryEntries(session.browserUrlHistory ?? []),
     workspaceDocHistory: normalizeWorkspaceDocHistoryEntries(session.workspaceDocHistory ?? []),
     // Restore undelivered closes before rows or relaunch silently resurrects the pages they hide.

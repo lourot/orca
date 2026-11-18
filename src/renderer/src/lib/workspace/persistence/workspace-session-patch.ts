@@ -173,6 +173,9 @@ export function buildWorkspaceSessionPatch(
   if (stagedVisibilityChanged || changed.has('activeBrowserTabIdByWorktree')) {
     patch.activeBrowserTabIdByWorktree = snapshot.activeBrowserTabIdByWorktree
   }
+  if (changed.has('detachedBrowserAnnotationsByWorktree')) {
+    patch.detachedBrowserAnnotationsByWorktree = snapshot.detachedBrowserAnnotationsByWorktree
+  }
   if (changed.has('browserUrlHistory')) {
     patch.browserUrlHistory = normalizeBrowserHistoryEntries(snapshot.browserUrlHistory)
   }

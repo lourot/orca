@@ -29,13 +29,10 @@ import type {
   BrowserNavigateGrabResult
 } from '../../../shared/browser/element-grab/browser-grab-types'
 import {
-  GRAB_BUDGET,
-  parseGrabLabelAvoidArea
-} from '../../../shared/browser/element-grab/browser-grab-types'
-import type {
-  BrowserCaptureCleanPageArgs,
-  BrowserCleanPageCapture
-} from '../../../shared/browser/element-grab/browser-grab-clean-capture'
+  isValidBrowserAnnotationAnchorRequests,
+  type BrowserResolveAnnotationAnchorsArgs,
+  type BrowserResolvedAnnotationAnchor
+} from '../../../shared/browser-annotation-anchor-resolution'
 
 const GRAB_REGISTRATION_WAIT_MS = 1_000
 // The doc-preview grant-revocation subscription lives in lazy-browser-grab-and-dictation-ipc:
@@ -59,7 +56,42 @@ export function registerBrowserGrabHandlers(ipc: IpcHandleRegistrar = ipcMain): 
     }
   }
 
-  ipc.handle(
+export function resetGrabModeState(): void {
+  grabModeIntentByPageId.clear()
+  // Retired registrations must not leave chains blocking new operations.
+  grabModeOperationByPageId.clear()
+}
+
+export function disposeGrabModeStateForPage(browserPageId: string): void {
+  browserManager.releaseGrabGuestActive(browserPageId)
+  grabModeIntentByPageId.delete(browserPageId)
+  // Reused page IDs must not queue behind destroyed guests.
+  grabModeOperationByPageId.delete(browserPageId)
+}
+
+// Previews withdraw through grant revocation, not unregisterGuest; dispose their retained intent then.
+let disposePreviewGrantSubscription: (() => void) | null = null
+
+function subscribeToPreviewGrantRevocation(): void {
+  disposePreviewGrantSubscription?.()
+  disposePreviewGrantSubscription = onDocPreviewGrantRevoked((grant) => {
+    // Settle pending grabs before disposing the guest's intent.
+    browserManager.cancelGrabOp(grant.browserPageId, 'evicted')
+    disposeGrabModeStateForPage(grant.browserPageId)
+  })
+}
+
+export function registerBrowserGrabHandlers(): void {
+  subscribeToPreviewGrantRevocation()
+  ipcMain.removeHandler('browser:setGrabMode')
+  ipcMain.removeHandler('browser:awaitGrabSelection')
+  ipcMain.removeHandler('browser:cancelGrab')
+  ipcMain.removeHandler('browser:captureSelectionScreenshot')
+  ipcMain.removeHandler('browser:extractHoverPayload')
+  ipcMain.removeHandler('browser:resolveAnnotationAnchors')
+  ipcMain.removeHandler('browser:readGrabSelectedText')
+
+  ipcMain.handle(
     'browser:setGrabMode',
     async (event, args: BrowserSetGrabModeArgs): Promise<BrowserSetGrabModeResult> => {
       if (!isTrustedBrowserRenderer(event.sender)) {
@@ -240,28 +272,32 @@ export function registerBrowserGrabHandlers(ipc: IpcHandleRegistrar = ipcMain): 
     }
   )
 
-  ipc.handle(
-    'browser:navigateGrabSelection',
-    async (event, args: BrowserNavigateGrabArgs): Promise<BrowserNavigateGrabResult> => {
-      if (!isTrustedBrowserRenderer(event.sender)) {
-        return { ok: false, reason: 'Not authorized' }
-      }
-      if (typeof args?.browserPageId !== 'string' || !isBrowserDomNavDirection(args.direction)) {
-        return { ok: false, reason: 'Invalid navigation direction' }
+  ipcMain.handle(
+    'browser:readGrabSelectedText',
+    async (event, args: { browserPageId: string }): Promise<string | null> => {
+      if (!isTrustedBrowserRenderer(event.sender) || typeof args?.browserPageId !== 'string') {
+        return null
       }
       const guest = browserManager.getAuthorizedGuest(args.browserPageId, event.sender.id)
-      if (!guest) {
-        return { ok: false, reason: 'Guest not ready' }
+      return guest ? browserManager.readGrabSelectedText(guest) : null
+    }
+  )
+
+  ipcMain.handle(
+    'browser:resolveAnnotationAnchors',
+    async (
+      event,
+      args: BrowserResolveAnnotationAnchorsArgs
+    ): Promise<BrowserResolvedAnnotationAnchor[]> => {
+      if (
+        !isTrustedBrowserRenderer(event.sender) ||
+        typeof args?.browserPageId !== 'string' ||
+        !isValidBrowserAnnotationAnchorRequests(args.anchors)
+      ) {
+        return []
       }
-      const payload = await browserManager.navigateGrabSelection(
-        args.browserPageId,
-        args.direction,
-        guest
-      )
-      if (!payload) {
-        return { ok: false, reason: 'No element to navigate' }
-      }
-      return { ok: true, payload }
+      const guest = browserManager.getAuthorizedGuest(args.browserPageId, event.sender.id)
+      return guest ? browserManager.resolveAnnotationAnchors(args.anchors, guest) : []
     }
   )
 }

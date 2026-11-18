@@ -34,9 +34,10 @@ import { buildDocPreviewShareControl } from './doc-preview-artifact-share'
 import { useDocPreviewWebviewHistory } from './doc-preview-webview-history'
 import { useDocPreviewGuestFocus } from './use-doc-preview-guest-focus'
 import { useDocPreviewGuestTools } from './use-doc-preview-guest-tools'
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
-import { formatClipboardFilePath } from '@/lib/clipboard/clipboard-file-path'
-import { getOpenFileRevealOwner } from '@/lib/files/os-open/reveal-in-file-manager'
+import { retireBrowserAnnotationAnchorResolution } from '@/components/browser-pane/annotate/resolve-browser-annotation-anchors'
+import { useConfirmationDialog } from '@/components/confirmation-dialog-context'
+import { formatClipboardFilePath } from '@/lib/clipboard-file-path'
+import { getOpenFileRevealOwner } from '@/lib/reveal-in-file-manager'
 import { subscribeDocPreviewExternalLinkConfirmation } from './doc-preview-external-link-confirmation'
 
 type PreviewState = 'loading' | 'ready' | 'unavailable'
@@ -142,6 +143,11 @@ export function HtmlDocPreview({
     isActive,
     toolsReady: state === 'ready' && !isUnavailable
   })
+  // Read through a ref so the load listeners attached once per grant see the current hook.
+  const detachPendingBrowserCaptureRef = useRef(grabAnnotations.detachPendingBrowserCapture)
+  useEffect(() => {
+    detachPendingBrowserCaptureRef.current = grabAnnotations.detachPendingBrowserCapture
+  }, [grabAnnotations.detachPendingBrowserCapture])
   const previewDocument = useMemo(
     () => ({ filePath, relativePath, worktreeId, runtimeEnvironmentId, externalSshTargetId }),
     [externalSshTargetId, filePath, relativePath, runtimeEnvironmentId, worktreeId]
@@ -155,6 +161,10 @@ export function HtmlDocPreview({
     const onLoadStarted = (): void => {
       setDocumentGeneration((generation) => generation + 1)
       resetBrowserOverlayViewport()
+      detachPendingBrowserCaptureRef.current()
+      // A new document: measured geometry no longer applies; it is found again once ready.
+      retireBrowserAnnotationAnchorResolution(previewId)
+      useAppStore.getState().invalidateBrowserPageAnnotationGeometry(previewId)
       loadFailed = false
       setFailureReason(null)
       setAssetFailures([])
@@ -385,11 +395,7 @@ export function HtmlDocPreview({
           guestSurfaceRef={webviewRef}
           browserOverlayViewport={browserOverlayViewport}
           worktreeId={worktreeId}
-          currentUrl={history.currentUrl}
-          toolSwitch={toolSwitch}
-          canPickElements={state === 'ready' && !isUnavailable}
-          showPaletteKeyHints={true}
-          isActive={isActive}
+          pageId={previewId}
         />
         {state === 'loading' && failureReason === null ? (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-editor-surface">

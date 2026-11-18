@@ -1,23 +1,35 @@
-import { redactBrowserMetadata } from '../../../../../shared/browser/browser-metadata-redaction'
-import type {
-  BrowserPage,
-  BrowserWorkspace
-} from '../../../../../shared/browser/workspaces/browser-workspace-types'
+import type { BrowserPage, BrowserWorkspace } from '../../../../../shared/browser-workspace-types'
 import type { BrowserPageAnnotation } from '../../../../../shared/browser/element-grab/browser-grab-types'
 import type { WorkspaceSessionState } from '../../../../../shared/workspace-session/workspace-session-state-types'
-import type { RemoteBrowserPageHandle } from '../../../store/slices/browser/browser-slice-contract'
+import type {
+  BrowserSlice,
+  RemoteBrowserPageHandle
+} from '../../../store/slices/browser/browser-slice-contract'
 
-export function buildBrowserSessionData(
-  browserTabsByWorktree: Record<string, BrowserWorkspace[]>,
-  browserPagesByWorkspace: Record<string, BrowserPage[]>,
-  activeBrowserTabIdByWorktree: Record<string, string | null>,
-  remoteBrowserPageHandlesByPageId: Record<string, RemoteBrowserPageHandle>,
-  browserAnnotationsByPageId: Record<string, BrowserPageAnnotation[]>
-): Pick<
+export function buildBrowserSessionData({
+  browserTabsByWorktree,
+  browserPagesByWorkspace,
+  activeBrowserTabIdByWorktree,
+  remoteBrowserPageHandlesByPageId,
+  browserAnnotationsByPageId,
+  detachedBrowserAnnotationsByWorktree
+}: Pick<
+  BrowserSlice,
+  | 'browserTabsByWorktree'
+  | 'browserPagesByWorkspace'
+  | 'activeBrowserTabIdByWorktree'
+  | 'remoteBrowserPageHandlesByPageId'
+  | 'browserAnnotationsByPageId'
+  | 'detachedBrowserAnnotationsByWorktree'
+>): Pick<
   WorkspaceSessionState,
-  'browserTabsByWorktree' | 'browserPagesByWorkspace' | 'activeBrowserTabIdByWorktree'
+  | 'browserTabsByWorktree'
+  | 'browserPagesByWorkspace'
+  | 'activeBrowserTabIdByWorktree'
+  | 'detachedBrowserAnnotationsByWorktree'
 > {
   return {
+    detachedBrowserAnnotationsByWorktree,
     // Why: guest webContents are recreated on restore, so persist only lightweight chrome state (loading reset to false).
     browserTabsByWorktree: buildPersistedBrowserTabsByWorktree(browserTabsByWorktree),
     browserPagesByWorkspace: buildPersistedBrowserPagesByWorkspace(
@@ -48,12 +60,10 @@ export function buildPersistedBrowserPagesByWorkspace(
   return Object.fromEntries(
     Object.entries(browserPagesByWorkspace).map(([workspaceId, pages]) => [
       workspaceId,
-      pages.map(({ remoteBrowserPagePlacedHere: _stalePlacedHere, ...page }) => {
-        // Placed-here is recomputed from the live handle; a stale saved flag must not outlive it.
-        void _stalePlacedHere
+      pages.map((page) => {
         const annotations = browserAnnotationsByPageId[page.id]
         return {
-          ...redactBrowserMetadata(page),
+          ...page,
           loading: false,
           ...persistedRemoteBrowserPageIdentity(remoteBrowserPageHandlesByPageId[page.id]),
           ...(annotations?.length ? { annotations } : {})

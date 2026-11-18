@@ -49,6 +49,7 @@ export type WorkspaceSessionSnapshot = Pick<
   | 'browserTabsByWorktree'
   | 'browserPagesByWorkspace'
   | 'browserAnnotationsByPageId'
+  | 'detachedBrowserAnnotationsByWorktree'
   | 'activeBrowserTabIdByWorktree'
   | 'browserUrlHistory'
   | 'workspaceDocHistory'
@@ -93,6 +94,7 @@ export const SESSION_RELEVANT_FIELDS = [
   'browserTabsByWorktree',
   'browserPagesByWorkspace',
   'browserAnnotationsByPageId',
+  'detachedBrowserAnnotationsByWorktree',
   'activeBrowserTabIdByWorktree',
   'browserUrlHistory',
   'workspaceDocHistory',
@@ -299,13 +301,7 @@ export function buildWorkspaceSessionPayload(
       snapshot.activeTabTypeByWorktree,
       snapshot.strandedEditorDrafts
     ),
-    ...buildBrowserSessionData(
-      snapshot.browserTabsByWorktree,
-      snapshot.browserPagesByWorkspace,
-      snapshot.activeBrowserTabIdByWorktree,
-      snapshot.remoteBrowserPageHandlesByPageId,
-      snapshot.browserAnnotationsByPageId
-    ),
+    ...buildBrowserSessionData(snapshot),
     // Why: enforce the history storage cap here so stale renderer state can't make every write stringify an oversized legacy array.
     browserUrlHistory: normalizeBrowserHistoryEntries(snapshot.browserUrlHistory),
     workspaceDocHistory: normalizeWorkspaceDocHistoryEntries(snapshot.workspaceDocHistory ?? []),

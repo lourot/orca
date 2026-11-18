@@ -8,18 +8,18 @@ import type {
   WorkspaceVisibleTabType
 } from '../workspace-layout/tab-groups/tab-types'
 import type { TerminalLayoutSnapshot, TerminalTab } from '../workspace-layout/terminal-tab-types'
-import type {
-  BrowserHistoryEntry,
-  BrowserPage,
-  BrowserWorkspace
-} from '../browser/workspaces/browser-workspace-types'
-import type { BrowserPageAnnotation } from '../browser/element-grab/browser-grab-types'
+import type { BrowserHistoryEntry, BrowserPage, BrowserWorkspace } from '../browser-workspace-types'
+import type { BrowserPageAnnotation } from '../browser-grab-types'
+import type { DetachedBrowserNoteGroup } from '../browser-detached-annotation-schema'
 import type { WorkspaceDocHistoryEntry } from './workspace-doc-history'
 import type { ClientHostedBrowserCloseIntent } from './client-hosted-browser-close-intent'
 import type { PairedTerminalTabCloseIntent } from '../workspace-layout/terminal-surfaces/paired-terminal-tab-close-intent'
 import type { PersistedClientHostedBrowserPage } from './client-hosted-browser-page-record'
 import type { ClosedTerminalTabTombstonesByTabId } from '../workspace-layout/terminal-surfaces/closed-terminal-tab-tombstones'
 import type { ClosedTerminalPanesByPaneKey } from '../workspace-layout/terminal-surfaces/closed-terminal-panes'
+
+/** A saved page carries its unsent notes; the store keeps them in browserAnnotationsByPageId. */
+export type PersistedBrowserPage = BrowserPage & { annotations?: BrowserPageAnnotation[] }
 
 /** Persist edit-mode files only; reconstruct transient diffs/conflicts from git state. */
 export type PersistedOpenFile = {
@@ -72,6 +72,8 @@ export type WorkspaceSessionState = {
   browserPagesByWorkspace?: Record<string, PersistedBrowserPage[]>
   /** Per-worktree active browser workspace ID at shutdown. */
   activeBrowserTabIdByWorktree?: Record<string, string | null>
+  /** Unsent notes of closed browser pages, kept until reattached, discarded or the worktree is deleted. */
+  detachedBrowserAnnotationsByWorktree?: Record<string, DetachedBrowserNoteGroup[]>
   /** Runtime-authoritative logical client-hosted pages; desktop browserPagesByWorkspace holds the client half. */
   clientHostedBrowserPagesByWorktree?: Record<string, PersistedClientHostedBrowserPage[]>
   /** Undelivered client-hosted page closes by runtime environment; replay on reconnect to prevent persistence resurrecting closed tabs. */

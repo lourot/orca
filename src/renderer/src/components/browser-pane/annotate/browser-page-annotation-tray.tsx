@@ -22,13 +22,15 @@ import {
   type BrowserPageAnnotation
 } from '../../../../../shared/browser/element-grab/browser-grab-types'
 import { BROWSER_ANNOTATION_INTENT_OPTIONS } from '../describe-page/browser-annotation-geometry'
-import { browserAnnotationCopyTooltip } from './delivery/BrowserAnnotationSendMenuContent'
-import { BrowserAnnotationSendMenu } from './delivery/BrowserAnnotationSendMenu'
-import { SendNotesSlot } from '@/components/editor/review-note-delivery/SendNotesButton'
-import { useClearNotesConfirm } from '@/components/editor/review-note-delivery/notes-copy-clear'
-import { browserAnnotationMatchesPageUrl } from './viewport/browser-annotation-page-url'
-import { useBrowserAnnotationImages } from './delivery/use-browser-annotation-images'
-import { BrowserAnnotationImageStrip } from './delivery/browser-annotation-image-strip'
+import {
+  BrowserAnnotationSendMenuContent,
+  browserAnnotationCopyTooltip
+} from './BrowserAnnotationSendMenuContent'
+import { preventAgentSendTargetOutsideDismiss } from './prevent-agent-send-target-outside-dismiss'
+import { browserAnnotationMatchesPageUrl } from './browser-annotation-page-url'
+import { useBrowserAnnotationImages } from './use-browser-annotation-images'
+import { BrowserAnnotationImageStrip } from './browser-annotation-image-strip'
+import { BrowserAnnotationNotFoundHint } from './browser-annotation-not-found-hint'
 import type { BrowserPageAnnotationTrayProps } from '../describe-page/browser-page-types'
 import { useAnnotationTrayReveal } from './use-annotation-tray-reveal'
 
@@ -53,7 +55,9 @@ export function BrowserPageAnnotationTray({
   createBrowserAnnotationsClearRequest,
   sendableAnnotationCount,
   handleDeleteBrowserAnnotation,
-  handleUpdateBrowserAnnotation
+  handleUpdateBrowserAnnotation,
+  detachedNotes,
+  isNotFound
 }: BrowserPageAnnotationTrayProps): React.JSX.Element {
   const t = useTranslate()
   const [editingAnnotationId, setEditingAnnotationId] = useState<string | null>(null)
@@ -203,6 +207,9 @@ export function BrowserPageAnnotationTray({
           ) : null}
           {clearConfirm.dialog}
         </div>
+        {detachedNotes ? (
+          <div className="border-t border-border px-3 py-1.5">{detachedNotes}</div>
+        ) : null}
         {/* Why: stay mounted while collapsed so the list keeps its scroll position. */}
         <CollapsibleContent asChild forceMount>
           <div
@@ -308,41 +315,13 @@ export function BrowserPageAnnotationTray({
                   ) : (
                     <>
                       <div className="min-w-0 flex-1">
-                        {(() => {
-                          const targets = getBrowserAnnotationPayloads(annotation)
-                          if (targets.length === 1) {
-                            return (
-                              <div className="truncate font-medium text-foreground">
-                                {annotation.payload.target.accessibility.accessibleName ||
-                                  annotation.payload.target.textSnippet ||
-                                  annotation.payload.target.tagName}
-                              </div>
-                            )
-                          }
-                          return (
-                            <div className="flex flex-wrap items-center gap-1">
-                              <span className="font-medium text-foreground">
-                                {t('browser.annotateTray.elementCount', '{{count}} elements', {
-                                  count: targets.length
-                                })}
-                              </span>
-                              {targets.slice(0, 3).map((item, targetIndex) => (
-                                <span
-                                  key={`${annotation.id}-${targetIndex}`}
-                                  title={item.target.selector}
-                                  className="inline-flex max-w-28 items-center gap-1 truncate rounded bg-muted px-1 py-0.5 font-mono text-3xs text-muted-foreground"
-                                >
-                                  {item.target.tagName}
-                                </span>
-                              ))}
-                              {targets.length > 3 ? (
-                                <span className="text-3xs text-muted-foreground">
-                                  +{targets.length - 3}
-                                </span>
-                              ) : null}
-                            </div>
-                          )
-                        })()}
+                        <div className="truncate font-medium text-foreground">
+                          {annotation.payload.target.selectedText
+                            ? `"${annotation.payload.target.selectedText}"`
+                            : annotation.payload.target.accessibility.accessibleName ||
+                              annotation.payload.target.textSnippet ||
+                              annotation.payload.target.tagName}
+                        </div>
                         <div className="mt-0.5 line-clamp-2 text-muted-foreground">
                           {annotation.comment}
                         </div>
@@ -354,6 +333,7 @@ export function BrowserPageAnnotationTray({
                               {annotation.imagePaths.length}
                             </span>
                           ) : null}
+                          {isNotFound?.(annotation) ? <BrowserAnnotationNotFoundHint /> : null}
                           {currentUrl !== undefined &&
                           !browserAnnotationMatchesPageUrl(
                             annotation.payload.page.sanitizedUrl,
