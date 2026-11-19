@@ -21151,31 +21151,11 @@
     "launchFailedGenericDetail": "Das System hat den Start verweigert. Arbeitsspeicher freigeben oder andere Apps schließen und dann auf „Erneut versuchen“ klicken. Falls das Problem weiterhin auftritt, Orca neu installieren."
   },
   "notifications": {
-    "agentStatus": {
-      "needsInput": "Eingabe erforderlich",
-      "working": "Arbeitet",
-      "stopped": "Gestoppt",
-      "failed": "Fehlgeschlagen",
-      "finished": "Abgeschlossen"
-    },
-    "bell": {
-      "attentionRequested": "Aufmerksamkeit angefordert",
-      "title": "Signalton in {{worktree}}"
-    },
     "test": {
       "title": "Orca-Benachrichtigungen sind aktiviert",
       "body": "Dies ist eine Testbenachrichtigung von Orca."
     },
     "workspaceFallback": "Arbeitsbereich",
-    "agentTool": {
-      "usingWithInput": "Verwendet {{tool}}: {{input}}",
-      "using": "Verwendet {{tool}}",
-      "input": "Tool-Eingabe: {{input}}"
-    },
-    "taskComplete": {
-      "title": "Aufgabe in {{worktree}} abgeschlossen",
-      "body": "Ein Programmieragent hat seine Arbeit abgeschlossen."
-    },
     "permissionProbe": {
       "body": "Orca benachrichtigt, wenn Agenten fertig sind oder Terminals Aufmerksamkeit benötigen."
     },

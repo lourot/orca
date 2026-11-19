@@ -380,31 +380,11 @@
     }
   },
   "notifications": {
-    "agentStatus": {
-      "needsInput": "aguardando entrada",
-      "working": "em execução",
-      "stopped": "parado",
-      "finished": "concluído",
-      "failed": "falhou"
-    },
-    "bell": {
-      "attentionRequested": "Atenção solicitada",
-      "title": "Sinal sonoro em {{worktree}}"
-    },
     "test": {
       "title": "As notificações do Orca estão ativadas",
       "body": "Esta é uma notificação de teste do Orca."
     },
     "workspaceFallback": "espaço de trabalho",
-    "agentTool": {
-      "usingWithInput": "Usando {{tool}}: {{input}}",
-      "using": "Usando {{tool}}",
-      "input": "Entrada da ferramenta: {{input}}"
-    },
-    "taskComplete": {
-      "title": "Tarefa concluída em {{worktree}}",
-      "body": "Um agente de programação terminou o trabalho."
-    },
     "permissionProbe": {
       "body": "O Orca avisará você quando os agentes terminarem ou os terminais precisarem de atenção."
     },

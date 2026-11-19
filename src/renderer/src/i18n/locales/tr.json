@@ -21134,31 +21134,11 @@
     "launchFailedGenericDetail": "Sistem süreci başlatmayı reddetti. Bellek boşaltın veya diğer uygulamaları kapatın, ardından Tekrar Dene'ye tıklayın. Bu durum sürerse Orca'yı yeniden yükleyin."
   },
   "notifications": {
-    "agentStatus": {
-      "needsInput": "girdi gerekiyor",
-      "working": "çalışıyor",
-      "stopped": "durduruldu",
-      "failed": "başarısız",
-      "finished": "tamamlandı"
-    },
-    "bell": {
-      "attentionRequested": "Dikkat gerekiyor",
-      "title": "{{worktree}} içinde zil çaldı"
-    },
     "test": {
       "title": "Orca bildirimleri açık",
       "body": "Bu, Orca'dan gelen bir test bildirimidir."
     },
     "workspaceFallback": "çalışma alanı",
-    "agentTool": {
-      "usingWithInput": "{{tool}} kullanılıyor: {{input}}",
-      "using": "{{tool}} kullanılıyor",
-      "input": "Araç girdisi: {{input}}"
-    },
-    "taskComplete": {
-      "title": "{{worktree}} içinde görev tamamlandı",
-      "body": "Bir kodlama ajanı çalışmasını tamamladı."
-    },
     "permissionProbe": {
       "body": "Orca, ajanlar işini bitirdiğinde veya terminallerle ilgilenmeniz gerektiğinde sizi uyaracak."
     },

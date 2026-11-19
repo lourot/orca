@@ -73,8 +73,8 @@ describe('registerNotificationHandlers', () => {
       type: 'notification',
       emittedAt: expect.any(Number),
       source: 'agent-task-complete',
-      title: 'feat/notis - Hermes finished',
-      body: 'The diff updates notification formatting.',
+      title: 'feat/notis',
+      body: '',
       worktreeId: 'repo::wt1',
       agentState: 'done'
     })

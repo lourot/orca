@@ -20834,31 +20834,11 @@
     "launchFailedGenericDetail": "系統拒絕啟動它。請釋放記憶體或關閉其他應用程式，然後點選「重試」。如果問題持續出現，請重新安裝 Orca。"
   },
   "notifications": {
-    "agentStatus": {
-      "needsInput": "需要輸入",
-      "working": "工作中",
-      "stopped": "已停止",
-      "failed": "已失敗",
-      "finished": "已完成"
-    },
-    "bell": {
-      "attentionRequested": "請留意",
-      "title": "{{worktree}} 中的終端機響鈴"
-    },
     "test": {
       "title": "Orca 通知已開啟",
       "body": "這是來自 Orca 的測試通知。"
     },
     "workspaceFallback": "工作區",
-    "agentTool": {
-      "usingWithInput": "正在使用 {{tool}}：{{input}}",
-      "using": "正在使用 {{tool}}",
-      "input": "工具輸入：{{input}}"
-    },
-    "taskComplete": {
-      "title": "{{worktree}} 中的任務已完成",
-      "body": "程式開發代理程式已完成工作。"
-    },
     "permissionProbe": {
       "body": "代理程式完成工作或終端機有待處理的狀況時，Orca 會發出提醒。"
     },

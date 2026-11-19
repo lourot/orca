@@ -138,8 +138,8 @@ describe('TerminalAgentPhonePush', () => {
       {
         type: 'notification',
         source: 'agent-task-complete',
-        title: 'orca / feature - Claude finished',
-        body: 'Fixed it.',
+        title: 'orca',
+        body: 'feature',
         worktreeId: WT,
         paneKey: PANE,
         notificationId: ID,
@@ -195,8 +195,8 @@ describe('TerminalAgentPhonePush', () => {
     state.hookRow = row({ mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: 5_000 } })
     push.observe(moved('errored'))
     expect(sent.map((event) => [event.agentState, event.title, event.body])).toEqual([
-      ['waiting', 'orca / feature - Claude needs input', 'Using Bash: rm -rf build'],
-      ['done', 'orca / feature - Claude failed', 'Fixed it.']
+      ['waiting', 'orca', 'feature'],
+      ['done', 'orca', 'feature']
     ])
   })
 
