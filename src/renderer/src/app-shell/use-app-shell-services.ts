@@ -1,10 +1,11 @@
 import { useAppStore } from '../store'
 import { useClosedEditorTabCleanup } from '../components/editor/model-lifetime/retention/useClosedEditorTabCleanup'
 import { useIpcEvents } from '../hooks/useIpcEvents'
-import { useReadOnScreenAttention } from '../attention/useReadOnScreenAttention'
-import { useAppMenuPaste } from '../hooks/clipboard/menu/useAppMenuPaste'
-import { useAppMenuSelectionActions } from '../hooks/app-commands/useAppMenuSelectionActions'
-import { useLargeTextControlPaste } from '../hooks/text-input/paste/useLargeTextControlPaste'
+import { useWorktreeTagColorAssignment } from '../hooks/useWorktreeTagColorAssignment'
+import { useReadOnScreenAttention } from '../hooks/useReadOnScreenAttention'
+import { useAppMenuPaste } from '../hooks/useAppMenuPaste'
+import { useAppMenuSelectionActions } from '../hooks/useAppMenuSelectionActions'
+import { useLargeTextControlPaste } from '../hooks/useLargeTextControlPaste'
 import {
   resolvePrimarySelectionMiddleClickPaste,
   usePrimarySelectionPaste
@@ -52,6 +53,7 @@ export function useAppShellServices(): void {
   useUnsavedEditorHostReport()
   useVisibleHostedReviewRefresh({ enabled: workspaceSessionReady })
   useTerminalViewerColorPublication()
+  useWorktreeTagColorAssignment()
   useReadOnScreenAttention()
   useAppMenuPaste()
   useAppMenuSelectionActions()

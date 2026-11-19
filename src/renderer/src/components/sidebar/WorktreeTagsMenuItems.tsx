@@ -14,6 +14,7 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import { normalizeWorktreeTag, worktreeTagKey } from '../../../../shared/worktree/worktree-tags'
 import { getTagSelectionState } from './workspace-tag-actions'
 import { useWorkspaceTagCommands } from './use-workspace-tag-commands'
+import { WorktreeTagIcon } from './worktree-tag-color'
 
 export function WorktreeTagsMenuItems(props: {
   contextWorktrees: readonly Worktree[]
@@ -114,6 +115,7 @@ export function WorktreeTagsMenuItems(props: {
                   onToggleTag(entry.tag)
                 }}
               >
+                <WorktreeTagIcon tag={entry.tag} className="size-3.5" />
                 <span className="min-w-0 flex-1 truncate">{entry.tag}</span>
                 {state === 'some' ? (
                   <span className="text-muted-foreground">
