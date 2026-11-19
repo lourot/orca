@@ -1,5 +1,5 @@
 import React, { useId } from 'react'
-import { Plus, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { translate as t } from '@/i18n/i18n'
@@ -10,6 +10,7 @@ import {
   worktreeTagKey
 } from '../../../../shared/worktree/worktree-tags'
 import { useWorkspaceTagCommands } from '../sidebar/use-workspace-tag-commands'
+import { WorktreeTagIcon } from '../sidebar/worktree-tag-color'
 import { shouldSuppressEnterSubmit } from '@/lib/new-workspace-enter-guard'
 
 const MAX_SUGGESTIONS = 8
@@ -73,6 +74,7 @@ export function ComposerTagsField({
                 onTagsChange(tags.filter((entry) => worktreeTagKey(entry) !== worktreeTagKey(tag)))
               }
             >
+              <WorktreeTagIcon tag={tag} />
               {tag}
               <X />
             </Button>
@@ -122,7 +124,7 @@ export function ComposerTagsField({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => addTag(entry.tag)}
             >
-              <Plus />
+              <WorktreeTagIcon tag={entry.tag} />
               {entry.tag}
             </Button>
           ))}

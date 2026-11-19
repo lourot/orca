@@ -2,6 +2,7 @@ import { useAppStore } from '../store'
 import { useClosedEditorTabCleanup } from '../components/editor/model-lifetime/retention/useClosedEditorTabCleanup'
 import { useIpcEvents } from '../hooks/useIpcEvents'
 import { useAutomationDispatchEvents } from '../hooks/useAutomationDispatchEvents'
+import { useWorktreeTagColorAssignment } from '../hooks/useWorktreeTagColorAssignment'
 import { useReadOnScreenAttention } from '../hooks/useReadOnScreenAttention'
 import { useAppMenuPaste } from '../hooks/useAppMenuPaste'
 import { useAppMenuSelectionActions } from '../hooks/useAppMenuSelectionActions'
@@ -44,6 +45,7 @@ export function useAppShellServices(): void {
   useVisibleHostedReviewRefresh({ enabled: workspaceSessionReady })
   useTerminalViewerColorPublication()
   useAutomationDispatchEvents()
+  useWorktreeTagColorAssignment()
   useReadOnScreenAttention()
   useAppMenuPaste()
   useAppMenuSelectionActions()

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { Circle, Eye, EyeOff, Folder, Tag } from 'lucide-react'
 import { useAppStore } from '@/store'
+import { WorktreeTagIcon } from './worktree-tag-color'
 import { getAllWorktreesFromState } from '@/store/selectors'
 import { selectFolderWorkspaces } from '@/store/workspace-record-selectors'
 import {
@@ -122,7 +123,7 @@ function TagFilterRows({
               entry.derived && !entry.manual ? (
                 <Folder className="size-3.5" aria-hidden />
               ) : (
-                <Tag className="size-3.5" aria-hidden />
+                <WorktreeTagIcon tag={entry.label} className="size-3.5" />
               )
             }
             entries={entries}
