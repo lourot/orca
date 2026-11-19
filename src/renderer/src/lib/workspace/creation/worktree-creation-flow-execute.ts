@@ -1,3 +1,4 @@
+import * as creationCompletion from './worktree-creation-completion'
 import { prepareWorktreeCreationHooks, setupCreateArgs } from './worktree-creation-hook-preparation'
 import { useAppStore } from '@/store/index'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
@@ -24,7 +25,6 @@ import {
   launchStructuredWorktreeSession,
   type WorktreeCreationStructuredSessionResult
 } from '@/lib/workspace/creation/worktree-creation-structured-session'
-import { completeWorktreeCreation } from '@/lib/workspace/creation/worktree-creation-completion'
 import { showWorktreeCreationReadyToast } from '@/lib/workspace/creation/worktree-creation-ready-toast'
 import { mountCreatedWorktreeStartupTabsInBackground } from '@/lib/workspace/creation/worktree-creation-background-mount'
 import { ensureWebRuntimeWorktreeTerminalAfterWake } from '@/runtime/hosted-terminals/restoration/web-runtime-worktree-terminal-after-wake'
@@ -150,6 +150,8 @@ export async function executeWorktreeCreation(
   // The VM's checkout is now this workspace (or its project), so the sidebar may list it.
   releaseVmCreateCheckout(creationId)
   await attachEphemeralVmRuntimeToWorkspace(preparedRequest, worktree.id)
+
+  const metadataSaved = creationCompletion.startCreationMetadataSave(preparedRequest, worktree.id)
 
   const backendSpawned = result.startupTerminal?.spawned === true
   const windowStartup = windowStartupAfterCreate(creationId, preparedRequest, result)
@@ -300,7 +302,7 @@ export async function executeWorktreeCreation(
     showWorktreeCreationReadyToast(worktree, creationHostId)
   }
 
-  await completeWorktreeCreation({
+  await creationCompletion.completeWorktreeCreation({
     creationId,
     request: preparedRequest,
     worktreeId: worktree.id,
@@ -313,4 +315,5 @@ export async function executeWorktreeCreation(
     hostPlannedStartup: result.hostPlannedStartup === true,
     focusOnCompletion: shouldActivateOnCompletion
   })
+  await metadataSaved
 }

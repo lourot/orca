@@ -19,17 +19,15 @@ import { useTranslate } from '@/i18n/use-translate'
 import {
   DEFAULT_DISABLED_TUI_AGENTS,
   filterEnabledTuiAgents
-} from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
-import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import type { AddRepoDialogEntryRequest } from '@/components/sidebar/project-admission/dialog/add-repo-dialog-types'
-import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
-import type { SparsePresetDraftState } from '@/components/sparse/SparseCheckoutPresetSelect'
-import { NewWorkspaceComposerAdvancedSection } from './NewWorkspaceComposerAdvancedSection'
-import { NewWorkspaceComposerAgentSection } from './NewWorkspaceComposerAgentSection'
-import { NewWorkspaceComposerFooter } from './NewWorkspaceComposerFooter'
-import { NewWorkspaceComposerNameSection } from './NewWorkspaceComposerNameSection'
-import { ComposerMemberBaseBranchesSection } from '../branch-selection/ComposerMemberBaseBranchesSection'
-import { NewWorkspaceComposerProjectSection } from './NewWorkspaceComposerProjectSection'
+} from '../../../shared/agent-launch/catalog/tui-agent-selection'
+import type { RuntimeStatus } from '../../../shared/runtime-session-contracts'
+import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
+import { ComposerTagsField } from './new-workspace/ComposerTagsField'
+import { NewWorkspaceComposerAdvancedSection } from './new-workspace/NewWorkspaceComposerAdvancedSection'
+import { NewWorkspaceComposerAgentSection } from './new-workspace/NewWorkspaceComposerAgentSection'
+import { NewWorkspaceComposerFooter } from './new-workspace/NewWorkspaceComposerFooter'
+import { NewWorkspaceComposerNameSection } from './new-workspace/NewWorkspaceComposerNameSection'
+import { NewWorkspaceComposerProjectSection } from './new-workspace/NewWorkspaceComposerProjectSection'
 import {
   EMPTY_EPHEMERAL_VM_RECIPES,
   EMPTY_PROJECT_HOST_SETUP_OPTIONS,
@@ -335,12 +333,7 @@ export default function NewWorkspaceComposerCard(
           selectedProjectName={selectedProjectName}
         />
         <NewWorkspaceComposerNameSection {...props} onNamePlainEnter={handleNamePlainEnter} />
-        <ComposerMemberBaseBranchesSection
-          key={selectedProjectId ?? selectedRepoProjectId ?? repoId}
-          projectId={selectedProjectId ?? selectedRepoProjectId}
-          repoId={repoId}
-          executionHostId={selectedRepoExecutionHostId}
-        />
+        <ComposerTagsField {...props} disabled={sparseEditing} />
         <NewWorkspaceComposerAgentSection
           {...props}
           createDisabled={props.createDisabled || sparseHasUnsavedChanges}

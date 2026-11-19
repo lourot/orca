@@ -7,6 +7,9 @@ import { queueWorkspaceActivationTerminalFocus } from '@/lib/workspace/activatio
 import { seedAgentTabStateAfterWorktreeCreate } from '@/lib/workspace/creation/worktree-creation-agent-seeds'
 import type { ActivateAndRevealResult } from '@/lib/workspace/activation/worktree-activation-outcome'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
+import { persistCreationMetadata } from '@/lib/workspace/creation/worktree-creation-meta'
+import { findFirstIndexedWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 
 export async function completeWorktreeCreation(args: {
   creationId: string
@@ -62,13 +65,26 @@ export async function completeWorktreeCreation(args: {
   ) {
     queueWorkspaceActivationTerminalFocus(args.worktreeId, args.activation)
   }
+}
 
-  // Why: note persistence is cosmetic and should not delay the visible workspace handoff.
-  if (request.note) {
-    try {
-      await useAppStore.getState().updateWorktreeMeta(args.worktreeId, { comment: request.note })
-    } catch {
-      console.error('Failed to update worktree meta after creation')
-    }
-  }
+/**
+ * Starts saving the composer's note and tags without delaying the handoff. Call it before
+ * activation: the tags reach the store synchronously, so activation's filter lift keeps a
+ * sidebar tag filter they match.
+ */
+export function startCreationMetadataSave(
+  request: WorktreeCreationRequest,
+  worktreeId: string
+): Promise<void> {
+  return persistCreationMetadata({
+    worktreeId,
+    workspaceName: request.displayName ?? request.name,
+    note: request.note,
+    tags: request.tags,
+    currentTags:
+      request.tags === undefined
+        ? undefined
+        : findFirstIndexedWorktree(selectWorktreesByRepo(useAppStore.getState()), worktreeId)?.tags,
+    write: (id, updates) => useAppStore.getState().updateWorktreeMeta(id, updates)
+  })
 }
