@@ -1,3 +1,4 @@
+import * as creationCompletion from '@/lib/worktree-creation-completion'
 import { prepareWorktreeCreationHooks } from '@/lib/worktree-creation-hook-preparation'
 import { useAppStore } from '@/store'
 import { activateAndRevealWorktree, type ActivateAndRevealResult } from '@/lib/worktree-activation'
@@ -23,7 +24,7 @@ import {
   launchStructuredWorktreeSession,
   type WorktreeCreationStructuredSessionResult
 } from '@/lib/worktree-creation-structured-session'
-import { completeWorktreeCreation } from '@/lib/worktree-creation-completion'
+
 import { showWorktreeCreationReadyToast } from '@/lib/worktree-creation-ready-toast'
 import { mountCreatedWorktreeStartupTabsInBackground } from '@/lib/worktree-creation-background-mount'
 import { ensureWebRuntimeWorktreeTerminalAfterWake } from '@/lib/web-runtime-worktree-terminal-after-wake'
@@ -145,6 +146,8 @@ export async function executeWorktreeCreation(
     return
   }
   await attachEphemeralVmRuntimeToWorkspace(preparedRequest, worktree.id)
+
+  const metadataSaved = creationCompletion.startCreationMetadataSave(preparedRequest, worktree.id)
 
   const backendSpawned = result.startupTerminal?.spawned === true
   const windowStartup = windowStartupAfterCreate(creationId, preparedRequest, result)
@@ -304,7 +307,7 @@ export async function executeWorktreeCreation(
     }
   }
 
-  await completeWorktreeCreation({
+  await creationCompletion.completeWorktreeCreation({
     creationId,
     request: preparedRequest,
     worktreeId: worktree.id,
@@ -316,4 +319,5 @@ export async function executeWorktreeCreation(
     hostPlannedStartup: result.hostPlannedStartup === true,
     focusOnCompletion: shouldActivateOnCompletion
   })
+  await metadataSaved
 }

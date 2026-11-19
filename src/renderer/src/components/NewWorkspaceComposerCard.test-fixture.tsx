@@ -5,6 +5,14 @@ import type { NewWorkspaceProjectOption } from '@/lib/new-workspace-project-opti
 import type { ProjectHostSetupOption } from '@/lib/project-host-setup-options'
 
 const cardRoots = new WeakMap<HTMLDivElement, Root>()
+/** Card props for an empty Tags field. */
+export const composerTagProps = {
+  tags: [],
+  onTagsChange: () => {},
+  tagDraft: '',
+  onTagDraftChange: () => {}
+}
+
 export function unmountCard(container: HTMLDivElement): void {
   act(() => cardRoots.get(container)?.unmount())
   cardRoots.delete(container)
@@ -92,6 +100,7 @@ export async function renderCard(
         onCreate={() => {}}
         note=""
         onNoteChange={() => {}}
+        {...composerTagProps}
         setupConfig={null}
         requiresExplicitSetupChoice={false}
         setupDecision={null}
