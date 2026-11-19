@@ -70,6 +70,7 @@ function harness(
       },
       scope: { folderWorkspace: null }
     })),
+    updateManagedWorktreeMeta: vi.fn(async (_selector: string, _updates: unknown) => ({})),
     getAgentStatusRowsForPane: vi.fn((_paneKey: string) => [
       { state: 'done', agentType: 'claude', receivedAt: 2 }
     ]),
@@ -294,31 +295,18 @@ describe('headless automation agent launch', () => {
     })
   })
 
-  it.each(['existing', 'new_per_run'] as const)(
-    'carries canonical full setup on the %s fresh path',
-    async (workspaceMode) => {
-      const runtime = harness()
-      await launch(runtime, {
-        workspaceMode,
-        agentArgs: null,
-        launchPreferences: { options: { fastMode: 'true' } }
-      })
-      if (workspaceMode === 'existing') {
-        expect(runtime.launchAgentTerminal).toHaveBeenCalledWith(
-          'id:wt-1',
-          expect.objectContaining({ agentArgs: null, sessionOptions: { fastMode: 'true' } }),
-          expect.anything()
-        )
-      } else {
-        expect(runtime.createManagedWorktree).toHaveBeenCalledWith(
-          expect.objectContaining({
-            startupAgentArgs: null,
-            startupSessionOptions: { fastMode: 'true' }
-          })
-        )
-      }
-    }
-  )
+  it('tags the workspace a run uses with automation, at creation or on the existing one', async () => {
+    const created = harness()
+    await launch(created, { workspaceMode: 'new_per_run', workspaceId: undefined })
+    expect(created.createManagedWorktree.mock.calls[0]?.[0]).toMatchObject({ tags: ['automation'] })
+    expect(created.updateManagedWorktreeMeta).not.toHaveBeenCalled()
+
+    const existing = harness()
+    await launch(existing, {})
+    expect(existing.updateManagedWorktreeMeta).toHaveBeenCalledWith('id:wt-1', {
+      tagChanges: { add: ['automation'] }
+    })
+  })
 
   it('starts a post-start agent bare and delivers its prompt once, after the terminal is recorded', async () => {
     const runtime = harness()

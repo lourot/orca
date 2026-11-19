@@ -15,6 +15,7 @@ import { deliverTerminalAgentLaunchPrompt } from '../runtime/rpc/methods/agent-l
 import type { HeadlessAutomationDispatchLaunch } from './headless-dispatch'
 import { buildHeadlessAutomationWorktreeCreateArgs } from './headless-workspace-create'
 import type { AutomationRunTargetResult } from './run-target-resolution'
+import { AUTOMATION_WORKTREE_TAG } from '../../shared/worktree/worktree-tag-inheritance'
 
 const TERMINAL_ONLY_MESSAGE = 'An automation starts a terminal agent only.'
 
@@ -64,6 +65,7 @@ export async function launchHeadlessAutomationAgent(
       selectedWorkspace?.hostId ?? getRepoExecutionHostId(target.repo)
     )
     if (reused) {
+      void tagExistingAutomationWorkspace(runtime, reused.workspaceId)
       return reused
     }
   }
@@ -164,6 +166,9 @@ export async function launchHeadlessAutomationAgent(
   if (!workspace || !terminal) {
     throw new Error('Automation agent launch did not report its terminal.')
   }
+  if (automation.workspaceMode !== 'new_per_run') {
+    void tagExistingAutomationWorkspace(runtime, workspace.id)
+  }
   return {
     workspaceId: workspace.id,
     workspaceDisplayName: workspace.displayName,
@@ -171,6 +176,20 @@ export async function launchHeadlessAutomationAgent(
     terminalSessionId: terminal.tabId ?? null,
     terminalPaneKey: terminal.paneKey ?? null,
     terminalPtyId: terminal.ptyId ?? null
+  }
+}
+
+/** New-per-run workspaces get the tag at creation; this covers reused ones, and never fails the run. */
+async function tagExistingAutomationWorkspace(
+  runtime: OrcaRuntimeService,
+  workspaceId: string
+): Promise<void> {
+  try {
+    await runtime.updateManagedWorktreeMeta(`id:${workspaceId}`, {
+      tagChanges: { add: [AUTOMATION_WORKTREE_TAG] }
+    })
+  } catch (error) {
+    console.warn(`Could not tag automation workspace ${workspaceId}:`, error)
   }
 }
 

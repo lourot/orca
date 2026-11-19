@@ -4,6 +4,7 @@ import { getRepoExecutionHostId } from '../../shared/execution-host'
 import type { Automation, AutomationRun } from '../../shared/automations-types'
 import { buildAutomationWorkspaceProvenance } from '../../shared/automation-workspace-provenance'
 import type { Repo } from '../../shared/repo-types'
+import { AUTOMATION_WORKTREE_TAG } from '../../shared/worktree/worktree-tag-inheritance'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 
 type HeadlessAutomationRunForWorkspace = Pick<AutomationRun, 'id' | 'title' | 'scheduledFor'>
@@ -49,6 +50,7 @@ export function buildHeadlessAutomationWorktreeCreateArgs({
     ...(setup.agentArgs !== undefined ? { startupAgentArgs: setup.agentArgs } : {}),
     ...(setup.sessionOptions ? { startupSessionOptions: setup.sessionOptions } : {}),
     telemetrySource: 'unknown',
+    tags: [AUTOMATION_WORKTREE_TAG],
     automationProvenance: buildAutomationWorkspaceProvenance(automation, run, repo, createdAt)
   }
 }

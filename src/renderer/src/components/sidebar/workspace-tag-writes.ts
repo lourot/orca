@@ -29,7 +29,11 @@ export function readAllTaggableWorkspaces(): Worktree[] {
  * Why: folder-workspace writes land only after a round-trip, so a plan made earlier
  * (a second toggle in the same open menu) would overwrite fresher tags.
  */
-export function enqueueTagWrite(plan: (workspaces: Worktree[]) => TagWritePlan): Promise<void> {
+export function enqueueTagWrite(
+  plan: (workspaces: Worktree[]) => TagWritePlan,
+  /** Log failures instead of toasting: for writes Orca makes on its own, not ones the user asked for. */
+  options: { quiet?: boolean } = {}
+): Promise<void> {
   const run = tagWriteQueue.then(async () => {
     const { updates, atLimitCount = 0 } = plan(readAllTaggableWorkspaces())
     const { updateWorktreeMeta } = useAppStore.getState()
@@ -39,7 +43,9 @@ export function enqueueTagWrite(plan: (workspaces: Worktree[]) => TagWritePlan):
       )
     )
     const failure = results.find((result) => !result.ok)
-    if (failure && !failure.ok) {
+    if (failure && !failure.ok && options.quiet) {
+      console.warn('Could not update workspace tags:', failure.error)
+    } else if (failure && !failure.ok) {
       toast.error(translate('workspace.tags.updateFailed', 'Could not update tags'), {
         description: failure.error
       })

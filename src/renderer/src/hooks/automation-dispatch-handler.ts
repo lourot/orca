@@ -7,6 +7,8 @@ import { launchAgentBackgroundSession } from '@/lib/launch-agent-background-sess
 import { observeExistingAutomationSession } from '@/lib/automation-session-observer'
 import { findReusableAutomationSession } from '@/lib/automation-session-reuse'
 import { keepsAutomationSessionOpen } from '@/lib/automation-session-keep-open'
+import { addWorkspaceTags } from '@/lib/workspace-tag-additions'
+import { AUTOMATION_WORKTREE_TAG } from '../../../shared/worktree/worktree-tag-inheritance'
 import type { AutomationTerminalOwnership } from '@/lib/automation-terminal-ownership'
 import { useAppStore } from '@/store'
 import { getRepoExecutionHostId } from '../../../shared/execution-host'
@@ -88,6 +90,7 @@ export async function handleAutomationDispatchRequest({
     if (!worktree) {
       return
     }
+    void addWorkspaceTags(worktree, [AUTOMATION_WORKTREE_TAG], { quiet: true })
     // Expand only, never navigate: the focus restore below is deliberate.
     try {
       if (useAppStore.getState().settings?.expandProjectOnAutomationStart !== false) {
