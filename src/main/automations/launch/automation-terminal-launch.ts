@@ -14,8 +14,8 @@ import { deliverTerminalAgentLaunchPrompt } from '../../runtime/rpc/methods/agen
 import { AutomationRunLaunchError, type AutomationLaunch } from './automation-launch'
 import { requireWorkspaceId, resolveLocalExistingWorkspace } from './automation-existing-workspace'
 import { buildAutomationWorktreeCreateArgs } from './automation-workspace-create'
-import type { AutomationLaunchGate } from './automation-launch-gate'
-import type { AutomationRepoRunTarget } from '../ownership/run-target-resolution'
+import type { AutomationRunTargetResult } from './run-target-resolution'
+import { AUTOMATION_WORKTREE_TAG } from '../../shared/worktree/worktree-tag-inheritance'
 
 const TERMINAL_ONLY_MESSAGE = 'An automation starts a terminal agent only.'
 
@@ -57,6 +57,7 @@ export async function launchAutomationTerminalAgent(
       selectedWorkspace?.hostId ?? getRepoExecutionHostId(target.repo)
     )
     if (reused) {
+      void tagExistingAutomationWorkspace(runtime, reused.workspaceId)
       return reused
     }
   }
@@ -185,6 +186,9 @@ export async function launchAutomationTerminalAgent(
   if (outcome.kind !== 'terminal') {
     throw new Error(TERMINAL_ONLY_MESSAGE)
   }
+  if (automation.workspaceMode !== 'new_per_run') {
+    void tagExistingAutomationWorkspace(runtime, workspace.id)
+  }
   return {
     ...runTargetOf(
       { paneKey: outcome.paneKey, ...opened.terminalCreation, handle: outcome.handle },
@@ -217,6 +221,20 @@ function runTargetOf(
     terminalSessionId: terminal.tabId ?? null,
     terminalPaneKey: terminal.paneKey ?? null,
     terminalPtyId: terminal.ptyId ?? null
+  }
+}
+
+/** New-per-run workspaces get the tag at creation; this covers reused ones, and never fails the run. */
+async function tagExistingAutomationWorkspace(
+  runtime: OrcaRuntimeService,
+  workspaceId: string
+): Promise<void> {
+  try {
+    await runtime.updateManagedWorktreeMeta(`id:${workspaceId}`, {
+      tagChanges: { add: [AUTOMATION_WORKTREE_TAG] }
+    })
+  } catch (error) {
+    console.warn(`Could not tag automation workspace ${workspaceId}:`, error)
   }
 }
 
