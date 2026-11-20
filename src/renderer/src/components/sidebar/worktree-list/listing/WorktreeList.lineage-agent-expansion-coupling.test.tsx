@@ -287,6 +287,7 @@ function setAgentLineageState(options: {
     fetchIssue: vi.fn(),
     fetchLinearIssue: vi.fn(),
     filterRepoIds: [],
+    workspaceTagFilter: [],
     folderWorkspaces: [],
     folderWorkspacePathStatuses: {},
     getFolderWorkspacePathStatusCacheKey: (request: unknown) => JSON.stringify(request),

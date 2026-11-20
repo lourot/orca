@@ -154,6 +154,13 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
             validRepoIds.size === 0
               ? persistedFilterRepoIds
               : persistedFilterRepoIds.filter((repoId) => validRepoIds.has(repoId)),
+          workspaceTagFilter:
+            preserveStringArrayIdentity(
+              s.workspaceTagFilter,
+              Array.isArray(ui.workspaceTagFilter)
+                ? ui.workspaceTagFilter.filter((entry) => typeof entry === 'string')
+                : []
+            ) ?? [],
           agentsVisibleHostIds: preserveStringArrayIdentity(
             s.agentsVisibleHostIds,
             normalizeVisibleExecutionHostIds(ui.agentsVisibleHostIds)

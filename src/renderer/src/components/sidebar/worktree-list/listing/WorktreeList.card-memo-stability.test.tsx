@@ -197,6 +197,7 @@ function setFlatWorktreeState(): void {
     fetchIssue: vi.fn(),
     fetchLinearIssue: vi.fn(),
     filterRepoIds: [],
+    workspaceTagFilter: [],
     gitConflictOperationByWorktree: {},
     groupBy: 'none',
     hideDefaultBranchWorkspace: false,

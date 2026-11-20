@@ -146,7 +146,8 @@ function* everyFilterCombination(): Generator<Omit<WorkspaceRowFilters, 'visible
                     hideCliCreatedWorkspaces,
                     hideDetachedHeadWorkspaces,
                     hideWorkspacesFromOtherDevices,
-                    filterRepoIds
+                    filterRepoIds,
+                    workspaceTagFilter: []
                   }
                 }
               }
@@ -200,7 +201,8 @@ describe('the phone shows what the desktop sidebar shows', () => {
       hideDetachedHeadWorkspaces: true,
       hideWorkspacesFromOtherDevices: true,
       filterRepoIds: [],
-      visibleHostIds: null
+      visibleHostIds: null,
+      workspaceTagFilter: []
     }
     expect(filterWorktrees(legacy, kindFiltersOn, '')).toHaveLength(legacy.length)
   })

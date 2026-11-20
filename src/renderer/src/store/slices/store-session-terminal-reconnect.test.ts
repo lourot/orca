@@ -97,6 +97,7 @@ describe.each([false, true])('reconnectPersistedTerminals (layout owner is main:
     expect(
       computeVisibleWorktreeIds(s.worktreesByRepo, [wt1, wt2], {
         filterRepoIds: [],
+        workspaceTagFilter: [],
         showSleepingWorkspaces: false,
         tabsByWorktree: s.tabsByWorktree,
         ptyIdsByTabId: s.ptyIdsByTabId,
@@ -215,6 +216,7 @@ describe.each([false, true])('reconnectPersistedTerminals (layout owner is main:
     expect(
       computeVisibleWorktreeIds(s.worktreesByRepo, [wt1], {
         filterRepoIds: [],
+        workspaceTagFilter: [],
         showSleepingWorkspaces: false,
         tabsByWorktree: s.tabsByWorktree,
         ptyIdsByTabId: s.ptyIdsByTabId,

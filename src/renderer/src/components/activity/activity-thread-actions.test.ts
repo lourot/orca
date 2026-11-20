@@ -76,6 +76,7 @@ describe('activity thread host routing', () => {
       folderWorkspaces: [],
       showSleepingWorkspaces: true,
       filterRepoIds: [],
+      workspaceTagFilter: [],
       hideDefaultBranchWorkspace: false,
       hideAutomationGeneratedWorkspaces: false,
       hideCliCreatedWorkspaces: false,

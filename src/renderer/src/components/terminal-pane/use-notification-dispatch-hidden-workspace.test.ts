@@ -36,6 +36,7 @@ function hideCliCreatedPrimary(notifyHiddenWorkspaces: boolean): void {
     hideDetachedHeadWorkspaces: false,
     hideWorkspacesFromOtherDevices: false,
     filterRepoIds: [],
+    workspaceTagFilter: [],
     worktreeLineageById: {},
     folderWorkspaces: [],
     worktreesByRepo: {

@@ -698,6 +698,7 @@
     "workspaceOptionsSheet": {
       "hosts": "Hosts",
       "projects": "Projects",
+      "tags": "Tags",
       "groupBy": "Group by",
       "sortBy": "Sort by",
       "projectOrder": "Project order",

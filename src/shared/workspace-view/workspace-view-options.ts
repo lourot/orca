@@ -118,6 +118,7 @@ export const WORKSPACE_VIEW_SECTION_LABELS: Record<WorkspaceViewSection, string 
 export const WORKSPACE_VIEW_OPTIONS = [
   { key: 'hosts', section: 'show', label: 'Hosts' },
   { key: 'projects', section: 'show', label: 'Projects' },
+  { key: 'tags', section: 'show', label: 'Tags' },
   { key: 'groupBy', section: 'group', label: 'Group by' },
   { key: 'sortBy', section: 'arrange', label: 'Sort by' },
   { key: 'projectOrderBy', section: 'arrange', label: 'Project order' },
@@ -159,11 +160,14 @@ export type WorkspaceViewOptionContext = {
   projectCount: number
   /** Paired servers exist, or might: other-client workspaces only come from shared servers. */
   mayHaveServerHosts: boolean
+  /** The surface renders tags; the phone does not yet. */
+  hasTagFilterControl: boolean
 }
 
 const SHOWN: Record<WorkspaceViewOptionKey, (context: WorkspaceViewOptionContext) => boolean> = {
   hosts: (context) => context.hasRemoteHosts,
   projects: (context) => context.projectCount > 1,
+  tags: (context) => context.hasTagFilterControl,
   groupBy: () => true,
   sortBy: () => true,
   projectOrderBy: (context) => context.groupBy === 'repo',

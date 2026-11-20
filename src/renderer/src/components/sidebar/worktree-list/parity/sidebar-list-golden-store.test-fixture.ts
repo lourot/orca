@@ -193,6 +193,7 @@ export function buildGoldenStoreState(
     settings,
     showSleepingWorkspaces: true,
     filterRepoIds: [],
+    workspaceTagFilter: [],
     visibleWorkspaceHostIds: null,
     workspaceHostScope: 'all',
     groupBy: view.groupBy,

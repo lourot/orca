@@ -41,6 +41,7 @@ import {
   getWorktreeIdsWithStructuredChat
 } from './visible-worktree-activity-inputs'
 import { selectFolderWorkspaces } from '@/store/workspace-record-selectors'
+import { revealWorktreeInTagFilter } from '../../tag-filter-reveal'
 
 export type SidebarWorktreeFilters = ReturnType<typeof useSidebarWorktreeFilters>
 
@@ -122,7 +123,8 @@ const REVEAL_WORKSPACE: Record<keyof WorkspaceRowFilters, (context: RevealContex
     }
   },
   // Turning the exemption off only narrows; "Hide sleeping" above is what reveals.
-  alwaysShowDefaultBranchWorkspace: () => {}
+  alwaysShowDefaultBranchWorkspace: () => {},
+  workspaceTagFilter: ({ state, worktree }) => revealWorktreeInTagFilter(state, worktree)
 }
 
 function getRevealTargetHostId(state: AppState, worktree: Worktree, repo: Repo | undefined) {

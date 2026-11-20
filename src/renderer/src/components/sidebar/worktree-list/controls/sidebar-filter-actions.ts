@@ -4,6 +4,8 @@ import {
   type WorkspaceRowFilters
 } from '../../../../../../shared/workspace-view/workspace-row-filters'
 import { resolveVisibleWorkspaceHostIds } from '../../../../../../shared/workspace-view/workspace-host-visibility'
+import { buildWorkspaceProjectQueryPredicate } from '../../../../../../shared/workspace-view/workspace-project-query'
+import { buildWorkspaceTagFilterPredicate } from '../../../../../../shared/workspace-view/workspace-tag-filter'
 import type { AppState } from '../../../../store/types'
 import type { ExecutionHostId, ExecutionHostScope } from '../../../../../../shared/execution-host'
 
@@ -19,6 +21,11 @@ export type SidebarFilterState = {
   alwaysShowDefaultBranchWorkspace?: boolean
   visibleWorkspaceHostIds?: readonly ExecutionHostId[] | null
   workspaceHostScope?: ExecutionHostScope
+  workspaceTagFilter: readonly string[]
+  /** The typed project/tag/title filter; transient, so outside the persisted row filters. */
+  workspaceProjectQuery?: string
+  workspaceColoredProjectsOnly?: boolean
+  workspaceActivityOnly?: boolean
 }
 
 export function sidebarWorkspaceRowFilters(state: SidebarFilterState): WorkspaceRowFilters {
@@ -34,7 +41,8 @@ export function sidebarWorkspaceRowFilters(state: SidebarFilterState): Workspace
     visibleHostIds: resolveVisibleWorkspaceHostIds(
       state.visibleWorkspaceHostIds,
       state.workspaceHostScope
-    )
+    ),
+    workspaceTagFilter: state.workspaceTagFilter
   }
 }
 
@@ -52,12 +60,39 @@ export function selectSidebarFilterState(
     hideWorkspacesFromOtherDevices: state.hideWorkspacesFromOtherDevices,
     alwaysShowDefaultBranchWorkspace: state.alwaysShowDefaultBranchWorkspace,
     visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
-    workspaceHostScope: state.workspaceHostScope
+    workspaceHostScope: state.workspaceHostScope,
+    workspaceTagFilter: state.workspaceTagFilter,
+    workspaceProjectQuery: state.workspaceProjectQuery,
+    workspaceColoredProjectsOnly: state.workspaceColoredProjectsOnly,
+    workspaceActivityOnly: state.workspaceActivityOnly
   }
 }
 
 export function sidebarHasActiveFilters(state: SidebarFilterState): boolean {
-  return activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state)).length > 0
+  return (
+    activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state)).length > 0 ||
+    state.workspaceColoredProjectsOnly === true ||
+    state.workspaceActivityOnly === true ||
+    buildWorkspaceProjectQueryPredicate(state.workspaceProjectQuery ?? '') !== null
+  )
+}
+
+/** True while quick filters suppress projects without matching workspaces. */
+export function sidebarHasLabelFilter(
+  state: Pick<
+    SidebarFilterState,
+    | 'workspaceTagFilter'
+    | 'workspaceProjectQuery'
+    | 'workspaceColoredProjectsOnly'
+    | 'workspaceActivityOnly'
+  >
+): boolean {
+  return (
+    buildWorkspaceTagFilterPredicate(state.workspaceTagFilter) !== null ||
+    state.workspaceColoredProjectsOnly === true ||
+    state.workspaceActivityOnly === true ||
+    buildWorkspaceProjectQueryPredicate(state.workspaceProjectQuery ?? '') !== null
+  )
 }
 
 export type SidebarFilterSetters = Pick<
@@ -71,6 +106,10 @@ export type SidebarFilterSetters = Pick<
   | 'setHideWorkspacesFromOtherDevices'
   | 'setFilterRepoIds'
   | 'setVisibleWorkspaceHostIds'
+  | 'setWorkspaceTagFilter'
+  | 'setWorkspaceProjectQuery'
+  | 'setWorkspaceColoredProjectsOnly'
+  | 'setWorkspaceActivityOnly'
 >
 
 /** How each shared filter returns to its default; a new filter fails to compile until listed. */
@@ -99,12 +138,23 @@ const RESET_SIDEBAR_FILTER: Record<
       NO_WORKSPACE_ROW_FILTERS.hideWorkspacesFromOtherDevices
     ),
   filterRepoIds: (store) => store.setFilterRepoIds([...NO_WORKSPACE_ROW_FILTERS.filterRepoIds]),
-  visibleHostIds: (store) => store.setVisibleWorkspaceHostIds(null)
+  visibleHostIds: (store) => store.setVisibleWorkspaceHostIds(null),
+  workspaceTagFilter: (store) =>
+    store.setWorkspaceTagFilter([...NO_WORKSPACE_ROW_FILTERS.workspaceTagFilter])
 }
 
 /** Reset only active filters so an unfiltered click performs no writes. */
 export function clearSidebarFilters(state: SidebarFilterState, store: SidebarFilterSetters): void {
   for (const key of activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state))) {
     RESET_SIDEBAR_FILTER[key](store)
+  }
+  if (state.workspaceProjectQuery) {
+    store.setWorkspaceProjectQuery('')
+  }
+  if (state.workspaceColoredProjectsOnly) {
+    store.setWorkspaceColoredProjectsOnly(false)
+  }
+  if (state.workspaceActivityOnly) {
+    store.setWorkspaceActivityOnly(false)
   }
 }

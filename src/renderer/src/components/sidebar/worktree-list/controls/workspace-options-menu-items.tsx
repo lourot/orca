@@ -14,6 +14,7 @@ import { countActiveWorkspaceFilters } from '../../../../../../shared/workspace-
 import { useShallow } from 'zustand/react/shallow'
 import { selectSidebarFilterState, sidebarWorkspaceRowFilters } from './sidebar-filter-actions'
 import SidebarRepositoryFilterSection from './SidebarRepositoryFilterSection'
+import SidebarTagFilterSection from './SidebarTagFilterSection'
 import { WorkspaceFilterOptionRow } from './workspace-filter-option-row'
 import {
   getSidebarHostVisibilityLabel,
@@ -203,6 +204,7 @@ function ProjectOrderOptionItem({ preserveWorkspaceBoardOpen }: OptionItemProps)
 const OPTION_ITEMS: Record<WorkspaceViewOptionKey, ComponentType<OptionItemProps>> = {
   hosts: HostsOptionItem,
   projects: SidebarRepositoryFilterSection,
+  tags: SidebarTagFilterSection,
   groupBy: GroupByOptionItem,
   sortBy: SortByOptionItem,
   projectOrderBy: ProjectOrderOptionItem,
@@ -278,7 +280,8 @@ export function WorkspaceOptionsMenuItems({
     newCardStyle,
     hasRemoteHosts: shouldShowHostScopeControls(hostOptions),
     projectCount: repoCount,
-    mayHaveServerHosts: !runtimeEnvironmentCatalogHydrated || runtimeEnvironmentCount > 0
+    mayHaveServerHosts: !runtimeEnvironmentCatalogHydrated || runtimeEnvironmentCount > 0,
+    hasTagFilterControl: true
   })
 
   return (

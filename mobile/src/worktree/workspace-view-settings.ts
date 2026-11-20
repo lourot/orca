@@ -26,9 +26,9 @@ import {
 } from '../../../src/shared/workspace-view/workspace-view-options'
 
 export type WorkspaceViewSettings = {
-  [
-    Key in keyof FilterState as (typeof WORKSPACE_ROW_FILTER_UI_FIELDS)[Key]
-  ]?: Key extends 'filterRepoIds'
+  [Key in keyof FilterState as (typeof WORKSPACE_ROW_FILTER_UI_FIELDS)[Key]]?: Key extends
+    | 'filterRepoIds'
+    | 'workspaceTagFilter'
     ? string[]
     : Key extends 'visibleHostIds'
       ? string[] | null
@@ -99,6 +99,10 @@ export function rowFiltersForView(view: MobileViewState): FilterState {
     : view.filters
 }
 
+// Why no tag filter: the phone has no tag control yet, and an older host's strict UI update
+// rejects a whole write that names a field it does not know.
+const PHONE_FILTER_KEYS = WORKSPACE_ROW_FILTER_KEYS.filter((key) => key !== 'workspaceTagFilter')
+
 // Send only edited fields so stale mirrors cannot revert concurrent edits from other clients (STA-5781).
 export function buildWorkspaceViewSettingsUpdate(
   patch: MobileViewPatch,
@@ -112,7 +116,7 @@ export function buildWorkspaceViewSettingsUpdate(
   if ('sortBy' in patch) {
     update.sortBy = next.sortBy
   }
-  for (const key of WORKSPACE_ROW_FILTER_KEYS) {
+  for (const key of PHONE_FILTER_KEYS) {
     if (patch.filters && key in patch.filters) {
       const value = next.filters[key]
       Object.assign(update, {
@@ -155,7 +159,7 @@ export function applyDesktopViewSettings(
     ? withDefaultWorkspaceStatuses(settings.workspaceStatuses)
     : current.workspaceStatuses
   const filters: FilterState = { ...current.filters }
-  for (const key of WORKSPACE_ROW_FILTER_KEYS) {
+  for (const key of PHONE_FILTER_KEYS) {
     const value = settings[WORKSPACE_ROW_FILTER_UI_FIELDS[key]]
     if (key !== 'visibleHostIds' && value !== undefined) {
       Object.assign(filters, { [key]: value })

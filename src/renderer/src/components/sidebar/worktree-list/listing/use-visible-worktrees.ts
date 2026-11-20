@@ -64,6 +64,7 @@ export function useVisibleSidebarWorktrees(args: {
   const {
     showSleepingWorkspaces,
     filterRepoIds,
+    workspaceTagFilter,
     hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces,
     hideCliCreatedWorkspaces,
@@ -124,6 +125,7 @@ export function useVisibleSidebarWorktrees(args: {
   const recomputedVisibleWorktrees = useMemo(() => {
     return computeVisibleWorktrees(worktreesByRepo, sortedIds, {
       filterRepoIds,
+      workspaceTagFilter,
       showSleepingWorkspaces,
       tabsByWorktree,
       ptyIdsByTabId,
@@ -155,6 +157,7 @@ export function useVisibleSidebarWorktrees(args: {
     worktreeIdsWithLiveAgent,
     sleepingSweepExemptWorktreeIds,
     filterRepoIds,
+    workspaceTagFilter,
     showSleepingWorkspaces,
     hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces,

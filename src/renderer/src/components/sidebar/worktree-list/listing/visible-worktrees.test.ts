@@ -74,6 +74,7 @@ type VisibleOptions = Parameters<typeof computeVisibleWorktreeIds>[2]
 function visibleOptions(overrides: Partial<VisibleOptions> = {}): VisibleOptions {
   return {
     filterRepoIds: [],
+    workspaceTagFilter: [],
     showSleepingWorkspaces: true,
     tabsByWorktree: {},
     ptyIdsByTabId: {},

@@ -88,6 +88,7 @@ function setFolderWorkspaceFixtureState() {
     collapsedGroups: new Set<string>(),
     deleteStateByWorktreeId: {},
     filterRepoIds: [],
+    workspaceTagFilter: [],
     ...makeFolderWorkspacePathStatusState(),
     folderWorkspaces: [folderWorkspace],
     groupBy: 'repo',

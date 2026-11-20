@@ -30,7 +30,8 @@ const everyFilterOn: WorkspaceRowFilters = {
   hideDetachedHeadWorkspaces: true,
   hideWorkspacesFromOtherDevices: true,
   filterRepoIds: ['other-repo'],
-  visibleHostIds: ['local']
+  visibleHostIds: ['local'],
+  workspaceTagFilter: []
 }
 
 describe('filterWorkspaceRows', () => {
@@ -57,5 +58,29 @@ describe('filterWorkspaceRows', () => {
     expect(
       filterWorkspaceRows([{ id: 'r', facts: { sleeping: false } }], filters, read)
     ).toHaveLength(1)
+  })
+
+  it('applies the tag filter to folder workspaces, and not on a surface without tag facts', () => {
+    const tagged: WorkspaceRowFactReader<Row> = {
+      ...read,
+      tagFacts: (row) => ({ tags: row.id === 'api' ? ['api'] : [], derivedLabels: ['acme'] })
+    }
+    const filters: WorkspaceRowFilters = {
+      ...everyFilterOn,
+      hideSleepingWorkspaces: false,
+      hideDefaultBranchWorkspace: false,
+      hideAutomationGeneratedWorkspaces: false,
+      hideCliCreatedWorkspaces: false,
+      hideDetachedHeadWorkspaces: false,
+      hideWorkspacesFromOtherDevices: false,
+      filterRepoIds: [],
+      workspaceTagFilter: ['+api']
+    }
+    const rows: Row[] = [
+      { id: 'api', folder: true },
+      { id: 'plain', folder: true }
+    ]
+    expect(filterWorkspaceRows(rows, filters, tagged).map((row) => row.id)).toEqual(['api'])
+    expect(filterWorkspaceRows(rows, filters, read)).toHaveLength(2)
   })
 })

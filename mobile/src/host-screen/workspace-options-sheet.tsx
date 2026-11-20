@@ -41,6 +41,7 @@ function workspaceOptionLabels(t: Translate): Record<WorkspaceViewOptionKey, str
   return {
     hosts: t('hostScreen.workspaceOptionsSheet.hosts', 'Hosts'),
     projects: t('hostScreen.workspaceOptionsSheet.projects', 'Projects'),
+    tags: t('hostScreen.workspaceOptionsSheet.tags', 'Tags'),
     groupBy: t('hostScreen.workspaceOptionsSheet.groupBy', 'Group by'),
     sortBy: t('hostScreen.workspaceOptionsSheet.sortBy', 'Sort by'),
     projectOrderBy: t('hostScreen.workspaceOptionsSheet.projectOrder', 'Project order'),
@@ -184,7 +185,8 @@ function WorkspaceOptionsContent({
     projectCount: controller.sectionsResult.uniqueRepos.length,
     // Why the host's say-so: a host that keeps the filter to itself cannot apply the phone's value.
     mayHaveServerHosts:
-      state.view.sharesOtherClientFilter === true && state.serverWorkspaces.hosts.length > 0
+      state.view.sharesOtherClientFilter === true && state.serverWorkspaces.hosts.length > 0,
+    hasTagFilterControl: false
   }).map(({ section, options }) => ({
     section,
     options: options.map((option) => ({ ...option, label: optionLabels[option.key] }))

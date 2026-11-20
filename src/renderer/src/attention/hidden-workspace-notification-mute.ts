@@ -8,7 +8,7 @@ import { buildVisibleWorktreeOptionsFromState } from '@/components/sidebar/workt
 import { isFolderWorkspaceFromOtherDevice } from '../../../shared/workspace-creator-visibility'
 import { selectFolderWorkspaces, selectWorktreesByRepo } from '@/store/workspace-record-selectors'
 
-/** Apply sidebar kind filters with project/host filters lifted so lineage and host twins follow sidebar visibility. Muting suppresses unread/banner/sound/push.
+/** Apply sidebar kind filters with project/host/tag filters lifted so lineage and host twins follow sidebar visibility. Muting suppresses unread/banner/sound/push.
  * Fail open until settings/UI and terminal reconnect hydrate, or when the workspace is unknown; restored rows otherwise look asleep. */
 export function isWorkspaceNotificationMutedBySidebarFilters(
   state: AppState,
@@ -43,6 +43,8 @@ export function isWorkspaceNotificationMutedBySidebarFilters(
   const visibleIds = computeVisibleWorktreeIds(selectWorktreesByRepo(state), [], {
     ...inputs,
     filterRepoIds: [],
+    // Scope-like, as the project filter: a tag filter never mutes notifications.
+    workspaceTagFilter: [],
     workspaceHostScope: ALL_EXECUTION_HOSTS_SCOPE,
     visibleWorkspaceHostIds: null
   })

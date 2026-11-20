@@ -86,6 +86,8 @@ export type PersistedUIState = {
   explorerDisplayRootByWorktree?: Record<string, string>
   showDotfilesByWorktree?: Record<string, boolean>
   filterRepoIds: string[]
+  /** Workspace options tag filter: `+label` shows, `-label` hides; '' is No tag. Absent means empty. */
+  workspaceTagFilter?: string[]
   /** Agents host scope stays separate from navigation filters; null means all hosts. */
   agentsVisibleHostIds?: VisibleWorkspaceHostIds
   /** Agents-view project filter; empty = all projects. Separate from filterRepoIds (workspace nav). */

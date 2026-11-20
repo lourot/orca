@@ -296,6 +296,8 @@ function filterSwitch(
 export const WORKSPACE_OPTION_CONTROLS: Record<WorkspaceViewOptionKey, WorkspaceOptionControl> = {
   hosts: { kind: 'page', value: hostsValue, Page: HostsPage },
   projects: { kind: 'page', value: projectsValue, Page: ProjectsPage },
+  // Never shown: the phone has no tag filter yet (hasTagFilterControl is false here).
+  tags: { kind: 'inline', framed: false, Row: () => null },
   groupBy: {
     kind: 'inline',
     framed: false,

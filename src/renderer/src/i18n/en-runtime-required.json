@@ -2528,6 +2528,10 @@
       "showLinked_one": "Show {{count}} linked review or task",
       "showLinked_other": "Show {{count}} linked reviews and tasks"
     },
+    "tagFilter": {
+      "summaryCount_one": "{{count}} set",
+      "summaryCount_other": "{{count}} set"
+    },
     "tags": {
       "limitReached": "{{count}} workspaces already have the maximum of 32 tags",
       "limitReached_one": "{{count}} workspace already has the maximum of 32 tags",

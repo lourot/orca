@@ -247,6 +247,7 @@ describe('the shared Workspace options evaluator matches the sidebar it replaced
         rows.map((w) => w.id),
         {
           ...t,
+          workspaceTagFilter: [],
           tabsByWorktree,
           ptyIdsByTabId,
           browserTabsByWorktree: {},
@@ -269,7 +270,8 @@ describe('the shared Workspace options evaluator matches the sidebar it replaced
         {
           ...t,
           hideSleepingWorkspaces: !t.showSleepingWorkspaces,
-          visibleHostIds: t.visibleWorkspaceHostIds
+          visibleHostIds: t.visibleWorkspaceHostIds,
+          workspaceTagFilter: []
         },
         repos.map((repo) => repo.id)
       )
@@ -357,6 +359,7 @@ describe('the desktop row fact reader', () => {
     expect(
       computeVisibleWorktreeIds({ folder: [folder] }, [folder.id], {
         filterRepoIds: ['not-selected'],
+        workspaceTagFilter: [],
         showSleepingWorkspaces: false,
         tabsByWorktree: {},
         ptyIdsByTabId: {},

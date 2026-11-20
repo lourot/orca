@@ -98,7 +98,9 @@ export function useWorktreeJumpPaletteWorktrees({
         hideDetachedHeadWorkspaces,
         hideWorkspacesFromOtherDevices,
         filterRepoIds: [],
-        visibleHostIds: null
+        visibleHostIds: null,
+        // Like the project filter, the tag filter scopes the sidebar, not the palette.
+        workspaceTagFilter: []
       },
       buildDesktopWorkspaceRowFactReader({
         repoMap,

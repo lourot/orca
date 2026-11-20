@@ -8,8 +8,10 @@ export function getEmptyProjectPlaceholderRepoIds(args: {
   worktreesByRepo: Readonly<Record<string, readonly Worktree[] | undefined>>
   visibleWorktrees: readonly Worktree[]
   filterRepoIds: readonly string[]
+  /** A tag filter or typed query is active: only projects with a matching workspace show. */
+  labelFilterActive?: boolean
 }): Set<string> {
-  if (args.groupBy !== 'repo') {
+  if (args.groupBy !== 'repo' || args.labelFilterActive) {
     return new Set()
   }
 

@@ -6,14 +6,22 @@ import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-
 import type { ExecutionHostId, ExecutionHostScope } from '../../../../../../shared/execution-host'
 import { getIndexedAllWorktrees } from '@/store/worktree-repo-index'
 import { selectVisibleSidebarWorktrees } from '../../../../../../shared/sidebar-list/visible-worktrees'
+import { getSidebarLineageParentsByIdentity } from '../../../../../../shared/sidebar-list/worktree-lineage-projection'
 import { buildDesktopWorkspaceRowFactReader } from './desktop-workspace-row-facts'
 import { sidebarWorkspaceRowFilters } from '../controls/sidebar-filter-actions'
 import { getLineageAncestorIndex, getSortedWorktreeRankIndex } from './visible-worktree-indexes'
+import { getProjectHeaderLabelsByRepoId } from '../../../../../../shared/workspace-view/workspace-project-query'
+import { buildColoredWorktreeProjectPredicate } from '../../colored-project-filter'
 
 // Separate store binding avoids attention-slice import cycles; shared builders retain the filter rules.
 
 export type VisibleWorktreeOptions = {
   filterRepoIds: readonly string[]
+  workspaceTagFilter: readonly string[]
+  /** The sidebar's typed project/tag/title filter; surfaces that ignore it (board, notification mute) omit it. */
+  projectQuery?: string
+  workspaceColoredProjectsOnly?: boolean
+  matchesActivity?: (worktree: Worktree) => boolean
   showSleepingWorkspaces: boolean
   tabsByWorktree: Record<string, Pick<TerminalTab, 'id'>[]> | null
   ptyIdsByTabId: Record<string, string[]> | null
@@ -33,6 +41,7 @@ export type VisibleWorktreeOptions = {
   defaultHostId: ExecutionHostId
   worktreeLineageById: Record<string, WorktreeLineage>
   injectLineageAncestors?: boolean
+  displayParents?: ReadonlyMap<string, Worktree>
   preserveLineageParentOrder?: boolean
   forcedVisibleWorktreeIds?: readonly string[]
   /** The sorted keys are host identities (the stamp sort's), not bare ids, so a same-id pair keeps two ranks. */
@@ -50,18 +59,44 @@ export function computeVisibleWorktrees(
   const keyOf = opts.sortedByHostIdentity
     ? getWorktreeHostIdentity
     : (worktree: Worktree) => worktree.id
+  const ancestorByIdentity = getLineageAncestorIndex(worktreesByRepo)
+  const rows = getIndexedAllWorktrees(worktreesByRepo)
+  const matchesProject = opts.workspaceColoredProjectsOnly
+    ? buildColoredWorktreeProjectPredicate(rows, opts.repoMap, opts.defaultHostId)
+    : null
+  // Same parent the sidebar nests under and re-injects, so a child inherits what it shows under.
+  const parentByIdentity =
+    opts.displayParents ??
+    getSidebarLineageParentsByIdentity(opts.worktreeLineageById, ancestorByIdentity)
   return selectVisibleSidebarWorktrees({
-    rows: getIndexedAllWorktrees(worktreesByRepo),
-    ancestorByIdentity: getLineageAncestorIndex(worktreesByRepo),
+    rows: matchesProject ? rows.filter(matchesProject) : rows,
+    ancestorByIdentity: matchesProject
+      ? new Map([...ancestorByIdentity].filter(([, row]) => matchesProject(row)))
+      : ancestorByIdentity,
     rankOf: (worktree) => rankByKey.get(keyOf(worktree)),
     filters: sidebarWorkspaceRowFilters(opts),
-    facts: buildDesktopWorkspaceRowFactReader(opts),
+    facts: buildDesktopWorkspaceRowFactReader({
+      ...opts,
+      lineageParentOf: (worktree) => parentByIdentity.get(getWorktreeHostIdentity(worktree))
+    }),
     worktreeLineageById: opts.worktreeLineageById,
     filterRepoIds: opts.filterRepoIds,
     injectLineageAncestors: opts.injectLineageAncestors,
+    displayParents: opts.displayParents,
     preserveLineageParentOrder: opts.preserveLineageParentOrder,
-    forcedVisibleWorktreeIds: opts.forcedVisibleWorktreeIds
+    forcedVisibleWorktreeIds: opts.forcedVisibleWorktreeIds,
+    projectQuery: opts.projectQuery,
+    matchesActivity: opts.matchesActivity,
+    projectLabelOf: opts.projectQuery?.trim() ? projectLabelReader(opts.repoMap) : undefined
   })
+}
+
+/** Folder workspaces sit under a project group, not a repo header, so only their tags can match here. */
+function projectLabelReader(
+  repoMap: ReadonlyMap<string, Repo>
+): (worktree: Worktree) => string | null {
+  const labels = getProjectHeaderLabelsByRepoId(repoMap.values())
+  return (worktree) => labels.get(worktree.repoId) ?? null
 }
 
 export function computeVisibleWorktreeIds(
