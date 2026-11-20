@@ -25,6 +25,7 @@ type ComposerSourceContextStateInput = Pick<
 >
 
 import { useCallback, useMemo, useState } from 'react'
+import { useComposerTagsState } from './composer-tags-state'
 import { getLinkedWorkItemProvider, type LinkedWorkItemSummary } from '@/lib/new-workspace'
 import { getLinearLinkedWorkItemBranchName } from '@/lib/linear-linked-work-item'
 import {
@@ -85,7 +86,10 @@ export function useComposerSourceContextState(input: ComposerSourceContextStateI
 
   const [note, setNote] = useState<string>(persistDraft ? (newWorkspaceDraft?.note ?? '') : '')
 
-  const [tags, setTags] = useState<string[]>(persistDraft ? (newWorkspaceDraft?.tags ?? []) : [])
+  const [tags, setTags] = useComposerTagsState({
+    draftTags: persistDraft ? newWorkspaceDraft?.tags : undefined,
+    repoId: selectedRepoIsGit && !isProjectGroupTarget ? (selectedRepo?.id ?? null) : null
+  })
   // Why composer state: ⌘Enter submits before the field can commit a typed-but-unentered tag.
   const [tagDraft, setTagDraft] = useState('')
 

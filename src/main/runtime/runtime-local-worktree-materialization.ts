@@ -23,6 +23,7 @@ import type { RuntimeStore } from './runtime-store-contract'
 import { attributedSparsePresetId } from '../ipc/sparse-preset-attribution'
 import type { WorktreeCreateTimingRecorder } from '../workspaces/creation/worktree-create-timing'
 import { hostWorktreeTargetForRepo } from '../persistence/host-qualified-worktree-meta'
+import { resolveCreatedWorktreeTags } from '../worktree-primary-tags'
 
 export async function materializeRuntimeLocalWorktree<T>(args: {
   request: RuntimeManagedWorktreeCreateArgs
@@ -142,7 +143,7 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
       ...(request.workspaceStatus !== undefined
         ? { workspaceStatus: request.workspaceStatus }
         : {}),
-      ...(request.tags !== undefined ? { tags: request.tags } : {})
+      ...resolveCreatedWorktreeTags(store, repo, request.tags)
     })
   )
   const worktree = {

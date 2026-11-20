@@ -5,6 +5,8 @@ import { seedAgentTabStateAfterWorktreeCreate } from '@/lib/worktree-creation-ag
 import type { ActivateAndRevealResult } from '@/lib/worktree-activation'
 import type { WorktreeCreationRequest } from '@/lib/pending-worktree-creation'
 import { persistCreationMetadata } from '@/lib/worktree-creation-meta'
+import { findWorktreeById } from '@/store/slices/worktree-helpers'
+import { selectWorktreesByRepo } from '@/store/workspace-record-selectors'
 
 export async function completeWorktreeCreation(args: {
   creationId: string
@@ -68,6 +70,10 @@ export function startCreationMetadataSave(
     workspaceName: request.displayName ?? request.name,
     note: request.note,
     tags: request.tags,
+    currentTags:
+      request.tags === undefined
+        ? undefined
+        : findWorktreeById(selectWorktreesByRepo(useAppStore.getState()), worktreeId)?.tags,
     write: (id, updates) => useAppStore.getState().updateWorktreeMeta(id, updates)
   })
 }

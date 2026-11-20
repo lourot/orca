@@ -122,7 +122,7 @@ export function buildQuickCreationRequest(
     ...(input.issueCommand ? { issueCommand: input.issueCommand } : {}),
     pendingFirstAgentMessageRename: input.pendingFirstAgentMessageRename,
     note: input.note,
-    ...(input.tags.length > 0 ? { tags: input.tags } : {}),
+    tags: input.tags,
     startupPlan: input.startupPlan,
     quickPrompt: input.quickPrompt,
     ...(input.launchDraftPrompt ? { launchDraftPrompt: input.launchDraftPrompt } : {}),
