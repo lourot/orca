@@ -1,6 +1,5 @@
 import { selectSidebarLineageParentIdentities } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useDeferredValue, useMemo, useState, useSyncExternalStore } from 'react'
 import { shallow } from 'zustand/shallow'
 import type { AppState } from '@/store/types'
 import type { RuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
@@ -27,7 +26,7 @@ import type { SidebarWorktreeFilters } from './use-filters'
 import { useReusedArrayIdentity } from './use-reused-array-identity'
 import { useSleepingSweepRetention } from './use-sleeping-sweep-retention'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
-import { useBotListedWorktreeIdentities } from '@/components/bots/use-bot-listed-worktree-identities'
+import type { Worktree } from '../../../../../../shared/worktree/types'
 import {
   readHiddenVmCheckouts,
   subscribeHiddenVmCheckouts,
@@ -60,18 +59,21 @@ function createSidebarPairedDeviceIdsSelector(enabled: boolean) {
 export function useVisibleSidebarWorktrees(args: {
   filterState: SidebarWorktreeFilters['filterState']
   sortBy: SortBy
+  projectParents?: ReadonlyMap<string, Worktree>
   sortedIds: string[]
   repoMap: Map<string, Repo>
   worktreeLineageById: Record<string, WorktreeLineage>
   /** Pass only focused host so unrelated settings writes cannot invalidate the full workspace scan. */
   defaultHostId: ExecutionHostId
   agentSendTargetWorktreeId: string | null
+  matchesActivity?: (worktree: Worktree) => boolean
 }) {
   const { filterState, sortBy, sortedIds, repoMap, worktreeLineageById, defaultHostId } = args
   const {
     showSleepingWorkspaces,
     filterRepoIds,
     workspaceTagFilter,
+    workspaceColoredProjectsOnly,
     hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces,
     hideCliCreatedWorkspaces,
@@ -81,6 +83,8 @@ export function useVisibleSidebarWorktrees(args: {
     visibleWorkspaceHostIds,
     workspaceHostScope
   } = filterState
+  // Typing stays responsive; the list catches up on the deferred render.
+  const projectQuery = useDeferredValue(filterState.workspaceProjectQuery ?? '')
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const botListedWorktreeIdentities = useBotListedWorktreeIdentities()
   const repos = useAppStore((s) => s.repos)
@@ -133,6 +137,9 @@ export function useVisibleSidebarWorktrees(args: {
     const visible = computeVisibleWorktrees(worktreesByRepo, sortedIds, {
       filterRepoIds,
       workspaceTagFilter,
+      workspaceColoredProjectsOnly,
+      projectQuery,
+      matchesActivity: args.matchesActivity,
       showSleepingWorkspaces,
       tabsByWorktree,
       ptyIdsByTabId,
@@ -154,6 +161,7 @@ export function useVisibleSidebarWorktrees(args: {
       visibleWorkspaceHostIds,
       defaultHostId,
       worktreeLineageById,
+      displayParents: args.projectParents,
       lineageParentIdentities,
       preserveLineageParentOrder: sortBy === 'manual',
       // Both sorts rank by host identity (use-sort-order.ts).
@@ -166,11 +174,15 @@ export function useVisibleSidebarWorktrees(args: {
   }, [
     hiddenVmCheckouts,
     args.agentSendTargetWorktreeId,
+    args.matchesActivity,
+    args.projectParents,
     worktreeIdsWithLiveAgent,
     sleepingSweepExemptWorktreeIds,
     botListedWorktreeIdentities,
     filterRepoIds,
     workspaceTagFilter,
+    workspaceColoredProjectsOnly,
+    projectQuery,
     showSleepingWorkspaces,
     hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces,
