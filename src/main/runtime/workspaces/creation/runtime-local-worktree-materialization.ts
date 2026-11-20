@@ -24,12 +24,7 @@ import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { attributedSparsePresetId } from '../../../ipc/repos/sparse-preset-attribution'
 import type { WorktreeCreateTimingRecorder } from '../../../workspaces/creation/worktree-create-timing'
 import { hostWorktreeTargetForRepo } from '../../../persistence/host-qualified-worktree-meta'
-import { removeWorktree } from '../../../git/worktrees/removal/worktree-removal'
-import {
-  cleanupCompanionMembersForWorktree,
-  materializeCompanionMembersForWorktree,
-  type ProjectMultiMemberWorktreePlan
-} from '../task-folder/project-worktree-companion-members'
+import { resolveCreatedWorktreeTags } from '../../../worktree-primary-tags'
 
 export async function materializeRuntimeLocalWorktree<T>(args: {
   request: RuntimeManagedWorktreeCreateArgs
@@ -173,7 +168,7 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
       ...(request.workspaceStatus !== undefined
         ? { workspaceStatus: request.workspaceStatus }
         : {}),
-      ...(request.tags !== undefined ? { tags: request.tags } : {})
+      ...resolveCreatedWorktreeTags(store, repo, request.tags)
     })
   )
   const worktree = {

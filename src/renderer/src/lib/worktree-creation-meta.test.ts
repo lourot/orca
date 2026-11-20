@@ -60,4 +60,27 @@ describe('persistCreationMetadata', () => {
     })
     expect(write).not.toHaveBeenCalled()
   })
+
+  it.each([
+    { name: 'clears inherited tags the user removed', tags: [], current: ['billing'], write: [] },
+    { name: 'replaces a changed set', tags: ['api'], current: ['billing'], write: ['api'] },
+    { name: 'skips an unchanged set', tags: ['Billing'], current: ['billing'], write: null },
+    {
+      name: 'skips when the surface chose no tags',
+      tags: undefined,
+      current: ['billing'],
+      write: null
+    }
+  ])('$name', async ({ tags, current, write: expected }) => {
+    const write = vi.fn(async () => ({ ok: true as const }))
+    await persistCreationMetadata({
+      worktreeId: 'wt',
+      workspaceName: 'x',
+      note: undefined,
+      tags,
+      currentTags: current,
+      write
+    })
+    expect(write.mock.calls).toEqual(expected === null ? [] : [['wt', { tags: expected }]])
+  })
 })
