@@ -158,6 +158,7 @@ export function renderFolderWorkspaceOption(args: {
           contentIndent={cardContentIndent}
           flushSurface
           nativeDragEnabled={false}
+          showWorkspaceStatusDot
           onImmediateActivate={activationDisabled ? undefined : ctx.onImmediateActivate}
           activationRowKey={folderWorktreeIdentity}
           onSelectionGesture={(event) => ctx.onSelectionGesture(event, folderWorktree)}
