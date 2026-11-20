@@ -40,6 +40,7 @@ function workspaceOptionLabels(t: Translate): Record<WorkspaceViewOptionKey, str
   return {
     hosts: t('hostScreen.workspaceOptionsSheet.computers', 'Computers'),
     projects: t('hostScreen.workspaceOptionsSheet.projects', 'Projects'),
+    tags: t('hostScreen.workspaceOptionsSheet.tags', 'Tags'),
     groupBy: t('hostScreen.workspaceOptionsSheet.groupBy', 'Group by'),
     sortBy: t('hostScreen.workspaceOptionsSheet.sortBy', 'Sort by'),
     projectOrderBy: t('hostScreen.workspaceOptionsSheet.projectOrder', 'Project order'),
@@ -172,20 +173,18 @@ function WorkspaceOptionsContent({
   const hosts = useWorkspaceOptionHosts(controller)
   const optionLabels = workspaceOptionLabels(t)
   const sectionLabels = workspaceSectionLabels(t)
-  const pendingLine = pendingViewLine(settings, t)
-  const sections = withGroupByInArrange(
-    getShownWorkspaceViewSections({
-      groupBy: state.view.groupBy,
-      hideSleepingWorkspaces: state.view.filters.hideSleepingWorkspaces,
-      hideWorkspacesFromOtherDevices: state.view.filters.hideWorkspacesFromOtherDevices,
-      newCardStyle: state.view.newCardStyle,
-      hasRemoteHosts: hosts.some((host) => parseExecutionHostId(host.id)?.kind !== 'local'),
-      projectCount: controller.sectionsResult.uniqueRepos.length,
-      // Why the host's say-so: a host that keeps the filter to itself cannot apply the phone's value.
-      mayHaveServerHosts:
-        state.view.sharesOtherClientFilter === true && state.serverWorkspaces.hosts.length > 0
-    })
-  ).map(({ section, options }) => ({
+  const sections = getShownWorkspaceViewSections({
+    groupBy: state.view.groupBy,
+    hideSleepingWorkspaces: state.view.filters.hideSleepingWorkspaces,
+    hideWorkspacesFromOtherDevices: state.view.filters.hideWorkspacesFromOtherDevices,
+    newCardStyle: state.view.newCardStyle,
+    hasRemoteHosts: hosts.some((host) => parseExecutionHostId(host.id)?.kind !== 'local'),
+    projectCount: controller.sectionsResult.uniqueRepos.length,
+    // Why the host's say-so: a host that keeps the filter to itself cannot apply the phone's value.
+    mayHaveServerHosts:
+      state.view.sharesOtherClientFilter === true && state.serverWorkspaces.hosts.length > 0,
+    hasTagFilterControl: false
+  }).map(({ section, options }) => ({
     section,
     options: options.map((option) => ({ ...option, label: optionLabels[option.key] }))
   }))

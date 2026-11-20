@@ -1,3 +1,4 @@
+import { sidebarHasLabelFilter } from '../../sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useSidebarHostVisibleScope } from './use-host-visible-scope'
@@ -31,11 +32,13 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     pairedDeviceIdsByEnvironment,
     botListedWorktreeIdentities
   })
+  const labelFilterActive = sidebarHasLabelFilter(filterState)
   const externalWorktreeCards = useSidebarExternalWorktreeCards({
     repos,
     visibleReposForRows: visibleScope.visibleReposForRows,
     detectedWorktreesByRepo: args.detectedWorktreesByRepo,
-    filterRepoIds: filterState.filterRepoIds
+    filterRepoIds: filterState.filterRepoIds,
+    visibleWorktrees: labelFilterActive ? visibleWorktrees : undefined
   })
   const rowModel = useSidebarSectionRows({
     groupBy: args.groupBy,
@@ -61,7 +64,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     newExternalWorktreesInboxByRepo: externalWorktreeCards.newExternalWorktreesInboxByRepo,
     filterRepoIds: filterState.filterRepoIds,
     visibleWorkspaceHostIds: filterState.visibleWorkspaceHostIds,
-    workspaceHostScope: filterState.workspaceHostScope
+    workspaceHostScope: filterState.workspaceHostScope,
+    labelFilterActive
   })
   return { visibleWorktrees, visibleScope, externalWorktreeCards, rowModel }
 }

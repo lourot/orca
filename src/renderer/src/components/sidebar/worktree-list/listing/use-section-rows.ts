@@ -26,9 +26,10 @@ import { useEmptyProjectPlaceholderRepoIds } from './use-empty-project-placehold
 import {
   deferHostSectionCollapse,
   scopeHostSectionCollapse
-} from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
-import { addHostSectionRows } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-import { mayDrawHostSections } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
+} from '../../../../../../shared/sidebar-list/host-section-collapse'
+import { addHostSectionRows } from '../../../../../../shared/sidebar-list/host-section-rows'
+import { collectRenderedSidebarRowKeys } from './rendered-row-keys'
+import { toPendingCreationRefs } from './pending-creation-refs'
 import {
   mergeDraggedHostSectionOrder,
   orderHostSectionOptions
@@ -107,23 +108,36 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
 
   // Why: manual header order is bound to state.repos; Recent/Smart derive order from the sorted worktree stream.
   const allRepoIds = useMemo(() => repos.map((r) => r.id), [repos])
-  const repoOrder = useMemo(() => getLogicalRepoOrderRankById(allRepoIds), [allRepoIds])
-  const placeholderRepoIds = useEmptyProjectPlaceholderRepoIds({
-    groupBy: args.groupBy,
-    repos,
-    visibleRepos: args.visibleReposForRows,
-    visibleWorktrees: worktrees,
-    filterRepoIds: args.filterRepoIds,
-    defaultHostId
-  })
+  const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
+  const placeholderRepoIds = useMemo(
+    () =>
+      getEmptyProjectPlaceholderRepoIds({
+        groupBy: args.groupBy,
+        repos: args.visibleReposForRows,
+        worktreesByRepo,
+        visibleWorktrees: worktrees,
+        filterRepoIds: args.filterRepoIds,
+        labelFilterActive: args.labelFilterActive,
+        pendingVmRepoIds: hiddenVmCheckouts.repoIds
+      }),
+    [
+      args.filterRepoIds,
+      args.groupBy,
+      args.labelFilterActive,
+      args.visibleReposForRows,
+      worktrees,
+      worktreesByRepo,
+      hiddenVmCheckouts
+    ]
+  )
 
   // Why: subscribe on a flat key array (useShallow) so progress ticks don't rebuild the whole row model.
   const pendingCreationKeys = useAppStore(
     useShallow((s) => selectPendingWorktreeCreationKeys(s.pendingWorktreeCreations))
   )
   const pendingCreations = useMemo(
-    () => toPendingCreationRefs(pendingCreationKeys),
-    [pendingCreationKeys]
+    () => toPendingCreationRefs(pendingCreationKeys, args.labelFilterActive, worktrees),
+    [pendingCreationKeys, args.labelFilterActive, worktrees]
   )
   const hostLabelOverrides = useMemo(
     () => getHostDisplayLabelOverrides(args.settings),
@@ -162,6 +176,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
         lineageParentIdentities,
         worktreeMap: args.worktreeMap,
         nestLineage: true,
+        projectParents: args.projectParents,
         projectGroups: args.visibleProjectGroupsForRows,
         placeholderRepoIds,
         importedWorktreesByRepo: args.importedWorktreesByRepo,
@@ -178,6 +193,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     [
       args.groupBy,
       args.sortBy,
+      args.projectParents,
       worktrees,
       repos,
       repoMap,

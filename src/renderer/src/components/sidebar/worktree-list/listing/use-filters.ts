@@ -37,6 +37,10 @@ import {
 } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import { createSleepingSweepHiddenCheck } from './sleeping-sweep-visibility'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
+import { revealWorktreeInTagFilter } from '../../tag-filter-reveal'
+import { revealWorktreeInProjectQuery } from '../../project-query-reveal'
+import { revealWorktreeInColoredProjectFilter } from '../../colored-project-filter'
+import { revealWorktreeInActivityFilter } from '../../sidebar-activity-filter'
 
 export type SidebarWorktreeFilters = ReturnType<typeof useSidebarWorktreeFilters>
 
@@ -96,7 +100,8 @@ const REVEAL_WORKSPACE: Record<keyof WorkspaceRowFilters, (context: RevealContex
     }
   },
   // Turning the exemption off only narrows; "Hide sleeping" above is what reveals.
-  alwaysShowDefaultBranchWorkspace: () => {}
+  alwaysShowDefaultBranchWorkspace: () => {},
+  workspaceTagFilter: ({ state, worktree }) => revealWorktreeInTagFilter(state, worktree)
 }
 
 function getRevealTargetHostId(state: AppState, worktree: Worktree, repo: Repo | undefined) {
@@ -135,6 +140,9 @@ export function useSidebarWorktreeFilters() {
     for (const key of activeWorkspaceRowFilterKeys(sidebarWorkspaceRowFilters(state))) {
       REVEAL_WORKSPACE[key](context)
     }
+    revealWorktreeInProjectQuery(state, worktree)
+    revealWorktreeInColoredProjectFilter(state, worktree)
+    revealWorktreeInActivityFilter(state, worktree)
   }, [])
 
   return {

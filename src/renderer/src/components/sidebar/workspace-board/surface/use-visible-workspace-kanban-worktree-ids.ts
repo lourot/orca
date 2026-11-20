@@ -53,9 +53,8 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
   const visibleWorkspaceHostIds = useAppStore((s) => s.visibleWorkspaceHostIds)
   const settings = useAppStore((s) => s.settings)
   const filterRepoIds = useAppStore((s) => s.filterRepoIds)
-  const tabsByWorktree = useAppStore((s) =>
-    !showSleepingWorkspaces ? getVisibleWorktreeTerminalActivityTabs(s.tabsByWorktree) : null
-  )
+  const workspaceTagFilter = useAppStore((s) => s.workspaceTagFilter)
+  const tabsByWorktree = useAppStore((s) => (!showSleepingWorkspaces ? s.tabsByWorktree : null))
   const ptyIdsByTabId = useAppStore((s) => (!showSleepingWorkspaces ? s.ptyIdsByTabId : null))
   const browserTabsByWorktree = useAppStore((s) =>
     !showSleepingWorkspaces ? getVisibleWorktreeBrowserActivityTabs(s.browserTabsByWorktree) : null
@@ -84,6 +83,7 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
     return new Set(
       computeVisibleWorktrees(worktreesByRepo, EMPTY_SORTED_IDS, {
         filterRepoIds,
+        workspaceTagFilter,
         showSleepingWorkspaces,
         tabsByWorktree,
         ptyIdsByTabId,
@@ -112,6 +112,7 @@ export function useVisibleWorkspaceKanbanWorktreeIds({
   }, [
     browserTabsByWorktree,
     filterRepoIds,
+    workspaceTagFilter,
     hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces,
     hideCliCreatedWorkspaces,

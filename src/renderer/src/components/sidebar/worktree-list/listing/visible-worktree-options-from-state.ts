@@ -21,6 +21,7 @@ export function buildVisibleWorktreeOptionsFromState(
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
   return {
     filterRepoIds: state.filterRepoIds,
+    workspaceTagFilter: state.workspaceTagFilter,
     showSleepingWorkspaces: state.showSleepingWorkspaces,
     tabsByWorktree: state.tabsByWorktree,
     ptyIdsByTabId: state.ptyIdsByTabId,

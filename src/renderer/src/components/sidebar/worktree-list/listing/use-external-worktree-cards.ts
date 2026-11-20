@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { Repo } from '../../../../../../shared/repo-types'
+import type { Worktree } from '../../../../../../shared/worktree/types'
 import {
   getImportedWorktreesKeepHiddenError,
   keepImportedWorktreesHiddenCard,
@@ -30,13 +31,13 @@ export function useSidebarExternalWorktreeCards(args: {
   visibleReposForRows: readonly Repo[]
   detectedWorktreesByRepo: AppState['detectedWorktreesByRepo']
   filterRepoIds: readonly string[]
+  /** Set while a label filter is active, so cards only show under projects with a matching workspace. */
+  visibleWorktrees?: readonly Worktree[]
 }) {
-  const { repos, visibleReposForRows, detectedWorktreesByRepo } = args
-  const filterRepoIds = useMemo(
-    () => getExternalWorktreeNoticeFilterRepoIds(args.filterRepoIds, repos),
-    [args.filterRepoIds, repos]
-  )
-  const { updateRepo, fetchWorktrees } = getAppStoreState()
+  const { repos, visibleReposForRows, detectedWorktreesByRepo, filterRepoIds, visibleWorktrees } =
+    args
+  const updateRepo = useAppStore((s) => s.updateRepo)
+  const fetchWorktrees = useAppStore((s) => s.fetchWorktrees)
   const settings = useAppStore((s) => s.settings)
   const visibilityDefaultsByHost = useAppStore((s) => s.worktreeVisibilityDefaultsByHost)
   const [importedWorktreeCardActionState, setImportedWorktreeCardActionState] = useState<
@@ -66,6 +67,7 @@ export function useSidebarExternalWorktreeCards(args: {
     }
     return buildImportedWorktreesCardCandidates({
       repos: visibleReposForRows,
+      visibleWorktrees,
       detectedWorktreesByRepo,
       filterRepoIds,
       forceVisibleRepoIds,
@@ -78,12 +80,14 @@ export function useSidebarExternalWorktreeCards(args: {
     importedWorktreeCardActionState,
     settings,
     visibilityDefaultsByHost,
-    visibleReposForRows
+    visibleReposForRows,
+    visibleWorktrees
   ])
   const newExternalWorktreesInboxByRepo = useMemo(
     () =>
       buildNewExternalWorktreesInboxCandidates({
         repos: visibleReposForRows,
+        visibleWorktrees,
         detectedWorktreesByRepo,
         filterRepoIds,
         settings,
@@ -94,7 +98,8 @@ export function useSidebarExternalWorktreeCards(args: {
       filterRepoIds,
       settings,
       visibilityDefaultsByHost,
-      visibleReposForRows
+      visibleReposForRows,
+      visibleWorktrees
     ]
   )
 

@@ -5,7 +5,12 @@ import {
   WORKSPACE_KIND_SWITCH,
   type WorkspaceKind,
   type WorkspaceKindSwitches
-} from '../worktree/visibility/workspace-kinds'
+} from '../worktree/workspace-kinds'
+import {
+  buildWorkspaceTagFilterPredicate,
+  getWorkspaceFilterLabels,
+  type WorkspaceTagFacts
+} from './workspace-tag-filter'
 
 /** Persisted Workspace options filters shared across surfaces. */
 export type WorkspaceRowFilters = WorkspaceKindSwitches & {
@@ -16,6 +21,8 @@ export type WorkspaceRowFilters = WorkspaceKindSwitches & {
   filterRepoIds: readonly string[]
   /** The hosts shown; null shows every host. */
   visibleHostIds: readonly ExecutionHostId[] | null
+  /** `+label` / `-label` entries; see workspace-tag-filter.ts. */
+  workspaceTagFilter: readonly string[]
 }
 
 /** Exhaustive mapping from each filter to its PersistedUIState field. */
@@ -28,7 +35,8 @@ export const WORKSPACE_ROW_FILTER_UI_FIELDS = {
   hideDetachedHeadWorkspaces: 'hideDetachedHeadWorkspaces',
   hideWorkspacesFromOtherDevices: 'hideWorkspacesFromOtherDevices',
   filterRepoIds: 'filterRepoIds',
-  visibleHostIds: 'visibleWorkspaceHostIds'
+  visibleHostIds: 'visibleWorkspaceHostIds',
+  workspaceTagFilter: 'workspaceTagFilter'
 } as const satisfies { [Key in keyof WorkspaceRowFilters]: keyof PersistedUIState }
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the keys of a literal that satisfies a mapped type over WorkspaceRowFilters.
@@ -46,7 +54,8 @@ export const NO_WORKSPACE_ROW_FILTERS: WorkspaceRowFilters = {
   hideDetachedHeadWorkspaces: false,
   hideWorkspacesFromOtherDevices: false,
   filterRepoIds: [],
-  visibleHostIds: null
+  visibleHostIds: null,
+  workspaceTagFilter: []
 }
 
 /** Desktop derives facts from worktrees/tabs; mobile reads host-stamped facts. Missing older-host facts read false to keep rows visible. */
@@ -68,6 +77,10 @@ export type WorkspaceRowFactReader<Row> = {
   isDetachedHead: (row: Row) => boolean
   isMainWorktree: (row: Row) => boolean
   isSleeping: (row: Row) => boolean
+  /** Manual tags and project folders' parent directory names of the row and its lineage ancestors,
+   * so hiding a parent's label hides its children (workspace-tag-filter.ts). A surface without tag
+   * facts (the phone, the main-owned feed) omits it, which skips the tag filter. */
+  tagFacts?: (row: Row) => WorkspaceTagFacts
 }
 
 /** Exempt the main checkout from sleeping sweeps, including detached/offline mains that may be a project’s only entry point (#8873). */
@@ -99,13 +112,7 @@ function buildWorkspaceRowPredicate<Row>(
       : filters.filterRepoIds
   const repoIds = listedFilterIds.length > 0 ? new Set(listedFilterIds) : null
   const hostIds = filters.visibleHostIds ? new Set(filters.visibleHostIds) : null
-  let activeKindReaders: (<R>(reader: WorkspaceRowFactReader<R>, item: R) => boolean)[] | undefined
-  for (let i = 0; i < WORKSPACE_KINDS.length; i += 1) {
-    const kind = WORKSPACE_KINDS[i]
-    if (filters[WORKSPACE_KIND_SWITCH[kind]]) {
-      ;(activeKindReaders ??= []).push(KIND_READERS[kind])
-    }
-  }
+  const keepByTags = buildWorkspaceTagFilterPredicate(filters.workspaceTagFilter)
   return (row) => {
     if (read.isArchived(row) || read.isInHiddenProject(row)) {
       return false
@@ -116,6 +123,12 @@ function buildWorkspaceRowPredicate<Row>(
     if (hostIds) {
       const hostId = read.hostId(row)
       if (hostId === null || !hostIds.has(hostId)) {
+        return false
+      }
+    }
+    if (keepByTags) {
+      const facts = read.tagFacts?.(row)
+      if (facts && !keepByTags(getWorkspaceFilterLabels(facts))) {
         return false
       }
     }
@@ -192,8 +205,13 @@ export function formatActiveFilterLabel(count: number): string {
   return `${count} ${count === 1 ? 'filter' : 'filters'}`
 }
 
-/** An effective restriction without a listed project still needs a way to clear it. */
-export function summarizeActiveWorkspaceFilters(
+/** The active-filter count as an options trigger's corner badge shows it. */
+export function formatActiveFilterBadge(count: number): string {
+  return count > 9 ? '9+' : String(count)
+}
+
+/** Count narrowing filters, selected known projects and tag filter entries; stale repo IDs do not inflate the badge. */
+export function countActiveWorkspaceFilters(
   filters: WorkspaceRowFilters,
   knownRepoIds: readonly string[],
   isProjectHidden: (repoId: string) => boolean
@@ -201,15 +219,10 @@ export function summarizeActiveWorkspaceFilters(
   const counted = activeWorkspaceRowFilterKeys(filters).filter(
     (key) =>
       key !== 'filterRepoIds' &&
+      key !== 'workspaceTagFilter' &&
       // Disabling the exemption narrows only an active sleeping sweep.
       (key !== 'alwaysShowDefaultBranchWorkspace' || filters.hideSleepingWorkspaces)
   )
   const selectedRepoCount = knownRepoIds.filter((id) => filters.filterRepoIds.includes(id)).length
-  const projectFilterCount =
-    selectedRepoCount || Number(filters.filterRepoIds.some((id) => !isProjectHidden(id)))
-  return {
-    activeFilterCount: counted.length + projectFilterCount,
-    projectFilterCount,
-    selectedRepoCount
-  }
+  return counted.length + selectedRepoCount + filters.workspaceTagFilter.length
 }

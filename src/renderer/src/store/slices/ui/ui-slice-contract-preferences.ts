@@ -97,6 +97,9 @@ export type UISlicePreferences = {
   toggleWorktreeNotificationsMuted: (worktreeId: string) => void
   filterRepoIds: readonly string[]
   setFilterRepoIds: (ids: readonly string[]) => void
+  /** Workspace options tag filter entries (`+label` shows, `-label` hides). */
+  workspaceTagFilter: readonly string[]
+  setWorkspaceTagFilter: (entries: readonly string[]) => void
   /** Agents-view scope filters, independent from workspace navigation filters. */
   agentsVisibleHostIds: VisibleWorkspaceHostIds
   setAgentsVisibleHostIds: (ids: VisibleWorkspaceHostIds) => void

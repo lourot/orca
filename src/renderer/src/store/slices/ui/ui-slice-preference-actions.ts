@@ -182,6 +182,8 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
 
     filterRepoIds: [],
     setFilterRepoIds: (ids) => set({ filterRepoIds: ids }),
+    workspaceTagFilter: [],
+    setWorkspaceTagFilter: (entries) => set({ workspaceTagFilter: entries }),
 
     ...createAgentsViewPreferenceActions(set),
 

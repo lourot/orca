@@ -15,11 +15,12 @@ import {
 import { isWorkspaceOwnedBySomeoneElse } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import type { Worktree } from '../../../../../../shared/worktree/types'
+import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
+import { isInactiveWorkspace } from '@/lib/worktree-activity-state'
 import {
-  hiddenProjectRowFacts,
-  type HiddenProjects
-} from '../../../../../../shared/project/catalog/hidden-projects'
-import { isInactiveWorkspace } from '@/lib/workspace/activity/worktree-activity-state'
+  deriveWorkspaceFolderLabel,
+  type WorkspaceTagFacts
+} from '../../../../../../shared/workspace-view/workspace-tag-filter'
 
 export type DesktopWorkspaceRowFactInputs = {
   repoMap: ReadonlyMap<string, Repo>
@@ -34,19 +35,48 @@ export type DesktopWorkspaceRowFactInputs = {
   worktreeIdsWithStructuredChat?: ReadonlySet<string>
   /** Rows in a PTY-rebind grace window; read as unverifiable, never as asleep (#15996). */
   sleepingSweepExemptWorktreeIds?: ReadonlySet<string>
+  /** The parent a row nests under; its labels are inherited by the tag filter. */
+  lineageParentOf?: (worktree: Worktree) => Worktree | undefined
+}
+
+/**
+ * Tag facts of `worktree` and every lineage ancestor `parentOf` reaches, so a child answers to its
+ * parent's labels. Otherwise a visible untagged child would pull its hidden parent back in.
+ */
+export function getDesktopWorkspaceTagFacts(
+  worktree: Worktree,
+  repoMap: ReadonlyMap<string, Pick<Repo, 'path'>>,
+  parentOf?: (worktree: Worktree) => Worktree | undefined
+): WorkspaceTagFacts {
+  const tags: string[] = []
+  const derivedLabels: string[] = []
+  const seen = new Set<string>()
+  for (
+    let row: Worktree | undefined = worktree;
+    row && !seen.has(getWorktreeHostIdentity(row));
+    row = parentOf?.(row)
+  ) {
+    seen.add(getWorktreeHostIdentity(row))
+    tags.push(...(row.tags ?? []))
+    // A git worktree's project is its repo checkout; a folder workspace's is its own folder.
+    const derived = deriveWorkspaceFolderLabel(
+      parseWorkspaceKey(row.id)?.type === 'folder' ? row.path : repoMap.get(row.repoId)?.path
+    )
+    if (derived) {
+      derivedLabels.push(derived)
+    }
+  }
+  return { tags, derivedLabels }
 }
 
 export function buildDesktopWorkspaceRowFactReader(
   inputs: DesktopWorkspaceRowFactInputs
 ): WorkspaceRowFactReader<Worktree> {
-  const hostId = (worktree: Worktree): ExecutionHostId | null => {
-    const repo = inputs.repoMap.get(worktree.repoId)
-    return repo ? getWorktreeExecutionHostId(worktree, repo, inputs.defaultHostId) : null
-  }
+  const isFolderWorkspace = (worktree: Worktree): boolean =>
+    parseWorkspaceKey(worktree.id)?.type === 'folder'
   return {
-    isArchived: (worktree) => worktree.isArchived || isWorktreeRetiredByRemoval(worktree),
-    ...hiddenProjectRowFacts(inputs.hiddenProjects),
-    isFolderWorkspace: (worktree) => parseWorkspaceKey(worktree.id)?.type === 'folder',
+    isArchived: (worktree) => worktree.isArchived,
+    isFolderWorkspace,
     repoId: (worktree) => worktree.repoId,
     hostId,
     isOtherClient: (worktree) =>
@@ -66,6 +96,8 @@ export function buildDesktopWorkspaceRowFactReader(
         inputs.browserTabsByWorktree,
         inputs.worktreeIdsWithLiveAgent,
         inputs.worktreeIdsWithStructuredChat
-      )
+      ),
+    tagFacts: (worktree) =>
+      getDesktopWorkspaceTagFacts(worktree, inputs.repoMap, inputs.lineageParentOf)
   }
 }
