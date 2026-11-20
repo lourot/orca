@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
+import { cn } from '@/lib/utils'
 
 const ANNOUNCE_DEBOUNCE_MS = 400
 // Reserve counter width in ch units so multi-digit overlays cannot collide with input text across fonts/platforms.
@@ -17,12 +18,17 @@ type WorkspaceKanbanSearchFieldProps = {
   isFiltering: boolean
   /** True when the text was discarded for length, which needs saying out loud. */
   isTooLarge: boolean
-  matchCount: number
-  totalCount: number
+  /** Omitted where the owner cannot count matches (the sidebar): no counter, no announcement. */
+  matchCount?: number
+  totalCount?: number
   onQueryChange: (query: string) => void
   onClear: () => void
-  /** Escape in an empty field has nothing local to cancel, so it dismisses the board. */
+  /** Escape in an empty field has nothing local to cancel, so it dismisses the owner (the board). */
   onClose: () => void
+  /** Accessible name and placeholder; defaults to "Search workspaces". */
+  label?: string
+  /** Width classes for the wrapper; defaults to the board header's. */
+  className?: string
 }
 
 /** Exported for test: happy-dom drops `min()`, so this cannot be read back off a style. */
@@ -58,12 +64,20 @@ export default function WorkspaceKanbanSearchField({
   totalCount,
   onQueryChange,
   onClear,
-  onClose
+  onClose,
+  label,
+  className = 'max-w-xs flex-1'
 }: WorkspaceKanbanSearchFieldProps): React.JSX.Element {
   const hasText = query !== ''
-  const counterText = isFiltering ? `${matchCount} / ${totalCount}` : null
+  const counts =
+    matchCount !== undefined && totalCount !== undefined ? { matchCount, totalCount } : null
+  const counterText = isFiltering && counts ? `${counts.matchCount} / ${counts.totalCount}` : null
   const inputRef = useRef<HTMLInputElement>(null)
   const [announcement, setAnnouncement] = useState('')
+  const defaultLabel = translate(
+    'auto.components.sidebar.WorkspaceKanbanSearchField.c0cd6bdf6c',
+    'Search workspaces'
+  )
 
   const tooLargeMessage = isTooLarge
     ? translate(
@@ -82,7 +96,7 @@ export default function WorkspaceKanbanSearchField({
       setAnnouncement(tooLargeMessage)
       return
     }
-    if (!isFiltering) {
+    if (!isFiltering || matchCount === undefined || totalCount === undefined) {
       setAnnouncement('')
       return
     }
@@ -94,19 +108,13 @@ export default function WorkspaceKanbanSearchField({
   }, [isFiltering, matchCount, totalCount, tooLargeMessage])
 
   return (
-    <div className="relative flex min-w-0 max-w-xs flex-1 items-center">
+    <div className={cn('relative flex min-w-0 items-center', className)}>
       <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
       <Input
         ref={inputRef}
         value={query}
-        aria-label={translate(
-          'auto.components.sidebar.WorkspaceKanbanSearchField.c0cd6bdf6c',
-          'Search workspaces'
-        )}
-        placeholder={translate(
-          'auto.components.sidebar.WorkspaceKanbanSearchField.c0cd6bdf6c',
-          'Search workspaces'
-        )}
+        aria-label={label ?? defaultLabel}
+        placeholder={label ?? defaultLabel}
         aria-invalid={isTooLarge || undefined}
         className="h-7 border-worktree-sidebar-border bg-background pl-7 text-xs"
         style={hasText ? { paddingRight: overlayReserve(badgeText) } : undefined}

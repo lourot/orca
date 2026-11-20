@@ -38,6 +38,20 @@ describe('filterFolderWorkspacesByLabels', () => {
     expect(keptIds(['+'])).toEqual(['untagged'])
   })
 
+  it('matches the typed query against the project group name, a tag or the workspace name', () => {
+    const filter = (projectQuery: string): string[] =>
+      filterFolderWorkspacesByLabels({
+        folderWorkspaces: [tagged, untagged],
+        workspaceTagFilter: [],
+        projectQuery,
+        projectGroups: [{ id: 'group', name: 'Research notes' }]
+      }).map((workspace) => workspace.id)
+    expect(filter('search no')).toEqual(['tagged', 'untagged'])
+    expect(filter('bill')).toEqual(['tagged'])
+    expect(filter('zeta')).toEqual([])
+    expect(filter('untag')).toEqual(['untagged'])
+  })
+
   it('returns the same array when the tag filter is empty', () => {
     const folderWorkspaces = [tagged, untagged]
     expect(filterFolderWorkspacesByLabels({ folderWorkspaces, workspaceTagFilter: [] })).toBe(

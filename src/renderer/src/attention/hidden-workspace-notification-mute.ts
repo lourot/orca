@@ -45,6 +45,8 @@ export function isWorkspaceNotificationMutedBySidebarFilters(
     filterRepoIds: [],
     // Scope-like, as the project filter: a tag filter never mutes notifications.
     workspaceTagFilter: [],
+    // A transient search is not a reason to miss an agent's notification.
+    projectQuery: undefined,
     workspaceHostScope: ALL_EXECUTION_HOSTS_SCOPE,
     visibleWorkspaceHostIds: null
   })

@@ -17,6 +17,7 @@ export function buildVisibleWorktreeOptionsFromState(
   return {
     filterRepoIds: state.filterRepoIds,
     workspaceTagFilter: state.workspaceTagFilter,
+    projectQuery: state.workspaceProjectQuery,
     showSleepingWorkspaces: state.showSleepingWorkspaces,
     tabsByWorktree: state.tabsByWorktree,
     ptyIdsByTabId: state.ptyIdsByTabId,

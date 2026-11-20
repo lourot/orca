@@ -95,6 +95,7 @@ export const visibilityArgs: Parameters<typeof useVisibleSidebarWorktrees>[0] = 
     showSleepingWorkspaces: true,
     filterRepoIds: [],
     workspaceTagFilter: [],
+    workspaceProjectQuery: '',
     hideDefaultBranchWorkspace: false,
     hideAutomationGeneratedWorkspaces: false,
     hideCliCreatedWorkspaces: false,

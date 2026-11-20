@@ -6,6 +6,7 @@ import {
   type WorkspaceRowFactReader,
   type WorkspaceRowFilters
 } from '../workspace-view/workspace-row-filters'
+import { buildWorkspaceProjectQueryPredicate } from '../workspace-view/workspace-project-query'
 import { getSidebarLineageParentsByIdentity } from './worktree-lineage-projection'
 
 export type VisibleSidebarWorktreeInputs = {
@@ -22,6 +23,10 @@ export type VisibleSidebarWorktreeInputs = {
   injectLineageAncestors?: boolean
   preserveLineageParentOrder?: boolean
   forcedVisibleWorktreeIds?: readonly string[]
+  /** The sidebar's typed project/tag/title filter (workspace-project-query.ts); never persisted. */
+  projectQuery?: string
+  /** The project header text a row sits under; required for `projectQuery` to apply. */
+  projectLabelOf?: (worktree: Worktree) => string | null
 }
 
 /** The sidebar's visible worktrees, in display order, before grouping. */
@@ -35,12 +40,22 @@ export function selectVisibleSidebarWorktrees({
   filterRepoIds,
   injectLineageAncestors,
   preserveLineageParentOrder,
-  forcedVisibleWorktreeIds
+  forcedVisibleWorktreeIds,
+  projectQuery,
+  projectLabelOf
 }: VisibleSidebarWorktreeInputs): Worktree[] {
   // Keep valid nonarchived ancestors despite ordinary filters so children retain their hierarchy.
   const selectedRepoIds = filterRepoIds.length > 0 ? new Set(filterRepoIds) : null
 
   let all = filterWorkspaceRows(rows, filters, facts)
+  const matchesQuery = projectLabelOf
+    ? buildWorkspaceProjectQueryPredicate(projectQuery ?? '')
+    : null
+  if (matchesQuery && projectLabelOf) {
+    all = all.filter((worktree) =>
+      matchesQuery(projectLabelOf(worktree), worktree.tags, worktree.displayName)
+    )
+  }
 
   if (forcedVisibleWorktreeIds && forcedVisibleWorktreeIds.length > 0) {
     const includedIds = new Set(all.map((worktree) => worktree.id))

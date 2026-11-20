@@ -895,3 +895,25 @@ describe('computeVisibleWorktreeIds', () => {
     expect(result).toEqual([parent.id, child.id])
   })
 })
+
+describe('computeVisibleWorktreeIds with a typed project query', () => {
+  it('keeps workspaces under a matching parent-qualified header or carrying a matching tag', () => {
+    const repos = new Map<string, Repo>([
+      ['repo1', { ...makeRepo('repo1', 'folder2', '#000'), path: '/home/alice/folder1/folder2' }],
+      ['repo2', { ...makeRepo('repo2', 'docs', '#111'), path: '/home/alice/zeta/docs' }]
+    ])
+    const worktreesByRepo = {
+      repo1: [makeWorktree('a', 'repo1')],
+      repo2: [makeWorktree('b', 'repo2'), { ...makeWorktree('c', 'repo2'), tags: ['billing'] }]
+    }
+    const ids = (projectQuery: string): string[] =>
+      computeVisibleWorktreeIds(
+        worktreesByRepo,
+        ['a', 'b', 'c'],
+        visibleOptions({ repoMap: repos, projectQuery })
+      )
+    expect(ids('der1/f')).toEqual(['a'])
+    expect(ids('BILL')).toEqual(['c'])
+    expect(ids('')).toEqual(['a', 'b', 'c'])
+  })
+})

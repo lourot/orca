@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useDeferredValue, useMemo } from 'react'
 import { shallow } from 'zustand/shallow'
 import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store'
@@ -74,6 +74,8 @@ export function useVisibleSidebarWorktrees(args: {
     visibleWorkspaceHostIds,
     workspaceHostScope
   } = filterState
+  // Typing stays responsive; the list catches up on the deferred render.
+  const projectQuery = useDeferredValue(filterState.workspaceProjectQuery ?? '')
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
   const agentStatusEpoch = useAppStore((s) => (!showSleepingWorkspaces ? s.agentStatusEpoch : 0))
   // Opt-out lists must skip the clock so they cannot evict the sample shared by live lists.
@@ -126,6 +128,7 @@ export function useVisibleSidebarWorktrees(args: {
     return computeVisibleWorktrees(worktreesByRepo, sortedIds, {
       filterRepoIds,
       workspaceTagFilter,
+      projectQuery,
       showSleepingWorkspaces,
       tabsByWorktree,
       ptyIdsByTabId,
@@ -158,6 +161,7 @@ export function useVisibleSidebarWorktrees(args: {
     sleepingSweepExemptWorktreeIds,
     filterRepoIds,
     workspaceTagFilter,
+    projectQuery,
     showSleepingWorkspaces,
     hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces,

@@ -24,6 +24,7 @@ const args: Parameters<typeof useVisibleSidebarWorktrees>[0] = {
     showSleepingWorkspaces: false,
     filterRepoIds: [],
     workspaceTagFilter: [],
+    workspaceProjectQuery: '',
     hideDefaultBranchWorkspace: false,
     hideAutomationGeneratedWorkspaces: false,
     hideCliCreatedWorkspaces: false,

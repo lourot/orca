@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useDeferredValue, useMemo } from 'react'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../../../../../../shared/project-group-types'
 import type { Repo } from '../../../../../../shared/repo-types'
@@ -11,9 +11,13 @@ import { filterFolderWorkspacesFromOtherDevices } from '../../../../../../shared
 import {
   filterFolderWorkspacesForVisibleHosts,
   filterProjectGroupsForVisibleHosts,
-  getVisibleSidebarHostIdSet
+  getVisibleSidebarHostIdSet,
+  getFolderWorkspaceExecutionHostIdForRows
 } from '../../../../../../shared/sidebar-list/host-filtering'
 import { filterFolderWorkspacesByLabels } from '../../../../../../shared/sidebar-list/folder-workspace-label-filters'
+import { filterFolderWorkspacesByColoredProject } from '../../colored-project-filter'
+import { folderWorkspaceToWorktree } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
+import type { Worktree } from '../../../../../../shared/worktree/types'
 
 // Apply host/device scope consistently to repos, project groups and folder workspaces.
 export function useSidebarHostVisibleScope(args: {
@@ -23,14 +27,17 @@ export function useSidebarHostVisibleScope(args: {
   projectGroups: readonly ProjectGroup[]
   folderWorkspaces: readonly FolderWorkspace[]
   pairedDeviceIdsByEnvironment: Parameters<typeof filterFolderWorkspacesFromOtherDevices>[1]
+  matchesActivity?: (worktree: Worktree) => boolean
 }) {
   const { filterState, defaultHostId, repos, projectGroups, folderWorkspaces } = args
   const {
     visibleWorkspaceHostIds,
     workspaceHostScope,
     hideWorkspacesFromOtherDevices,
+    workspaceColoredProjectsOnly,
     workspaceTagFilter
   } = filterState
+  const projectQuery = useDeferredValue(filterState.workspaceProjectQuery ?? '')
   const visibleHostIdSet = useMemo(
     () => getVisibleSidebarHostIdSet(visibleWorkspaceHostIds, workspaceHostScope),
     [visibleWorkspaceHostIds, workspaceHostScope]
@@ -51,7 +58,12 @@ export function useSidebarHostVisibleScope(args: {
   )
   const visibleFolderWorkspacesForRows = useMemo(() => {
     const hostVisibleWorkspaces = filterFolderWorkspacesForVisibleHosts(
-      folderWorkspaces,
+      filterFolderWorkspacesByColoredProject(
+        folderWorkspaces,
+        projectGroups,
+        defaultHostId,
+        workspaceColoredProjectsOnly
+      ),
       projectGroups,
       visibleHostIdSet,
       defaultHostId
@@ -62,18 +74,35 @@ export function useSidebarHostVisibleScope(args: {
           args.pairedDeviceIdsByEnvironment
         )
       : hostVisibleWorkspaces
+    const matchingActivity = args.matchesActivity
     return filterFolderWorkspacesByLabels({
       folderWorkspaces: deviceVisibleWorkspaces,
-      workspaceTagFilter
-    })
+      workspaceTagFilter,
+      projectQuery,
+      projectGroups
+    }).filter(
+      (folder) =>
+        !matchingActivity ||
+        matchingActivity({
+          ...folderWorkspaceToWorktree(folder),
+          hostId: getFolderWorkspaceExecutionHostIdForRows({
+            folderWorkspace: folder,
+            projectGroup: projectGroups.find((group) => group.id === folder.projectGroupId),
+            defaultHostId
+          })
+        })
+    )
   }, [
     args.pairedDeviceIdsByEnvironment,
+    args.matchesActivity,
     defaultHostId,
     folderWorkspaces,
     hideWorkspacesFromOtherDevices,
     projectGroups,
     visibleHostIdSet,
-    workspaceTagFilter
+    workspaceTagFilter,
+    workspaceColoredProjectsOnly,
+    projectQuery
   ])
 
   return { visibleReposForRows, visibleProjectGroupsForRows, visibleFolderWorkspacesForRows }
