@@ -2,6 +2,8 @@ import type { ManagedPaneInternal } from './pane-manager-types'
 import { reattachWebglIfNeeded } from './pane-webgl-reattach'
 import { presentPaneViewport } from './pane-webgl-renderer'
 import { resetAndRefreshAllTerminalWebglAtlases } from './pane-manager-registry'
+import { isManagedPaneDisplayNone } from './pane-display-visibility'
+import { rebuildRendererAtCurrentSize } from './terminal-render-pause-release'
 
 type PaneGetter = () => Iterable<ManagedPaneInternal>
 type PaneRevealOwner = { isVisibleForAtlasRecovery(): boolean }
@@ -34,6 +36,13 @@ function resolvePaneGetter(
   }
   revealPaneGetters.set(ownerOrGetter, getPanes)
   return getPanes
+}
+
+/** No-box panes keep presentPaneViewport's displayed-retry path instead. */
+function rebuildRevealedRenderer(pane: ManagedPaneInternal): void {
+  if (!isManagedPaneDisplayNone(pane)) {
+    rebuildRendererAtCurrentSize(pane.terminal)
+  }
 }
 
 function scheduleSettledFrame(callback: () => void): void {
@@ -88,6 +97,9 @@ function flushPaneRevealRepaints(): void {
   if (livePanes.size > 0) {
     resetAndRefreshAllTerminalWebglAtlases('settled-reveal')
   }
+  for (const pane of livePanes) {
+    rebuildRevealedRenderer(pane)
+  }
 }
 
 /** Hidden output can update WebGL’s cell model without painting, making ordinary refresh skip stale pixels. After layout, reattach all revealed renderers before one global atlas reset so later pane-local clears cannot invalidate sibling models. */
@@ -121,5 +133,6 @@ export function schedulePaneRevealPresent(
   forEachPaneOnSettledFrame(resolvePaneGetter(ownerOrGetter, panes), (pane) => {
     reattachWebglIfNeeded(pane)
     presentPaneViewport(pane)
+    rebuildRevealedRenderer(pane)
   })
 }

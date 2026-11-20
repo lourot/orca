@@ -9,6 +9,7 @@ type MaybePausableRenderService = {
   _needsFullRefresh?: boolean
   _pausedResizeTask?: { flush?: () => void } | null
   refreshRows?: (start: number, end: number, sync?: boolean) => void
+  handleResize?: (cols: number, rows: number) => void
   _renderer?: { value?: MaybeWebglRenderer | null } | MaybeWebglRenderer | null
 }
 
@@ -147,4 +148,38 @@ export function forceFullViewportPresent(terminal: unknown): boolean {
     // Keep pause cleared so the caller’s refresh fallback is not swallowed while waiting for IntersectionObserver.
     return false
   }
+}
+
+/**
+ * Workaround: revealed terminals can stay blank or half-painted until the user resizes the pane,
+ * with the buffer intact. A same-size renderer resize does what that manual resize does without
+ * touching the PTY: WebGL reallocates its canvas, rebuilds its model and redraws synchronously.
+ * Skipped during DEC 2026, where the redraw is deferred and the cleared canvas would flash (#32198).
+ */
+export function rebuildRendererAtCurrentSize(terminal: unknown): boolean {
+  const service = getRenderService(terminal)
+  const grid = readTerminalGrid(terminal)
+  if (typeof service?.handleResize !== 'function' || !grid || isSynchronizedOutputHeld(terminal)) {
+    return false
+  }
+  try {
+    // A paused service parks this in _pausedResizeTask and replays it on unpause.
+    service.handleResize(grid.cols, grid.rows)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function readTerminalGrid(terminal: unknown): { cols: number; rows: number } | null {
+  if (typeof terminal !== 'object' || terminal === null) {
+    return null
+  }
+  if (!('cols' in terminal) || !('rows' in terminal)) {
+    return null
+  }
+  const { cols, rows } = terminal
+  return typeof cols === 'number' && typeof rows === 'number' && cols >= 1 && rows >= 1
+    ? { cols, rows }
+    : null
 }
