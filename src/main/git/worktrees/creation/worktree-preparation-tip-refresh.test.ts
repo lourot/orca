@@ -62,15 +62,14 @@ describe('prepared checkout fetched tip materialization', () => {
       admissionTier: 'status',
       signal
     })
-    expect(mocks.git).toHaveBeenLastCalledWith(
-      ['reset', '--hard', NEW],
-      expect.objectContaining({
-        cwd: '/prepared',
-        wslDistro: 'Ubuntu',
-        admissionTier: 'status',
-        signal
-      })
-    )
+    const onOwningHost = expect.objectContaining({
+      cwd: '/prepared',
+      wslDistro: 'Ubuntu',
+      admissionTier: 'status',
+      signal
+    })
+    expect(mocks.git).toHaveBeenCalledWith(['reset', '--hard', NEW], onOwningHost)
+    expect(mocks.git).toHaveBeenLastCalledWith(['update-index', '-q', '--refresh'], onOwningHost)
     expect(mocks.git.mock.calls.some(([args]) => args.includes('checkout'))).toBe(false)
     expect(mocks.verifyAt).toHaveBeenCalledTimes(2)
     expect(mocks.mutation).toHaveBeenCalledOnce()

@@ -18,6 +18,11 @@ import {
   WORKTREE_CREATE_PREPARATION_TTL_MS
 } from '../../../workspaces/creation/preparation/worktree-create-preparation-pool'
 
+// Its delay would hang the fake-timer cases; lock ownership does not depend on it.
+vi.mock('./worktree-preparation-index-settle', () => ({
+  settlePreparedWorktreeIndex: async () => {}
+}))
+
 const roots: string[] = []
 afterEach(async () => {
   vi.restoreAllMocks()

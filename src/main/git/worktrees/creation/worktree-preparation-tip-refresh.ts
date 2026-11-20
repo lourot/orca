@@ -3,6 +3,7 @@ import { checkoutWorkersGitArgs } from '../../command-runner/checkout-workers-gi
 import { withRepoRefMaintenancePaused } from '../../refs/maintenance/local-repo-ref-maintenance'
 import { gitExecFileAsync } from '../../command-runner/git-exec-file'
 import { runWithGitReadCacheInvalidation } from '../../source-control/git-read-cache-invalidation'
+import { settlePreparedWorktreeIndex } from '../../worktree-preparation-index-settle'
 import { bumpWorktreeScanGeneration as notifyPreparedWorktreeMutation } from '../catalog/worktree-scan-cache'
 import {
   gitExecOptions,
@@ -60,6 +61,7 @@ export async function refreshPreparedWorktreeTip(
           gitExecOptions(preparedPath, refreshOptions)
         )
       )
+      await settlePreparedWorktreeIndex(preparedPath, refreshOptions)
       await verifyWorktreePreparationLockAtPath(lockPath, lockReason, refreshOptions.signal)
     } finally {
       notifyPreparedWorktreeMutation(repoPath)
