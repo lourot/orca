@@ -15,6 +15,7 @@ import {
 } from '../../../status-bar/daemon-session-inventory-invalidation'
 import { MANAGE_SESSIONS_SECTION_ID } from './open-terminal-manage-sessions'
 import { TerminalTccAttributionNotice } from '../../developer-permissions/TerminalTccAttributionNotice'
+import { TerminalPersistenceNotice } from '../../TerminalPersistenceNotice'
 import { translate } from '@/i18n/i18n'
 
 type ConfirmKind = 'killOne'
@@ -241,6 +242,7 @@ export function ManageSessionsSection(): React.JSX.Element {
           showManageSessionsButton={false}
           refreshRevision={attributionRefreshRevision}
         />
+        <TerminalPersistenceNotice refreshRevision={attributionRefreshRevision} />
         <ManageSessionsTable
           sessions={sessions}
           hasLoadedOnce={hasLoadedOnce}

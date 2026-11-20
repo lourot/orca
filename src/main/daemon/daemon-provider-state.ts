@@ -41,6 +41,28 @@ export function daemonOwnsFreshPersistentPtys(): boolean {
   return adapter !== null && !(adapter instanceof DegradedDaemonPtyProvider)
 }
 
+let daemonStartupSettled = false
+
+/** Called once local PTYs are admitted: the daemon is installed, or startup fell back to local. */
+export function markDaemonStartupSettled(): void {
+  daemonStartupSettled = true
+}
+
+/**
+ * Whether new terminals survive a reload or quit, and whether Manage Sessions → Restart can repair
+ * it: restart needs an installed daemon, which a failed daemon startup never leaves.
+ * Reports persistent until startup settles, so a normal launch never flashes a warning.
+ */
+export function getFreshTerminalPersistence(): {
+  persistent: boolean
+  canRestartDaemon: boolean
+} {
+  return {
+    persistent: !daemonStartupSettled || daemonOwnsFreshPersistentPtys(),
+    canRestartDaemon: spawner !== null && adapter !== null
+  }
+}
+
 /** Endpoint coordinates of the daemon this process installed, for out-of-band health probes. */
 export type DaemonEndpointFacts = {
   runtimeDir: string

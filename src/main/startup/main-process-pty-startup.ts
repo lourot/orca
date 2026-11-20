@@ -4,7 +4,11 @@ import { isLocalExecutionHost } from '../../shared/execution-host'
 import { classifyError } from '../telemetry/classify-error'
 import { track } from '../telemetry/client'
 import { getPtyIdForPaneKey } from '../ipc/pty/pane/key-state'
-import { getDaemonProvider, listLiveDaemonPtyIds } from '../daemon/daemon-provider-state'
+import {
+  getDaemonProvider,
+  listLiveDaemonPtyIds,
+  markDaemonStartupSettled
+} from '../daemon/daemon-provider-state'
 import { initDaemonPtyProvider } from '../daemon/daemon-provider-init'
 import { restartLocalTerminalsAfterElevation } from '../windows/windows-administrator-restart'
 import { resolveTerminalSpawnAdmissionMode } from '../daemon/terminal-spawn-gate'
@@ -203,6 +207,7 @@ export function startTerminalRuntimeStartupServices(): WindowsDesktopStartupServ
   )
   void startupServices.localPtyReady.then(() => {
     logStartupMilestone('local-pty-startup-ready')
+    markDaemonStartupSettled()
     void sweepRestoredStatusesAgainstLocalPtys().catch((error) =>
       console.warn('[agent-hooks] restored-status dead-terminal sweep failed:', error)
     )

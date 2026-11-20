@@ -117,6 +117,9 @@ export function createPtyApi(): NonNullable<Partial<PreloadApi>['pty']> {
         Promise.resolve({ health: 'unknown' as const, folderAccessMismatch: null }),
       // Why: the TCC row belongs to the host's app bundle, which a web client cannot reach.
       resetFolderAccess: () => Promise.resolve({ outcome: 'unsupported' as const }),
+      // Why: the host's daemon state is not reachable from a web client; persistent keeps the notice hidden.
+      freshTerminalPersistence: () =>
+        Promise.resolve({ persistent: true, canRestartDaemon: false }),
       // Why: the host daemon's /proc evidence is not reachable from a web client.
       severedDaemon: () => Promise.resolve({ severed: null }),
       restartSeveredDaemon: () =>

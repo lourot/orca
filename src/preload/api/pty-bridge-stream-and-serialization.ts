@@ -177,6 +177,7 @@ export const ptyStreamAndSerializationApi = {
     restart: () => ipcRenderer.invoke('pty:management:restart'),
     macTccAttribution: () => ipcRenderer.invoke('pty:management:macTccAttribution'),
     resetFolderAccess: () => ipcRenderer.invoke('pty:management:resetFolderAccess'),
+    freshTerminalPersistence: () => ipcRenderer.invoke('pty:management:freshTerminalPersistence'),
     severedDaemon: () => ipcRenderer.invoke('pty:management:severedDaemon'),
     restartSeveredDaemon: (expected) =>
       ipcRenderer.invoke('pty:management:restartSeveredDaemon', expected)

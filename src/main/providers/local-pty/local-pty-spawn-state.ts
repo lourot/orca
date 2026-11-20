@@ -1,7 +1,9 @@
 import type { PtySpawnResult } from '../pty-spawn-result'
 import {
+  getLoadGeneration,
   pendingLocalPtySpawns,
   ptyIncarnations,
+  ptyLoadGeneration,
   ptyProcesses,
   ptyWslDistroById,
   type PendingLocalPtySpawn
@@ -64,6 +66,10 @@ export function reattachLocalPty(id: string, cols: number, rows: number): PtySpa
   if (!existing) {
     return null
   }
+  // Renew the reload lease (the sweep kills generations below current - 1). Next generation, since
+  // a reloaded page can reattach before its did-finish-load advances the counter. Any attacher
+  // renews it: an attach means a surface still uses the PTY, and over-keeping only delays cleanup.
+  ptyLoadGeneration.set(id, getLoadGeneration() + 1)
   let resized = false
   try {
     existing.resize(cols, rows)

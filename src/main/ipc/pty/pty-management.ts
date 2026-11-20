@@ -3,7 +3,8 @@ import { DegradedDaemonPtyProvider } from '../../daemon/degraded-daemon-pty-prov
 import type { DaemonPtyAdapter } from '../../daemon/daemon-pty-adapter'
 import {
   getCurrentDaemonMacTccAttributionHealth,
-  getDaemonProvider
+  getDaemonProvider,
+  getFreshTerminalPersistence
 } from '../../daemon/daemon-provider-state'
 import { restartDaemon } from '../../daemon/daemon-provider-restart'
 import {
@@ -122,6 +123,10 @@ export function registerDaemonManagementHandlers(): void {
   ipcMain.removeHandler('pty:management:severedDaemon')
   ipcMain.removeHandler('pty:management:restartSeveredDaemon')
   ipcMain.removeHandler('pty:management:asyncIoHealth')
+  ipcMain.removeHandler('pty:management:freshTerminalPersistence')
+
+  // Polled on focus, so it reads installed state only and never asks the daemon.
+  ipcMain.handle('pty:management:freshTerminalPersistence', () => getFreshTerminalPersistence())
 
   ipcMain.handle('pty:management:asyncIoHealth', async (): Promise<DaemonAsyncIoStatus> => {
     const provider = getDaemonProvider()
