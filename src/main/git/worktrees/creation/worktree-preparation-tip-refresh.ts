@@ -4,7 +4,8 @@ import { checkoutWorkersGitArgs } from './checkout-workers-git-args'
 import { withRepoRefMaintenancePaused } from '../../refs/maintenance/local-repo-ref-maintenance'
 import { gitExecFileAsync } from '../../command-runner/git-exec-file'
 import { runWithGitReadCacheInvalidation } from '../../source-control/git-read-cache-invalidation'
-import { bumpPreparationWorktreeScanGeneration as notifyPreparedWorktreeMutation } from '../catalog/worktree-scan-cache'
+import { settlePreparedWorktreeIndex } from '../../worktree-preparation-index-settle'
+import { bumpWorktreeScanGeneration as notifyPreparedWorktreeMutation } from '../catalog/worktree-scan-cache'
 import {
   gitExecOptions,
   resolveWorktreeAddTimeoutMs,
@@ -69,6 +70,7 @@ export async function refreshPreparedWorktreeTip(
           { ...gitExecOptions(preparedPath, refreshOptions), admissionClass: 'checkout' }
         )
       )
+      await settlePreparedWorktreeIndex(preparedPath, refreshOptions)
       await verifyWorktreePreparationLockAtPath(lockPath, lockReason, refreshOptions.signal)
     } finally {
       notifyPreparedWorktreeMutation(repoPath)

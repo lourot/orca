@@ -32,6 +32,7 @@ import {
   verifyWorktreePreparationLockAtPath
 } from './worktree-preparation-lock'
 import { addLockedWorktreePreparation } from './worktree-preparation-add'
+import { settlePreparedWorktreeIndex } from '../../worktree-preparation-index-settle'
 
 export async function prepareWorktreeCreateCheckout(
   repoPath: string,
@@ -107,6 +108,7 @@ export async function prepareWorktreeCreateCheckout(
             timeout: resolveWorktreeAddTimeoutMs()
           }
         )
+        await settlePreparedWorktreeIndex(worktreePath, options)
         await verifyWorktreePreparationLockAtPath(lockPath, lockReason, options.signal)
       })
     )
