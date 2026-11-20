@@ -1,19 +1,13 @@
 import { useEffect, useRef } from 'react'
-import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type {
   PtyManagementFolderAccessMismatch,
   PtyManagementMacTccAttributionHealth
-} from '../../../../preload/api/terminal/pty-management-api'
-import { isPluginUiLanguage } from '../../../../shared/i18n/ui-language'
-import { useAppStore } from '@/store/index'
-import {
-  usePluginLanguagePackStore,
-  usePluginLanguagePacks
-} from '@/store/plugins/localization/plugin-language-packs'
+} from '../../../preload/api-types'
+import { useAppStore } from '@/store'
 import { translate } from '@/i18n/i18n'
-import { track } from '@/diagnostics/telemetry/telemetry'
-import { resolveUiLocale } from '@/i18n/supported-languages'
+import { useUiLocaleReady } from './use-ui-locale-ready'
+import { track } from '@/lib/telemetry'
 import { MANAGE_SESSIONS_SECTION_ID } from '@/components/settings/terminal/session-management/open-terminal-manage-sessions'
 import { macFolderAccessFolderName } from '@/components/shared/mac-folder-access-folder-name'
 import {
@@ -28,20 +22,7 @@ export function useMacTccAttributionSeveredNotice(): void {
   const openSettingsPage = useAppStore((s) => s.openSettingsPage)
   const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
   const setSettingsSearchQuery = useAppStore((s) => s.setSettingsSearchQuery)
-  const uiLanguage = useAppStore((s) => s.settings?.uiLanguage ?? null)
-  const pluginLanguagePacks = usePluginLanguagePacks()
-  const pluginLanguagePacksLoaded = usePluginLanguagePackStore((s) => s.loaded)
-  const { i18n } = useTranslation()
-  const selectedPluginLanguage = pluginLanguagePacks.find((pack) => pack.id === uiLanguage)
-  const targetLocale =
-    uiLanguage === null || (isPluginUiLanguage(uiLanguage) && !pluginLanguagePacksLoaded)
-      ? null
-      : (selectedPluginLanguage?.resourceLanguage ??
-        (isPluginUiLanguage(uiLanguage) ? 'en' : resolveUiLocale(uiLanguage)))
-  const localeReady =
-    targetLocale !== null &&
-    i18n.language === targetLocale &&
-    i18n.hasResourceBundle(targetLocale, 'translation')
+  const localeReady = useUiLocaleReady()
   const toastedThisSession = useRef(false)
   // Why: toast was only marked after await; a focus/effect re-run mid-check could dual-toast.
   const checkInFlight = useRef(false)

@@ -67,6 +67,8 @@ export type PtyManagementApi = {
     folderAccessMismatch: PtyManagementFolderAccessMismatch | null
   }>
   resetFolderAccess: () => Promise<PtyManagementFolderAccessResetResult>
+  /** persistent: new terminals survive reload/quit; canRestartDaemon: Manage Sessions → Restart can fix it. */
+  freshTerminalPersistence: () => Promise<{ persistent: boolean; canRestartDaemon: boolean }>
   severedDaemon: () => Promise<{ severed: PtyManagementSeveredDaemon | null }>
   restartSeveredDaemon: (
     expected: Pick<PtyManagementSeveredDaemon, 'pid' | 'linuxStartTicks' | 'bootId'>

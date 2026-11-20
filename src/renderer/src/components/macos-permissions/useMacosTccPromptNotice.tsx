@@ -1,15 +1,9 @@
 import { useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { isPluginUiLanguage } from '../../../../shared/i18n/ui-language'
-import { useAppStore } from '@/store/index'
-import {
-  usePluginLanguagePackStore,
-  usePluginLanguagePacks
-} from '@/store/plugins/localization/plugin-language-packs'
-import { resolveUiLocale } from '@/i18n/supported-languages'
-import { FullDiskAccessNudgeToast } from '@/components/macos-permissions/FullDiskAccessNudgeToast'
-import { FULL_DISK_ACCESS_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
+import { useAppStore } from '@/store'
+import { translate } from '@/i18n/i18n'
+import { useUiLocaleReady } from './use-ui-locale-ready'
+import { FULL_DISK_ACCESS_SETTINGS_TARGET_ID } from '@/lib/settings-navigation-types'
 import {
   dismissMacosTccPromptNotice,
   subscribeToMacosTccPromptNotice
@@ -22,20 +16,7 @@ import {
 export function useMacosTccPromptNotice(): void {
   const openSettingsPage = useAppStore((s) => s.openSettingsPage)
   const openSettingsTarget = useAppStore((s) => s.openSettingsTarget)
-  const uiLanguage = useAppStore((s) => s.settings?.uiLanguage ?? null)
-  const pluginLanguagePacks = usePluginLanguagePacks()
-  const pluginLanguagePacksLoaded = usePluginLanguagePackStore((s) => s.loaded)
-  const { i18n } = useTranslation()
-  const selectedPluginLanguage = pluginLanguagePacks.find((pack) => pack.id === uiLanguage)
-  const targetLocale =
-    uiLanguage === null || (isPluginUiLanguage(uiLanguage) && !pluginLanguagePacksLoaded)
-      ? null
-      : (selectedPluginLanguage?.resourceLanguage ??
-        (isPluginUiLanguage(uiLanguage) ? 'en' : resolveUiLocale(uiLanguage)))
-  const localeReady =
-    targetLocale !== null &&
-    i18n.language === targetLocale &&
-    i18n.hasResourceBundle(targetLocale, 'translation')
+  const localeReady = useUiLocaleReady()
 
   useEffect(() => {
     if (!localeReady) {

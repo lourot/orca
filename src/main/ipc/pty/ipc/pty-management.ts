@@ -3,9 +3,10 @@ import { DegradedDaemonPtyProvider } from '../../../daemon/providers/routing/deg
 import type { DaemonPtyAdapter } from '../../../daemon/providers/adapter/daemon-pty-adapter'
 import {
   getCurrentDaemonMacTccAttributionHealth,
-  getDaemonProvider
-} from '../../../daemon/providers/lifecycle/daemon-provider-state'
-import { restartDaemon } from '../../../daemon/providers/lifecycle/daemon-provider-restart'
+  getDaemonProvider,
+  getFreshTerminalPersistence
+} from '../../daemon/providers/lifecycle/daemon-provider-state'
+import { restartDaemon } from '../../daemon/providers/lifecycle/daemon-provider-restart'
 import {
   readSeveredDaemonStatus,
   restartSeveredDaemon,
@@ -120,20 +121,20 @@ export async function confirmNoDaemonSessionsRemain(): Promise<boolean> {
   return false
 }
 
-export function registerDaemonManagementHandlers(
-  ipc: Pick<typeof ipcMain, 'handle'> = ipcMain
-): void {
-  if (ipc === ipcMain) {
-    ipcMain.removeHandler('pty:management:listSessions')
-    ipcMain.removeHandler('pty:management:killAll')
-    ipcMain.removeHandler('pty:management:killOne')
-    ipcMain.removeHandler('pty:management:restart')
-    ipcMain.removeHandler('pty:management:macTccAttribution')
-    ipcMain.removeHandler('pty:management:resetFolderAccess')
-    ipcMain.removeHandler('pty:management:severedDaemon')
-    ipcMain.removeHandler('pty:management:restartSeveredDaemon')
-    ipcMain.removeHandler('pty:management:asyncIoHealth')
-  }
+export function registerDaemonManagementHandlers(): void {
+  ipcMain.removeHandler('pty:management:listSessions')
+  ipcMain.removeHandler('pty:management:killAll')
+  ipcMain.removeHandler('pty:management:killOne')
+  ipcMain.removeHandler('pty:management:restart')
+  ipcMain.removeHandler('pty:management:macTccAttribution')
+  ipcMain.removeHandler('pty:management:resetFolderAccess')
+  ipcMain.removeHandler('pty:management:severedDaemon')
+  ipcMain.removeHandler('pty:management:restartSeveredDaemon')
+  ipcMain.removeHandler('pty:management:asyncIoHealth')
+  ipcMain.removeHandler('pty:management:freshTerminalPersistence')
+
+  // Polled on focus, so it reads installed state only and never asks the daemon.
+  ipcMain.handle('pty:management:freshTerminalPersistence', () => getFreshTerminalPersistence())
 
   ipc.handle('pty:management:asyncIoHealth', async (): Promise<DaemonAsyncIoStatus> => {
     const provider = getDaemonProvider()
