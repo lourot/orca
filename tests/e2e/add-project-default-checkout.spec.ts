@@ -5,6 +5,7 @@ import { mkdtemp } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { test, expect } from './helpers/orca-app'
+import { runProcess } from '@orca/process-host'
 import { waitForSessionReady } from './helpers/store'
 
 const tempRoots: string[] = []
@@ -79,6 +80,71 @@ test.afterEach(() => {
 })
 
 test.describe('Add project default checkout', () => {
+  test('reviews and persists the Browse folder base before opening the project', async ({
+    electronApp,
+    orcaPage
+  }, testInfo) => {
+    await waitForSessionReady(orcaPage)
+    const fixture = await createLinkedWorktreeFixture()
+    await electronApp.evaluate(({ dialog }, picked) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked], bookmarks: [] })
+    }, fixture.mainPath)
+    await openSidebarProjectDialog(orcaPage)
+    await orcaPage.getByRole('button', { name: /Browse folder/i }).click()
+    const review = orcaPage.getByRole('dialog', { name: 'Default worktree base', exact: true })
+    await expect(review).toBeVisible()
+    await expect(review.getByText('main', { exact: true })).toBeVisible()
+    for (const theme of ['light', 'dark'] as const) {
+      await orcaPage.evaluate(
+        (theme) => window.__store!.getState().updateSettings({ theme }),
+        theme
+      )
+      await expect(orcaPage.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /light/)
+      await review.screenshot({ path: testInfo.outputPath(`base-review-${theme}.png`) })
+    }
+    await orcaPage.setViewportSize({ width: 430, height: 800 })
+    await review.screenshot({ path: testInfo.outputPath('base-review-narrow.png') })
+    const search = review.getByRole('textbox', { name: 'Search branches' })
+    await search.fill('no-such-branch')
+    await expect(review.getByText('No matching branches found.')).toBeVisible()
+    await review.screenshot({ path: testInfo.outputPath('base-review-empty.png') })
+    await search.fill('feature')
+    const feature = review.getByRole('button', { name: 'feature', exact: true })
+    await expect(feature).toBeVisible()
+    await review.screenshot({ path: testInfo.outputPath('base-review-results.png') })
+    await feature.click()
+    await orcaPage.evaluate(() => {
+      const store = window.__store!
+      const update = store.getState().updateRepo
+      store.setState({
+        updateRepo: async () => {
+          store.setState({ updateRepo: update })
+          return false
+        }
+      })
+    })
+    await review.getByRole('button', { name: 'Continue', exact: true }).click()
+    await expect(review.getByRole('alert')).toBeVisible()
+    await review.screenshot({ path: testInfo.outputPath('base-review-save-error.png') })
+    await review.getByRole('button', { name: 'Continue', exact: true }).click()
+    await expect(review).toBeHidden()
+    await expect
+      .poll(() =>
+        orcaPage.evaluate(async (repoPath) => {
+          const repos = await window.api.repos.list()
+          return repos.find((repo) => repo.path === repoPath)?.worktreeBaseRef
+        }, fixture.mainPath)
+      )
+      .toBe('feature')
+    const branch = await runProcess({
+      program: 'git',
+      args: ['branch', '--show-current'],
+      cwd: fixture.mainPath
+    })
+    expect(branch.code, branch.stderr).toBe(0)
+    expect(branch.stdout.trim()).toBe('main')
+  })
+
   test('clones a repo and opens the default checkout without the setup-choice modal', async ({
     orcaPage
   }) => {

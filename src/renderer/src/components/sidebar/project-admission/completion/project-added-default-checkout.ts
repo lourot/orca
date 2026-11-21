@@ -21,7 +21,8 @@ export function getProjectDefaultCheckout(worktrees: readonly Worktree[]): Workt
   return worktrees.find((worktree) => worktree.isMainWorktree) ?? null
 }
 
-function getProjectWorktreesForHost<T extends Worktree>(
+/** Restrict checkout discovery to the project registration's owning host. */
+export function getProjectWorktreesForHost<T extends Worktree>(
   worktrees: readonly T[],
   executionHostId?: ExecutionHostId
 ): T[] {

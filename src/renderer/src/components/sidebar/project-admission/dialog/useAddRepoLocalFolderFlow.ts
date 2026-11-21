@@ -7,21 +7,20 @@ import {
   createNestedRepoTelemetryAttemptId
 } from '../../../../../../shared/nested-repo-telemetry'
 import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/telemetry-events'
-import type { Repo } from '../../../../../../shared/repo-types'
 import type { WorktreeFetchOptions } from '@/store/slices/worktree-helpers'
 import type { RepoSlice } from '@/store/repos/repo-state'
 import type { AppState } from '@/store/types'
 import type { ShowNestedRepoReviewArgs } from '../nested-import/useAddRepoNestedReviewState'
-import { createNestedRepoScanId } from './add-repo-dialog-types'
+import {
+  createNestedRepoScanId,
+  type LocalPathAddResult,
+  type ReviewBrowseBases
+} from './add-repo-dialog-types'
 import { translate } from '@/i18n/i18n'
 import { worktreeRefreshOptions } from '../host-selection/add-repo-runtime-owner'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host'
 import { addRepoBusyLabels } from './add-repo-busy-labels'
-import { showSkippedBatchFoldersToast } from '../completion/add-repo-skipped-folders-toast'
-
-type LocalPathAddResult =
-  | { status: 'completed'; repo: Repo }
-  | { status: 'cancelled' | 'paused' | 'skipped' }
+import { addBrowseProjectPaths } from '../../add-browse-project-paths'
 
 type LocalPathAddMode = 'single' | 'batch'
 
@@ -38,6 +37,7 @@ export function useAddRepoLocalFolderFlow({
   setNestedScanInProgress,
   showNestedRepoReview,
   onGitRepoReady,
+  onBrowseReposReady,
   setIsAdding,
   setAddProjectBusyLabel,
   offerWslHost
@@ -58,6 +58,7 @@ export function useAddRepoLocalFolderFlow({
     source: AddRepoExistingWorkspaceSource,
     executionHostId?: ExecutionHostId
   ) => Promise<void>
+  onBrowseReposReady?: ReviewBrowseBases
   setIsAdding: (isAdding: boolean) => void
   setAddProjectBusyLabel: (label: string | null) => void
   /** True when it held this single local path to offer running its WSL distro as a host. */
@@ -65,7 +66,11 @@ export function useAddRepoLocalFolderFlow({
 }): {
   handleBrowse: () => Promise<void>
   resetLocalFolderFlow: () => void
-  handleAddLocalPath: (path: string, source: AddRepoExistingWorkspaceSource) => Promise<unknown>
+  handleAddLocalPath: (
+    path: string,
+    source: AddRepoExistingWorkspaceSource,
+    reviewBase?: boolean
+  ) => Promise<unknown>
 } {
   const localAddGenRef = useRef(0)
   const droppedLocalPathHandledRef = useRef<string | null>(null)
@@ -85,7 +90,8 @@ export function useAddRepoLocalFolderFlow({
       path: string,
       source: AddRepoExistingWorkspaceSource,
       gen: number,
-      mode: LocalPathAddMode = 'single'
+      mode: LocalPathAddMode = 'single',
+      deferCompletion = false
     ): Promise<LocalPathAddResult> => {
       if (activeRuntimeEnvironmentId?.trim()) {
         toast.error(
@@ -179,7 +185,7 @@ export function useAddRepoLocalFolderFlow({
           if (gen !== localAddGenRef.current) {
             return { status: 'cancelled' }
           }
-          if (mode === 'batch') {
+          if (mode === 'batch' || deferCompletion) {
             return { status: 'completed', repo }
           }
           await onGitRepoReady(repo.id, source, ownerOptions.executionHostId)
@@ -214,61 +220,54 @@ export function useAddRepoLocalFolderFlow({
     async (
       path: string,
       source: AddRepoExistingWorkspaceSource,
-      mode: LocalPathAddMode = 'single'
+      reviewBase = false
     ): Promise<LocalPathAddResult> => {
       const gen = ++localAddGenRef.current
       setIsAdding(true)
       try {
-        return await addLocalPathForGeneration(path, source, gen, mode)
+        const result = await addLocalPathForGeneration(path, source, gen, 'single', reviewBase)
+        if (
+          reviewBase &&
+          gen === localAddGenRef.current &&
+          result.status === 'completed' &&
+          isGitRepoKind(result.repo)
+        ) {
+          onBrowseReposReady?.([{ repo: result.repo, selectedPath: path }], source)
+        }
+        return result
       } finally {
         if (gen === localAddGenRef.current) {
-          clearNestedScanState()
           setIsAdding(false)
           setAddProjectBusyLabel(null)
         }
       }
     },
-    [addLocalPathForGeneration, clearNestedScanState, setAddProjectBusyLabel, setIsAdding]
+    [addLocalPathForGeneration, onBrowseReposReady, setAddProjectBusyLabel, setIsAdding]
   )
 
   const handleAddLocalPaths = useCallback(
     async (paths: string[], source: AddRepoExistingWorkspaceSource, gen: number): Promise<void> => {
-      const gitRepoIds: string[] = []
-      const shouldDeferGitRepoReady = paths.length > 1
-      let skippedCount = 0
-      for (const path of paths) {
-        const result = await addLocalPathForGeneration(
-          path,
-          source,
-          gen,
-          shouldDeferGitRepoReady ? 'batch' : 'single'
-        )
-        if (result.status === 'skipped') {
-          skippedCount++
-          continue
-        }
-        if (result.status !== 'completed') {
-          return
-        }
-        if (isGitRepoKind(result.repo)) {
-          gitRepoIds.push(result.repo.id)
-        }
-      }
-      if (gen !== localAddGenRef.current) {
-        return
-      }
-      if (skippedCount > 0) {
-        showSkippedBatchFoldersToast()
-      }
-      if (shouldDeferGitRepoReady && gitRepoIds.length > 0) {
-        await onGitRepoReady(
-          gitRepoIds[0],
-          source,
-          worktreeRefreshOptions(activeRuntimeEnvironmentId ?? null).executionHostId
-        )
-      }
+      await addBrowseProjectPaths({
+        paths,
+        addPath: (path, batch) =>
+          addLocalPathForGeneration(
+            path,
+            source,
+            gen,
+            batch ? 'batch' : 'single',
+            Boolean(onBrowseReposReady)
+          ),
+        isCurrent: () => gen === localAddGenRef.current,
+        review: onBrowseReposReady ? (projects) => onBrowseReposReady(projects, source) : undefined,
+        complete: (repo) =>
+          onGitRepoReady(
+            repo.id,
+            source,
+            worktreeRefreshOptions(activeRuntimeEnvironmentId ?? null).executionHostId
+          )
+      })
     },
-    [activeRuntimeEnvironmentId, addLocalPathForGeneration, onGitRepoReady]
+    [activeRuntimeEnvironmentId, addLocalPathForGeneration, onBrowseReposReady, onGitRepoReady]
   )
 
   useEffect(() => {
@@ -299,12 +298,11 @@ export function useAddRepoLocalFolderFlow({
       await handleAddLocalPaths(paths, 'local_folder_picker', gen)
     } finally {
       if (gen === localAddGenRef.current) {
-        clearNestedScanState()
         setIsAdding(false)
         setAddProjectBusyLabel(null)
       }
     }
-  }, [clearNestedScanState, handleAddLocalPaths, offerWslHost, setAddProjectBusyLabel, setIsAdding])
+  }, [handleAddLocalPaths, offerWslHost, setAddProjectBusyLabel, setIsAdding])
 
   return { handleBrowse, resetLocalFolderFlow, handleAddLocalPath }
 }

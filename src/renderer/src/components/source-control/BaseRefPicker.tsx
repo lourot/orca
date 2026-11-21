@@ -17,6 +17,8 @@ type BaseRefPickerProps = {
   currentBaseRef?: string
   onSelect: (ref: string) => void
   onUsePrimary?: () => void
+  onDefaultResolved?: (ref: string | null) => void
+  selectionDescription?: string
 }
 
 export function BaseRefPicker({
@@ -24,7 +26,9 @@ export function BaseRefPicker({
   hostId,
   currentBaseRef,
   onSelect,
-  onUsePrimary
+  onUsePrimary,
+  onDefaultResolved,
+  selectionDescription
 }: BaseRefPickerProps): React.JSX.Element {
   // Resolve refs on the explicit host or the repo row’s owner.
   const ownerHostId = useAppStore((state) => {
@@ -73,14 +77,16 @@ export function BaseRefPicker({
       onResult: (result) => {
         setDefaultBaseRef(result.defaultBaseRef)
         setRemoteCount(result.remoteCount)
+        onDefaultResolved?.(result.defaultBaseRef)
       },
       onError: (err) => {
         console.error('[BaseRefPicker] getBaseRefDefault failed', err)
         setDefaultBaseRef(null)
         setRemoteCount(0)
+        onDefaultResolved?.(null)
       }
     })
-  }, [ownerHostId, repoId])
+  }, [onDefaultResolved, ownerHostId, repoId])
 
   useEffect(() => {
     if (!isRuntimeRepoRefSearchQueryWithinLimit(baseRefQuery)) {
@@ -135,21 +141,22 @@ export function BaseRefPicker({
               translate('auto.components.settings.BaseRefPicker.ee110e1830', 'No default base ref')}
           </div>
           <p className="text-xs text-muted-foreground">
-            {currentBaseRef
-              ? translate(
-                  'auto.components.settings.BaseRefPicker.2f3cda96f5',
-                  'Pinned for this repo'
-                )
-              : defaultBaseRef
+            {selectionDescription ??
+              (currentBaseRef
                 ? translate(
-                    'auto.components.settings.BaseRefPicker.086ce7f369',
-                    'Following primary branch ({{value0}})',
-                    { value0: defaultBaseRef }
+                    'auto.components.settings.BaseRefPicker.2f3cda96f5',
+                    'Pinned for this repo'
                   )
-                : translate(
-                    'auto.components.settings.BaseRefPicker.9a14ec7400',
-                    'Pick a base branch below'
-                  )}
+                : defaultBaseRef
+                  ? translate(
+                      'auto.components.settings.BaseRefPicker.086ce7f369',
+                      'Following primary branch ({{value0}})',
+                      { value0: defaultBaseRef }
+                    )
+                  : translate(
+                      'auto.components.settings.BaseRefPicker.9a14ec7400',
+                      'Pick a base branch below'
+                    ))}
           </p>
           {/* Hint only with multiple known remotes; avoid assuming source names such as upstream (upstream-base-ref-design §4). */}
           {remoteCount > 1 ? (
@@ -184,6 +191,7 @@ export function BaseRefPicker({
       </div>
 
       <Input
+        aria-label={translate('components.settings.BaseRefPicker.searchLabel', 'Search branches')}
         value={baseRefQuery}
         onChange={(e) => setBaseRefQuery(e.target.value)}
         placeholder={translate(
