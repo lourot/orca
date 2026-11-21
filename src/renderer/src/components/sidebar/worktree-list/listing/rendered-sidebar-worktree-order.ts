@@ -1,3 +1,4 @@
+import { projectWorktreeParentsFromState } from '../../project-worktree-parents-from-state'
 import {
   selectDetectedWorktreesByRepo,
   selectWorktreesByRepo,
@@ -44,7 +45,12 @@ import {
 import { getEmptyProjectPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
 import { readHiddenVmCheckouts } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
-import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { filterFolderWorkspacesByColoredProject } from '../../colored-project-filter'
+
+const EMPTY_REPO_ID_SET: ReadonlySet<string> = Object.freeze(new Set<string>())
+const EMPTY_IMPORTED_BY_REPO: ReadonlyMap<string, ImportedWorktreesCardCandidate> = new Map()
+const EMPTY_INBOX_BY_REPO: ReadonlyMap<string, NewExternalWorktreesInboxCandidate> = new Map()
+const EMPTY_PENDING_CREATIONS: readonly PendingCreationRef[] = []
 
 /** Replay grouping, pins and collapse for unmounted-list shortcut order without reversing the visible-worktrees dependency. */
 export function computeRenderedSidebarWorktrees(
@@ -100,9 +106,12 @@ export function computeRenderedSidebarRows(
     workspaceStatuses: selectWorkspaceBoardStatuses(state),
     projectOrderBy: state.projectOrderBy,
     lineageById: state.worktreeLineageById,
-    lineageParentIdentities: selectSidebarLineageParentIdentities(state, statuses),
-    worktreeMap: getIndexedWorktreeMap(worktreesByRepo),
+    lineageParentIdentities: selectSidebarLineageParentIdentities(state),
+    worktreeMap: state.workspaceColoredProjectsOnly
+      ? new Map(visibleWorktrees.map((worktree) => [worktree.id, worktree]))
+      : getIndexedWorktreeMap(selectWorktreesByRepo(state)),
     nestLineage: true,
+    projectParents: projectWorktreeParentsFromState(state),
     projectGroups: filterProjectGroupsForVisibleHosts(
       projectGroups,
       visibleHostIdSet,
@@ -125,7 +134,12 @@ export function computeRenderedSidebarRows(
     ),
     projectGrouping: { projects: projection.projects, projectHostSetups: projection.setups },
     folderWorkspaces: filterFolderWorkspacesForVisibleHosts(
-      selectFolderWorkspaces(state),
+      filterFolderWorkspacesByColoredProject(
+        selectFolderWorkspaces(state),
+        projectGroups,
+        defaultHostId,
+        state.workspaceColoredProjectsOnly
+      ),
       projectGroups,
       visibleHostIdSet,
       defaultHostId

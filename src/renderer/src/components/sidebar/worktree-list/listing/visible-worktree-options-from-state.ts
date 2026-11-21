@@ -23,6 +23,7 @@ export function buildVisibleWorktreeOptionsFromState(
     filterRepoIds: state.filterRepoIds,
     workspaceTagFilter: state.workspaceTagFilter,
     projectQuery: state.workspaceProjectQuery,
+    workspaceColoredProjectsOnly: state.workspaceColoredProjectsOnly,
     showSleepingWorkspaces: state.showSleepingWorkspaces,
     tabsByWorktree: state.tabsByWorktree,
     ptyIdsByTabId: state.ptyIdsByTabId,
