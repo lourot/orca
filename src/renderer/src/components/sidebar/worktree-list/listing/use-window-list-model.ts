@@ -47,7 +47,9 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     worktrees: visibleWorktrees,
     repos,
     repoMap,
-    worktreeMap: args.worktreeMap,
+    worktreeMap: filterState.workspaceColoredProjectsOnly
+      ? new Map(visibleWorktrees.map((worktree) => [worktree.id, worktree]))
+      : args.worktreeMap,
     worktreeLineageById: args.worktreeLineageById,
     prCache: args.prCache,
     settings: args.settings,

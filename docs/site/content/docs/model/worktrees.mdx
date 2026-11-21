@@ -96,6 +96,8 @@ The **Workspace Board** places sleeping workspaces in a fixed **Sleeping** colum
 
 The sidebar groups worktrees by **project** by default — top-level rows are projects (one project = one git repo or a related cluster), expanded into the worktrees you're actively working on. The header has its own filter input (separate from the global search) so you can narrow the list without leaving the sidebar.
 
+Beside that input, the palette toggle **Projects with colored workspaces** keeps projects with at least one unarchived workspace carrying an assigned color, including their uncolored siblings and children. Other filters still apply; a hidden colored workspace still qualifies its project. Repositories qualify independently, and folder workspaces qualify their own project group. The toggle resets after restart and is included in **Clear filters**.
+
 The sidebar header filter menu groups host and project scope under a shared **Show** section (submenu rows for **Hosts** and projects), then the hide toggles:
 
 - **Sleeping** workspaces — each project's **entry-point / main** workspace stays visible under this filter so the project row does not disappear when that checkout is idle

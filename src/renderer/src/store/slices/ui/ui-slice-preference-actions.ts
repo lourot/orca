@@ -158,6 +158,8 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
     setWorkspaceTagFilter: (entries) => set({ workspaceTagFilter: entries }),
     workspaceProjectQuery: '',
     setWorkspaceProjectQuery: (query) => set({ workspaceProjectQuery: query }),
+    workspaceColoredProjectsOnly: false,
+    setWorkspaceColoredProjectsOnly: (enabled) => set({ workspaceColoredProjectsOnly: enabled }),
 
     ...createAgentsViewPreferenceActions(set),
 

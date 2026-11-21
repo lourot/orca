@@ -65,6 +65,7 @@ export function useVisibleSidebarWorktrees(args: {
     showSleepingWorkspaces,
     filterRepoIds,
     workspaceTagFilter,
+    workspaceColoredProjectsOnly,
     hideDefaultBranchWorkspace,
     hideAutomationGeneratedWorkspaces,
     hideCliCreatedWorkspaces,
@@ -128,6 +129,7 @@ export function useVisibleSidebarWorktrees(args: {
     return computeVisibleWorktrees(worktreesByRepo, sortedIds, {
       filterRepoIds,
       workspaceTagFilter,
+      workspaceColoredProjectsOnly,
       projectQuery,
       showSleepingWorkspaces,
       tabsByWorktree,
@@ -161,6 +163,7 @@ export function useVisibleSidebarWorktrees(args: {
     sleepingSweepExemptWorktreeIds,
     filterRepoIds,
     workspaceTagFilter,
+    workspaceColoredProjectsOnly,
     projectQuery,
     showSleepingWorkspaces,
     hideDefaultBranchWorkspace,

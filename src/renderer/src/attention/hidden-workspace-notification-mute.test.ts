@@ -123,6 +123,24 @@ describe('isWorkspaceNotificationMutedBySidebarFilters', () => {
     store.setState({ hideWorkspacesFromOtherDevices: true })
     expect(muted(folderWorkspaceKey('f1'))).toBe(true)
   })
+
+  it('ignores the project filter, which is not a Filters switch', () => {
+    store.setState({ hideCliCreatedWorkspaces: false, filterRepoIds: ['other-repo'] })
+    expect(muted(PLAIN_ID)).toBe(false)
+  })
+
+  it('keeps notifications for projects hidden by the transient color filter', () => {
+    store.setState({ hideCliCreatedWorkspaces: false, workspaceColoredProjectsOnly: true })
+    expect(muted(PLAIN_ID)).toBe(false)
+    store.setState({ hideCliCreatedWorkspaces: true })
+    expect(muted(CLI_ID)).toBe(true)
+  })
+
+  it('keeps notifications for quiet workspaces excluded only by activity filtering', () => {
+    store.setState({ workspaceActivityOnly: true })
+    expect(muted(PLAIN_ID)).toBe(false)
+    expect(muted(CLI_ID)).toBe(true)
+  })
 })
 
 describe('muted workspace attention', () => {

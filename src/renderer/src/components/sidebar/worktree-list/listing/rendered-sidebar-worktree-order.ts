@@ -32,6 +32,7 @@ import {
 } from '../../../../../../shared/sidebar-list/host-filtering'
 import { selectFolderWorkspaces } from '@/store/workspace-record-selectors'
 import { selectWorkspaceBoardStatuses } from '@/store/host-workspace-status-columns'
+import { filterFolderWorkspacesByColoredProject } from './colored-project-filter'
 
 const EMPTY_REPO_ID_SET: ReadonlySet<string> = Object.freeze(new Set<string>())
 const EMPTY_IMPORTED_BY_REPO: ReadonlyMap<string, ImportedWorktreesCardCandidate> = new Map()
@@ -78,7 +79,9 @@ export function computeRenderedSidebarRows(
     workspaceStatuses: selectWorkspaceBoardStatuses(state),
     projectOrderBy: state.projectOrderBy,
     lineageById: state.worktreeLineageById,
-    worktreeMap: getWorktreeMapFromState(state),
+    worktreeMap: state.workspaceColoredProjectsOnly
+      ? new Map(visibleWorktrees.map((worktree) => [worktree.id, worktree]))
+      : getWorktreeMapFromState(state),
     nestLineage: true,
     projectGroups: filterProjectGroupsForVisibleHosts(
       projectGroups,
@@ -92,7 +95,12 @@ export function computeRenderedSidebarRows(
     pendingCreations: EMPTY_PENDING_CREATIONS,
     projectGrouping: { projects: projection.projects, projectHostSetups: projection.setups },
     folderWorkspaces: filterFolderWorkspacesForVisibleHosts(
-      selectFolderWorkspaces(state),
+      filterFolderWorkspacesByColoredProject(
+        selectFolderWorkspaces(state),
+        projectGroups,
+        defaultHostId,
+        state.workspaceColoredProjectsOnly
+      ),
       projectGroups,
       visibleHostIdSet,
       defaultHostId

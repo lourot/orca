@@ -73,6 +73,9 @@ export type UISlicePreferences = {
   /** The sidebar's typed project/tag/title filter; in memory only, never persisted or sent to the phone. */
   workspaceProjectQuery: string
   setWorkspaceProjectQuery: (query: string) => void
+  /** Quick sidebar project scope; in memory only, like workspaceProjectQuery. */
+  workspaceColoredProjectsOnly: boolean
+  setWorkspaceColoredProjectsOnly: (enabled: boolean) => void
   /** Agents-view scope filters, independent from workspace navigation filters. */
   agentsVisibleHostIds: VisibleWorkspaceHostIds
   setAgentsVisibleHostIds: (ids: VisibleWorkspaceHostIds) => void
