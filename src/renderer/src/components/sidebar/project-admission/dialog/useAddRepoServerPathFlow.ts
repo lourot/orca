@@ -10,7 +10,7 @@ import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/te
 import type { NestedRepoScanResult } from '../../../../../../shared/project/groups/project-group-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorktreeFetchOptions } from '@/store/slices/worktrees/listing/worktree-fetch-options'
-import { createNestedRepoScanId } from './add-repo-dialog-types'
+import { createNestedRepoScanId, type ReviewBrowseBases } from './add-repo-dialog-types'
 import { worktreeRefreshOptions } from '../host-selection/add-repo-runtime-owner'
 import {
   toRuntimeExecutionHostId,
@@ -48,6 +48,7 @@ export function useAddRepoServerPathFlow({
   setNestedScanInProgress,
   showNestedRepoReview,
   onGitRepoReady,
+  onBrowseReposReady,
   setAddProjectBusyLabel,
   onWindowsDriveRefusal
 }: {
@@ -78,6 +79,7 @@ export function useAddRepoServerPathFlow({
     source: AddRepoExistingWorkspaceSource,
     executionHostId?: ExecutionHostId
   ) => Promise<void>
+  onBrowseReposReady?: ReviewBrowseBases
   setAddProjectBusyLabel: (label: string | null) => void
   /** Shown inline by the dialog, whether this client or the host refused. */
   onWindowsDriveRefusal: (refusal: WslHostWindowsDriveRefusal) => void
@@ -86,7 +88,7 @@ export function useAddRepoServerPathFlow({
   isAddingServerPath: boolean
   setServerPath: Dispatch<SetStateAction<string>>
   resetServerPathFlow: () => void
-  handleAddServerPath: (kind: 'git' | 'folder') => Promise<void>
+  handleAddServerPath: (kind: 'git' | 'folder', reviewBase?: boolean) => Promise<void>
 } {
   const [serverPath, setServerPath] = useState('')
   const [isAddingServerPath, setIsAddingServerPath] = useState(false)
@@ -99,7 +101,7 @@ export function useAddRepoServerPathFlow({
   }, [])
 
   const handleAddServerPath = useCallback(
-    async (kind: 'git' | 'folder'): Promise<void> => {
+    async (kind: 'git' | 'folder', reviewBase = false): Promise<void> => {
       const path = serverPath.trim()
       if (!path) {
         return
@@ -201,25 +203,13 @@ export function useAddRepoServerPathFlow({
           if (gen !== serverAddGenRef.current) {
             return
           }
-          if (repo && isGitRepoKind(repo)) {
-            // A persisted repo should still reveal after a transient non-authoritative refresh.
-            const ownerOptions = worktreeRefreshOptions(activeRuntimeEnvironmentId ?? null)
-            await fetchWorktrees(repo.id, ownerOptions)
-            if (gen !== serverAddGenRef.current) {
-              return
-            }
+          if (reviewBase && onBrowseReposReady) {
+            onBrowseReposReady([{ repo, selectedPath: path }], 'runtime_server_path')
+          } else {
             await onGitRepoReady(repo.id, 'runtime_server_path', ownerOptions.executionHostId)
-          } else if (repo) {
-            closeModal()
           }
-        },
-        () => {
-          if (gen === serverAddGenRef.current) {
-            setNestedScanInProgress(false)
-            setActiveNestedScanId(null)
-            setIsAddingServerPath(false)
-            setAddProjectBusyLabel(null)
-          }
+        } else if (repo) {
+          closeModal()
         }
       )
     },
@@ -231,6 +221,7 @@ export function useAddRepoServerPathFlow({
       fetchWorktrees,
       getNestedRepoRuntimeKind,
       onGitRepoReady,
+      onBrowseReposReady,
       onWindowsDriveRefusal,
       scanNestedRepos,
       serverPath,

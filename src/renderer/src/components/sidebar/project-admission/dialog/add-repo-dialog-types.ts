@@ -1,7 +1,25 @@
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { WslHostWindowsDriveRefusal } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-host-windows-drive-refusal'
+import type { Repo } from '../../../../shared/repo-types'
+import type { AddRepoExistingWorkspaceSource } from '../../../../shared/telemetry-events'
 
-export type AddRepoDialogStep = 'add' | 'clone' | 'remote' | 'server-path' | 'create' | 'nested'
+export type AddRepoDialogStep =
+  | 'add'
+  | 'clone'
+  | 'remote'
+  | 'server-path'
+  | 'create'
+  | 'nested'
+  | 'base'
+
+export type BrowseAddedRepo = { repo: Repo; selectedPath: string }
+
+export type LocalPathAddResult =
+  | { status: 'completed'; repo: Repo }
+  | { status: 'cancelled' | 'paused' | 'skipped' }
+
+export type ReviewBrowseBases = (
+  projects: BrowseAddedRepo[],
+  source: AddRepoExistingWorkspaceSource
+) => void
 
 export type AddProjectMenuAction = 'browse' | 'clone' | 'create'
 

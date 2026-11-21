@@ -1,0 +1,59 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { getRepoExecutionHostId, type ParsedExecutionHost } from '../../../../shared/execution-host'
+import { routeAddRepoBrowse, type AddRepoBrowseAuthorityActions } from './add-repo-browse-authority'
+import type { AddRepoExistingWorkspaceSource } from '../../../../shared/telemetry-events'
+import type { AddRepoDialogStep, BrowseAddedRepo, ReviewBrowseBases } from './add-repo-dialog-types'
+import type { CompleteGitRepoAdd } from './use-complete-git-repo-add'
+import type { DroppedHostPath } from './add-repo-wsl-host-folder-picker'
+
+/** Pause Browse folder completion without affecting other import entry points. */
+export function useBrowseBaseReview(
+  setStep: (step: AddRepoDialogStep) => void,
+  complete: CompleteGitRepoAdd,
+  droppedHostPath?: DroppedHostPath | null
+) {
+  const [pending, setPending] = useState<{
+    projects: BrowseAddedRepo[]
+    source: AddRepoExistingWorkspaceSource
+  } | null>(null)
+  const browseOrigin = useRef(false)
+  useEffect(() => {
+    // A new drop supersedes an earlier Browse attempt, including a cancelled picker.
+    if (droppedHostPath) {
+      browseOrigin.current = false
+    }
+  }, [droppedHostPath])
+  const browse = (
+    host: ParsedExecutionHost | null,
+    actions: AddRepoBrowseAuthorityActions
+  ): void => {
+    browseOrigin.current = true
+    routeAddRepoBrowse(host, actions)
+  }
+  const reviewBrowseBases: ReviewBrowseBases = useCallback(
+    (projects, source) => {
+      setPending({ projects, source })
+      setStep('base')
+    },
+    [setStep]
+  )
+  const clearBaseReview = useCallback(() => setPending(null), [])
+  const resetBaseReview = useCallback(() => {
+    setPending(null)
+    browseOrigin.current = false
+  }, [])
+  const onComplete = async (): Promise<void> => {
+    const first = pending?.projects[0]
+    if (first && pending) {
+      await complete(first.repo.id, pending.source, getRepoExecutionHostId(first.repo))
+    }
+  }
+  return {
+    baseReview: pending ? { projects: pending.projects, onComplete } : null,
+    browseOrigin,
+    browse,
+    reviewBrowseBases,
+    clearBaseReview,
+    resetBaseReview
+  }
+}
