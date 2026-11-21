@@ -11,13 +11,14 @@ import { useAppStore } from '@/store/index'
 import { activateTerminalTabOnOwner } from '@/lib/workspace/tabs/terminal-tab-owner-activation'
 import { activateWebRuntimeSessionTab } from '@/runtime/web-session-tabs-sync/actions/web-runtime-session-tab-lifecycle'
 import { resolveWebSessionVisibleTabId } from '@/runtime/web-session-tabs-sync/navigation/web-session-focus-intent'
-import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
-import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
-import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { buildAutomationRunOpenLayout } from './automation-run-pane-layout'
-import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
-import type { ActivateAndRevealResult } from '@/lib/workspace/activation/worktree-activation-outcome'
-import type { AutomationsPageActionContext } from '../automations-page-action-context'
+import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
+import { parseWorkspaceKey } from '../../../../shared/workspace-scope'
+import { buildAutomationRunOpenLayout } from './automation-run-open-target'
+import {
+  hasAutomationRunSessionTarget,
+  type AutomationRunAcquisition
+} from './automation-run-acquisition'
+import type { AutomationsPageActionContext } from './automations-page-action-context'
 
 let cancelPendingReveal: (() => void) | undefined
 
@@ -27,19 +28,28 @@ export function createAutomationRunWorkspaceAction({
 }: {
   list: Pick<AutomationsPageActionContext['list'], 'runTargetFor'>
 }) {
-  function revealRunWorkspace(run: AutomationRun, ownerOpened = false): void {
+  function revealRunWorkspace(
+    run: AutomationRun,
+    acquisition?: AutomationRunAcquisition,
+    ownerOpened = false
+  ): void {
     const appStore = useAppStore.getState()
+    const target = list.runTargetFor(run, acquisition)
     const {
       worktree: runWorktree,
       ownerEnvironmentId,
       expectedPairingRevision,
       terminalTarget,
       viewState: runViewState
-    } = list.runTargetFor(run)
+    } = target
     const currentLayout = terminalTarget
       ? appStore.terminalLayoutsByTabId[terminalTarget.tabId]
       : null
-    if (!run.workspaceId || !runViewState.canOpen) {
+    if (
+      !run.workspaceId ||
+      !runViewState.canOpen ||
+      (acquisition && !hasAutomationRunSessionTarget(target))
+    ) {
       toast.error(runViewState.statusLabel)
       return
     }
@@ -67,7 +77,7 @@ export function createAutomationRunWorkspaceAction({
         const current = () =>
           !cancelled &&
           navigation().every((value, index) => value === origin[index]) &&
-          list.runTargetFor(run).viewState.canOpen
+          list.runTargetFor(run, acquisition).viewState.canOpen
         const unsubscribe = useAppStore.subscribe(() => {
           if (!current()) {
             cancel()
@@ -96,8 +106,8 @@ export function createAutomationRunWorkspaceAction({
             if (!current()) {
               return
             }
-            if (list.runTargetFor(run).worktree) {
-              revealRunWorkspace(run, true)
+            if (list.runTargetFor(run, acquisition).worktree) {
+              revealRunWorkspace(run, acquisition, true)
             } else {
               toast.error(workspaceUnavailableMessage())
             }
@@ -177,9 +187,9 @@ export function createAutomationRunWorkspaceAction({
     }
     toast.message(runViewState.statusLabel)
   }
-  return (run: AutomationRun): void => {
+  return (run: AutomationRun, acquisition?: AutomationRunAcquisition): void => {
     cancelPendingReveal?.()
-    revealRunWorkspace(run)
+    revealRunWorkspace(run, acquisition)
   }
 }
 
