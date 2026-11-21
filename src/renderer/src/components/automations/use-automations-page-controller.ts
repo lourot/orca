@@ -17,6 +17,7 @@ import { useAutomationsPageStoreState } from './use-automations-page-store-state
 import { useExternalAutomationActions } from './use-external-automation-actions'
 import { useAutomationRunsDashboard } from './use-automation-runs-dashboard'
 import { useAutomationDuplicateAction } from './use-automation-duplicate-action'
+import { useAutomationListRunTargets } from './use-automation-list-run-targets'
 
 export function useAutomationsPageController() {
   const store = useAutomationsPageStoreState()
@@ -94,6 +95,15 @@ export function useAutomationsPageController() {
   const runActions = createAutomationRunActions(actionContext)
   const externalActions = useExternalAutomationActions(actionContext)
   const openRunWorkspace = createAutomationRunWorkspaceAction(actionContext)
+  const listRunTargets = useAutomationListRunTargets({
+    enabled: local.pageView === 'automations' && !local.isDetailOpen,
+    rows: list.filteredRows,
+    context: destination.automationDispatchContext,
+    legacyTarget: destination.automationHostTargetFor,
+    authorityForRow: destination.automationAuthorityForRow,
+    runTargetFor: list.runTargetFor,
+    reloadToken: local.runHistoryReloadToken
+  })
   useAutomationsPageEscape({ store, local })
 
   return {
@@ -114,7 +124,8 @@ export function useAutomationsPageController() {
     duplicateAction,
     runActions,
     externalActions,
-    openRunWorkspace
+    openRunWorkspace,
+    listRunTargets
   }
 }
 

@@ -52,6 +52,9 @@ import { translate } from '@/i18n/i18n'
 import { AutomationTemplateEmptyState } from './AutomationTemplateEmptyState'
 import { AutomationListTableHeader } from './AutomationListTableHeader'
 import { AutomationListToolbar } from './AutomationListToolbar'
+import { AutomationListRunNotices } from './AutomationListRunNotices'
+import type { AutomationActionNotice } from './automation-row-action-dispatch'
+import type { AutomationListRunTarget } from './use-automation-list-run-targets'
 
 const TEMPLATE_EMPTY_STATES: ReadonlySet<string> = new Set(['host-empty', 'all-hosts-empty'])
 const EMPTY_AUTOMATION_RUNS: ReadonlyMap<string, AutomationRun> = new Map()
@@ -112,6 +115,11 @@ export type AutomationsListPanelProps = {
   onRefresh: () => void
   isRefreshing: boolean
   onOpenRuns: () => void
+  runTargets?: ReadonlyMap<string, AutomationListRunTarget>
+  runTargetFailures?: readonly { row: AutomationListRow; notice: AutomationActionNotice }[]
+  onViewRun?: (target: AutomationListRunTarget) => void
+  onRetryRunTargets?: () => void
+  onRecoverRunTarget?: (row: AutomationListRow, action: AutomationHostRecoveryAction) => void
 }
 
 export function AutomationsListPanel(props: AutomationsListPanelProps): React.JSX.Element {
@@ -328,6 +336,11 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
         className="mb-2"
       />
       <AutomationHostLoadSummary {...hostCatalog.loadCounts} />
+      <AutomationListRunNotices
+        failures={props.runTargetFailures}
+        onRetry={props.onRetryRunTargets}
+        onRecover={props.onRecoverRunTarget}
+      />
       {externalManagersUncheckedNotice ? (
         <p className="pb-2 text-[11px] text-muted-foreground" data-external-managers="unchecked">
           {externalManagersUncheckedNotice}
@@ -342,10 +355,21 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
           <div className="min-w-full w-fit">
             <AutomationListTableHeader sort={listSort} onSort={onListSortChange} />
             <div className="divide-y divide-border/50">
-              {sortedListItems.map((item) =>
-                item.kind === 'local' ? (
-                  <AutomationListLocalRow key={item.id} {...rowProps} row={item.row} />
-                ) : (
+              {sortedListItems.map((item) => {
+                if (item.kind === 'local') {
+                  const target = props.runTargets?.get(item.row.key)
+                  return (
+                    <AutomationListLocalRow
+                      key={item.id}
+                      {...rowProps}
+                      row={item.row}
+                      onViewRun={
+                        target && props.onViewRun ? () => props.onViewRun?.(target) : undefined
+                      }
+                    />
+                  )
+                }
+                return (
                   <AutomationListExternalRow
                     key={item.id}
                     entry={item.entry}
@@ -362,7 +386,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
                     onRequestAction={requestExternalAction}
                   />
                 )
-              )}
+              })}
             </div>
           </div>
         ) : (

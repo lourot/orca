@@ -106,6 +106,9 @@ export function AutomationsPageListPanel({
       selectExternalKey={local.selectExternalKey}
       setActivePaneTab={setActivePaneTab}
       runNow={runActions.runNow}
+      runTargets={controller.listRunTargets.targets}
+      runTargetFailures={controller.listRunTargets.failures}
+      onViewRun={({ run, acquisition }) => controller.openRunWorkspace(run, acquisition)}
       openEditDialog={(row) => void editorActions.openEditDialog(row)}
       duplicateAutomation={(row) => void duplicateAction.duplicateAutomation(row)}
       toggleAutomation={(row) => void managementActions.toggleAutomation(row)}
@@ -115,9 +118,14 @@ export function AutomationsPageListPanel({
       canCreateAutomation={destination.canCreateAutomation}
       onOpenDetail={onOpenDetail}
       onRefresh={() => {
+        controller.listRunTargets.refresh()
         hostCatalog.refreshHosts()
         void pageRefresh.refresh()
       }}
+      onRetryRunTargets={controller.listRunTargets.refresh}
+      onRecoverRunTarget={(row, action) =>
+        hostCatalog.recover(action, destination.rowRecoveryHost(row.key))
+      }
       isRefreshing={isLoading}
       onOpenRuns={() => {
         hostCatalog.selectHost({ kind: 'all' })

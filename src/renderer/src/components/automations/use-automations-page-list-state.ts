@@ -1,12 +1,9 @@
 import { useCallback, useMemo } from 'react'
 import { useAppStore } from '@/store'
 import {
-  hostStableKey,
-  ownerKey,
-  toStableCatalogRef
-} from '../../../../shared/automation-owner-key'
-import { resolveAutomationRunTarget } from './automation-run-open-target'
-import { capturedAutomationOwner, capturedAutomationOwnerKey } from './automation-captured-owner'
+  resolveAcquiredAutomationRunTarget,
+  type AutomationRunAcquisition
+} from './automation-run-acquisition'
 import type { AutomationRun } from '../../../../shared/automations-types'
 import { getWorktreePathBasenameFromId } from '../../../../shared/worktree/id'
 import { buildExternalAutomationListEntries } from './external-automation-list-entries'
@@ -137,33 +134,14 @@ export function useAutomationsPageListState({
     selectExternalKey
   })
   const runTargetFor = useCallback(
-    (run: AutomationRun) => {
-      const state = useAppStore.getState()
-      const acquiredOwner = selectedAutomationRuns.capturedOwner?.owner
-      const entry = acquiredOwner
-        ? hostCatalog.entries.find(
-            (candidate) => candidate.stableKey === hostStableKey(toStableCatalogRef(acquiredOwner))
-          )
-        : null
-      const acquiredOwnerCurrent =
-        !entry ||
-        (entry.catalogState !== 'removed' &&
-          (!entry.owner
-            ? entry.catalogState === 'unhydrated'
-            : !!acquiredOwner && ownerKey(entry.owner) === ownerKey(acquiredOwner)))
-      const fresh =
-        acquiredOwnerCurrent &&
-        (!capturedAutomationOwners.has(selectedAutomationRuns.rowKey ?? '') ||
-          selectedAutomationRuns.ownerKey ===
-            capturedAutomationOwnerKey(
-              capturedAutomationOwner(capturedAutomationOwners, selectedAutomationRuns.rowKey)
-            ))
-      return resolveAutomationRunTarget(
-        fresh ? state : { ...state, worktreesByRepo: {}, folderWorkspaces: [] },
+    (run: AutomationRun, acquisition: AutomationRunAcquisition = selectedAutomationRuns) =>
+      resolveAcquiredAutomationRunTarget(
+        useAppStore.getState(),
         run,
-        fresh ? selectedAutomationRuns.authority : null
-      )
-    },
+        acquisition,
+        hostCatalog.entries,
+        capturedAutomationOwners
+      ),
     [capturedAutomationOwners, hostCatalog.entries, selectedAutomationRuns]
   )
   const selectedAutomationRunsWithWorkspaceNames = useMemo(
