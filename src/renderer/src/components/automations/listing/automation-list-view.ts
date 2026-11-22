@@ -13,13 +13,12 @@ import { rowOnBotHost, type AutomationListBotHost } from './automation-list-bot-
 
 export type AutomationListStatusFilter = 'all' | 'enabled' | 'paused'
 export type AutomationListLastRunFilter = 'all' | 'failed' | 'succeeded' | 'never'
-export type AutomationListSortField = 'name' | 'lastRun'
+export type AutomationListSortField = 'name' | 'lastRun' | 'nextRun'
 export type AutomationListSortDirection = 'asc' | 'desc'
 
-export type AutomationListSort = {
-  field: AutomationListSortField
-  direction: AutomationListSortDirection
-}
+export type AutomationListSort =
+  | { field: 'name' | 'lastRun'; direction: AutomationListSortDirection }
+  | { field: 'nextRun'; direction: 'asc' }
 
 /** Flatten local/external rows for one sort; preserve authority-qualified row keys because bare IDs collide and determine the tie-break order. */
 export type AutomationListViewItem =
@@ -28,6 +27,7 @@ export type AutomationListViewItem =
       id: string
       name: string
       enabled: boolean
+      nextRunAt: number | null
       lastRunAt: number | null
       lastRun: AutomationLastRunSnapshot
       agentId: TuiAgent
@@ -38,6 +38,7 @@ export type AutomationListViewItem =
       id: string
       name: string
       enabled: boolean
+      nextRunAt: number | null
       lastRunAt: number | null
       lastRun: AutomationLastRunSnapshot
       agentId: null
@@ -101,6 +102,9 @@ export function nextAutomationListSort(
   current: AutomationListSort | null,
   field: AutomationListSortField
 ): AutomationListSort {
+  if (field === 'nextRun') {
+    return current?.field === field ? current : { field, direction: 'asc' }
+  }
   if (current?.field !== field) {
     return { field, direction: defaultAutomationListSortDirection(field) }
   }
@@ -127,6 +131,11 @@ function matchesLastRunFilter(
   return snapshot.tone === filter
 }
 
+/** Normalize the timestamp shown for a scheduled row, including Orca's zero sentinel. */
+function scheduledNextRunAt(enabled: boolean, timestamp: number): number | null {
+  return enabled && timestamp > 0 && timestamp <= 8.64e15 ? timestamp : null
+}
+
 /** Flattens the two rendered collections into one sortable list, preserving row identity. */
 export function buildAutomationListViewItems(
   {
@@ -146,6 +155,7 @@ export function buildAutomationListViewItems(
       id: row.key,
       name: row.automation.name,
       enabled: row.automation.enabled,
+      nextRunAt: scheduledNextRunAt(row.automation.enabled, row.automation.nextRunAt),
       lastRunAt: lastRun.at,
       lastRun,
       agentId: row.automation.agentId,
@@ -159,6 +169,10 @@ export function buildAutomationListViewItems(
       id: entry.key,
       name: entry.job.name,
       enabled: entry.job.enabled,
+      nextRunAt: scheduledNextRunAt(
+        entry.job.enabled,
+        entry.job.nextRunAt ? Date.parse(entry.job.nextRunAt) : Number.NaN
+      ),
       lastRunAt: lastRun.at,
       lastRun,
       agentId: null,
@@ -254,6 +268,11 @@ export function sortAutomationListViewItems(
   const compareNames =
     sort.field === 'name' ? new Intl.Collator(locale, { sensitivity: 'base' }).compare : null
   next.sort((left, right) => {
+    if (sort.field === 'nextRun') {
+      const leftTime = left.nextRunAt ?? Number.POSITIVE_INFINITY
+      const rightTime = right.nextRunAt ?? Number.POSITIVE_INFINITY
+      return leftTime === rightTime ? left.id.localeCompare(right.id) : leftTime - rightTime
+    }
     const compared = compareNames
       ? compareNames(left.name, right.name)
       : (left.lastRunAt ?? 0) - (right.lastRunAt ?? 0)
