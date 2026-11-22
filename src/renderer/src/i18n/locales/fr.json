@@ -18019,7 +18019,6 @@
           "markThreadRead": "Marquer le sujet comme lu",
           "clearCompleted": "Effacer terminé",
           "none": "Aucun",
-          "search": "Recherche",
           "activityOptions": "Options d'activité",
           "interrupted": "Interrompu",
           "state": {
@@ -20838,8 +20837,6 @@
   "dashboard": {
     "sidebar": {
       "dashboardLabel": "Tableau de bord des agents",
-      "openActivity": "Afficher l'activité",
-      "closeActivity": "Désactiver la vue des activités",
       "projects": "Projets",
       "workspaces": "Espaces de travail"
     }
@@ -21452,13 +21449,6 @@
       "loading": "Chargement des modifications du sous-module…",
       "empty": "Aucune modification dans le sous-module",
       "loadFailed": "Impossible de charger les modifications du sous-module"
-    }
-  },
-  "agentsSidebarIntro": {
-    "migrated": {
-      "title": "Les agents sont plus faciles à trouver",
-      "description": "Votre vue Agents est désormais un onglet de barre latérale dédié. Votre activité et vos filtres sont conservés.",
-      "dismiss": "J'ai compris"
     }
   },
   "rendererRecovery": {

@@ -25,7 +25,7 @@ import type { PersistedUIWriteBaseline } from '../persisted-ui-write-baseline'
 import type { UISliceCore } from './ui-slice-contract-core'
 
 export type UISlicePreferences = {
-  /** Which list the sidebar body shows. Navigator-only; does not change the active view. */
+  /** Legacy navigation entry point; Agents now enables activity filtering of the workspace tree. */
   sidebarBody: 'workspaces' | 'agents'
   setSidebarBody: (body: UISlicePreferences['sidebarBody']) => void
   groupBy: 'none' | 'workspace-status' | 'repo' | 'pr-status'
@@ -76,6 +76,9 @@ export type UISlicePreferences = {
   /** Quick sidebar project scope; in memory only, like workspaceProjectQuery. */
   workspaceColoredProjectsOnly: boolean
   setWorkspaceColoredProjectsOnly: (enabled: boolean) => void
+  /** Quick activity scope for the normal sidebar; never persisted. */
+  workspaceActivityOnly: boolean
+  setWorkspaceActivityOnly: (enabled: boolean) => void
   /** Agents-view scope filters, independent from workspace navigation filters. */
   agentsVisibleHostIds: VisibleWorkspaceHostIds
   setAgentsVisibleHostIds: (ids: VisibleWorkspaceHostIds) => void

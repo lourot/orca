@@ -40,6 +40,7 @@ export type SidebarListModelArgs = {
   detectedWorktreesByRepo: AppState['detectedWorktreesByRepo']
   prCache: AppState['prCache'] | null
   agentSendTargetWorktreeId: string | null
+  matchesActivity?: (worktree: Worktree) => boolean
 }
 
 export type SidebarListModel = {

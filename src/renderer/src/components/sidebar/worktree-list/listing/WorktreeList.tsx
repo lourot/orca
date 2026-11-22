@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '@/store'
 import { useShallow } from 'zustand/react/shallow'
 import {
@@ -37,6 +37,11 @@ import { useWorktreeStatusMutations } from '../drag/use-status-mutations'
 import { shouldFiltersHideAllRows } from './sidebar-empty-state-gate'
 import { buildWorktreeManualOrderCatalog } from '../drag/worktree-manual-order-catalog'
 import { useWorkspaceBoardStatuses } from '../../workspace-status/presentation/use-workspace-board-statuses'
+import {
+  selectSidebarActivityWorkspaceKeys,
+  sidebarActivityIdentity
+} from './sidebar-activity-filter'
+import type { Worktree } from '../../../../shared/worktree/types'
 import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces
@@ -94,8 +99,36 @@ const WorktreeList = React.memo(function WorktreeList({
   const pendingRevealSidebarRow = useAppStore((s) => s.pendingRevealSidebarRow)
   const clearPendingRevealWorktreeId = useAppStore((s) => s.clearPendingRevealWorktreeId)
   const clearPendingRevealSidebarRow = useAppStore((s) => s.clearPendingRevealSidebarRow)
-  const collapsedGroups = useAppStore((s) => s.collapsedGroups)
-  const toggleGroup = useAppStore((s) => s.toggleCollapsedGroup)
+  const savedCollapsedGroups = useAppStore((s) => s.collapsedGroups)
+  const toggleSavedGroup = useAppStore((s) => s.toggleCollapsedGroup)
+  const activityWorkspaceKeys = useAppStore(selectSidebarActivityWorkspaceKeys)
+  const activityOnly = activityWorkspaceKeys !== null
+  const [activityCollapsedGroups, setActivityCollapsedGroups] = useState<Set<string>>(
+    () => new Set()
+  )
+  useEffect(() => {
+    if (!activityOnly) {
+      setActivityCollapsedGroups(new Set())
+    }
+  }, [activityOnly])
+  const collapsedGroups = activityOnly ? activityCollapsedGroups : savedCollapsedGroups
+  const toggleGroup = useCallback(
+    (key: string) => {
+      if (!activityOnly) {
+        return toggleSavedGroup(key)
+      }
+      setActivityCollapsedGroups((previous) => {
+        const next = new Set(previous)
+        if (next.has(key)) {
+          next.delete(key)
+        } else {
+          next.add(key)
+        }
+        return next
+      })
+    },
+    [activityOnly, toggleSavedGroup]
+  )
   const projectGroups = useAppStore((s) => s.projectGroups ?? EMPTY_PROJECT_GROUPS)
   const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
   const settings = useAppStore((s) => s.settings)
@@ -105,6 +138,16 @@ const WorktreeList = React.memo(function WorktreeList({
   )
   const pinnedDisplayPolicy = getPinnedWorktreeDisplayPolicy(settings)
   const defaultHostId = getSettingsFocusedExecutionHostId(settings)
+  const matchesActivity = useMemo(
+    () =>
+      activityWorkspaceKeys
+        ? (worktree: Worktree) =>
+            activityWorkspaceKeys.has(
+              sidebarActivityIdentity(worktree, repoMap.get(worktree.repoId), defaultHostId)
+            )
+        : undefined,
+    [activityWorkspaceKeys, repoMap, defaultHostId]
+  )
   const projectHostSetupProjection = useProjectHostSetupProjection()
   const projectGrouping = useMemo(
     () => ({
@@ -141,7 +184,8 @@ const WorktreeList = React.memo(function WorktreeList({
     projectGrouping,
     detectedWorktreesByRepo,
     prCache,
-    agentSendTargetWorktreeId
+    agentSendTargetWorktreeId,
+    matchesActivity
   })
   const visibleProjectRepoIdsBySection = useMemo(
     () => new Map(rowModel.occurrencePlan.sections.map(({ key, group }) => [key, group.repoIds])),

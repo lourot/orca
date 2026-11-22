@@ -121,14 +121,20 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   )
   const pendingCreations = useMemo(
     () =>
-      pendingCreationKeys.map((key) => {
-        const separator = key.indexOf(' ')
-        return {
-          creationId: key.slice(0, separator),
-          repoId: key.slice(separator + 1)
-        }
-      }),
-    [pendingCreationKeys]
+      pendingCreationKeys
+        .filter(
+          (key) =>
+            !args.labelFilterActive ||
+            worktrees.some((row) => row.repoId === key.slice(key.indexOf(' ') + 1))
+        )
+        .map((key) => {
+          const separator = key.indexOf(' ')
+          return {
+            creationId: key.slice(0, separator),
+            repoId: key.slice(separator + 1)
+          }
+        }),
+    [pendingCreationKeys, args.labelFilterActive, worktrees]
   )
   const hostLabelOverrides = useMemo(
     () => getHostDisplayLabelOverrides(args.settings),

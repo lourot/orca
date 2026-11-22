@@ -8,13 +8,22 @@ import {
   getPairedDeviceIdsByEnvironment
 } from '../../../../../../shared/workspace-creator-visibility'
 import type { VisibleWorktreeOptions } from './compute-visible-worktrees'
+import { sidebarActivityIdentity } from './sidebar-activity-filter'
 
 /** Isolate store reads so sidebar, palette and keyboard shortcuts can share the pure visibility filter. */
 export function buildVisibleWorktreeOptionsFromState(
   state: ReturnType<typeof useAppStore.getState>,
-  repoMap: Map<string, Repo>
+  repoMap: Map<string, Repo>,
+  activityKeys?: ReadonlySet<string> | null
 ): VisibleWorktreeOptions {
+  const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
   return {
+    matchesActivity: activityKeys
+      ? (worktree) =>
+          activityKeys.has(
+            sidebarActivityIdentity(worktree, repoMap.get(worktree.repoId), defaultHostId)
+          )
+      : undefined,
     filterRepoIds: state.filterRepoIds,
     workspaceTagFilter: state.workspaceTagFilter,
     projectQuery: state.workspaceProjectQuery,
@@ -47,7 +56,7 @@ export function buildVisibleWorktreeOptionsFromState(
     repoMap,
     workspaceHostScope: state.workspaceHostScope,
     visibleWorkspaceHostIds: state.visibleWorkspaceHostIds,
-    defaultHostId: getSettingsFocusedExecutionHostId(state.settings),
+    defaultHostId,
     worktreeLineageById: state.worktreeLineageById,
     preserveLineageParentOrder: state.sortBy === 'manual'
   }

@@ -18046,7 +18046,6 @@
           "afdc2139a8": "Das Agententerminal wurde geschlossen. Zum Fortfahren ein neues Terminal in diesem Arbeitsbereich öffnen.",
           "clearCompleted": "Abgeschlossene entfernen",
           "none": "Keine",
-          "search": "Suchen",
           "showUnreadOnly": "Nur ungelesene anzeigen",
           "showChildAgents": "Untergeordnete Agenten anzeigen",
           "activityOptions": "Aktivitätsoptionen",
@@ -20727,8 +20726,6 @@
   "dashboard": {
     "sidebar": {
       "dashboardLabel": "Agenten-Dashboard",
-      "openActivity": "Aktivität anzeigen",
-      "closeActivity": "Aktivitätsansicht deaktivieren",
       "projects": "Projekte",
       "workspaces": "Arbeitsbereiche"
     }
@@ -21121,13 +21118,6 @@
       "loading": "Submodul-Änderungen werden geladen…",
       "empty": "Keine Änderungen im Submodul",
       "loadFailed": "Submodul-Änderungen konnten nicht geladen werden"
-    }
-  },
-  "agentsSidebarIntro": {
-    "migrated": {
-      "title": "Agenten sind leichter zu finden",
-      "description": "Die Agentenansicht hat jetzt einen eigenen Tab in der Seitenleiste. Aktivitäten und Filter bleiben erhalten.",
-      "dismiss": "Verstanden"
     }
   },
   "rendererRecovery": {

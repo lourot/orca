@@ -17,7 +17,11 @@ vi.mock('sonner', () => ({ toast: { error: mocks.toastError, success: vi.fn() } 
 const { createTestStore } = await import('@/store/slices/store-test-helpers')
 const store = createTestStore()
 
-vi.mock('@/store', () => ({ useAppStore: store }))
+vi.mock('@/store', () => ({
+  get useAppStore() {
+    return store
+  }
+}))
 
 const { activateAndRevealWorkspace } = await import('./worktree-activation')
 

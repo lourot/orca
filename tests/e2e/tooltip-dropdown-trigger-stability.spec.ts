@@ -72,13 +72,6 @@ for (const surface of [
     closeButton: /^Explorer/,
     triggerLabel: 'More commit and remote actions',
     tooltip: 'More commit and remote actions'
-  },
-  {
-    name: 'activity options',
-    openButton: 'View activity',
-    closeButton: 'Turn off activity view',
-    triggerLabel: 'Thread list options',
-    tooltip: 'Activity options'
   }
 ] as const) {
   test(`${surface.name} menu button retains tooltip descriptions through focus, hover and remounts`, async ({

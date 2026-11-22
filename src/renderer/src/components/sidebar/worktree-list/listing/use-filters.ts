@@ -44,6 +44,7 @@ import { selectFolderWorkspaces } from '@/store/workspace-record-selectors'
 import { revealWorktreeInTagFilter } from '../../tag-filter-reveal'
 import { revealWorktreeInProjectQuery } from '../../project-query-reveal'
 import { revealWorktreeInColoredProjectFilter } from '../../colored-project-filter'
+import { revealWorktreeInActivityFilter } from '../../sidebar-activity-filter'
 
 export type SidebarWorktreeFilters = ReturnType<typeof useSidebarWorktreeFilters>
 
@@ -166,6 +167,7 @@ export function useSidebarWorktreeFilters() {
     }
     revealWorktreeInProjectQuery(state, worktree)
     revealWorktreeInColoredProjectFilter(state, worktree)
+    revealWorktreeInActivityFilter(state, worktree)
   }, [])
 
   const clearFilters = useCallback(

@@ -48,6 +48,7 @@ export function isWorkspaceNotificationMutedBySidebarFilters(
     // A transient search is not a reason to miss an agent's notification.
     projectQuery: undefined,
     workspaceColoredProjectsOnly: false,
+    matchesActivity: undefined,
     workspaceHostScope: ALL_EXECUTION_HOSTS_SCOPE,
     visibleWorkspaceHostIds: null
   })

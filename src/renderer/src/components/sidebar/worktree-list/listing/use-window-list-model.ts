@@ -20,7 +20,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     repoMap,
     worktreeLineageById: args.worktreeLineageById,
     defaultHostId,
-    agentSendTargetWorktreeId: args.agentSendTargetWorktreeId
+    agentSendTargetWorktreeId: args.agentSendTargetWorktreeId,
+    matchesActivity: args.matchesActivity
   })
   const visibleScope = useSidebarHostVisibleScope({
     filterState,
@@ -28,7 +29,8 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     repos,
     projectGroups: args.projectGroups,
     folderWorkspaces: args.folderWorkspaces,
-    pairedDeviceIdsByEnvironment
+    pairedDeviceIdsByEnvironment,
+    matchesActivity: args.matchesActivity
   })
   const labelFilterActive = sidebarHasLabelFilter(filterState)
   const externalWorktreeCards = useSidebarExternalWorktreeCards({

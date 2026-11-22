@@ -46,6 +46,7 @@ import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useOrderHeldWhileEngaged, useProjectRecencyHeldWhileEngaged } from './use-order-hold'
 import { useReusedArrayIdentity } from './use-reused-array-identity'
+import { buildSidebarQuickFilter } from '../../sidebar-quick-filter'
 
 // The window renders its own collapse, so planning never re-runs on a toggle.
 const PLANNED_UNCOLLAPSED: ReadonlySet<string> = new Set()
@@ -138,7 +139,6 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
   const ranked = useMemo(() => rankSidebarFeedWorktrees(liveIndex, sortBy), [liveIndex, sortBy])
   const rankedIds = useOrderHeldWhileEngaged(useReusedArrayIdentity(ranked), sortBy)
   const index = useProjectRecencyHeldWhileEngaged(liveIndex, args.projectOrderBy)
-
   const visibleReposForRows = useMemo(
     () =>
       filterReposForVisibleHosts(
@@ -161,6 +161,15 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
   const planned = useMemo(
     () =>
       planSidebarFeedRows(domains, index, catalog, view, rankedIds, {
+        matchesQuickFilter: buildSidebarQuickFilter({
+          filterState,
+          repos: catalog.repos,
+          worktrees: index.worktrees,
+          folderWorkspaces: index.folderWorkspaces,
+          projectGroups: catalog.projectGroups,
+          defaultHostId: view.defaultHostId,
+          matchesActivity: args.matchesActivity
+        }),
         forcedVisibleWorktreeIds: args.agentSendTargetWorktreeId
           ? [args.agentSendTargetWorktreeId]
           : undefined,
@@ -169,6 +178,8 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       }),
     [
       domains,
+      args.matchesActivity,
+      filterState,
       index,
       catalog,
       view,

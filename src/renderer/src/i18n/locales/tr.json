@@ -18032,7 +18032,6 @@
           "afdc2139a8": "Ajan terminali kapatıldı. Devam etmek için bu çalışma alanında yeni bir terminal açın.",
           "clearCompleted": "Tamamlananları temizle",
           "none": "Yok",
-          "search": "Ara",
           "showUnreadOnly": "Yalnızca okunmamışları göster",
           "showChildAgents": "Alt ajanları göster",
           "activityOptions": "Etkinlik seçenekleri",
@@ -20710,8 +20709,6 @@
   "dashboard": {
     "sidebar": {
       "dashboardLabel": "Ajan Panosu",
-      "openActivity": "Etkinliği görüntüle",
-      "closeActivity": "Etkinlik görünümünü kapat",
       "projects": "Projeler",
       "workspaces": "Çalışma alanları"
     }
@@ -21104,13 +21101,6 @@
       "loading": "Alt modül değişiklikleri yükleniyor…",
       "empty": "Alt modülde değişiklik yok",
       "loadFailed": "Alt modül değişiklikleri yüklenemedi"
-    }
-  },
-  "agentsSidebarIntro": {
-    "migrated": {
-      "title": "Ajanları bulmak artık daha kolay",
-      "description": "Ajanlar görünümünüz artık ayrı bir kenar çubuğu sekmesi. Etkinliğiniz ve filtreleriniz korunuyor.",
-      "dismiss": "Anladım"
     }
   },
   "rendererRecovery": {

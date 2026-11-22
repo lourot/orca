@@ -31,10 +31,6 @@ type SplitGroupTerminal = {
   tabId: string
 }
 
-function agentsSidebarButton(page: Page) {
-  return page.getByRole('button', { name: 'View activity', exact: true })
-}
-
 async function seedActivityThread(
   page: Page,
   thread: SeededActivityThread,
@@ -226,44 +222,6 @@ test.describe('Activity Agent Pane Isolation', () => {
       'Electron automation in this environment never mounts the live TerminalPane manager, so Activity pane isolation would only fail on harness setup.'
     )
     await waitForPaneCount(orcaPage, 1, 30_000)
-  })
-
-  test('selecting agent rows focuses the matching split pane by stable leaf id', async ({
-    orcaPage
-  }) => {
-    await splitActiveTerminalPane(orcaPage, 'vertical')
-    await waitForPaneCount(orcaPage, 2)
-    const snapshot = await waitForPaneIdentitySnapshot(orcaPage, 2)
-    const [first, second] = await seedActivityThreadsForSplitPanes(orcaPage, snapshot)
-
-    await agentsSidebarButton(orcaPage).click()
-    await expect(orcaPage.getByText(first.prompt)).toBeVisible()
-    await expect(orcaPage.getByText(second.prompt)).toBeVisible()
-
-    await orcaPage.getByRole('button').filter({ hasText: first.prompt }).first().click()
-    await expect
-      .poll(async () => readActivePaneSelection(orcaPage), {
-        timeout: 10_000,
-        message: 'Agents sidebar row did not focus the first selected split pane'
-      })
-      .toMatchObject({
-        activeTabId: snapshot.tabId,
-        activeLeafId: first.leafId
-      })
-
-    await expect(
-      orcaPage.getByRole('button', { name: 'Turn off activity view', exact: true })
-    ).toHaveAttribute('aria-pressed', 'true')
-    await orcaPage.getByRole('button').filter({ hasText: second.prompt }).first().click()
-    await expect
-      .poll(async () => readActivePaneSelection(orcaPage), {
-        timeout: 10_000,
-        message: 'Agents sidebar row did not focus the second selected split pane'
-      })
-      .toMatchObject({
-        activeTabId: snapshot.tabId,
-        activeLeafId: second.leafId
-      })
   })
 
   test('workspace card agent rows focus the matching terminal split pane', async ({ orcaPage }) => {

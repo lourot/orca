@@ -1,3 +1,5 @@
+import { projectWorktreeParentsFromState } from '../../project-worktree-parents-from-state'
+import { selectSidebarActivityWorkspaceKeys } from '../../sidebar-activity-filter'
 import { computeVisibleWorktrees } from './compute-visible-worktrees'
 
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
@@ -78,8 +80,13 @@ function computeUnmountedVisibleWorktrees(): Worktree[] {
   const visibleHostIds = getVisibleWorkspaceHostIdSet(state)
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
   return computeVisibleWorktrees(selectWorktreesByRepo(state), sortedKeys, {
-    ...buildVisibleWorktreeOptionsFromState(state, repoMap),
-    sortedByHostIdentity: true
+    ...buildVisibleWorktreeOptionsFromState(
+      state,
+      repoMap,
+      selectSidebarActivityWorkspaceKeys(state)
+    ),
+    sortedByHostIdentity: true,
+    displayParents: projectWorktreeParentsFromState(state)
   }).filter(
     (worktree) =>
       !worktree.isArchived &&

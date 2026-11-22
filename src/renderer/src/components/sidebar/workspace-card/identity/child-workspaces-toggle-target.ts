@@ -1,3 +1,4 @@
+import { selectSidebarActivityWorkspaceKeys } from './sidebar-activity-filter'
 import {
   getAllWorktreesFromState,
   getRepoMapFromState,
@@ -91,7 +92,11 @@ export function getRenderedLineageChipKeys(state: AppState): Set<string> {
   const visibleWorktrees = computeVisibleWorktrees(
     selectWorktreesByRepo(state),
     [],
-    buildVisibleWorktreeOptionsFromState(state, getRepoMapFromState(state))
+    buildVisibleWorktreeOptionsFromState(
+      state,
+      getRepoMapFromState(state),
+      selectSidebarActivityWorkspaceKeys(state)
+    )
   )
   const keys = new Set<string>()
   for (const row of computeRenderedSidebarRows(state, visibleWorktrees)) {

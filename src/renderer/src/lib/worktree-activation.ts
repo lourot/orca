@@ -6,9 +6,8 @@ import type { PendingSidebarWorktreeReveal } from '@/store/slices/ui'
 import { activateWebRuntimeSessionWorktree } from '@/runtime/web-runtime-worktree-activation'
 import { isWebRuntimeSessionActive } from '@/runtime/web-runtime-session-environment'
 import { registerWorktreeActivation } from '@/lib/worktree-activation-nav-registration'
-import { workspaceHasSleepingAgentSessions } from '@/lib/worktree-agent-activation-gate'
+import { workspaceNeedsAgentActivationGate } from './worktree-activation-inventory-gate'
 import { resumeSleepingAgentSessionsForWorktree } from '@/lib/resume-sleeping-agent-session'
-import { shouldAutoCreateInitialTerminal } from '@/components/terminal/initial-terminal'
 import { folderWorkspaceKey, parseWorkspaceKey } from '../../../shared/workspace-scope'
 import {
   folderWorkspaceActivationBlocked,
@@ -40,6 +39,8 @@ import { gateAndReseedEmptyWorkspace } from './worktree-activation-gated-empty-r
 import { liftSidebarFiltersHidingWorktree } from './worktree-activation-sidebar-filters'
 import { isFloatingWorkspaceId } from '../../../shared/floating-workspace-worktree'
 import { revealFloatingWorkspacePanel } from './floating-workspace-panel-reveal'
+import { revealWorktreeInActivityFilter } from '@/components/sidebar/sidebar-activity-filter'
+import { folderWorkspaceToWorktree } from '../../../shared/folder-workspace-worktree'
 import { findPendingWorktreeCreationId } from './pending-worktree-creation'
 import {
   buildActivationStateTransition,
@@ -54,11 +55,6 @@ export type ActivateAndRevealResult = {
    *  `activeTabIdByWorktree`, which may point at another tab if setup/issue scripts opened their own. */
   primaryTabId: string | null
 }
-
-const canInspectAgentActivationInventory = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.api?.runtime?.call === 'function' &&
-  typeof window.api?.pty?.listSessions === 'function'
 
 export function activateAndRevealFolderWorkspace(
   folderWorkspaceId: string,
@@ -123,12 +119,7 @@ export function activateAndRevealFolderWorkspace(
   }
   // Why: same ordering as the worktree path — gate first, then resume only when not deferring.
   const shouldGateAgentActivation =
-    !opts?.startup &&
-    (workspaceHasSleepingAgentSessions(state, workspaceKey) ||
-      (canInspectAgentActivationInventory() &&
-        shouldAutoCreateInitialTerminal(
-          state.reconcileWorktreeTabModel(workspaceKey).renderableTabCount
-        )))
+    !opts?.startup && workspaceNeedsAgentActivationGate(state, workspaceKey)
   if (!shouldGateAgentActivation) {
     resumeSleepingAgentSessionsForWorktree(workspaceKey)
   }
@@ -147,6 +138,10 @@ export function activateAndRevealFolderWorkspace(
 
   if (opts?.showWorkspaceList) {
     state.setSidebarBody('workspaces')
+    revealWorktreeInActivityFilter(
+      useAppStore.getState(),
+      folderWorkspaceToWorktree(folderWorkspace)
+    )
   }
   if (opts?.revealInSidebar !== false) {
     state.revealWorktreeInSidebar(workspaceKey, {
@@ -232,12 +227,7 @@ export function activateAndRevealWorktree(
 
   // Decide gate before resuming: resume consumes sleeping evidence, and late structured inventory can otherwise authorize a shell beside a pending chat (STA-1111).
   const shouldGateAgentActivation =
-    !hasActivationWork &&
-    (workspaceHasSleepingAgentSessions(postActivationState, worktreeId) ||
-      (canInspectAgentActivationInventory() &&
-        shouldAutoCreateInitialTerminal(
-          postActivationState.reconcileWorktreeTabModel(worktreeId).renderableTabCount
-        )))
+    !hasActivationWork && workspaceNeedsAgentActivationGate(postActivationState, worktreeId)
   if (!shouldGateAgentActivation) {
     // Resume preserved provider sessions before shell seeding; synchronous tab creation prevents an extra bare shell.
     resumeSleepingAgentSessionsForWorktree(worktreeId)
@@ -277,6 +267,7 @@ export function activateAndRevealWorktree(
 
   if (opts?.showWorkspaceList) {
     state.setSidebarBody('workspaces')
+    revealWorktreeInActivityFilter(useAppStore.getState(), wt)
   }
   if (opts?.clearSidebarFilters !== false) {
     liftSidebarFiltersHidingWorktree(wt)

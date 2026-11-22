@@ -40,7 +40,11 @@ import { createHostWorkspaceStatusActions } from './ui-slice-host-workspace-stat
 export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Partial<UISlice> {
   return {
     sidebarBody: 'workspaces',
-    setSidebarBody: (body) => set({ sidebarBody: body }),
+    setSidebarBody: (body) =>
+      set({
+        sidebarBody: 'workspaces',
+        ...(body === 'agents' ? { workspaceActivityOnly: true } : {})
+      }),
 
     groupBy: 'repo',
     // Why: group keys are mode-specific, so clear collapsed state on mode switch — stale keys are meaningless and accumulate.
@@ -160,6 +164,8 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
     setWorkspaceProjectQuery: (query) => set({ workspaceProjectQuery: query }),
     workspaceColoredProjectsOnly: false,
     setWorkspaceColoredProjectsOnly: (enabled) => set({ workspaceColoredProjectsOnly: enabled }),
+    workspaceActivityOnly: false,
+    setWorkspaceActivityOnly: (enabled) => set({ workspaceActivityOnly: enabled }),
 
     ...createAgentsViewPreferenceActions(set),
 

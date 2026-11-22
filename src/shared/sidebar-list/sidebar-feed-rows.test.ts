@@ -118,6 +118,29 @@ describe('buildSidebarFeedRows keeps same-id workspaces on two hosts apart', () 
     lineageById: {}
   })
 
+  it('applies the window activity predicate before rendering, without including the other host copy', () => {
+    const input = domains({ workspaces })
+    const sidebarView = view({ groupBy: 'repo' })
+    const index = indexSidebarFeed(input, repos)
+    const planned = planSidebarFeedRows(
+      input,
+      index,
+      catalog(repos),
+      sidebarView,
+      rankSidebarFeedWorktrees(index, 'recent'),
+      {
+        matchesQuickFilter: (row) => row.hostId === 'ssh:box'
+      }
+    )
+    expect(planned.visibleWorktrees.map((row) => `${row.hostId}|${row.id}`)).toEqual([
+      'ssh:box|r::/w/same'
+    ])
+    expect(planned.placeholderRepoIds.size).toBe(0)
+    expect(outline(renderSidebarFeedRows(planned, sidebarView, new Set()).sectionRows)).toContain(
+      'ssh:box|r::/w/same@0'
+    )
+  })
+
   it.each(['recent', 'name'] as const)('orders each twin by its own %s stamp', (sortBy) => {
     const built = buildSidebarFeedRows(domains({ workspaces }), catalog(repos), view({ sortBy }))
     expect(outline(built.sectionRows)).toEqual([

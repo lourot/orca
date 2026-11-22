@@ -17806,7 +17806,6 @@
           "afdc2139a8": "代理程式終端機已關閉。在此工作區中開啟一個新終端機以繼續。",
           "clearCompleted": "清除已完成",
           "none": "無",
-          "search": "搜尋",
           "showUnreadOnly": "僅顯示未讀",
           "showChildAgents": "顯示子代理程式",
           "activityOptions": "活動選項",
@@ -20412,8 +20411,6 @@
   "dashboard": {
     "sidebar": {
       "dashboardLabel": "代理程式看板",
-      "openActivity": "檢視活動",
-      "closeActivity": "關閉活動檢視",
       "projects": "專案",
       "workspaces": "工作區"
     }
@@ -20804,13 +20801,6 @@
       "loading": "正在載入子模組變更…",
       "empty": "子模組中沒有變更",
       "loadFailed": "無法載入子模組變更"
-    }
-  },
-  "agentsSidebarIntro": {
-    "migrated": {
-      "title": "代理程式更容易找到了",
-      "description": "代理程式檢視現在是側邊欄的專用分頁。你的活動和篩選條件都會保留。",
-      "dismiss": "知道了"
     }
   },
   "rendererRecovery": {

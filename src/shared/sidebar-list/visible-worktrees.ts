@@ -27,6 +27,7 @@ export type VisibleSidebarWorktreeInputs = {
   projectQuery?: string
   /** The project header text a row sits under; required for `projectQuery` to apply. */
   projectLabelOf?: (worktree: Worktree) => string | null
+  matchesActivity?: (worktree: Worktree) => boolean
 }
 
 /** The sidebar's visible worktrees, in display order, before grouping. */
@@ -42,12 +43,16 @@ export function selectVisibleSidebarWorktrees({
   preserveLineageParentOrder,
   forcedVisibleWorktreeIds,
   projectQuery,
-  projectLabelOf
+  projectLabelOf,
+  matchesActivity
 }: VisibleSidebarWorktreeInputs): Worktree[] {
   // Keep valid nonarchived ancestors despite ordinary filters so children retain their hierarchy.
   const selectedRepoIds = filterRepoIds.length > 0 ? new Set(filterRepoIds) : null
 
   let all = filterWorkspaceRows(rows, filters, facts)
+  if (matchesActivity) {
+    all = all.filter(matchesActivity)
+  }
   const matchesQuery = projectLabelOf
     ? buildWorkspaceProjectQueryPredicate(projectQuery ?? '')
     : null

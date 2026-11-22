@@ -17791,7 +17791,6 @@
           "afdc2139a8": "Terminal de Agent cerrada. Abre una nueva terminal en este workspace para continuar.",
           "clearCompleted": "Borrar completados",
           "none": "Ninguno",
-          "search": "Buscar",
           "showUnreadOnly": "Mostrar solo no leídos",
           "showChildAgents": "Mostrar agentes secundarios",
           "activityOptions": "Opciones de actividad",
@@ -20618,8 +20617,6 @@
   "dashboard": {
     "sidebar": {
       "dashboardLabel": "Panel de agentes",
-      "openActivity": "Ver actividad",
-      "closeActivity": "Cerrar vista de actividad",
       "projects": "Proyectos",
       "workspaces": "Espacios de trabajo"
     }
@@ -20858,13 +20855,6 @@
         "addressInUse": "Otro proceso puede estar reteniendo el puerto. Reinicie Orca para intentarlo nuevamente.",
         "unknown": "Reinicie Orca para intentarlo nuevamente."
       }
-    }
-  },
-  "agentsSidebarIntro": {
-    "migrated": {
-      "title": "Los agentes son más fáciles de encontrar",
-      "description": "Tu vista de Agentes ahora es una pestaña dedicada de la barra lateral. Tu actividad y filtros se conservan.",
-      "dismiss": "Entendido"
     }
   },
   "notifications": {

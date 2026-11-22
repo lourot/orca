@@ -1,3 +1,4 @@
+import { selectSidebarActivityWorkspaceKeys } from './sidebar-activity-filter'
 import { useAppStore } from '@/store'
 import { getRepoMapFromState } from '@/store/selectors'
 import {
@@ -23,7 +24,7 @@ export function worktreePassesSidebarFilters(
   return computeVisibleWorktrees(
     selectWorktreesByRepo(state),
     [],
-    buildVisibleWorktreeOptionsFromState(state, repoMap)
+    buildVisibleWorktreeOptionsFromState(state, repoMap, selectSidebarActivityWorkspaceKeys(state))
   ).some((worktree) => {
     if (worktree.id !== worktreeId) {
       return false

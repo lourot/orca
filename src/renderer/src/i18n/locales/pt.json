@@ -593,17 +593,8 @@
   "dashboard": {
     "sidebar": {
       "dashboardLabel": "Painel de Agentes",
-      "openActivity": "Ver atividade",
-      "closeActivity": "Desativar visualização de atividade",
       "projects": "Projetos",
       "workspaces": "Espaços de trabalho"
-    }
-  },
-  "agentsSidebarIntro": {
-    "migrated": {
-      "title": "Os agentes agora são mais fáceis de encontrar",
-      "description": "Sua visualização de Agentes agora é uma aba dedicada na barra lateral. Sua atividade e seus filtros foram preservados.",
-      "dismiss": "Entendi"
     }
   },
   "featureTips": {
@@ -17992,7 +17983,6 @@
           "afdc2139a8": "Terminal do agente fechado. Abra um novo terminal neste espaço de trabalho para continuar.",
           "clearCompleted": "Limpar concluídos",
           "none": "Nenhum",
-          "search": "Buscar",
           "showUnreadOnly": "Mostrar apenas não lidas",
           "showChildAgents": "Mostrar agentes filhos",
           "activityOptions": "Opções de atividade",

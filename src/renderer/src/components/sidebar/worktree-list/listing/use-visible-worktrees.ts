@@ -23,6 +23,7 @@ import type { SidebarWorktreeFilters } from './use-filters'
 import { useReusedArrayIdentity } from './use-reused-array-identity'
 import { useSleepingSweepRetention } from './use-sleeping-sweep-retention'
 import { selectWorktreesByRepo } from '@/store/workspace-record-selectors'
+import type { Worktree } from '../../../../../../shared/worktree/types'
 
 const EMPTY_WORKTREE_ID_SET: ReadonlySet<string> = new Set()
 
@@ -59,6 +60,7 @@ export function useVisibleSidebarWorktrees(args: {
   /** Pass only focused host so unrelated settings writes cannot invalidate the full workspace scan. */
   defaultHostId: ExecutionHostId
   agentSendTargetWorktreeId: string | null
+  matchesActivity?: (worktree: Worktree) => boolean
 }) {
   const { filterState, sortBy, sortedIds, repoMap, worktreeLineageById, defaultHostId } = args
   const {
@@ -131,6 +133,7 @@ export function useVisibleSidebarWorktrees(args: {
       workspaceTagFilter,
       workspaceColoredProjectsOnly,
       projectQuery,
+      matchesActivity: args.matchesActivity,
       showSleepingWorkspaces,
       tabsByWorktree,
       ptyIdsByTabId,
@@ -159,6 +162,7 @@ export function useVisibleSidebarWorktrees(args: {
     })
   }, [
     args.agentSendTargetWorktreeId,
+    args.matchesActivity,
     worktreeIdsWithLiveAgent,
     sleepingSweepExemptWorktreeIds,
     filterRepoIds,

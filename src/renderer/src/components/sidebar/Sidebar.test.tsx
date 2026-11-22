@@ -41,12 +41,6 @@ vi.mock('@/components/ui/tooltip', () => ({
 
 vi.mock('./SidebarHeader', () => ({ default: () => <div data-testid="sidebar-header" /> }))
 
-vi.mock('./SidebarAgentsList', () => ({
-  default: ({ query }: { query: string }) => (
-    <div data-testid="sidebar-agents-list" data-query={query} />
-  )
-}))
-
 vi.mock('./SidebarNav', () => ({
   default: () => <div data-testid="sidebar-nav" />
 }))

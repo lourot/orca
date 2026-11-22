@@ -12,6 +12,8 @@ export function SidebarWorktreeListEmptyState({
   onClearFilters: () => void
 }): React.JSX.Element {
   const discoveryCompleted = useAppStore((s) => s.startupWorktreeRefreshCompleted)
+  const activityOnly = useAppStore((s) => s.workspaceActivityOnly)
+  const setActivityOnly = useAppStore((s) => s.setWorkspaceActivityOnly)
   return (
     <div
       data-worktree-sidebar-container
@@ -29,11 +31,13 @@ export function SidebarWorktreeListEmptyState({
             <Button
               variant="secondary"
               size="xs"
-              onClick={onClearFilters}
+              onClick={activityOnly ? () => setActivityOnly(false) : onClearFilters}
               className="gap-1.5 border border-border/80 text-[11px]"
             >
               <CircleX className="size-3.5" />
-              {translate('auto.components.sidebar.WorktreeList.370c6a55dd', 'Clear Filters')}
+              {activityOnly
+                ? translate('workspace.activityFilter.off', 'Turn off activity filter')
+                : translate('auto.components.sidebar.WorktreeList.370c6a55dd', 'Clear Filters')}
             </Button>
           )}
         </div>

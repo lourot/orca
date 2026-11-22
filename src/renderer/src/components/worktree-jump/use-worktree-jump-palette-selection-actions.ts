@@ -222,6 +222,7 @@ export function useWorktreeJumpPaletteSelectionActions({
       skipRestoreFocusRef.current = true
       // Why switch: picking a project row explicitly asks to see it in the workspace list.
       useAppStore.getState().setSidebarBody('workspaces')
+      useAppStore.getState().setWorkspaceActivityOnly(false)
       revealSidebarRow(result.rowKey, { behavior: 'smooth', highlight: true })
       recordFeatureInteraction('cmd-j')
       closeModal()
