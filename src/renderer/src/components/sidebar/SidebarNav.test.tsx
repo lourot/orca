@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   openActivityPage: vi.fn(),
   openMobilePage: vi.fn(),
   openArtifactsPage: vi.fn(),
+  openBrowserTabsPage: vi.fn(),
   openModal: vi.fn(),
   updateSettings: vi.fn(),
   refreshPreflightStatus: vi.fn(),
@@ -136,6 +137,7 @@ function setSidebarState({
     openActivityPage: mocks.openActivityPage,
     openMobilePage: mocks.openMobilePage,
     openArtifactsPage: mocks.openArtifactsPage,
+    openBrowserTabsPage: mocks.openBrowserTabsPage,
     openModal: mocks.openModal,
     updateSettings: mocks.updateSettings,
     preflightStatus: { glab: { installed: false } },
@@ -402,6 +404,40 @@ describe('SidebarNav', () => {
     await clickButton(getHideButton(automationsMenu as HTMLElement))
 
     expect(mocks.updateSettings).toHaveBeenCalledWith({ showAutomationsButton: false })
+  })
+
+  it('opens the Browser page from the sidebar', async () => {
+    const container = await renderSidebarNav()
+
+    await clickButton(getButtonByText(container, 'Browser'))
+
+    expect(mocks.openBrowserTabsPage).toHaveBeenCalledOnce()
+  })
+
+  it('omits the Browser row when the sidebar setting is off', async () => {
+    setSidebarState({
+      settings: { ...getDefaultSettings('/tmp'), showBrowserTabsButton: false }
+    })
+
+    const container = await renderSidebarNav()
+
+    expect(queryButtonByText(container, 'Browser')).toBeNull()
+  })
+
+  it('hides Browser from its sidebar context menu', async () => {
+    const container = await renderSidebarNav()
+
+    const browserMenu = getButtonByText(container, 'Browser').closest<HTMLElement>(
+      '[data-testid="context-menu"]'
+    )
+    if (!browserMenu) {
+      throw new Error('Browser entry has no context menu')
+    }
+
+    await clickButton(getHideButton(browserMenu))
+
+    expect(mocks.updateSettings).toHaveBeenCalledWith({ showBrowserTabsButton: false })
+    expect(mocks.openBrowserTabsPage).not.toHaveBeenCalled()
   })
 
   it('hides Mobile from its sidebar context menu', async () => {

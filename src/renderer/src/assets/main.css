@@ -163,6 +163,10 @@
   --color-git-graph-remote-ref: var(--git-graph-remote-ref);
   --color-git-graph-base-ref: var(--git-graph-base-ref);
   --color-git-graph-lane-1: var(--git-graph-lane-1);
+  --color-browsers-workspace: var(--browsers-workspace);
+  --color-browsers-url: var(--browsers-url);
+  --color-browsers-path: var(--browsers-path);
+  --color-browsers-icon: var(--browsers-icon);
   --color-git-graph-lane-2: var(--git-graph-lane-2);
   --color-git-graph-lane-3: var(--git-graph-lane-3);
   --color-git-graph-lane-4: var(--git-graph-lane-4);
@@ -258,6 +262,11 @@
   --workspace-status-done: #c7a594;
   --workspace-status-review: #16a34a;
   --workspace-status-progress: #d4a300;
+  /* Browsers page: mild hues that tell workspace names, URLs and paths apart. */
+  --browsers-workspace: #6a52a8;
+  --browsers-url: #2f6f93;
+  --browsers-path: #7a6634;
+  --browsers-icon: #5f7189;
   --chart-1: var(--color-blue-300);
   --chart-2: var(--color-blue-500);
   --chart-3: var(--color-blue-600);
@@ -373,6 +382,11 @@
   --workspace-status-done: #c7a594;
   --workspace-status-review: #16a34a;
   --workspace-status-progress: #d4a300;
+  /* Browsers page: mild hues that tell workspace names, URLs and paths apart. */
+  --browsers-workspace: #b7a6e0;
+  --browsers-url: #8fb8d0;
+  --browsers-path: #bfb28a;
+  --browsers-icon: #8f9fb3;
   --chart-1: var(--color-blue-300);
   --chart-2: var(--color-blue-500);
   --chart-3: var(--color-blue-600);

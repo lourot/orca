@@ -5,19 +5,17 @@ import { useAppStore } from '@/store/index'
 import { usePluginCommands } from '@/store/plugin-panels'
 import { usePluginNewFiles } from '@/store/plugin-new-files'
 import { useSettingsNavigationMetadata } from '@/hooks/useSettingsNavigationMetadata'
-import { dedupePaletteWorktrees } from '@/lib/palette-repo-resolution'
+import { buildPaletteWorkspaces } from '@/lib/palette-workspaces'
 import {
   selectPaletteIndexStatusSnapshot,
   selectPaletteStatusInputs
 } from './worktree-jump-palette-status-inputs'
 import { selectWorktreePaletteCacheInputs } from '@/components/cmd-j/worktree-palette-cache-inputs'
 import {
-  resolveQualifiedIndexedFolderWorkspace,
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces,
   selectWorktreesByRepo
 } from '@/store/workspace-record-selectors'
-import { getFolderWorkspaceWorktree } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 
 export function useWorktreeJumpPaletteStoreState({
   visible,
@@ -41,22 +39,7 @@ export function useWorktreeJumpPaletteStoreState({
   const repos = useAppStore((state) => state.repos)
   const projectGroups = useAppStore((state) => state.projectGroups)
   const workspaces = useMemo(
-    () =>
-      dedupePaletteWorktrees([
-        ...Object.values(worktreesByRepo).flat(),
-        ...folderWorkspaces.map((folder) => {
-          const result = resolveQualifiedIndexedFolderWorkspace(
-            { folderWorkspaces, repos, projectGroups },
-            folder.id
-          )
-          return getFolderWorkspaceWorktree(
-            folder,
-            result.kind === 'selected' && result.value.workspace === folder
-              ? result.value
-              : undefined
-          )
-        })
-      ]),
+    () => buildPaletteWorkspaces({ worktreesByRepo, folderWorkspaces, repos, projectGroups }),
     [folderWorkspaces, projectGroups, repos, worktreesByRepo]
   )
   const projects = useAppStore((state) => state.projects)

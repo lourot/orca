@@ -2,7 +2,14 @@ import type { BrowserHistoryEntry } from '../browser-workspace-types'
 import type { WorkspaceSessionState } from './workspace-session-state-types'
 import { redactKagiSessionToken } from '../browser-url'
 
-export const MAX_BROWSER_HISTORY_ENTRIES = 200
+export const MAX_BROWSER_HISTORY_ENTRIES = 1000
+/** Local `file:` pages are capped separately so web browsing cannot evict them. */
+export const MAX_LOCAL_FILE_HISTORY_ENTRIES = 400
+
+/** True for a history key (see normalizeBrowserHistoryUrl) of a local `file:` page. */
+export function isLocalFileHistoryUrl(normalizedUrl: string): boolean {
+  return normalizedUrl.startsWith('file:')
+}
 
 export function normalizeBrowserHistoryUrl(url: string): string {
   try {
@@ -24,7 +31,9 @@ export function normalizeBrowserHistoryEntries(
 ): BrowserHistoryEntry[] {
   const seen = new Set<string>()
   const normalizedEntries: BrowserHistoryEntry[] = []
-  // Persisted history may be unordered; normalize only until the retained cap is filled.
+  let webCount = 0
+  let localFileCount = 0
+  // Persisted history may be unordered; normalize only until both retained caps are filled.
   const candidates = [...entries].sort((a, b) => b.lastVisitedAt - a.lastVisitedAt)
 
   for (const entry of candidates) {
@@ -34,12 +43,28 @@ export function normalizeBrowserHistoryEntries(
       continue
     }
     seen.add(key)
+    const isLocalFile = isLocalFileHistoryUrl(key)
+    if (
+      isLocalFile
+        ? localFileCount >= MAX_LOCAL_FILE_HISTORY_ENTRIES
+        : webCount >= MAX_BROWSER_HISTORY_ENTRIES
+    ) {
+      continue
+    }
+    if (isLocalFile) {
+      localFileCount++
+    } else {
+      webCount++
+    }
     normalizedEntries.push(
       entry.url === safeUrl && entry.normalizedUrl === key
         ? entry
         : { ...entry, url: safeUrl, normalizedUrl: key }
     )
-    if (normalizedEntries.length >= MAX_BROWSER_HISTORY_ENTRIES) {
+    if (
+      webCount >= MAX_BROWSER_HISTORY_ENTRIES &&
+      localFileCount >= MAX_LOCAL_FILE_HISTORY_ENTRIES
+    ) {
       break
     }
   }

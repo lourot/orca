@@ -173,6 +173,42 @@ describe('createBrowserSlice annotations', () => {
     expect(store.getState().browserUrlHistory).toBe(revisited)
   })
 
+  it('keeps a visited local file in history after 250 newer web visits', () => {
+    vi.useFakeTimers()
+    try {
+      const store = createTestStore()
+      vi.setSystemTime(1_000)
+      store.getState().addBrowserHistoryEntry('file:///tmp/report.html', 'Report')
+      for (let i = 0; i < 250; i++) {
+        vi.setSystemTime(2_000 + i)
+        store.getState().addBrowserHistoryEntry(`https://example.com/${i}`, `Page ${i}`)
+      }
+
+      const history = store.getState().browserUrlHistory
+      expect(history.map((e) => e.url)).toContain('file:///tmp/report.html')
+      expect(history.filter((e) => e.url.startsWith('https:'))).toHaveLength(200)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('trims visited local files to their own cap while web history is small', () => {
+    vi.useFakeTimers()
+    try {
+      const store = createTestStore()
+      for (let i = 0; i < 150; i++) {
+        vi.setSystemTime(1_000 + i)
+        store.getState().addBrowserHistoryEntry(`file:///tmp/f${i}.html`, `File ${i}`)
+      }
+
+      const files = store.getState().browserUrlHistory
+      expect(files).toHaveLength(100)
+      expect(files.at(-1)?.url).toBe('file:///tmp/f50.html')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('clears pages and documents visited since a time, and Undo puts back exactly those', () => {
     vi.useFakeTimers()
     try {

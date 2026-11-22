@@ -14,6 +14,7 @@ const RIGHT_SIDEBAR_SUPPRESSED_VIEWS = new Set<ActiveView>([
   'skills',
   'artifacts',
   'messages',
+  'browser-tabs',
   'mobile'
 ])
 

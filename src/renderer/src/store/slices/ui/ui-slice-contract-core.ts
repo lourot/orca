@@ -125,6 +125,7 @@ export type UiViewHistory =
   | 'skills'
   | 'artifacts'
   | 'messages'
+  | 'browser-tabs'
   | 'mobile'
 
 export type UISliceCore = {
@@ -172,6 +173,7 @@ export type UISliceCore = {
   previousViewBeforeMobile: Exclude<UiViewHistory, 'mobile'>
   previousViewBeforeArtifacts: Exclude<UiViewHistory, 'artifacts'>
   previousViewBeforeMessages: Exclude<UiViewHistory, 'messages'>
+  previousViewBeforeBrowserTabs: Exclude<UiViewHistory, 'browser-tabs'>
   setActiveView: (view: UISliceCore['activeView']) => void
   taskPageData: TaskPageData
   taskResumeState: TaskResumeState | undefined
@@ -215,6 +217,8 @@ export type UISliceCore = {
   closeArtifactsPage: () => void
   openMessagesPage: () => void
   closeMessagesPage: () => void
+  openBrowserTabsPage: () => void
+  closeBrowserTabsPage: () => void
   openMobilePage: () => void
   closeMobilePage: () => void
   setNewWorkspaceDraft: (draft: NonNullable<UISliceCore['newWorkspaceDraft']>) => void

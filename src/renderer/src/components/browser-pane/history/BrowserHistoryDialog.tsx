@@ -18,16 +18,16 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { FooterKey } from '@/components/worktree-jump/worktree-jump-palette-primitives'
-import { getIntlLocale, translate } from '@/i18n/i18n'
+import { translate } from '@/i18n/i18n'
 import { getShortcutPlatform } from '@/hooks/useShortcutLabel'
 import { useAppStore } from '@/store'
 import { requestBrowserFocus } from '../host-guest/browser-focus'
 import type { BrowserPageDocLocation } from '../../../../../shared/browser-workspace-types'
-import { startOfLocalDay } from '../../../../../shared/automation-cron-occurrence'
 import { formatKeybinding } from '../../../../../shared/keybindings/formatting'
 import type { RemovedBrowserHistory } from '@/store/slices/browser/browser-slice-contract'
 import type { BrowserAddressBarSuggestion } from '../assemble-chrome/browser-address-bar-suggestions'
 import BrowserHistoryRowRemoveButton from './BrowserHistoryRowRemoveButton'
+import { formatDayHeading, getHistoryFormats } from './browser-history-day-format'
 import { isRemoveRowShortcut, useRemoveHistoryRow } from './browser-history-row-removal'
 import {
   browserHistoryClearSince,
@@ -49,36 +49,6 @@ export default function BrowserHistoryDialog(
 ): React.JSX.Element | null {
   const open = useAppStore((s) => s.browserHistoryPageId === props.pageId)
   return open ? <BrowserHistoryDialogContent {...props} /> : null
-}
-
-// Why cached per locale: the UI language can change while the app runs.
-let historyFormats: {
-  locale: string
-  dateFormat: Intl.DateTimeFormat
-  timeFormat: Intl.DateTimeFormat
-} | null = null
-
-function getHistoryFormats(): NonNullable<typeof historyFormats> {
-  const locale = getIntlLocale()
-  if (historyFormats?.locale !== locale) {
-    historyFormats = {
-      locale,
-      dateFormat: new Intl.DateTimeFormat(locale, { dateStyle: 'full' }),
-      timeFormat: new Intl.DateTimeFormat(locale, { timeStyle: 'short' })
-    }
-  }
-  return historyFormats
-}
-
-function formatDayHeading(startsAt: number, now: number, dateFormat: Intl.DateTimeFormat): string {
-  const today = startOfLocalDay(now)
-  if (startsAt === today) {
-    return translate('browser.history.today', 'Today')
-  }
-  if (startsAt === startOfLocalDay(today - 1)) {
-    return translate('browser.history.yesterday', 'Yesterday')
-  }
-  return dateFormat.format(startsAt)
 }
 
 const CLEAR_RANGES: readonly BrowserHistoryClearRange[] = ['hour', 'today', 'all']

@@ -7,7 +7,8 @@ export function applyWorktreeNavViewEntry(entry: WorktreeNavHistoryViewEntry): v
     entry === 'automations' ||
     entry === 'artifacts' ||
     entry === 'skills' ||
-    entry === 'messages'
+    entry === 'messages' ||
+    entry === 'browser-tabs'
   ) {
     useAppStore.getState().setActiveView(entry)
     return

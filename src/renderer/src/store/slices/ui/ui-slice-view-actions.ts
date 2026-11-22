@@ -109,6 +109,21 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
         activeView: state.previousViewBeforeMessages,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'messages')
       })),
+    openBrowserTabsPage: () => {
+      get().recordViewVisit('browser-tabs')
+      set((state) => ({
+        activeView: 'browser-tabs',
+        previousViewBeforeBrowserTabs:
+          state.activeView === 'browser-tabs'
+            ? state.previousViewBeforeBrowserTabs
+            : state.activeView
+      }))
+    },
+    closeBrowserTabsPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeBrowserTabs,
+        worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'browser-tabs')
+      })),
     openMobilePage: () =>
       set((state) => ({
         activeView: 'mobile',

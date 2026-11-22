@@ -129,4 +129,5 @@ export type TopLevelView =
   | 'skills'
   | 'artifacts'
   | 'messages'
+  | 'browser-tabs'
   | 'mobile'
