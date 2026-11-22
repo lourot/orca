@@ -7,8 +7,8 @@ import { readLiveRuntimePaneTitlesRecord } from '@/store/keyed-subscriptions/liv
 import type { AppState } from '@/store/types'
 import { useRunnablePluginCommands } from '@/lib/plugins/commands/plugin-command-board-alias'
 import { usePluginNewFiles } from '@/store/plugins/file-creation/plugin-new-files'
-import { useSettingsNavigationMetadata } from '@/components/settings/navigation/useSettingsNavigationMetadata'
-import { dedupePaletteWorktrees } from '@/lib/workspace/search/palette-repo-resolution'
+import { useSettingsNavigationMetadata } from '@/hooks/useSettingsNavigationMetadata'
+import { buildPaletteWorkspaces } from '@/lib/palette-workspaces'
 import {
   readHiddenVmCheckouts,
   subscribeHiddenVmCheckouts,
@@ -19,24 +19,11 @@ import {
   selectPaletteStatusInputs
 } from './worktree-jump-palette-status-inputs'
 import { selectWorktreePaletteCacheInputs } from '@/components/cmd-j/worktree-palette-cache-inputs'
-import { resolveQualifiedIndexedFolderWorkspace } from '@/store/folder-workspaces/folder-workspace-record-index'
 import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces,
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
-import { getFolderWorkspaceWorktree } from '../../../../../shared/folder-workspaces/folder-workspace-worktree'
-import {
-  NO_ACTIVITY_STAMPS,
-  withWorkspaceActivityStamps
-} from '@/store/slices/worktrees/session/workspace-activity-stamps'
-import type { Worktree } from '../../../../../shared/worktree/types'
-
-const NO_WORKTREES_BY_REPO: AppState['worktreesByRepo'] = {}
-const NO_WORKSPACES: Worktree[] = []
-const NO_UNIFIED_TABS: AppState['unifiedTabsByWorktree'] = {}
-const NO_BROWSER_PAGES: AppState['browserPagesByWorkspace'] = {}
-const NO_OPEN_FILES: AppState['openFiles'] = []
 
 export function useWorktreeJumpPaletteStoreState({
   visible,
@@ -100,12 +87,8 @@ export function useWorktreeJumpPaletteStoreState({
     resultsReady ? state.folderActivityStamps : NO_ACTIVITY_STAMPS
   )
   const workspaces = useMemo(
-    () =>
-      withWorkspaceActivityStamps(recordWorkspaces, {
-        worktreeActivityStamps,
-        folderActivityStamps
-      }),
-    [recordWorkspaces, worktreeActivityStamps, folderActivityStamps]
+    () => buildPaletteWorkspaces({ worktreesByRepo, folderWorkspaces, repos, projectGroups }),
+    [folderWorkspaces, projectGroups, repos, worktreesByRepo]
   )
   const projects = useAppStore((state) => state.projects)
   const projectHostSetups = useAppStore((state) => state.projectHostSetups)

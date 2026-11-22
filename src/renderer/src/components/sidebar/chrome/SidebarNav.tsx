@@ -17,8 +17,10 @@ import { useMobileSidebarOnboardingBadge } from './mobile-sidebar-onboarding-bad
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { SetupGuideSidebarEntry } from '../../setup-guide/SetupGuideSidebarEntry'
-import { HideSidebarMenu, SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from './sidebar-nav-controls'
+import { SetupGuideSidebarEntry } from './SetupGuideSidebarEntry'
+import { SidebarTaskNavButton } from './SidebarTaskNavButton'
+import { SidebarBrowserTabsNavButton } from './SidebarBrowserTabsNavButton'
+import { HideSidebarMenu } from './sidebar-nav-controls'
 import { useTranslate } from '@/i18n/use-translate'
 import { lazyWithRetry } from '@/lib/lazy-with-retry'
 import type { GlobalSettings } from '../../../../shared/global-settings-types'
@@ -286,6 +288,7 @@ const SidebarNav = React.memo(function SidebarNav() {
           <HideSidebarMenu onHide={hideMessagesButton} />
         </ContextMenu>
       ) : null}
+      <SidebarBrowserTabsNavButton />
       {showAgentDashboardButton ? (
         <React.Suspense fallback={null}>
           <AgentDashboardSidebarEntry />

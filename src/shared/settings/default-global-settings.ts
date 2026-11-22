@@ -190,6 +190,7 @@ export function buildDefaultSettings(args: {
     showTasksButton: true,
     showAutomationsButton: true,
     showMessagesButton: true,
+    showBrowserTabsButton: true,
     expandProjectOnAutomationStart: true,
     artifactsEnabled: true,
     // New profiles only; stored profiles without the key load as false (normalizeLoadedGlobalSettings).

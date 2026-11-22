@@ -207,6 +207,30 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
       ...translateSearchKeyword('auto.components.settings.appearance.search.ac79fe4a04', 'show')
     ]
   },
+  {
+    title: translate(
+      'auto.components.settings.appearance.search.browserTabsTitle',
+      'Show Browsers Button'
+    ),
+    description: translate(
+      'auto.components.settings.appearance.search.browserTabsDescription',
+      'Show the Browsers button, a list of open browser tabs and recently opened local files, at the top of the left sidebar.'
+    ),
+    keywords: [
+      ...translateSearchKeyword(
+        'auto.components.settings.appearance.search.browserTabsKeyword',
+        'browser'
+      ),
+      ...translateSearchKeyword(
+        'auto.components.settings.appearance.search.browserTabsTabsKeyword',
+        'tabs'
+      ),
+      ...translateSearchKeyword('auto.components.settings.appearance.search.5bff6a2ef0', 'sidebar'),
+      ...translateSearchKeyword('auto.components.settings.appearance.search.6cf5f54ce1', 'button'),
+      ...translateSearchKeyword('auto.components.settings.appearance.search.648eeada79', 'hide'),
+      ...translateSearchKeyword('auto.components.settings.appearance.search.ac79fe4a04', 'show')
+    ]
+  },
   getWorkspaceCardLayoutEntry(),
   getLeftSidebarAppearanceEntry(),
   getShowPinnedWorktreesInGroupsEntry()

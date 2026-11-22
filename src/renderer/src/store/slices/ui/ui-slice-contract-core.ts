@@ -145,6 +145,7 @@ export type UiViewHistory =
   | 'plugins'
   | 'artifacts'
   | 'messages'
+  | 'browser-tabs'
   | 'mobile'
 
 export type DiffNotesSendMenuOpenRequest = {
@@ -201,6 +202,7 @@ export type UISliceCore = {
   previousViewBeforePlugins: Exclude<UiViewHistory, 'plugins'>
   previousViewBeforeArtifacts: Exclude<UiViewHistory, 'artifacts'>
   previousViewBeforeMessages: Exclude<UiViewHistory, 'messages'>
+  previousViewBeforeBrowserTabs: Exclude<UiViewHistory, 'browser-tabs'>
   setActiveView: (view: UISliceCore['activeView']) => void
   taskPageData: TaskPageData
   taskResumeState: TaskResumeState | undefined
@@ -258,6 +260,8 @@ export type UISliceCore = {
   closeArtifactsPage: () => void
   openMessagesPage: () => void
   closeMessagesPage: () => void
+  openBrowserTabsPage: () => void
+  closeBrowserTabsPage: () => void
   openMobilePage: () => void
   closeMobilePage: () => void
   openPluginsPage: () => void

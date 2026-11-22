@@ -10,6 +10,7 @@ import type {
 import { redactKagiSessionToken } from '../../../../../../shared/browser/navigation/browser-url'
 import {
   MAX_BROWSER_HISTORY_ENTRIES,
+  MAX_LOCAL_FILE_HISTORY_ENTRIES,
   normalizeBrowserHistoryEntries,
   normalizeBrowserHistoryUrl
 } from '../../../../../../shared/workspace-session/workspace-session-browser-history'
@@ -116,10 +117,9 @@ export function createBrowserHistoryActions(
               },
               ...s.browserUrlHistory
             ]
-        if (next.length > MAX_BROWSER_HISTORY_ENTRIES) {
-          next = next
-            .sort((a, b) => b.lastVisitedAt - a.lastVisitedAt)
-            .slice(0, MAX_BROWSER_HISTORY_ENTRIES)
+        // Past the smaller cap either kind may be over its own; the normalizer applies both.
+        if (next.length > Math.min(MAX_BROWSER_HISTORY_ENTRIES, MAX_LOCAL_FILE_HISTORY_ENTRIES)) {
+          next = normalizeBrowserHistoryEntries(next)
         }
         return { browserUrlHistory: next }
       })

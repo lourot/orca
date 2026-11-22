@@ -141,4 +141,5 @@ export type TopLevelView =
   | 'plugins'
   | 'artifacts'
   | 'messages'
+  | 'browser-tabs'
   | 'mobile'
