@@ -18,7 +18,7 @@ import type { AutomationHostCatalogView } from './use-automation-host-catalog'
 import type { AutomationCreateDestinationControl } from './use-automation-create-destination'
 import type { ExternalAutomationListEntry } from './external-automation-list-entries'
 import type { AutomationListRow } from './automation-list-row-identity'
-import type { AutomationListViewItem } from './automation-list-view'
+import type { AutomationsListPanelProps } from './AutomationsListPanel'
 import { AutomationDestinationField } from './AutomationDestinationField'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { AutomationTemplate } from './automation-templates'
@@ -32,8 +32,10 @@ export type { DetailPaneProps } from './automations-page-fixtures'
 
 export { RUNTIME_REPO_ID, RUNTIME_WORKSPACE_ID } from './automations-page-runtime-fixtures'
 
-export type ListPanelProps = {
-  sortedListItems: readonly AutomationListViewItem[]
+export type ListPanelProps = Pick<
+  AutomationsListPanelProps,
+  'sortedListItems' | 'onListSortChange'
+> & {
   selectedExternal: ExternalAutomationListEntry | null
   externalActionKey: string | null
   requestExternalAction: (

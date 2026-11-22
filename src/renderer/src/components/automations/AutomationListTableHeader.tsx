@@ -35,7 +35,8 @@ const COLUMNS: readonly HeaderColumn[] = [
   },
   {
     key: 'auto.components.automations.AutomationDetail.578ff46987',
-    fallback: 'Next run'
+    fallback: 'Next run',
+    sortField: 'nextRun'
   },
   {
     key: 'auto.components.automations.AutomationsPage.tableLastRun',

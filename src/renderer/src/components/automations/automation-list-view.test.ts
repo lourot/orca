@@ -165,6 +165,61 @@ describe('automation-list-view', () => {
     })
   })
 
+  it('keeps next run soonest first and returns to ascending name order', () => {
+    const nextRun = nextAutomationListSort({ field: 'lastRun', direction: 'desc' }, 'nextRun')
+    expect(nextRun).toEqual({ field: 'nextRun', direction: 'asc' })
+    expect(nextAutomationListSort(nextRun, 'nextRun')).toBe(nextRun)
+    expect(nextAutomationListSort(nextRun, 'name')).toEqual({ field: 'name', direction: 'asc' })
+  })
+
+  it('sorts Orca and external jobs by next scheduled instant with unscheduled rows last', () => {
+    const tied = makeCatalogRow('shared', {
+      name: 'Beta tie',
+      nextRunAt: Date.parse('2026-08-12T09:00:00Z')
+    })
+    const items = applyAutomationListView({
+      rows: [
+        makeCatalogRow('later', {
+          name: 'Alpha later',
+          nextRunAt: Date.parse('2026-08-12T10:00:00Z')
+        }),
+        { ...tied, key: 'row|remote|shared' },
+        tied,
+        makeCatalogRow('paused', { enabled: false, nextRunAt: 1 }),
+        makeCatalogRow('zero', { nextRunAt: 0 }),
+        makeCatalogRow('invalid', { nextRunAt: Infinity })
+      ],
+      externalEntries: [
+        makeExternalEntry({
+          id: 'earliest',
+          name: 'Zebra earliest',
+          nextRunAt: '2026-08-12T11:30:00+03:00'
+        }),
+        makeExternalEntry({ id: 'latest', nextRunAt: '2026-08-12T07:30:00-03:00' }),
+        makeExternalEntry({ id: 'missing' }),
+        makeExternalEntry({ id: 'invalid', nextRunAt: 'unknown' }),
+        makeExternalEntry({ id: 'paused', enabled: false, nextRunAt: '2026-08-12T08:00:00Z' })
+      ],
+      filter: EMPTY_AUTOMATION_LIST_FILTER,
+      sort: { field: 'nextRun', direction: 'asc' },
+      locale: 'en'
+    })
+
+    expect(items.map((item) => item.id)).toEqual([
+      'manager-1:earliest',
+      tied.key,
+      'row|remote|shared',
+      rowKey('later'),
+      'manager-1:latest',
+      'manager-1:invalid',
+      'manager-1:missing',
+      'manager-1:paused',
+      rowKey('invalid'),
+      rowKey('paused'),
+      rowKey('zero')
+    ])
+  })
+
   it('filters by enabled state and last-run outcome', () => {
     const items = applyAutomationListView({
       rows: [

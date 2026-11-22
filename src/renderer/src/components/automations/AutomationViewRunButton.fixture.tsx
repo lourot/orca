@@ -3,6 +3,11 @@ import { AutomationListLocalRow } from './AutomationListLocalRow'
 import { AutomationListTableHeader } from './AutomationListTableHeader'
 import { AutomationListRunNotices } from './AutomationListRunNotices'
 import {
+  buildAutomationListViewItems,
+  sortAutomationListViewItems,
+  type AutomationListSort
+} from './automation-list-view'
+import {
   makeAutomation,
   makeAutomationListRow,
   makeRun,
@@ -24,7 +29,12 @@ const rows = [
 ].map((automation) => makeAutomationListRow({ automation }))
 
 /** Exercise both actions, session-only and absent states in the real table layout. */
-function renderRows() {
+function renderRows(sort: AutomationListSort | null = null) {
+  const sortedRows = sortAutomationListViewItems(
+    buildAutomationListViewItems({ rows, externalEntries: [] }),
+    sort,
+    'en'
+  ).flatMap((item) => (item.kind === 'local' ? [item.row] : []))
   return (
     <div className="p-4">
       <AutomationListRunNotices
@@ -42,8 +52,8 @@ function renderRows() {
       />
       <div className="scrollbar-sleek overflow-auto">
         <div className="w-fit min-w-full">
-          <AutomationListTableHeader sort={null} onSort={() => undefined} />
-          {rows.map((row) => (
+          <AutomationListTableHeader sort={sort} onSort={() => undefined} />
+          {sortedRows.map((row) => (
             <AutomationListLocalRow
               key={row.key}
               row={row}
@@ -87,11 +97,15 @@ function renderRows() {
   )
 }
 
-export const desktop = defineFixture({ width: 1320, render: renderRows })
-export const narrow = defineFixture({ width: 390, render: renderRows })
+export const desktop = defineFixture({ width: 1320, render: () => renderRows() })
+export const nextRun = defineFixture({
+  width: 1320,
+  render: () => renderRows({ field: 'nextRun', direction: 'asc' })
+})
+export const narrow = defineFixture({ width: 390, render: () => renderRows() })
 export const narrowActions = defineFixture({
   width: 390,
-  render: renderRows,
+  render: () => renderRows(),
   interact: (frame) => {
     frame
       .querySelector<HTMLButtonElement>('[aria-label="View run"]')
@@ -100,7 +114,7 @@ export const narrowActions = defineFixture({
 })
 export const keyboard = defineFixture({
   width: 1320,
-  render: renderRows,
+  render: () => renderRows(),
   interact: (frame) => {
     frame.querySelector<HTMLButtonElement>('[aria-label="View run"]')?.focus()
   }

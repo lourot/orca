@@ -13,6 +13,7 @@ describe('AutomationListTableHeader sorting', () => {
 
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Name',
+      'Next run',
       'Last run'
     ])
   })
@@ -29,15 +30,25 @@ describe('AutomationListTableHeader sorting', () => {
     )
     expect(screen.getByRole('button', { name: 'Last run, sorted descending' })).toBeDefined()
     expect(screen.getByRole('button', { name: 'Name' })).toBeDefined()
+
+    rerender(
+      <AutomationListTableHeader sort={{ field: 'nextRun', direction: 'asc' }} onSort={() => {}} />
+    )
+    expect(screen.getByRole('button', { name: 'Next run, sorted ascending' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Last run' })).toBeDefined()
   })
 
   it('requests a sort for the clicked column', async () => {
     const onSort = vi.fn()
     render(<AutomationListTableHeader sort={null} onSort={onSort} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Last run' }))
+    const user = userEvent.setup()
+    await user.tab()
+    await user.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next run' }))
+    await user.keyboard('{Enter}')
 
-    expect(onSort.mock.calls).toEqual([['lastRun']])
+    expect(onSort.mock.calls).toEqual([['nextRun']])
   })
 
   it('stays non-interactive when the list cannot be sorted', () => {

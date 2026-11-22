@@ -261,6 +261,7 @@ Pair with your desktop app to monitor and steer your agents from your phone.
 
 For automation copying, see [Duplicating automations](docs/readme/automation-duplication.md).
 For early manual runs, see [Running ahead of schedule](docs/readme/automation-run-ahead.md).
+In the Automations list, click **Next run** to see the soonest scheduled runs first or **Name** to sort alphabetically.
 
 Want to contribute or run locally? See our [CONTRIBUTING.md](.github/CONTRIBUTING.md) guide.
 

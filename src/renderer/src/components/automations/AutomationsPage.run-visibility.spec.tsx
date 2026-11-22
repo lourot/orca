@@ -56,4 +56,38 @@ describe('AutomationsPage run visibility', () => {
     expect(api.automations.runNow).toHaveBeenCalledTimes(1)
     expect(listedNextRunAt()).toBe(2_000)
   })
+
+  it('re-asks the host the run was dispatched to', async () => {
+    desktopStoreHolds([BEFORE_RUN])
+    mocks.state.automationHostFilter = DESKTOP_SELF_FILTER
+
+    await renderPage()
+    await settleHostQueries()
+    const listedBefore = api.automations.listScoped.mock.calls.length
+
+    await act(async () => {
+      mocks.listPanel?.runNow(listedRow('a-1'))
+    })
+    await settleHostQueries()
+
+    // The cache TTL has not expired, so a refetch here can only come from the
+    // invalidation the run itself fed in.
+    expect(api.automations.listScoped.mock.calls.length).toBeGreaterThan(listedBefore)
+  })
+
+  it('reorders the visible list after a host reports a new next-run time', async () => {
+    const second = makeAutomation({ id: 'a-2', name: 'Afternoon', nextRunAt: 1_750 })
+    desktopStoreHolds([second, BEFORE_RUN])
+    mocks.state.automationHostFilter = DESKTOP_SELF_FILTER
+
+    await renderPage()
+    await settleHostQueries()
+    await act(async () => mocks.listPanel?.onListSortChange('nextRun'))
+    expect(listedRows().map((row) => row.automation.id)).toEqual(['a-1', 'a-2'])
+
+    desktopStoreHolds([second, AFTER_RUN])
+    await act(async () => mocks.listPanel?.runNow(listedRow('a-1')))
+    await settleHostQueries()
+    expect(listedRows().map((row) => row.automation.id)).toEqual(['a-2', 'a-1'])
+  })
 })
