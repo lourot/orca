@@ -3,6 +3,7 @@ import { useAppStore } from '@/store'
 import { isMac } from '@/app-shell/app-window-chrome'
 import { translate } from '@/i18n/i18n'
 import { openUrlInTabBesideBrowserPage } from '@/lib/browser-page-tab-opening'
+import { getRevealInFileManagerLabel, revealInFileManager } from '@/lib/reveal-in-file-manager'
 import {
   buildSearchUrl,
   DEFAULT_SEARCH_ENGINE,
@@ -11,6 +12,8 @@ import {
   SEARCH_ENGINE_LABELS,
   type SearchEngine
 } from '../../../../../shared/browser-url'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host'
+import { browserFileUrlToAbsolutePath } from '../describe-page/browser-artifact-upload'
 import type { BrowserPageContextMenuState } from '../describe-page/browser-page-types'
 import { BrowserPageExtensionMenuItems } from './browser-page-extension-menu-items'
 
@@ -237,6 +240,8 @@ function buildMenuSections({
     ])
   }
   if (!editable && !linkUrl && !image && !selectionText) {
+    // Why always local: this webview runs on this computer, so file:// names this computer's disk.
+    const pageFilePath = browserFileUrlToAbsolutePath(pageUrl)
     sections.push([
       item(
         translate('auto.components.browser.pane.BrowserPane.40edfa75cb', 'Back'),
@@ -261,7 +266,15 @@ function buildMenuSections({
       item(
         translate('auto.components.browser.pane.BrowserPane.1b179ab561', 'Copy Page URL'),
         () => void window.api.ui.writeClipboardText(pageUrl)
-      )
+      ),
+      ...(pageFilePath
+        ? [
+            item(
+              getRevealInFileManagerLabel(),
+              () => void revealInFileManager(pageFilePath, LOCAL_EXECUTION_HOST_ID)
+            )
+          ]
+        : [])
     ])
   }
   sections.push([
