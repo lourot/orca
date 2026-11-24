@@ -185,7 +185,10 @@ async function performRemoveWorktree(
     return {}
   }
 
-  return deleteBranchOfRemovedWorktree(repoPath, branchName, branchHead, options)
+  return deleteBranchOfRemovedWorktree(repoPath, branchName, branchHead, {
+    ...options,
+    removedWorktreePath: worktreePath
+  })
 }
 
 async function assertWindowsCheckoutMissing(worktreePath: string): Promise<void> {
@@ -262,7 +265,10 @@ export async function deleteBranchOfUnregisteredWorktree(
       return {}
     }
     return await withRepoRefMaintenancePaused('worktree-remove', () =>
-      deleteBranchOfRemovedWorktree(repoPath, branch.name, branch.head, options)
+      deleteBranchOfRemovedWorktree(repoPath, branch.name, branch.head, {
+        ...options,
+        removedWorktreePath: worktreePath
+      })
     )
   } finally {
     await Promise.all(writers)

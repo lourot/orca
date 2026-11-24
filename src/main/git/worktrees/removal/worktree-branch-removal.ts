@@ -6,14 +6,9 @@ import { isAnyBranchReservedByWorktreeOperation } from '../../../../shared/git/w
 import { probeBranchUsageFromWorktreeAdmin } from '../../../../shared/git/worktrees/git-worktree-branch-usage'
 import { parseWorktreeList } from '../../../../shared/git/worktrees/git-worktree-porcelain-parser'
 import { isBranchCheckedOutInWorktreeError } from '../../../../shared/git/branches/git-branch-delete-refusal'
-import { buildWorktreeAdminOptions } from './missing-worktree-registration-removal'
-
-import {
-  type GitWorktreeExecOptions,
-  type RemoveWorktreeOptions,
-  gitExecOptions,
-  normalizeLocalBranchRef
-} from '../worktree-operation-options'
+import type { GitWorktreeExecOptions, RemoveWorktreeOptions } from '../worktree-operation-options'
+import { gitExecOptions, normalizeLocalBranchRef } from '../worktree-operation-options'
+import { emitLocalBranchDeleted } from '../../local-branch-deletion-events'
 
 export async function deleteBranchAfterWorktreeRemoval(
   repoPath: string,
@@ -29,8 +24,12 @@ export async function deleteBranchAfterWorktreeRemoval(
       options.forceBranchDelete === true,
       options
     )
-    if (branchDeleteResult === 'checked-out') {
-      return {}
+    if (branchDeleteResult === 'deleted') {
+      emitLocalBranchDeleted({
+        repoPath,
+        branchName,
+        removedWorktreePath: options.removedWorktreePath
+      })
     }
     return {}
   } catch (error) {
@@ -109,7 +108,7 @@ async function deleteAlreadyMergedBranchAfterSafeDeleteFailure(
   repoPath: string,
   branchName: string,
   branchHead: string,
-  options: GitWorktreeExecOptions = {}
+  options: RemoveWorktreeOptions = {}
 ): Promise<boolean> {
   // Squash merges change OIDs; delete only after proving no unmerged tree changes.
   const hasNoUnmergedChanges = await localBranchHasNoUnmergedChanges({
@@ -139,7 +138,7 @@ export async function forceDeleteLocalBranch(
     args,
     cwd
   ) => gitExecFileAsync(args, gitExecOptions(cwd, options)),
-  options: GitWorktreeExecOptions = {}
+  options: GitWorktreeExecOptions & Pick<RemoveWorktreeOptions, 'removedWorktreePath'> = {}
 ): Promise<void> {
   if (!branchName || branchName.includes('\0')) {
     throw new Error('Invalid branch name')
@@ -181,6 +180,11 @@ export async function forceDeleteLocalBranch(
   try {
     await runGit(['config', '--remove-section', `branch.${branchName}`], repoPath)
   } catch {}
+  emitLocalBranchDeleted({
+    repoPath,
+    branchName,
+    removedWorktreePath: options.removedWorktreePath
+  })
 }
 
 async function isLocalBranchCheckedOut(

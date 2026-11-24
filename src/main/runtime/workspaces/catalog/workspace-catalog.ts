@@ -242,7 +242,7 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
       claimLineagePrune: claimRuntimeLineagePrune,
       listFolderWorkspaces: (repo, repoOwnerCount) =>
         listRuntimeFolderWorkspaces(store, repo, repoOwnerCount),
-      rowMemo: this.worktreeRowMemo
+      afterScan: (repo) => this.reconcileMissingBaseRefs(repo)
     }
   }
 
