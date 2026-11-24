@@ -17,6 +17,7 @@ import {
   listStoredWorktreeRowsForRepo,
   resolveRepoWorktreeRows,
   resolveScopedWorktreeIdRow,
+  scanRepoWorktreeRows,
   type RepoWorktreeRowDeps
 } from './repo-worktree-row-resolution'
 import type { HostWorktreeTarget } from '../../shared/worktree/host-qualified-identity'
@@ -476,4 +477,18 @@ it('stamps the scan/sidebar join while cached catalog projection stays pure acro
   expect(writes).toHaveBeenCalledOnce()
   projectResolvedWorktreeScans(deps.store, () => deps, scans)
   expect(writes).toHaveBeenCalledOnce()
+})
+
+describe('scanRepoWorktreeRows', () => {
+  it('runs afterScan only when the scan succeeded', async () => {
+    const owner = repo('repo-1', '/repo', { executionHostId: 'local' })
+    const deps = createDeps([owner])
+    const afterScan = vi.fn()
+
+    await scanRepoWorktreeRows({ ...deps, afterScan }, owner, new Map())
+    deps.scanRepo.mockResolvedValueOnce({ ok: false, worktrees: [] })
+    await scanRepoWorktreeRows({ ...deps, afterScan }, owner, new Map())
+
+    expect(afterScan.mock.calls).toEqual([[owner]])
+  })
 })

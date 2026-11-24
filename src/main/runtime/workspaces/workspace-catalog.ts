@@ -211,7 +211,8 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
         return undefined
       },
       listFolderWorkspaces: (repo, repoOwnerCount) =>
-        listRuntimeFolderWorkspaces(store, repo, repoOwnerCount)
+        listRuntimeFolderWorkspaces(store, repo, repoOwnerCount),
+      afterScan: (repo) => this.reconcileMissingBaseRefs(repo)
     }
   }
 

@@ -14,6 +14,7 @@ import { parseWorktreeList } from '../../../../shared/git/worktrees/git-worktree
 import { isBranchCheckedOutInWorktreeError } from '../../../../shared/git/branches/git-branch-delete-refusal'
 import type { GitWorktreeExecOptions, RemoveWorktreeOptions } from '../worktree-operation-options'
 import { gitExecOptions, normalizeLocalBranchRef } from '../worktree-operation-options'
+import { emitLocalBranchDeleted } from '../../local-branch-deletion-events'
 
 export async function deleteBranchAfterWorktreeRemoval(
   repoPath: string,
@@ -29,8 +30,12 @@ export async function deleteBranchAfterWorktreeRemoval(
       options.forceBranchDelete === true,
       options
     )
-    if (branchDeleteResult === 'checked-out') {
-      return {}
+    if (branchDeleteResult === 'deleted') {
+      emitLocalBranchDeleted({
+        repoPath,
+        branchName,
+        removedWorktreePath: options.removedWorktreePath
+      })
     }
     return {}
   } catch (error) {
@@ -108,7 +113,7 @@ async function deleteAlreadyMergedBranchAfterSafeDeleteFailure(
   repoPath: string,
   branchName: string,
   branchHead: string,
-  options: GitWorktreeExecOptions = {}
+  options: RemoveWorktreeOptions = {}
 ): Promise<boolean> {
   const quarantine = createLocalGitObjectQuarantine(repoPath, options)
   const runGit = (args: string[], execOptions?: GitBranchCleanupExecOptions) => {
@@ -148,7 +153,7 @@ export async function forceDeleteLocalBranch(
     args,
     cwd
   ) => gitExecFileAsync(args, gitExecOptions(cwd, options)),
-  options: GitWorktreeExecOptions = {}
+  options: GitWorktreeExecOptions & Pick<RemoveWorktreeOptions, 'removedWorktreePath'> = {}
 ): Promise<void> {
   if (!branchName || branchName.includes('\0')) {
     throw new Error('Invalid branch name')
@@ -190,6 +195,11 @@ export async function forceDeleteLocalBranch(
   try {
     await runGit(['config', '--remove-section', `branch.${branchName}`], repoPath)
   } catch {}
+  emitLocalBranchDeleted({
+    repoPath,
+    branchName,
+    removedWorktreePath: options.removedWorktreePath
+  })
 }
 
 async function isLocalBranchCheckedOut(

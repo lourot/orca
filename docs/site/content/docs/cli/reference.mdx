@@ -106,12 +106,15 @@ orca worktree set --worktree active --workspace-status in-review --unread --json
 orca worktree set --worktree active --tag billing --tag api --json
 orca worktree set --worktree active --untag api --json
 orca worktree set --worktree active --tags null --json
+orca worktree set --worktree active --base-ref feature/api --json
 orca worktree rm --worktree id:<worktreeId> --force --json
 ```
 
 When `worktree create` runs from inside an Orca-managed worktree, Orca records the new worktree as a child when it can infer the relationship. Pass `--parent-worktree active` to be explicit, or `--no-parent` when the new work is independent.
 
 Pass `--branch DAT-111-fix-login` to name the Git branch yourself instead of applying the configured branch prefix. `--name` still sets the workspace name and `--base-branch` the starting ref. If that branch already exists and cannot be reused, or the workspace path is already taken, Orca appends a numeric suffix to both, as it does in the new-workspace composer, so `--name task --branch exact` can produce branch `exact-2` even when `exact` is free.
+
+`worktree set --base-ref <ref>` sets the ref the worktree compares, rebases and opens reviews against; it must resolve on the worktree's host. `--no-base-ref` drops it so the repo default applies. When Orca deletes a branch, worktrees based on it move to the deleted worktree's own base ref.
 
 `worktree set --unread` puts the unread dot on the workspace in the sidebar, the same one Orca shows when an agent finishes; `--read` clears it.
 

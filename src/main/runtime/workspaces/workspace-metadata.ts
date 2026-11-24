@@ -19,6 +19,9 @@ import {
   type RuntimeGitLabWorktreeBaseArgs
 } from '../runtime-gitlab-worktree-base'
 import { listWorktreesStrict } from '../../git/worktrees/catalog/worktree-listing'
+import { installBaseRefRetargetOnBranchDeletion } from '../../worktree-base-ref-retarget'
+import { reconcileMissingBaseRefs } from '../../worktree-missing-base-ref-reconcile'
+import type { Repo } from '../../../shared/repo-types'
 import {
   adoptRuntimeProvisionedRoot,
   readLocalSparseCheckoutEnabled,
@@ -26,6 +29,21 @@ import {
 } from '../runtime-provisioned-root-adoption'
 
 export abstract class OrcaRuntimeWithCreateManagedRemoteWorktree extends OrcaRuntimeWithCreateManagedWorktree {
+  // Worktrees based on a branch Orca deletes move to a base that still exists.
+  protected readonly uninstallBaseRefRetarget = installBaseRefRetargetOnBranchDeletion(
+    this.store,
+    (repoId) => this.notifyWorktreesChanged(repoId, { invalidateGitScans: false })
+  )
+
+  /** Clears bases whose ref was deleted outside Orca; throttled per repo, never blocks the listing. */
+  protected reconcileMissingBaseRefs(repo: Repo): void {
+    if (this.store) {
+      void reconcileMissingBaseRefs(this.store, repo, (repoId) =>
+        this.notifyWorktreesChanged(repoId, { invalidateGitScans: false })
+      ).catch((error: unknown) => console.warn('[worktrees] Base ref reconcile failed', error))
+    }
+  }
+
   async getCanonicalFetchKey(
     repoPath: string,
     remote: string,

@@ -116,7 +116,10 @@ async function performRemoveWorktree(
     return {}
   }
 
-  return deleteBranchOfRemovedWorktree(repoPath, branchName, branchHead, options)
+  return deleteBranchOfRemovedWorktree(repoPath, branchName, branchHead, {
+    ...options,
+    removedWorktreePath: worktreePath
+  })
 }
 
 function deleteBranchOfRemovedWorktree(
@@ -162,7 +165,10 @@ export async function deleteBranchOfUnregisteredWorktree(
       return {}
     }
     return await withRepoRefMaintenancePaused('worktree-remove', () =>
-      deleteBranchOfRemovedWorktree(repoPath, branch.name, branch.head, options)
+      deleteBranchOfRemovedWorktree(repoPath, branch.name, branch.head, {
+        ...options,
+        removedWorktreePath: worktreePath
+      })
     )
   } finally {
     invalidateSparseCheckoutState(repoPath, worktreePath)
