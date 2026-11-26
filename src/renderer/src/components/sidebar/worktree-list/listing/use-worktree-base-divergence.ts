@@ -11,6 +11,7 @@ import {
 import type { GitBaseDivergence } from '../../../../../../shared/git-diff-compare-types'
 import type { Repo } from '../../../../../../shared/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
+import { WORKTREE_REINTEGRATED_EVENT } from '../../use-worktree-reintegration'
 import {
   probeFirstResolvingBase,
   selectBaseDivergenceTargets
@@ -128,7 +129,9 @@ export function useWorktreeBaseDivergence(args: {
       run: () => sweep(controller.signal),
       getDelayMs: () => WORKTREE_BASE_DIVERGENCE_SWEEP_INTERVAL_MS
     })
+    window.addEventListener(WORKTREE_REINTEGRATED_EVENT, dispose.refresh)
     return () => {
+      window.removeEventListener(WORKTREE_REINTEGRATED_EVENT, dispose.refresh)
       controller.abort()
       dispose()
     }

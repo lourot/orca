@@ -143,6 +143,7 @@ export function createGitApi(): NonNullable<Partial<PreloadApi>['git']> {
     },
     // Why: no runtime RPC carries this; the sidebar sweep that calls it is local-only.
     baseDivergence: async () => null,
+    reintegrateWorktree: async () => ({ status: 'blocked', detail: 'Desktop Git is required.' }),
     commitCompare: async ({ worktreePath, commitId }) => {
       const worktree = await resolveRuntimeWorktreeByPath(worktreePath)
       return callRuntimeResult('git.commitCompare', {

@@ -102,6 +102,7 @@ describe('abortMerge', () => {
 describe('abortRebase', () => {
   beforeEach(() => {
     gitExecFileAsyncMock.mockReset()
+    realpathMock.mockImplementation(async (path: string) => path)
   })
 
   it('runs git rebase --abort in the worktree', async () => {

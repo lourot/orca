@@ -12,6 +12,7 @@ import type {
   GitHistoryResult
 } from '../../shared/git/history/git-history-types'
 import type { PreloadApi } from '../api-types'
+import type { WorktreeReintegrationSnapshot } from '../../shared/worktree/reintegrate'
 
 export const gitApi = {
   status: (args: {
@@ -77,6 +78,10 @@ export const gitApi = {
     ipcRenderer.invoke('git:branchCompare', args),
   baseDivergence: (args: { worktreePath: string; baseRef: string; connectionId?: string }) =>
     ipcRenderer.invoke('git:baseDivergence', args),
+  prepareWorktreeReintegration: (worktreeId: string) =>
+    ipcRenderer.invoke('git:prepareWorktreeReintegration', worktreeId),
+  reintegrateWorktree: (snapshot: WorktreeReintegrationSnapshot) =>
+    ipcRenderer.invoke('git:reintegrateWorktree', snapshot),
   commitCompare: (args: { worktreePath: string; commitId: string; connectionId?: string }) =>
     ipcRenderer.invoke('git:commitCompare', args),
   upstreamStatus: (args: {

@@ -13,6 +13,10 @@ import type {
 } from '../../shared/git/status/git-status-types'
 import type { GitPushTarget } from '../../shared/worktree/types'
 import type {
+  WorktreeReintegrationResult,
+  WorktreeReintegrationSnapshot
+} from '../../shared/worktree/reintegrate'
+import type {
   GitHistoryOptions,
   GitHistoryResult
 } from '../../shared/git/history/git-history-types'
@@ -93,6 +97,12 @@ export type GitInspectionApi = {
     baseRef: string
     connectionId?: string
   }) => Promise<GitBaseDivergence | null>
+  prepareWorktreeReintegration?: (
+    worktreeId: string
+  ) => Promise<WorktreeReintegrationSnapshot | null>
+  reintegrateWorktree: (
+    snapshot: WorktreeReintegrationSnapshot
+  ) => Promise<WorktreeReintegrationResult>
   commitCompare: (args: {
     worktreePath: string
     commitId: string
