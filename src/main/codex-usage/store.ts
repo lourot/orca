@@ -9,7 +9,8 @@ import type {
   CodexUsageSessionRow,
   CodexUsageSnapshot,
   CodexUsageSummary
-} from '../../shared/agent-usage/analytics/codex-usage-types'
+} from '../../shared/codex-usage-types'
+import { buildCurrentMonthCreditEstimate } from './codex-usage-current-month'
 import type { AutomationRunUsage } from '../../shared/automations/history/automation-run'
 import type { UsageStoreHost } from '../usage/usage-store-host'
 import type { CodexUsagePersistedState } from './types'
@@ -132,5 +133,12 @@ export class CodexUsageStore extends UsageProviderStoreLifecycle<
       refresh: (force) => this.refresh(force),
       isScanning: () => this.getScanState().isScanning
     })
+  }
+
+  async getCurrentMonthCreditEstimate(): Promise<
+    ReturnType<typeof buildCurrentMonthCreditEstimate>
+  > {
+    await this.refresh(false)
+    return this.state.scanState.enabled ? buildCurrentMonthCreditEstimate(this.state) : null
   }
 }

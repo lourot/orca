@@ -22,12 +22,13 @@ import {
 import { isCodexUsageSignInRequired } from '../../../../../shared/agent-accounts/codex/codex-auth-errors'
 import { formatRateLimitUserFacingError } from '../../../../../shared/agent-usage/status-copy/rate-limit-user-facing-error'
 import {
-  formatKimiSessionExpired,
-  getProviderUsageErrorMessage,
-  getProviderUsageStatusLabel
-} from '../../../../../shared/agent-usage/status-copy/usage-error-copy'
-import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
-import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
+  clampUsedPercent,
+  getDisplayedUsagePercentage,
+  type UsagePercentageDisplay
+} from '../../../../shared/usage-percentage-display'
+import { formatUsagePercentageLabel } from './usage-percentage-label'
+import { useResetCountdownClock } from '@/hooks/useResetCountdownClock'
+import { CodexCreditUsageSection } from './codex-credit-usage-section'
 import { recomputeOn } from '@/lib/recompute-on'
 import { ProviderExtraUsageSection } from './provider-extra-usage-section'
 import { PrepaidBalanceDetails } from './PrepaidBalanceDetails'
@@ -261,9 +262,11 @@ export function ProviderPanel({
   usageSignInHint?: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const signInRequired = p?.status === 'error' && isCodexUsageSignInRequired(p)
-  const windowSections = p && !signInRequired ? getWindowSections(p, t) : []
-  const now = useResetCountdownClock(windowSections.map((section) => section.window?.resetsAt))
+  const windowSections = p ? getWindowSections(p, t) : []
+  const now = useResetCountdownClock([
+    ...windowSections.map((section) => section.window?.resetsAt),
+    p?.creditUsage?.resetsAt ?? null
+  ])
   const textClass = inverted ? 'text-background' : 'text-foreground'
   const mutedClass = inverted ? 'text-background/60' : 'text-muted-foreground'
   const faintClass = inverted ? 'text-background/50' : 'text-muted-foreground/80'
@@ -297,7 +300,14 @@ export function ProviderPanel({
     )
   }
 
-  if (p.status === 'error' && (signInRequired || !hasUsageData(p))) {
+  if (
+    p.status === 'error' &&
+    !p.session &&
+    !p.weekly &&
+    !p.fableWeekly &&
+    !p.monthly &&
+    !p.creditUsage
+  ) {
     return (
       <div className={`text-xs ${className ?? 'w-full'}`}>
         {embedded ? null : (
@@ -397,29 +407,20 @@ export function ProviderPanel({
         />
       ) : null}
 
-      {p.prepaidBalance ? (
-        <PrepaidBalanceDetails
-          balance={p.prepaidBalance}
+      {p.creditUsage ? (
+        <CodexCreditUsageSection
+          usage={p.creditUsage}
           textClass={textClass}
           mutedClass={mutedClass}
-          faintClass={faintClass}
+          usagePercentageDisplay={usagePercentageDisplay}
+          now={now}
         />
       ) : null}
 
       {p.error ? (
         <ErrorMessage
-          label={
-            p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
-              ? getProviderUsageStatusLabel(p, t)
-              : undefined
-          }
-          message={
-            formatKimiSessionExpired(p, t) ??
-            (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token'
-              ? getProviderUsageErrorMessage(p, t)
-              : p.error)
-          }
-          stale={hasUsageData(p)}
+          message={p.error}
+          stale={!!(p.session || p.weekly || p.fableWeekly || p.monthly || p.creditUsage)}
           inverted={inverted}
         />
       ) : null}
