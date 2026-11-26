@@ -136,6 +136,9 @@ thousands of module requests, so the first render and full reloads are faster. W
 pending, a newly opened pop-out, space, or web window may briefly get placeholder HTML. If the
 renderer misbehaves, set `ORCA_DEV_BUNDLED=0` (PowerShell: `$env:ORCA_DEV_BUNDLED='0'`) and report it.
 
+Vite and its Rolldown dependency are pinned together. Keep Rolldown within Vite's declared range
+when updating either package so Vite can rewrite its generated preload markers.
+
 Local installs use pnpm's global virtual store: each package version is one slot
 under `~/pnpm/store` that every worktree links to, instead of a full `node_modules` per worktree.
 An existing worktree converts on its next `pnpm install`, and an older branch without the setting
