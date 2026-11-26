@@ -1,5 +1,5 @@
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
-import { MessageSquarePlus, Pencil } from 'lucide-react'
+import { GitMerge, MessageSquarePlus, Pencil } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
 import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
 import { WorktreeStatusMenuItems } from './WorktreeStatusMenuItems'
@@ -27,6 +27,14 @@ export function WorktreeWorkspaceMenuSection({
             <MessageSquarePlus className="size-3.5" />
             {translate('generalNotes.addEllipsis', 'Add note for the AI…')}
           </DropdownMenuItem>
+          {model.reintegration.available && (
+            <DropdownMenuItem
+              onSelect={() => model.reintegration.setConfirmation(model.reintegration.available)}
+            >
+              <GitMerge className="size-3.5" />
+              {translate('worktreeReintegration.menu', 'Rebase and merge into parent…')}
+            </DropdownMenuItem>
+          )}
         </>
       )}
       <WorktreeStatusMenuItems

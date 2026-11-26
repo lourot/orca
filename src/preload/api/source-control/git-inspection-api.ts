@@ -16,6 +16,10 @@ import type {
 import type { GitPushTarget } from '../../../shared/worktree/types'
 import type { WorktreeAtRiskLocalFiles } from '../../../shared/worktree/removal/at-risk-local-files'
 import type {
+  WorktreeReintegrationResult,
+  WorktreeReintegrationSnapshot
+} from '../../shared/worktree/reintegrate'
+import type {
   GitHistoryItemRef,
   GitHistoryOptions,
   GitHistoryResult
@@ -110,6 +114,12 @@ export type GitInspectionApi = {
     baseRef: string
     connectionId?: string
   }) => Promise<GitBaseDivergence | null>
+  prepareWorktreeReintegration?: (
+    worktreeId: string
+  ) => Promise<WorktreeReintegrationSnapshot | null>
+  reintegrateWorktree: (
+    snapshot: WorktreeReintegrationSnapshot
+  ) => Promise<WorktreeReintegrationResult>
   commitCompare: (args: {
     worktreePath: string
     commitId: string
@@ -119,6 +129,7 @@ export type GitInspectionApi = {
     worktreePath: string
     connectionId?: string
     pushTarget?: GitPushTarget
+    admissionTier?: 'interactive' | 'status' | 'background'
   }) => Promise<GitUpstreamStatus>
   branchDiff: (args: {
     worktreePath: string
