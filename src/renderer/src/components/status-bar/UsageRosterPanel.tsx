@@ -9,7 +9,11 @@ import {
   formatWindowLabel
 } from '../../../../shared/rate-limit-window-label'
 import { CURSOR_MODELS_BUCKET_NAME } from '../../../../shared/cursor-usage-buckets'
-import type { ProviderRateLimits, RateLimitWindow } from '../../../../shared/rate-limit-types'
+import type {
+  CodexCreditUsage,
+  ProviderRateLimits,
+  RateLimitWindow
+} from '../../../../shared/rate-limit-types'
 import {
   clampUsedPercent,
   getDisplayedUsagePercentage,
@@ -20,15 +24,35 @@ import { getProviderDisplayName } from '../../../../shared/usage-provider-window
 import { formatPlanLabel, usageTextColorClass } from './usage-roster-formatting'
 import { getUsageRosterRowState, type UsageRosterRowState } from './usage-roster-row-state'
 import type { StatusBarUsageMode } from '../../../../shared/status-bar-usage-mode'
+import { CodexCreditUsageMetric } from './codex-credit-usage-roster'
+import { OpenCodeMonthlyCostRow } from './OpenCodeMonthlyCostSegment'
+import type { OpenCodeMonthlyCost } from '../../../../shared/opencode-usage-types'
 
 type ProviderId = ProviderRateLimits['provider']
-export type UsageSection = { label: string; window: RateLimitWindow }
+export type UsageSection = {
+  label: string
+  window: RateLimitWindow
+  creditUsage?: CodexCreditUsage
+}
 
 // Drop null and missing windows from partial/rehydrated snapshots before reading percentages.
 function usedSections(p: ProviderRateLimits): UsageSection[] {
-  return getWindowSections(p).filter(
+  const sections = getWindowSections(p).filter(
     (s): s is UsageSection => s.window !== null && s.window !== undefined
   )
+  if (p.creditUsage?.usedPercent !== null && p.creditUsage?.usedPercent !== undefined) {
+    sections.push({
+      label: translate('auto.components.status.bar.codexCreditMonthlySection', 'Monthly credits'),
+      window: {
+        usedPercent: p.creditUsage.usedPercent,
+        windowMinutes: 43_200,
+        resetsAt: p.creditUsage.resetsAt,
+        resetDescription: null
+      },
+      creditUsage: p.creditUsage
+    })
+  }
+  return sections
 }
 
 function providerMaxUsed(sections: UsageSection[]): number {
@@ -49,6 +73,9 @@ function shortLabel(
   // Distinguish Fable from the other weekly window instead of rendering two wk labels.
   if (section.window === p.fableWeekly) {
     return 'Fable'
+  }
+  if (section.creditUsage) {
+    return 'mo'
   }
   if (p.provider === 'zcode' && section.window === p.monthly) {
     return section.label
@@ -138,10 +165,13 @@ export function UsageRow({
   mode?: StatusBarUsageMode
 }): React.JSX.Element {
   const sections = usedSections(p)
-  const hasUsage = sections.length > 0
+  const hasUsage = sections.length > 0 || (p.creditUsage !== null && p.creditUsage !== undefined)
   const name = getProviderDisplayName(p.provider)
   const plan = formatPlanLabel(p.planType)
-  const reset = hasUsage ? soonestResetLabel(sections, now) : null
+  const reset = hasUsage
+    ? (soonestResetLabel(sections, now) ??
+      (p.creditUsage?.resetsAt ? formatResetCountdown(p.creditUsage.resetsAt - now) : null))
+    : null
   const tightest = mode === 'compact' ? getUsageHeadlineSection(p) : null
 
   return (
@@ -167,12 +197,20 @@ export function UsageRow({
           </>
         ) : tightest ? (
           <span className="ml-auto">
-            <UsageMetric
-              section={tightest}
-              label={tightest.label}
-              display={display}
-              showBar={false}
-            />
+            {tightest.creditUsage ? (
+              <CodexCreditUsageMetric usage={tightest.creditUsage} display={display} />
+            ) : (
+              <UsageMetric
+                section={tightest}
+                label={tightest.label}
+                display={display}
+                showBar={false}
+              />
+            )}
+          </span>
+        ) : p.creditUsage ? (
+          <span className="ml-auto">
+            <CodexCreditUsageMetric usage={p.creditUsage} display={display} />
           </span>
         ) : reset ? (
           <span className="shrink-0 text-[11px] text-muted-foreground">{reset}</span>
@@ -183,14 +221,22 @@ export function UsageRow({
       ) : null}
       {hasUsage && mode === 'verbose' ? (
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-[30px]">
-          {sections.map((section) => (
-            <UsageMetric
-              key={section.label}
-              section={section}
-              label={shortLabel(p, section)}
-              display={display}
-            />
-          ))}
+          {sections.map((section) =>
+            section.creditUsage ? (
+              <CodexCreditUsageMetric
+                key={section.label}
+                usage={section.creditUsage}
+                display={display}
+              />
+            ) : (
+              <UsageMetric
+                key={section.label}
+                section={section}
+                label={shortLabel(p, section)}
+                display={display}
+              />
+            )
+          )}
         </div>
       ) : null}
     </div>
@@ -210,6 +256,7 @@ export function UsageRosterPanel({
   canSignIn,
   onManageAccounts,
   onUsageDetails,
+  openCodeMonthlyCost,
   renderRow
 }: {
   providers: ProviderRateLimits[]
@@ -223,13 +270,17 @@ export function UsageRosterPanel({
   canSignIn: (provider: ProviderId) => boolean
   onManageAccounts: () => void
   onUsageDetails: () => void
+  openCodeMonthlyCost?: OpenCodeMonthlyCost | null
   // Return null to use the default row instead of a host-supplied detail/account wrapper.
   renderRow?: (p: ProviderRateLimits, row: React.ReactNode) => React.ReactNode
 }): React.JSX.Element {
   // Why: one boundary-scheduled clock keeps every open row current without per-provider timers.
   const now = useResetCountdownClock(
     providers.flatMap((provider) =>
-      usedSections(provider).map((section) => section.window.resetsAt)
+      [
+        ...usedSections(provider).map((section) => section.window.resetsAt),
+        provider.creditUsage?.resetsAt ?? null
+      ].filter((reset): reset is number => typeof reset === 'number')
     )
   )
   const sorted = [...providers].sort(
@@ -331,6 +382,9 @@ export function UsageRosterPanel({
           </DropdownMenuItem>
         )
       })}
+      {openCodeMonthlyCost?.status === 'ok' && openCodeMonthlyCost.estimatedCostUsd !== null ? (
+        <OpenCodeMonthlyCostRow usage={openCodeMonthlyCost} onSelect={onUsageDetails} />
+      ) : null}
       <div className="border-t border-border/70" />
       <DropdownMenuItem
         onSelect={onUsageDetails}
