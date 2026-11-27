@@ -6,6 +6,30 @@ export type StatsSummary = {
   firstEventAt: number | null // timestamp of first-ever event, for "tracking since..."
 }
 
+export type DailyAgentActivityTotals = {
+  day: string
+  agentsStarted: number
+  workMs: number
+}
+
+export type EstimatedDailyAgentActivity = {
+  day: string
+  agentsStarted: number | null
+  workMs: number | null
+}
+
+export type DailyAgentActivitySnapshot = {
+  today: string
+  trackingSince: string
+  historySince: string | null
+  importStatus: 'idle' | 'running' | 'failed'
+  measured: DailyAgentActivityTotals[]
+  estimate: {
+    days: EstimatedDailyAgentActivity[]
+    incomplete: boolean
+  } | null
+}
+
 /** Agent activity of one project over the last few local days. */
 export type ProjectActivity = {
   /** Agent turns (an agent starting to work) per day, oldest first; the last entry is today. */

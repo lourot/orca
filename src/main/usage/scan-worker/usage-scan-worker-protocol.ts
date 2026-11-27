@@ -1,8 +1,10 @@
-import type { ClaudeUsageDailyAggregate, ClaudeUsageSession } from '../../claude-usage/types'
-import type { CodexUsageDailyAggregate, CodexUsageSession } from '../../codex-usage/types'
-import type { OpenCodeUsageDailyAggregate, OpenCodeUsageSession } from '../../opencode-usage/types'
-import type { MuseUsageDailyAggregate, MuseUsageSession } from '../../muse-usage/types'
-import type { UsageScanWorktreeRef } from '../provider-lifecycle/usage-provider-contract'
+import type { ClaudeUsageDailyAggregate, ClaudeUsageSession } from '../claude-usage/types'
+import type { CodexUsageDailyAggregate, CodexUsageSession } from '../codex-usage/types'
+import type { OpenCodeUsageDailyAggregate, OpenCodeUsageSession } from '../opencode-usage/types'
+import type { MuseUsageDailyAggregate, MuseUsageSession } from '../muse-usage/types'
+import type { DailyAgentActivitySnapshot } from '../../shared/process-stats-types'
+import type { DailyActivityImportRequest } from '../stats/import-daily-agent-activity'
+import type { UsageScanWorktreeRef } from './usage-provider-contract'
 import type {
   UsageCacheSplitRequest,
   UsageCacheSplitResult,
@@ -46,6 +48,7 @@ export type UsageScanWorkerScanBody =
 export type UsageScanWorkerRequestBody =
   | UsageScanWorkerScanBody
   | ({ operation: 'splitCacheFile' } & UsageCacheSplitRequest)
+  | ({ operation: 'importDailyActivity' } & DailyActivityImportRequest)
 
 export type UsageScanWorkerRequest = UsageScanWorkerRequestBody & { id: number }
 
@@ -79,6 +82,10 @@ export type UsageScanWorkerScanValue =
 export type UsageScanWorkerValue =
   | UsageScanWorkerScanValue
   | ({ operation: 'splitCacheFile' } & UsageCacheSplitResult)
+  | {
+      operation: 'importDailyActivity'
+      estimate: NonNullable<DailyAgentActivitySnapshot['estimate']>
+    }
 
 export type UsageScanWorkerResponse =
   | { id: number; ok: true; value: UsageScanWorkerValue }

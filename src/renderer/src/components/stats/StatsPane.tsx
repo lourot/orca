@@ -8,15 +8,13 @@ import { GrokUsagePane } from './GrokUsagePane'
 import { OpenCodeUsagePane } from './OpenCodeUsagePane'
 import { MuseUsagePane } from './MuseUsagePane'
 import { UsageOverviewPane } from './UsageOverviewPane'
+import { DailyAgentActivityPane } from './DailyAgentActivityPane'
 import {
-  StatsHostCaption,
-  StatsHostScope,
-  StatsHostTooOldNotice,
-  type StatsHost
-} from './StatsHostScope'
-import { usageHostKey } from '../../store/slices/usage/usage-host'
-import type { StatsHostUsageSupport } from '../../store/slices/process-stats/stats'
-import { ClaudeUsageLoadingState } from './ClaudeUsageLoadingState'
+  LOCAL_SETTINGS_HOST_SCOPE,
+  type SettingsHostScope
+} from '../settings/host-scope/settings-host-scope'
+import type { StatsSummary } from '../../../../shared/process-stats-types'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { Button } from '../ui/button'
 import {
   DropdownMenu,
@@ -115,39 +113,45 @@ function UsageAnalyticsOptionIcon({ tab }: { tab: UsageTab }): React.JSX.Element
   return <AgentIcon agent={tab} size={14} />
 }
 
-const LOCAL_STATS_HOST: StatsHost = { target: { kind: 'local' }, name: null }
-
-/** Stats & Usage for the host picked in Settings; this computer when none is. */
-export function StatsPane({ host = LOCAL_STATS_HOST }: { host?: StatsHost }): React.JSX.Element {
+/** Runtimes without a stats collector return an empty summary. */
+function isStatsSummary(summary: Partial<StatsSummary> | null): summary is StatsSummary {
   return (
-    <StatsHostScope host={host}>
-      {(usageSupport, view) => (
-        <StatsPaneContent
-          key={usageHostKey(host.target)}
-          hostName={host.name}
-          usageSupport={usageSupport}
-          view={view}
-        />
-      )}
-    </StatsHostScope>
+    typeof summary?.totalAgentsSpawned === 'number' &&
+    typeof summary.totalAgentTimeMs === 'number' &&
+    typeof summary.totalPRsCreated === 'number' &&
+    (summary.firstEventAt === null || typeof summary.firstEventAt === 'number')
+  )
+}
+
+/** Keep a Settings host's totals and daily data within the lifetime of its view. */
+export function StatsPane({
+  hostScope = LOCAL_SETTINGS_HOST_SCOPE
+}: { hostScope?: SettingsHostScope } = {}): React.JSX.Element {
+  const environmentId =
+    hostScope.target.kind === 'environment' ? hostScope.target.environmentId : null
+  return (
+    <StatsPaneContent
+      key={JSON.stringify([environmentId, hostScope.available])}
+      available={hostScope.available}
+      environmentId={environmentId}
+    />
   )
 }
 
 function StatsPaneContent({
-  hostName,
-  usageSupport,
-  view
+  environmentId,
+  available
 }: {
-  hostName: string | null
-  usageSupport: StatsHostUsageSupport
-  /** The store's view of this host; a new one (contact returned) reads it again. */
-  view: number
+  environmentId: string | null
+  available: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const summary = useAppStore((s) => s.statsSummary)
+  const localSummary = useAppStore((s) => s.statsSummary)
   const fetchStatsSummary = useAppStore((s) => s.fetchStatsSummary)
   const recordFeatureInteraction = useAppStore((s) => s.recordFeatureInteraction)
+  const [remoteSummary, setRemoteSummary] = useState<StatsSummary | null>(null)
+  const summary = environmentId ? remoteSummary : localSummary
   const [activeUsageTab, setActiveUsageTab] = useState<UsageTab>('overview')
   // Grok credits come from this computer's status bar, so a remote host has no Grok tab.
   const usageOptions = hostName
@@ -161,8 +165,32 @@ function StatsPaneContent({
   }, [recordFeatureInteraction])
 
   useEffect(() => {
-    void fetchStatsSummary()
-  }, [view, fetchStatsSummary])
+    if (!available) {
+      return
+    }
+    if (!environmentId) {
+      void fetchStatsSummary()
+      return
+    }
+    const controller = new AbortController()
+    void callRuntimeRpc<Partial<StatsSummary> | null>(
+      { kind: 'environment', environmentId },
+      'stats.summary',
+      undefined,
+      { signal: controller.signal }
+    )
+      .then((result) => {
+        if (!controller.signal.aborted && isStatsSummary(result)) {
+          setRemoteSummary(result)
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          console.error('Failed to fetch stats summary:', error)
+        }
+      })
+    return () => controller.abort()
+  }, [available, environmentId, fetchStatsSummary])
 
   return (
     <div className="space-y-5">
@@ -204,6 +232,8 @@ function StatsPaneContent({
           )}
         </div>
       ) : null}
+
+      <DailyAgentActivityPane environmentId={environmentId} available={available} />
 
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
@@ -249,6 +279,14 @@ function StatsPaneContent({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        {environmentId ? (
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'auto.stats.dailyActivity.localProviderUsage',
+              'Provider analytics for this computer'
+            )}
+          </p>
+        ) : null}
 
         {/* Mount only the active panel to avoid hidden layout/focus churn jittering the scroll-tracked settings page. */}
         <div key={view}>

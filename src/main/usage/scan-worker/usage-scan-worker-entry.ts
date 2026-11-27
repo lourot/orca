@@ -1,10 +1,11 @@
 import { parentPort } from 'node:worker_threads'
-import { scanClaudeUsageFiles } from '../../claude-usage/scanner'
-import { scanCodexUsageFiles } from '../../codex-usage/scanner'
-import { scanOpenCodeUsageDatabases } from '../../opencode-usage/scanner'
-import { scanMuseUsageFiles } from '../../muse-usage/scanner'
-import { normalizeMuseUsagePersistedFiles } from '../../muse-usage/persisted-file-normalization'
-import { normalizeOpenCodeUsagePersistedDatabases } from '../../opencode-usage/persisted-database-normalization'
+import { scanClaudeUsageFiles } from '../claude-usage/scanner'
+import { scanCodexUsageFiles } from '../codex-usage/scanner'
+import { scanOpenCodeUsageDatabases } from '../opencode-usage/scanner'
+import { scanMuseUsageFiles } from '../muse-usage/scanner'
+import { importDailyAgentActivity } from '../stats/import-daily-agent-activity'
+import { normalizeMuseUsagePersistedFiles } from '../muse-usage/persisted-file-normalization'
+import { normalizeOpenCodeUsagePersistedDatabases } from '../opencode-usage/persisted-database-normalization'
 import {
   readClaudeUsageSourceCache,
   splitClaudeUsageCacheFile,
@@ -61,6 +62,12 @@ async function runRequest(
   request: UsageScanWorkerRequest,
   onFilesScanned: (count: number) => void
 ): Promise<UsageScanWorkerValue> {
+  if (request.operation === 'importDailyActivity') {
+    return {
+      operation: 'importDailyActivity',
+      estimate: await importDailyAgentActivity(request, onFilesScanned)
+    }
+  }
   if (request.operation === 'splitCacheFile') {
     return {
       operation: 'splitCacheFile',

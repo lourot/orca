@@ -15,10 +15,15 @@ import {
   getSettingsFocusedExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   getRepoExecutionHostId
-} from '../../../shared/execution-host/execution-host'
-import type { IPtyProvider } from '../../providers/pty/provider-contract'
-import { killAllProcessesForWorktree } from '../workspaces/removal/lazy-worktree-teardown'
-import type { MemorySnapshot, StatsSummary } from '../../../shared/diagnostics/process-stats-types'
+} from '../../../shared/execution-host'
+import type { IPtyProvider } from '../../providers/pty-provider-contract'
+import { killAllProcessesForWorktree } from '../workspaces/removal/worktree-teardown'
+import type {
+  DailyAgentActivitySnapshot,
+  MemorySnapshot,
+  StatsSummary
+} from '../../../shared/process-stats-types'
+import { startHostDailyActivityImport } from '../../stats/daily-activity-import-host'
 import { collectMemorySnapshot } from '../../memory/collector'
 import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'
 import type {
@@ -209,6 +214,16 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
 
   getStatsSummary(): StatsSummary | null {
     return this.stats?.getSummary() ?? null
+  }
+
+  /** Return activity for the runtime that owns these lifetime stats. */
+  getDailyAgentActivity(): DailyAgentActivitySnapshot | null {
+    return this.stats?.getDailyActivity() ?? null
+  }
+
+  /** Start transcript estimation on this runtime. */
+  startDailyAgentActivityImport(): DailyAgentActivitySnapshot | null {
+    return this.stats && this.store ? startHostDailyActivityImport(this.stats, this.store) : null
   }
 
   getMemorySnapshot(): Promise<MemorySnapshot> {

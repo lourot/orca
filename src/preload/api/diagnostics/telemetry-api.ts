@@ -1,6 +1,7 @@
 import type { ResourceViewAdmission } from '../../shared/resource-view-admission'
 import type { TelemetryConsentState } from '../../shared/telemetry-consent-types'
 import type {
+  DailyAgentActivitySnapshot,
   MemorySnapshot,
   ProjectActivity,
   StatsSummary
@@ -8,6 +9,8 @@ import type {
 
 export type StatsApi = {
   getSummary: () => Promise<StatsSummary>
+  getDailyActivity: () => Promise<DailyAgentActivitySnapshot | null>
+  importDailyActivity: () => Promise<DailyAgentActivitySnapshot | null>
   /** Keyed by repo id; projects without recent agent turns are absent. */
   getProjectActivity: () => Promise<Record<string, ProjectActivity>>
 }

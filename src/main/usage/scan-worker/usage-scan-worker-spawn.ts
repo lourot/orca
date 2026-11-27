@@ -4,12 +4,13 @@ import { spawnWorkerThread } from '../../worker-threads/worker-thread-spawn'
 import {
   currentWorkerEntryLayout,
   resolveWorkerThreadEntryPath
-} from '../../worker-threads/worker-thread-entry-path'
-import type { ClaudeUsageDailyAggregate, ClaudeUsageSession } from '../../claude-usage/types'
-import type { CodexUsageDailyAggregate, CodexUsageSession } from '../../codex-usage/types'
-import type { OpenCodeUsageDailyAggregate, OpenCodeUsageSession } from '../../opencode-usage/types'
-import type { MuseUsageDailyAggregate, MuseUsageSession } from '../../muse-usage/types'
-import type { UsageScanWorktreeRef } from '../provider-lifecycle/usage-provider-contract'
+} from '../worker-threads/worker-thread-entry-path'
+import type { ClaudeUsageDailyAggregate, ClaudeUsageSession } from '../claude-usage/types'
+import type { CodexUsageDailyAggregate, CodexUsageSession } from '../codex-usage/types'
+import type { OpenCodeUsageDailyAggregate, OpenCodeUsageSession } from '../opencode-usage/types'
+import type { MuseUsageDailyAggregate, MuseUsageSession } from '../muse-usage/types'
+import type { UsageScanWorktreeRef } from './usage-provider-contract'
+import type { DailyActivityImportRequest } from '../stats/import-daily-agent-activity'
 import type {
   UsageCacheSplitRequest,
   UsageCacheSplitResult,
@@ -44,6 +45,16 @@ let sharedClient: UsageScanWorkerClient | null = null
 function getSharedClient(): UsageScanWorkerClient {
   sharedClient ??= new UsageScanWorkerClient({ workerFactory: defaultWorkerFactory })
   return sharedClient
+}
+
+/** Resolve managed Claude homes on the host before submitting the scan. */
+export function importDailyActivityViaUsageWorker(
+  request: Omit<DailyActivityImportRequest, 'claudeProfileDirs'>
+) {
+  return getSharedClient().importDailyActivity({
+    ...request,
+    claudeProfileDirs: claudeProfileTranscriptDirs()
+  })
 }
 
 export function scanClaudeUsageFilesViaWorker(
