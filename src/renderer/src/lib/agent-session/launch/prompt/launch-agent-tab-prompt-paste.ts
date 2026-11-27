@@ -17,8 +17,9 @@ export function pasteAgentLaunchPromptOnceReady(args: {
   onPromptDeliveryUnconfirmed?: () => void
   /** The launch pane's PTY once its agent started; the paste goes there and nowhere else. */
   launchPty?: Promise<string | null>
-}): Promise<{ delivered: boolean; failureNotified: boolean }> {
+}): Promise<{ delivered: boolean; failureNotified: boolean; unconfirmed?: true }> {
   const { worktreeId, tabId, agent, submit, onPromptDelivered, onPromptDeliveryUnconfirmed } = args
+  let unconfirmed: true | undefined
   const timeoutNotice = createPasteReadinessTimeoutNotice({
     worktreeId,
     tabId,
@@ -34,7 +35,10 @@ export function pasteAgentLaunchPromptOnceReady(args: {
     onTimeout: timeoutNotice.onTimeout,
     onAgentExited: () => timeoutNotice.onAgentExited(args.content),
     ...(args.launchPty ? { launchPty: args.launchPty } : {}),
-    ...(onPromptDeliveryUnconfirmed ? { onUnconfirmedDelivery: onPromptDeliveryUnconfirmed } : {})
+    onUnconfirmedDelivery: () => {
+      unconfirmed = true
+      onPromptDeliveryUnconfirmed?.()
+    }
   }).then((delivered) => {
     if (delivered) {
       if (agent === 'command-code' && submit) {
@@ -43,6 +47,10 @@ export function pasteAgentLaunchPromptOnceReady(args: {
       }
       onPromptDelivered?.()
     }
-    return { delivered, failureNotified: !delivered && timeoutNotice.wasNotified() }
+    return {
+      delivered,
+      failureNotified: !delivered && timeoutNotice.wasNotified(),
+      ...(unconfirmed ? { unconfirmed } : {})
+    }
   })
 }

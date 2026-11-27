@@ -24,7 +24,7 @@ export function launchNewTabPromptThroughHost(
   }
 ): {
   tabId: string
-  promptDeliveryResult: Promise<{ delivered: boolean; failureNotified: boolean }>
+  promptDeliveryResult: ReturnType<typeof pasteAgentLaunchPromptOnceReady>
 } {
   const { pasteContent, submit, onPromptDelivered, onPromptDeliveryUnconfirmed, ...launch } = args
   const { tabId, started } = launchAgentThroughHost({
