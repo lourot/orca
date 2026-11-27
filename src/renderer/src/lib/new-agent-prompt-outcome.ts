@@ -12,6 +12,7 @@ function notesFailure(
     : { status: 'not-writable', code: 'session-send-refused' }
 }
 
+/** Settle prompts the caller keeps until delivery or recipient ownership is known. */
 export function newAgentPromptOutcome(args: {
   delivery: Promise<
     Pick<StructuredPromptDeliveryResult, 'delivered'> & Partial<StructuredPromptDeliveryResult>
@@ -19,7 +20,7 @@ export function newAgentPromptOutcome(args: {
 }): Promise<NewAgentPromptOutcome> {
   return args.delivery.then(
     (result) =>
-      result.delivered || result.inComposer || result.recipientOwned
+      result.inComposer || result.recipientOwned || (result.delivered && !result.unconfirmed)
         ? { delivered: true }
         : result.failureNotified || result.unconfirmed
           ? { delivered: false }

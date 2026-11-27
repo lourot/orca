@@ -49,20 +49,25 @@ export async function createWebRuntimeAgentSessionTerminal(
 ): Promise<{
   outcome: WebRuntimeTerminalCreateOutcome
   promptDelivered: boolean
+  unconfirmed?: true
 }> {
   const created = await createWebRuntimeSessionTerminalResult(args)
   if (created.outcome.status === 'failed' || !created.hostTabId) {
     return { outcome: created.outcome, promptDelivered: false }
   }
 
+  let unconfirmed: true | undefined
   const promptDelivered = await deliverLaunchPromptToAgentTab({
     tabId: toWebTerminalSurfaceTabId(created.hostTabId),
     content: args.promptAfterReady,
     agent: args.agent,
     submit: args.submitPrompt,
-    forcePaste: args.forcePromptPaste
+    forcePaste: args.forcePromptPaste,
+    onUnconfirmedDelivery: () => {
+      unconfirmed = true
+    }
   }).catch(() => false)
-  return { outcome: created.outcome, promptDelivered }
+  return { outcome: created.outcome, promptDelivered, ...(unconfirmed ? { unconfirmed } : {}) }
 }
 
 /** Argv-prefill carries draft in the command without post-ready paste; seed the composer once mirrored host tab ID is known. */

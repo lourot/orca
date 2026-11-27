@@ -44,7 +44,7 @@ export type QuickLaunchAgentMenuItemsProps = {
   promptDelivery?: 'auto-submit' | 'draft' | 'submit-after-ready'
   /** Default launch telemetry to tab_bar_quick_launch. */
   launchSource?: LaunchSource
-  /** Called after a prompt is queued into the agent, or immediately for argv prompt launches. */
+  /** Called when a prompt is queued or carried in argv if the caller has no delivery handoff. */
   onPromptDelivered?: () => void
   /** Given the launch's own delivery result while the prompt is still on its way. */
   onPromptHandedOff?: (delivered: Promise<unknown>) => void
@@ -102,7 +102,8 @@ export function useTabAgentMenuLaunch({
         ...(prompt !== undefined ? { prompt } : draft?.prompt ? { prompt: draft.prompt } : {}),
         ...(promptDelivery !== undefined ? { promptDelivery } : {}),
         ...(launchSource !== undefined ? { launchSource } : {}),
-        ...(onPromptDelivered !== undefined ? { onPromptDelivered } : {}),
+        // The notes hold removes notes once the launch outcome confirms delivery.
+        ...(onPromptDelivered !== undefined && !onPromptHandedOff ? { onPromptDelivered } : {}),
         // Notes keep their text until it goes out, so the new chat's composer never gets a copy.
         ...(onPromptHandedOff ? { promptKeptByCaller: true as const } : {})
       })

@@ -19,6 +19,7 @@ import type { AgentPromptDelivery } from '../../../shared/agent-session/agent-se
 import { translate } from '@/i18n/i18n'
 import { toWebTerminalSurfaceTabId } from '../../../shared/workspace-layout/terminal-surface-id'
 import type { AgentTerminalLaunchCompletion } from './agent-session/launch/structured-agent-session-launch-admission'
+import type { StructuredPromptDeliveryResult } from './agent-session/launch/structured-agent-session-launch-prompt'
 import {
   agentLaunchNeedsPreparedCommand,
   toAgentLaunchPreferences
@@ -40,7 +41,7 @@ export async function launchAgentInWebHostTab(args: {
   /** False opens the host's tab without selecting it. */
   activate?: boolean
   onPromptDelivered?: () => void
-}): Promise<{ delivered: boolean; failureNotified: boolean } & AgentTerminalLaunchCompletion> {
+}): Promise<StructuredPromptDeliveryResult & AgentTerminalLaunchCompletion> {
   const {
     agent,
     worktreeId,
@@ -130,12 +131,14 @@ export async function launchAgentInWebHostTab(args: {
   const handleCreation = ({
     outcome,
     promptDelivered,
+    unconfirmed,
     hostTabId
   }: {
     outcome: Awaited<ReturnType<typeof createWebRuntimeSessionTerminal>>
     promptDelivered: boolean
+    unconfirmed?: true
     hostTabId?: string
-  }): { delivered: boolean; failureNotified: boolean } & AgentTerminalLaunchCompletion => {
+  }): StructuredPromptDeliveryResult & AgentTerminalLaunchCompletion => {
     if (outcome.status === 'failed') {
       toast.error(failureMessage)
       return { delivered: false, failureNotified: true, outcome }
@@ -159,6 +162,7 @@ export async function launchAgentInWebHostTab(args: {
     return {
       delivered: promptDelivered,
       failureNotified,
+      ...(unconfirmed ? { unconfirmed } : {}),
       outcome,
       ...(hostTabId
         ? { tabId: toWebTerminalSurfaceTabId(webTerminalPlacementParentTabId(hostTabId)) }

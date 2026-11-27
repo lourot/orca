@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExecutionHostId } from '../../../shared/execution-host'
-import { createWebRuntimeSessionTerminal } from './web-runtime-terminal-creation'
+import type { deliverLaunchPromptToAgentTab } from '@/lib/agent-launch-prompt-delivery'
+import {
+  createWebRuntimeAgentSessionTerminal,
+  createWebRuntimeSessionTerminal
+} from './web-runtime-terminal-creation'
 import { resetWebSessionCloseIntentForTests } from './web-session-close-intent'
 import {
   ENVIRONMENT_ID,
@@ -27,7 +31,7 @@ const mocks = vi.hoisted(() => ({
   acceptReplayedWebSessionTabsSnapshot: vi.fn(),
   resolveHostSessionTabIdForWebSessionTab: vi.fn(),
   trackTerminalPaneSplit: vi.fn(),
-  deliverLaunchPromptToAgentTab: vi.fn(),
+  deliverLaunchPromptToAgentTab: vi.fn<typeof deliverLaunchPromptToAgentTab>(),
   seedNativeChatLaunchDraftForAgentTab: vi.fn(),
   hasMaterializedWebRuntimeBrowserPage: vi.fn()
 }))
@@ -153,6 +157,37 @@ describe('web-runtime-session terminal workspace routing', () => {
     expect(outcome).toEqual({ status: 'created' })
     expect(mocks.setActiveWorktree.mock.calls).toEqual([[WORKTREE_ID, RUNTIME_EXECUTION_HOST_ID]])
     expect(selection.activeWorkspaceExecutionHostId).toBe(RUNTIME_EXECUTION_HOST_ID)
+  })
+
+  it('reports an unconfirmed prompt write on the paired host', async () => {
+    stubRuntimeEnvironmentBridge({
+      call: vi
+        .fn()
+        .mockResolvedValueOnce({
+          id: 'create',
+          ok: true,
+          result: { tab: { id: 'host-tab-1' }, publicationEpoch: 'epoch-1', snapshotVersion: 2 }
+        })
+        .mockRejectedValueOnce(new Error('list failed'))
+    })
+    mocks.deliverLaunchPromptToAgentTab.mockImplementationOnce(
+      async ({ onUnconfirmedDelivery }) => {
+        onUnconfirmedDelivery?.()
+        return true
+      }
+    )
+
+    await expect(
+      createWebRuntimeAgentSessionTerminal({
+        worktreeId: WORKTREE_ID,
+        environmentId: ENVIRONMENT_ID,
+        agent: 'opencode',
+        preparedAgentCommand: true,
+        promptAfterReady: 'review notes',
+        submitPrompt: true,
+        forcePromptPaste: true
+      })
+    ).resolves.toEqual({ outcome: { status: 'created' }, promptDelivered: true, unconfirmed: true })
   })
 
   it('leaves a selection the user moved during the failed create alone', async () => {

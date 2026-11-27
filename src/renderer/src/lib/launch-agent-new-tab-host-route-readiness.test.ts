@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { inspectRuntimeTerminalProcess } from '@/runtime/runtime-terminal-inspection'
+import { resolveDraftPasteReadyTimeoutMs } from '../../../shared/draft-paste-ready-timeout'
 import type * as RemoteRuntimePtyIdModule from '../../../shared/remote-runtime/remote-runtime-pty-id'
 
 const TAB = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d'
@@ -11,6 +13,7 @@ const testState = vi.hoisted(() => {
       settings: {},
       activeWorktreeId: 'wt-1',
       tabsByWorktree: {},
+      runtimePaneTitlesByTabId: {},
       ptyIdsByTabId,
       seedNativeChatLaunchPrompt: vi.fn(),
       seedNativeChatLaunchDraft: vi.fn(),
@@ -42,7 +45,7 @@ vi.mock('@/components/terminal-pane/pty-data-sidecar-subscriptions', () => ({
   }
 }))
 vi.mock('@/runtime/runtime-terminal-inspection', () => ({
-  inspectRuntimeTerminalProcess: vi.fn(async () => null)
+  inspectRuntimeTerminalProcess: vi.fn()
 }))
 vi.mock('../../../shared/remote-runtime/remote-runtime-pty-id', async (importOriginal) => ({
   ...(await importOriginal<typeof RemoteRuntimePtyIdModule>()),
@@ -55,7 +58,6 @@ vi.mock('@/runtime/runtime-terminal-verified-input', () => ({
   }
 }))
 vi.mock('@/runtime/runtime-terminal-stream', () => ({ subscribeToRuntimeTerminalData: vi.fn() }))
-vi.mock('./agent-ready-wait', () => ({ waitForAgentReady: vi.fn(async () => ({ ready: false })) }))
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn(), tuiAgentToAgentKind: () => 'claude' }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), message: vi.fn() } }))
 
@@ -82,6 +84,7 @@ describe('an AI button whose agent is ready before the host answers', () => {
     testState.ptyWatchers.clear()
     testState.writes = []
     testState.appState.seedNativeChatLaunchPrompt.mockClear()
+    vi.mocked(inspectRuntimeTerminalProcess).mockReset()
   })
 
   afterEach(() => {
@@ -156,6 +159,48 @@ describe('an AI button whose agent is ready before the host answers', () => {
     expect(testState.appState.seedNativeChatLaunchPrompt).not.toHaveBeenCalled()
     expect(testState.appState.markNativeChatLaunchPromptFailed).not.toHaveBeenCalled()
   })
+
+  it.each(['with', 'without'] as const)(
+    'marks a fallback paste unconfirmed %s a callback',
+    async (callback) => {
+      testState.launchAgentThroughHost.mockReturnValue({
+        tabId: TAB,
+        started: Promise.resolve('pty-1')
+      })
+      attachHostPty('pty-1')
+      vi.mocked(inspectRuntimeTerminalProcess).mockResolvedValue({
+        foregroundProcess: 'opencode',
+        hasChildProcesses: false
+      })
+      const onPromptDelivered = vi.fn()
+      const onPromptDeliveryUnconfirmed = vi.fn()
+      const { promptDeliveryResult } = launchNewTabPromptThroughHost({
+        agent: 'opencode',
+        worktreeId: 'wt-1',
+        prompt: 'review notes',
+        pasteContent: 'review notes',
+        submit: true,
+        onPromptDelivered,
+        ...(callback === 'with' ? { onPromptDeliveryUnconfirmed } : {})
+      })
+
+      await vi.advanceTimersByTimeAsync(resolveDraftPasteReadyTimeoutMs('opencode') + 1000)
+
+      await expect(promptDeliveryResult).resolves.toEqual({
+        delivered: true,
+        failureNotified: false,
+        unconfirmed: true
+      })
+      expect(testState.writes.map(({ data }) => data)).toEqual([
+        '\x1b[200~review notes\x1b[201~',
+        '\r'
+      ])
+      expect(onPromptDelivered).toHaveBeenCalledOnce()
+      if (callback === 'with') {
+        expect(onPromptDeliveryUnconfirmed).toHaveBeenCalledBefore(onPromptDelivered)
+      }
+    }
+  )
 
   // Regression: a split made while the agent started bound its shell first, and took the prompt.
   it("goes only to its own pane's PTY when another split's shell is ready first", async () => {
