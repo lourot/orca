@@ -1,5 +1,5 @@
 import type { PreloadApi } from '../../../preload/api-types'
-import type { StatsSummary } from '../../../shared/process-stats-types'
+import type { DailyAgentActivitySnapshot, StatsSummary } from '../../../shared/process-stats-types'
 import { createWebE2EApi } from './preload-api/web-e2e-api'
 import {
   createClaudeAccountsApi,
@@ -109,6 +109,10 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
           totalAgentTimeMs: 0,
           firstEventAt: null
         })),
+      getDailyActivity: async () =>
+        callRuntimeResult<DailyAgentActivitySnapshot | null>('stats.dailyActivity'),
+      importDailyActivity: async () =>
+        callRuntimeResult<DailyAgentActivitySnapshot | null>('stats.importDailyActivity'),
       // Why empty: the stats log lives on the desktop; the sidebar then shows no activity.
       getProjectActivity: async () => ({})
     },

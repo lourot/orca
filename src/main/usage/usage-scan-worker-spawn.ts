@@ -11,6 +11,7 @@ import type { CodexUsageDailyAggregate, CodexUsageSession } from '../codex-usage
 import type { OpenCodeUsageDailyAggregate, OpenCodeUsageSession } from '../opencode-usage/types'
 import type { MuseUsageDailyAggregate, MuseUsageSession } from '../muse-usage/types'
 import type { UsageScanWorktreeRef } from './usage-provider-contract'
+import type { DailyActivityImportRequest } from '../stats/import-daily-agent-activity'
 import type {
   UsageCacheSplitRequest,
   UsageCacheSplitResult,
@@ -45,6 +46,16 @@ let sharedClient: UsageScanWorkerClient | null = null
 function getSharedClient(): UsageScanWorkerClient {
   sharedClient ??= new UsageScanWorkerClient({ workerFactory: defaultWorkerFactory })
   return sharedClient
+}
+
+/** Resolve managed Claude homes on the host before submitting the scan. */
+export function importDailyActivityViaUsageWorker(
+  request: Omit<DailyActivityImportRequest, 'claudeProfileDirs'>
+) {
+  return getSharedClient().importDailyActivity({
+    ...request,
+    claudeProfileDirs: claudeProfileTranscriptDirs()
+  })
 }
 
 export function scanClaudeUsageFilesViaWorker(

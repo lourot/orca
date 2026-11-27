@@ -8,5 +8,7 @@ export const statsApi = {
     totalAgentTimeMs: number
     firstEventAt: number | null
   }> => ipcRenderer.invoke('stats:summary'),
+  getDailyActivity: () => ipcRenderer.invoke('stats:dailyActivity'),
+  importDailyActivity: () => ipcRenderer.invoke('stats:importDailyActivity'),
   getProjectActivity: () => ipcRenderer.invoke('stats:projectActivity')
 } satisfies PreloadApi['stats']

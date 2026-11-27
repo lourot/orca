@@ -5,6 +5,7 @@ import type { CodexUsageDailyAggregate, CodexUsageSession } from '../codex-usage
 import type { OpenCodeUsageDailyAggregate, OpenCodeUsageSession } from '../opencode-usage/types'
 import type { MuseUsageDailyAggregate, MuseUsageSession } from '../muse-usage/types'
 import type { UsageScanWorktreeRef } from './usage-provider-contract'
+import type { DailyActivityImportRequest } from '../stats/import-daily-agent-activity'
 import type {
   UsageScanWorkerProviderId,
   UsageScanWorkerRequest,
@@ -61,6 +62,15 @@ export class UsageScanWorkerClient {
   /** sourceCache identifies provider records that stay on the worker. */
   scan(body: UsageScanWorkerScanBody): Promise<UsageScanWorkerValue> {
     return this.dispatch(body)
+  }
+
+  /** Return only the daily totals from the transcript import. */
+  async importDailyActivity(request: DailyActivityImportRequest) {
+    const value = await this.dispatch({ operation: 'importDailyActivity', ...request })
+    if (value.operation !== 'importDailyActivity') {
+      throw new Error(`Usage scan worker answered ${value.operation}, expected importDailyActivity`)
+    }
+    return value.estimate
   }
 
   /** Split a cache that still carries its per-source records, so main parses only the report. */

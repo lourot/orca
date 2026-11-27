@@ -14,7 +14,12 @@ import {
 } from '../../../shared/execution-host'
 import type { IPtyProvider } from '../../providers/pty-provider-contract'
 import { killAllProcessesForWorktree } from '../worktree-teardown'
-import type { MemorySnapshot, StatsSummary } from '../../../shared/process-stats-types'
+import type {
+  DailyAgentActivitySnapshot,
+  MemorySnapshot,
+  StatsSummary
+} from '../../../shared/process-stats-types'
+import { startHostDailyActivityImport } from '../../stats/daily-activity-import-host'
 import { collectMemorySnapshot } from '../../memory/collector'
 import type { PersistedUIState } from '../../../shared/persisted-ui-state-types'
 import type { FeatureInteractionId } from '../../../shared/feature-interactions'
@@ -162,6 +167,16 @@ export abstract class OrcaRuntimeWithPtyForegroundProcessReads extends OrcaRunti
 
   getStatsSummary(): StatsSummary | null {
     return this.stats?.getSummary() ?? null
+  }
+
+  /** Return activity for the runtime that owns these lifetime stats. */
+  getDailyAgentActivity(): DailyAgentActivitySnapshot | null {
+    return this.stats?.getDailyActivity() ?? null
+  }
+
+  /** Start transcript estimation on this runtime. */
+  startDailyAgentActivityImport(): DailyAgentActivitySnapshot | null {
+    return this.stats && this.store ? startHostDailyActivityImport(this.stats, this.store) : null
   }
 
   getMemorySnapshot(): Promise<MemorySnapshot> {

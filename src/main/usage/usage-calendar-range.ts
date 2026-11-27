@@ -18,7 +18,7 @@ export function getUsageRangeCutoff(range: UsageCalendarRange): string | null {
   return formatLocalDay(cutoff)
 }
 
-export function getLocalUsageDay(timestamp: string): string | null {
+export function getLocalUsageDay(timestamp: string | number): string | null {
   const parsed = new Date(timestamp)
   return Number.isNaN(parsed.getTime()) ? null : formatLocalDay(parsed)
 }

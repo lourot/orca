@@ -8,5 +8,17 @@ export const STATS_METHODS = [
     handler: async (_params, { runtime }) => {
       return runtime.getStatsSummary() ?? {}
     }
+  }),
+  defineMethod({
+    name: 'stats.dailyActivity',
+    permission: 'workspace',
+    params: null,
+    handler: async (_params, { runtime }) => runtime.getDailyAgentActivity()
+  }),
+  defineMethod({
+    name: 'stats.importDailyActivity',
+    permission: 'workspace',
+    params: null,
+    handler: async (_params, { runtime }) => runtime.startDailyAgentActivityImport()
   })
 ]

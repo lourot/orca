@@ -1,10 +1,21 @@
 import { join } from 'node:path'
 import { getAppEnvironment } from '../../shared/app-environment'
-import type { ProjectActivity, StatsSummary } from '../../shared/process-stats-types'
+import type {
+  DailyAgentActivitySnapshot,
+  ProjectActivity,
+  StatsSummary
+} from '../../shared/process-stats-types'
 import type { StatsEvent, StatsAggregates, StatsFile } from './types'
 import { selectRecentAgentStarts, summarizeProjectActivity } from './project-activity'
 import { loadStatsFile, STATS_SCHEMA_VERSION } from './stats-file-loader'
 import { AtomicSnapshotWriter } from '../persistence/atomic-snapshot-writer'
+import { getLocalUsageDay } from '../usage/usage-calendar-range'
+import {
+  loadDailyAgentActivity,
+  measuredActivityDay,
+  splitDailyAgentWork,
+  type StoredDailyAgentActivity
+} from './daily-agent-activity'
 
 // Bound persistent PR dedup URLs at 2000 (~100KB) across long-lived installs.
 const MAX_COUNTED_PRS = 2_000
@@ -26,6 +37,8 @@ function getStatsFile(): string {
 
 export class StatsCollector {
   private aggregates: StatsAggregates
+  private dailyActivity: StoredDailyAgentActivity
+  private dailyImportStatus: DailyAgentActivitySnapshot['importStatus'] = 'idle'
   private liveAgents = new Map<string, number>()
   private writeTimer: ReturnType<typeof setTimeout> | null = null
   private readonly snapshotWriter = new AtomicSnapshotWriter(getStatsFile)
@@ -38,13 +51,16 @@ export class StatsCollector {
   constructor() {
     const data = loadStatsFile(getStatsFile())
     this.aggregates = data.aggregates
+    const storedActivity = this.aggregates.dailyActivity
+    this.dailyActivity = loadDailyAgentActivity(storedActivity, Date.now())
+    this.aggregates.dailyActivity = this.dailyActivity
     // Seeded once from a pre-#35544 event log; the compaction below then drops that log.
     this.aggregates.recentAgentStarts = selectRecentAgentStarts(
       this.aggregates.recentAgentStarts ?? data.events ?? [],
       Date.now()
     )
     // Compact pre-#35544 files so later boots stop parsing the legacy event log.
-    if (Array.isArray(data.events) && data.events.length > 0) {
+    if (!storedActivity || (Array.isArray(data.events) && data.events.length > 0)) {
       this.scheduleSave()
     }
   }
@@ -87,6 +103,9 @@ export class StatsCollector {
     this.liveAgents.delete(sessionKey)
     const durationMs = Math.max(0, at - startAt)
     this.aggregates.totalAgentTimeMs += durationMs
+    splitDailyAgentWork(Math.max(startAt, this.dailyActivity.startedAt), at, (day, ms) => {
+      measuredActivityDay(this.dailyActivity, day).workMs += ms
+    })
     this.record({
       type: 'agent_stop',
       at,
@@ -104,6 +123,52 @@ export class StatsCollector {
       totalPRsCreated: this.aggregates.totalPRsCreated,
       totalAgentTimeMs: this.aggregates.totalAgentTimeMs,
       firstEventAt: this.aggregates.firstEventAt
+    }
+  }
+
+  /** Historical imports and measured data own disjoint calendar dates. */
+  private getEstimateRange(): { from: number; before: number } | null {
+    const from = this.aggregates.firstEventAt
+    const before = this.dailyActivity.historyEndsAt
+    return from !== null && getLocalUsageDay(from) && from < before ? { from, before } : null
+  }
+
+  /** Admit one background import per host and publish successful replacements atomically. */
+  startDailyActivityImport(
+    scan: (range: {
+      from: number
+      before: number
+    }) => Promise<NonNullable<DailyAgentActivitySnapshot['estimate']>>
+  ): DailyAgentActivitySnapshot {
+    const range = this.getEstimateRange()
+    if (range && !this.quitFlushStarted && this.dailyImportStatus !== 'running') {
+      this.dailyImportStatus = 'running'
+      void Promise.resolve()
+        .then(() => scan(range))
+        .then((estimate) => {
+          this.dailyImportStatus = 'idle'
+          if (!this.quitFlushStarted) {
+            this.dailyActivity.estimate = estimate
+            this.scheduleSave()
+          }
+        })
+        .catch(() => {
+          this.dailyImportStatus = 'failed'
+        })
+    }
+    return this.getDailyActivity()
+  }
+
+  /** Return sparse daily totals and the boundaries needed to distinguish zero from missing. */
+  getDailyActivity(now = Date.now()): DailyAgentActivitySnapshot {
+    const range = this.getEstimateRange()
+    return {
+      today: getLocalUsageDay(now) ?? this.dailyActivity.startedDay,
+      trackingSince: this.dailyActivity.startedDay,
+      historySince: range ? getLocalUsageDay(range.from) : null,
+      importStatus: this.dailyImportStatus,
+      measured: Object.values(this.dailyActivity.measured),
+      estimate: this.dailyActivity.estimate
     }
   }
 
@@ -151,6 +216,12 @@ export class StatsCollector {
     switch (event.type) {
       case 'agent_start':
         this.aggregates.totalAgentsSpawned++
+        if (event.at >= this.dailyActivity.startedAt) {
+          const day = getLocalUsageDay(event.at)
+          if (day) {
+            measuredActivityDay(this.dailyActivity, day).agentsStarted++
+          }
+        }
         this.aggregates.recentAgentStarts = selectRecentAgentStarts(
           [...(this.aggregates.recentAgentStarts ?? []), event],
           Date.now()
