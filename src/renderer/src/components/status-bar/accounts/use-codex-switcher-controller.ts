@@ -112,6 +112,21 @@ export function useCodexSwitcherController(
     menuOpenRef.current = open
   }, [open])
 
+  useEffect(() => {
+    if (open && hasActiveRuntimeEnvironment) {
+      void loadAccounts().catch((error: unknown) =>
+        console.error('Failed to load Codex accounts for status bar:', error)
+      )
+    }
+  }, [open, hasActiveRuntimeEnvironment, loadAccounts])
+
+  useEffect(() => {
+    // Load on demand at mount and resync account mutations without fetching again on submenu expansion.
+    void loadAccounts().catch((error) => {
+      console.error('Failed to load Codex accounts for status bar:', error)
+    })
+  }, [loadAccounts, codexAccountSyncKey])
+
   const handleSelectAccount = async (
     accountId: string | null,
     target: CodexStatusRuntimeTarget

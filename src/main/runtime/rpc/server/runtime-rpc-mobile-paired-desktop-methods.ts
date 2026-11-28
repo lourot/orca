@@ -67,6 +67,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'accounts.renameClaude',
   'accounts.renameCodex',
   'accounts.selectClaude',
+  'accounts.renameSaved',
   'accounts.selectCodex',
   'accounts.selectCodexForTarget',
   // OpenCode and Devin profiles, listed in the same accounts.list snapshot.

@@ -2,16 +2,18 @@ import type {
   ClaudeManagedAccount,
   ClaudeManagedAccountSummary,
   ClaudeRateLimitAccountsState
-} from '../../../shared/agent-accounts/managed-account-types'
-import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+} from '../../shared/managed-account-types'
+import type { GlobalSettings } from '../../shared/global-settings-types'
+import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
+import { claudeStateFile, readClaudeFolderLogin } from './claude-account-folder'
+import { compareClaudeOrganization, isDifferentClaudeLogin } from './claude-saved-login'
 import {
+  getManagedAccountDisplayName,
   normalizeManagedAccountDisplayName,
   withManagedAccountDisplayName
-} from '../../../shared/agent-accounts/managed-account-display-names'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
-import { claudeStateFile, readClaudeFolderLogin } from '../sign-in/claude-account-folder'
-import { savedWslClaudeAccountHome } from '../profiles/wsl/claude-profile-wsl-paths'
-import type { ClaudeRuntimeAuthService } from '../runtime-auth-service'
+} from '../../shared/managed-account-display-names'
+import { savedWslClaudeAccountHome } from './claude-profile-wsl-paths'
+import type { ClaudeRuntimeAuthService } from './runtime-auth-service'
 import {
   getClaudeSelectionTargetForAccount,
   getClaudeWslSelectionKey,
@@ -46,7 +48,6 @@ export type ClaudeAccountSettings = Pick<
   | 'activeClaudeManagedAccountId'
   | 'activeClaudeManagedAccountIdsByRuntime'
   | 'managedAccountDisplayNames'
-  | 'automaticAccountSwitchFloors'
 >
 
 export type ClaudeAccountStore = {
@@ -134,20 +135,21 @@ export class ClaudeAccountSelection {
     const home = this.runtimeAuth.router.accountHome(account.id)
     const login = readClaudeFolderLogin(claudeStateFile(home))
     if (login) {
-      const settings = this.store.getSettings()
-      const observed = observedClaudeManagedLogin(settings.claudeManagedAccounts, account, login)
-      if (observed) {
-        try {
-          this.saveSettings({ claudeManagedAccounts: observed })
-        } catch (error) {
-          console.warn('[claude-accounts] Could not save the observed login:', error)
-        }
-        // Settings can commit before a listener throws.
-        const saved = this.findAccount(account.id) ?? account
-        if (saved.email !== account.email || saved.organizationUuid !== account.organizationUuid) {
-          this.rateLimits.evictInactiveClaudeCache(account.id)
-        }
-        summary = this.savedSummary(saved)
+      const organizationUnverified =
+        Boolean(account.organizationUuid?.trim()) &&
+        compareClaudeOrganization(account, login) === 'unknown'
+      const addedAs =
+        isDifferentClaudeLogin(account, login) || organizationUnverified
+          ? { email: account.email, organizationName: account.organizationName }
+          : undefined
+      return {
+        ...summary,
+        home,
+        email: login.email,
+        organizationUuid: login.organizationUuid,
+        organizationName: login.organizationName,
+        ...(addedAs ? { addedAs } : {}),
+        ...(organizationUnverified ? { organizationUnverified: true as const } : {})
       }
       return { ...summary, ...login, home }
     }
@@ -157,10 +159,40 @@ export class ClaudeAccountSelection {
   }
 
   private savedSummary(account: ClaudeManagedAccount): ClaudeManagedAccountSummary {
-    return savedClaudeManagedAccountSummary(
-      account,
-      this.store.getSettings().managedAccountDisplayNames
+    const displayName = getManagedAccountDisplayName(
+      this.store.getSettings().managedAccountDisplayNames,
+      'claude',
+      account.id
     )
+    return {
+      id: account.id,
+      ...(displayName ? { displayName } : {}),
+      email: account.email,
+      managedAuthRuntime: account.managedAuthRuntime ?? 'host',
+      wslDistro: account.wslDistro ?? null,
+      authMethod: account.authMethod ?? 'unknown',
+      organizationUuid: account.organizationUuid ?? null,
+      organizationName: account.organizationName ?? null,
+      createdAt: account.createdAt,
+      updatedAt: account.updatedAt,
+      lastAuthenticatedAt: account.lastAuthenticatedAt
+    }
+  }
+
+  rename(accountId: string, input: unknown): boolean {
+    this.requireAccount(accountId)
+    const current = this.store.getSettings().managedAccountDisplayNames
+    const next = withManagedAccountDisplayName(
+      current,
+      'claude',
+      accountId,
+      normalizeManagedAccountDisplayName(input)
+    )
+    if (next !== current) {
+      this.saveSettings({ managedAccountDisplayNames: next })
+      return true
+    }
+    return false
   }
 
   async remove(accountId: string): Promise<ClaudeRateLimitAccountsState> {
@@ -185,17 +217,16 @@ export class ClaudeAccountSelection {
       throw new Error(CLAUDE_ACCOUNT_FOLDER_IN_USE_MESSAGE)
     }
     const remaining = this.store.getSettings()
-    const names = withManagedAccountDisplayName(
-      remaining.managedAccountDisplayNames,
-      'claude',
-      accountId,
-      null
-    )
     this.saveSettings({
       claudeManagedAccounts: remaining.claudeManagedAccounts.filter(
         (entry) => entry.id !== accountId
       ),
-      ...(names ? { managedAccountDisplayNames: names } : {})
+      managedAccountDisplayNames: withManagedAccountDisplayName(
+        remaining.managedAccountDisplayNames,
+        'claude',
+        accountId,
+        null
+      )
     })
     await this.runtimeAuth.syncForCurrentSelection(target)
     this.rateLimits.evictInactiveClaudeCache(accountId)

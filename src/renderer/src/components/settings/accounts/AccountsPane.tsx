@@ -1,7 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { withManagedAccountDisplayNames } from '../../../../../shared/agent-accounts/managed-account-display-names'
-import type { CodexConfigSyncStatus } from '../../../../../shared/agent-accounts/codex/codex-config-sync-types'
-import { useObservedAccountUsage } from './use-observed-account-usage'
+import { useEffect, useRef, useState } from 'react'
+import { applyLocalAccountNames } from '../../../../../shared/managed-account-display-names'
+import type {
+  ClaudeRateLimitAccountsState,
+  CodexRateLimitAccountsState
+} from '../../../../../shared/managed-account-types'
+import type { CodexConfigSyncStatus } from '../../../../../shared/codex-config-sync-types'
+import { toast } from 'sonner'
 import { useAppStore } from '../../../store/index'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -129,51 +133,24 @@ export function AccountsPane({
       />
     ) : null
 
-  const {
-    ownerCodexAccounts,
-    setCodexAccounts,
-    codexAccountsLoaded,
-    setCodexAccountsLoaded,
-    ownerClaudeAccounts,
-    setClaudeAccounts,
-    ownerUsage,
-    reloadRoster
-  } = useAccountsPaneRoster(scopeEnvironmentId)
+  const [listedCodexAccounts, setCodexAccounts] =
+    useState<CodexRateLimitAccountsState>(emptyCodexAccountsState)
+  const [codexAccountsLoaded, setCodexAccountsLoaded] = useState(false)
   const [codexAction, setCodexAction] = useState<ProviderAccountAction>('idle')
+  const [listedClaudeAccounts, setClaudeAccounts] =
+    useState<ClaudeRateLimitAccountsState>(emptyClaudeAccountsState)
   const [claudeAction, setClaudeAction] = useState<ProviderAccountAction>('idle')
-  const accountOrder = useAccountsPaneOrder(
-    scopeEnvironmentId,
+  const codexAccounts = applyLocalAccountNames(
+    listedCodexAccounts,
     settings,
-    updateSettingsOrThrow,
-    reloadRoster,
-    t
+    'codex',
+    isRemoteAccountScope
   )
-  const automaticSwitching = useAutomaticAccountSwitching({
-    available: accountOrder !== undefined && !wslHostDistro,
-    environmentId: scopeEnvironmentId,
+  const claudeAccounts = applyLocalAccountNames(
+    listedClaudeAccounts,
     settings,
-    updateSettingsOrThrow
-  })
-  const claudeSectionShown = matchesSettingsSearch(searchQuery, getAccountsClaudeSearchEntries())
-  const codexSectionShown = matchesSettingsSearch(searchQuery, getAccountsCodexSearchEntries())
-  const { claudeAccountUsage, codexAccountUsage } = useObservedAccountUsage({
-    isRemoteAccountScope,
-    ownerUsage:
-      scopeEnvironmentId && ownerUsage?.environmentId === scopeEnvironmentId
-        ? ownerUsage.rateLimits
-        : null,
-    claudeShown: claudeSectionShown,
-    codexShown: codexSectionShown
-  })
-  // This desktop's names change with its settings, e.g. a rename in another window.
-  const localNames = isRemoteAccountScope ? undefined : settings.managedAccountDisplayNames
-  const codexAccounts = useMemo(
-    () => withManagedAccountDisplayNames(ownerCodexAccounts, localNames, 'codex'),
-    [ownerCodexAccounts, localNames]
-  )
-  const claudeAccounts = useMemo(
-    () => withManagedAccountDisplayNames(ownerClaudeAccounts, localNames, 'claude'),
-    [ownerClaudeAccounts, localNames]
+    'claude',
+    isRemoteAccountScope
   )
   // Capture runtime slots at dialog opening; roster updates could remove the slot needed for restart diffs.
   const [removeCodexTarget, setRemoveCodexTarget] = useState<RemoveAccountTarget | null>(null)

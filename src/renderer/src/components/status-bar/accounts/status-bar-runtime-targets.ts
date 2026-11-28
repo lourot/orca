@@ -35,6 +35,8 @@ export type ClaudeStatusSwitchTarget = {
   detail?: string
   id: string | null
   label: string
+  detail?: string
+  mismatch?: string
   active: boolean
   runtimeTarget: CodexStatusRuntimeTarget
   /** Set for an account that must be signed in again (or fixed) before it can be selected. */

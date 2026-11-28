@@ -4,7 +4,7 @@ import type {
   ClaudeManagedAccount,
   ClaudeManagedAccountRuntimeSelection,
   ClaudeRateLimitAccountsState
-} from '../../../shared/agent-accounts/managed-account-types'
+} from '../../shared/managed-account-types'
 
 export type ClaudeAccountSelectionTarget = {
   runtime?: 'host' | 'wsl'
@@ -156,9 +156,8 @@ export function findClaudeAccount(
   return settings.claudeManagedAccounts.find((account) => account.id === accountId)
 }
 
-/** The selection for `target` as an accounts state reports it. */
-export function getSelectedClaudeAccountIdInState(
-  state: Pick<ClaudeRateLimitAccountsState, 'activeAccountId' | 'activeAccountIdsByRuntime'>,
+export function getSelectedClaudeSummaryIdForTarget(
+  state: ClaudeRateLimitAccountsState,
   target: ClaudeAccountSelectionTarget
 ): string | null {
   return getSelectedClaudeAccountIdForTarget(

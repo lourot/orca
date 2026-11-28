@@ -12,6 +12,7 @@ import type { MiniMaxCredentialsStatus } from '../../shared/minimax-credentials-
 
 export type CodexAccountsApi = {
   list: () => Promise<CodexRateLimitAccountsState>
+  rename: (args: { accountId: string; displayName: string }) => Promise<void>
   add: (args?: {
     runtime?: 'host' | 'wsl'
     wslDistro?: string | null
@@ -51,6 +52,7 @@ export type CodexAccountsApi = {
 
 export type ClaudeAccountsApi = {
   list: () => Promise<ClaudeRateLimitAccountsState>
+  rename: (args: { accountId: string; displayName: string }) => Promise<void>
   add: (args?: {
     runtime?: 'host' | 'wsl'
     wslDistro?: string | null

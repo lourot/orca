@@ -3,16 +3,19 @@ import type {
   CodexManagedAccount,
   CodexRateLimitAccountsState,
   CodexSystemDefaultIdentity
-} from '../../../shared/agent-accounts/managed-account-types'
-import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
-import { parseWslUncPath } from '../../../shared/file-access/wsl-paths'
-import type { Store } from '../../persistence/loading-store/store'
-import type { RateLimitService } from '../../rate-limits/service/rate-limit-service'
-import type { CodexRuntimeHomeService } from '../runtime-home-service'
-import type { CodexConfigMirror } from '../managed-homes/codex-config-mirror'
-import type { CodexAuthIdentity as ResolvedCodexIdentity } from '../credentials/codex-auth-identity'
-import { codexAuthIdentityContradictsAccount } from '../credentials/codex-auth-identity'
-import { hasStoredCodexSubscription } from '../credentials/managed-codex-auth-readiness'
+} from '../../shared/managed-account-types'
+import { parseWslUncPath } from '../../shared/wsl-paths'
+import {
+  getManagedAccountDisplayName,
+  normalizeManagedAccountDisplayName,
+  withManagedAccountDisplayName
+} from '../../shared/managed-account-display-names'
+import type { Store } from '../persistence/loading-store/store'
+import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
+import type { CodexRuntimeHomeService } from './runtime-home-service'
+import type { CodexConfigMirror } from './codex-config-mirror'
+import type { ResolvedCodexIdentity } from './codex-account-identity'
+import { codexAuthIdentityContradictsAccount } from './codex-auth-identity'
 import type { CodexAccountServiceLifecycle } from './codex-account-service-types'
 import { toCodexManagedAccountSummary } from './codex-account-service-types'
 import {
@@ -63,9 +66,17 @@ export class CodexAccountSelection {
     const settings = this.dependencies.store.getSettings()
     return {
       accounts: settings.codexManagedAccounts
-        .map((account) =>
-          toCodexManagedAccountSummary(account, settings.managedAccountDisplayNames)
-        )
+        .map((account) => {
+          const displayName = getManagedAccountDisplayName(
+            settings.managedAccountDisplayNames,
+            'codex',
+            account.id
+          )
+          return {
+            ...toCodexManagedAccountSummary(account),
+            ...(displayName ? { displayName } : {})
+          }
+        })
         .sort((a, b) => b.updatedAt - a.updatedAt),
       activeAccountId: normalizeCodexRuntimeSelection(settings).host,
       activeAccountIdsByRuntime: normalizeCodexRuntimeSelection(settings),
@@ -81,6 +92,25 @@ export class CodexAccountSelection {
       throw new Error('That Codex rate limit account no longer exists.')
     }
     return account
+  }
+
+  rename(accountId: string, input: unknown): boolean {
+    this.requireAccount(accountId)
+    const current = this.dependencies.store.getSettings().managedAccountDisplayNames
+    const next = withManagedAccountDisplayName(
+      current,
+      'codex',
+      accountId,
+      normalizeManagedAccountDisplayName(input)
+    )
+    if (next === current) {
+      return false
+    }
+    this.dependencies.store.updateSettings(
+      { managedAccountDisplayNames: next },
+      { notifyListeners: true }
+    )
+    return true
   }
 
   async remove(accountId: string): Promise<CodexRateLimitAccountsState> {
@@ -100,6 +130,12 @@ export class CodexAccountSelection {
 
     this.saveSettings({
       codexManagedAccounts: nextAccounts,
+      managedAccountDisplayNames: withManagedAccountDisplayName(
+        settings.managedAccountDisplayNames,
+        'codex',
+        accountId,
+        null
+      ),
       activeCodexManagedAccountId: nextActiveId,
       activeCodexManagedAccountIdsByRuntime: nextSelection,
       ...(names ? { managedAccountDisplayNames: names } : {})

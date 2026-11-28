@@ -42,13 +42,18 @@ export function AccountSwitchRowItem({
             <>
               <Check className="size-3.5" />
               <span className="sr-only">
-                {t('auto.components.status.bar.StatusBar.ff0fbe9311', 'Active')}
+                {t('accounts.names.launchDefault', 'Default for new sessions')}
               </span>
             </>
           ) : null}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate">{label}</span>
+          {active ? (
+            <span aria-hidden="true" className="text-2xs text-muted-foreground">
+              {t('accounts.names.launchDefault', 'Default for new sessions')}
+            </span>
+          ) : null}
           {detail ? (
             <span className="truncate text-2xs text-muted-foreground">{detail}</span>
           ) : null}

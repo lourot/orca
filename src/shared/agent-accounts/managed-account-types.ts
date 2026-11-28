@@ -32,6 +32,7 @@ export type CodexManagedAccount = {
 
 export type CodexManagedAccountSummary = {
   id: string
+  displayName?: string
   email: string
   /** The name the user gave this account; the email stays its sign-in identity. */
   displayName?: string
@@ -88,6 +89,7 @@ export type ClaudeManagedAccount = {
 
 export type ClaudeManagedAccountSummary = {
   id: string
+  displayName?: string
   email: string
   /** The name the user gave this account; the email stays its sign-in identity. */
   displayName?: string
@@ -96,6 +98,9 @@ export type ClaudeManagedAccountSummary = {
   authMethod: 'subscription-oauth' | 'unknown'
   organizationUuid?: string | null
   organizationName?: string | null
+  /** The expected identity when the current profile differs or lacks the expected organization. */
+  addedAs?: { email: string; organizationName?: string | null }
+  organizationUnverified?: true
   createdAt: number
   updatedAt: number
   lastAuthenticatedAt: number

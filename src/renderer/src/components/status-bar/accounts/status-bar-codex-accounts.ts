@@ -10,7 +10,8 @@ import { translate } from '@/i18n/i18n'
 import {
   getCodexAccountDisplayDetail,
   getCodexAccountDisplayLabel
-} from '../../../../../shared/agent-accounts/codex-account-display-label'
+} from '@/lib/provider-accounts/codex-account-display-label'
+import { getManagedAccountDisplayName } from '../../../../shared/managed-account-display-names'
 import {
   getCodexStatusRuntimeKey,
   getCodexStatusRuntimeLabel,
@@ -133,14 +134,10 @@ export function buildCodexStatusSwitchGroups(
         ...accountsForTarget.map((account) => ({
           id: account.id,
           label: getCodexAccountDisplayLabel(account, accountsForTarget),
-          name: getManagedAccountPrimaryLabel(account),
-          detail:
-            [
-              account.displayName ? account.email : null,
-              getCodexAccountDisplayDetail(account, accountsForTarget)
-            ]
-              .filter(Boolean)
-              .join(' · ') || null,
+          name: account.displayName ?? account.email,
+          detail: account.displayName
+            ? getCodexAccountDisplayLabel(account, accountsForTarget, false)
+            : getCodexAccountDisplayDetail(account, accountsForTarget),
           active: account.id === activeId,
           runtimeTarget: target
         }))
@@ -206,6 +203,11 @@ function getCodexStatusAccountsFromSettings(
     accounts: settings.codexManagedAccounts
       .map((account) => ({
         id: account.id,
+        displayName: getManagedAccountDisplayName(
+          settings.managedAccountDisplayNames,
+          'codex',
+          account.id
+        ),
         email: account.email,
         ...withCodexDisplayName(settings, account.id),
         managedHomeRuntime: account.managedHomeRuntime ?? 'host',
