@@ -4,9 +4,13 @@ import { Switch } from '../../ui/switch'
 import { useAppStore } from '../../../store/index'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { matchesSettingsSearch } from '../search/settings-search'
-import { getExperimentalSearchEntry } from './experimental-search'
+import { getExperimentalSearchEntry, getForkWorkspaceNameSearchEntry } from './experimental-search'
 import { HiddenExperimentalGroup } from './HiddenExperimentalGroup'
-import { NumberField, SettingsSwitch } from '../form-controls/SettingsFormControls'
+import {
+  NumberField,
+  SettingsSwitch,
+  SettingsSwitchRow
+} from '../form-controls/SettingsFormControls'
 import { translate } from '@/i18n/i18n'
 import { AgentDashboardExperimentalSetting } from '../../dashboard/AgentDashboardExperimentalSetting'
 import { EphemeralVmsExperimentalSetting } from '../virtual-machines/recipes/EphemeralVmsExperimentalSetting'
@@ -49,6 +53,8 @@ export function ExperimentalPane({
   ])
   const agentHibernationEnabled = settings.experimentalAgentHibernation === true
   const newWorktreeCardStyleEnabled = settings.experimentalNewWorktreeCardStyle === true
+  const forkWorkspaceNameEntry = getForkWorkspaceNameSearchEntry()
+  const forkWorkspaceNameEnabled = settings.experimentalForkWorkspaceName === true
   // Use the planner’s clamped millisecond value/default while editing minutes.
   const agentHibernationIdleMinutes = Math.round(
     getEffectiveAgentHibernationIdleMs(settings.agentHibernationIdleMs) / MS_PER_MINUTE
@@ -253,6 +259,19 @@ export function ExperimentalPane({
               }
             />
           </div>
+        </SearchableSetting>
+      ) : null}
+
+      {matchesSettingsSearch(searchQuery, [forkWorkspaceNameEntry]) ? (
+        <SearchableSetting {...forkWorkspaceNameEntry} id="experimental-fork-workspace-name">
+          <SettingsSwitchRow
+            label={forkWorkspaceNameEntry.title}
+            description={forkWorkspaceNameEntry.description}
+            checked={forkWorkspaceNameEnabled}
+            onChange={() =>
+              updateSettings({ experimentalForkWorkspaceName: !forkWorkspaceNameEnabled })
+            }
+          />
         </SearchableSetting>
       ) : null}
 

@@ -137,16 +137,19 @@ export function launchAgentInNewTabWithOutcome(
     agentLaunchChoices = readAgentLaunchPreferencesForWorktree(store, worktreeId).agentLaunchChoices
   ) =>
     planLaunchAgentStartupPrompt({
-      base: resolveAgentStartupPlanInputs({
-        agent,
-        settings: { ...store.settings, agentLaunchChoices },
-        agentArgs,
-        sessionOptions,
-        sessionOptionsYieldToAgentArgs: args.sessionOptionsYieldToAgentArgs,
-        platform: resolvedLaunchPlatform,
-        shell: queuedShell,
-        isRemote
-      }),
+      base: withAgentEnvOverride(
+        resolveAgentStartupPlanInputs({
+          agent,
+          settings: { ...store.settings, agentLaunchChoices },
+          agentArgs,
+          sessionOptions,
+          sessionOptionsYieldToAgentArgs: args.sessionOptionsYieldToAgentArgs,
+          platform: resolvedLaunchPlatform,
+          shell: queuedShell,
+          isRemote
+        }),
+        args.agentEnvOverride
+      ),
       prompt: trimmedPrompt,
       promptDelivery,
       isFollowupPath
@@ -181,7 +184,6 @@ export function launchAgentInNewTabWithOutcome(
   }
 
   const { startupPlan, pasteDraftAfterLaunch, submitPastedPrompt } = buildStartup()
-  let promptDeliveryResult: Promise<{ delivered: boolean; failureNotified: boolean }> | undefined
   if (!startupPlan) {
     return null
   }
@@ -250,6 +252,7 @@ export function launchAgentInNewTabWithOutcome(
     // Native argv prefill skips the paste callback, so seed the chat composer here.
     seedNativeChatLaunchDraftForAgentTab({ tabId: tab.id, agent, text: trimmedPrompt })
   }
+  let promptDeliveryResult: ReturnType<typeof pasteAgentLaunchPromptOnceReady> | undefined
   if (pasteDraftAfterLaunch !== null) {
     const deliveryPromise = pasteAgentLaunchPromptOnceReady({
       worktreeId,
@@ -288,4 +291,12 @@ export function launchAgentInNewTabWithOutcome(
 export function launchAgentInNewTab(args: LaunchAgentInNewTabArgs): LaunchAgentInNewTabResult {
   const result = launchAgentInNewTabWithOutcome(args, false)
   return result && 'refused' in result ? null : result
+}
+
+/** Layers a caller's env (a session fork's CODEX_HOME) over the launch defaults. */
+function withAgentEnvOverride<T extends { agentEnv?: Record<string, string> }>(
+  base: T,
+  override: Record<string, string> | undefined
+): T {
+  return override ? { ...base, agentEnv: { ...base.agentEnv, ...override } } : base
 }

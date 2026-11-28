@@ -128,6 +128,9 @@ export function TerminalPaneSurface({
   const paneOnClient = useAppStore(
     (state) => getKnownExecutionHostIdForWorktree(state, worktreeId) === LOCAL_EXECUTION_HOST_ID
   )
+  const allowForkName = useAppStore(
+    (state) => agentSessionFork !== null && state.settings?.experimentalForkWorkspaceName === true
+  )
   const errorReplacedByStartCard = useWslHostStartCardReplacesPaneError(
     worktreeId,
     activePane
@@ -326,6 +329,7 @@ export function TerminalPaneSurface({
       <TerminalAgentSessionForkDialog
         open={agentSessionFork !== null}
         fork={agentSessionFork}
+        allowForkName={allowForkName}
         onOpenChange={(open) => {
           if (!open) {
             setAgentSessionFork(null)

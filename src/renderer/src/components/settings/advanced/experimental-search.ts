@@ -7,6 +7,21 @@ import { getEphemeralVmsSearchEntry } from '../virtual-machines/recipes/ephemera
 import { getBrowserExtensionsExperimentalSearchEntry } from '../browser/extensions/browser-extensions-experimental-search'
 import { getWslHostsExperimentalSearchEntry } from '../wsl/hosts/wsl-hosts-experimental-search'
 
+/** Keep the Experimental switch and Settings search on the same copy. */
+export function getForkWorkspaceNameSearchEntry(): SettingsSearchEntry {
+  return {
+    title: translate('settings.experimental.forkWorkspaceName.title', 'Name session forks'),
+    description: translate(
+      'settings.experimental.forkWorkspaceName.description',
+      'Choose a workspace name and use it to name the Git branch when forking a terminal agent session.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('settings.experimental.forkWorkspaceName.branch', 'branch'),
+      ...translateSearchKeyword('settings.experimental.forkWorkspaceName.worktree', 'worktree')
+    ]
+  }
+}
+
 export const getExperimentalPaneSearchEntries = createLocalizedCatalog(
   (): SettingsSearchEntry[] => [
     {
@@ -180,6 +195,7 @@ export const getExperimentalPaneSearchEntries = createLocalizedCatalog(
       ]
     },
     getNewWorktreeCardStyleSearchEntry(),
+    getForkWorkspaceNameSearchEntry(),
     getEphemeralVmsSearchEntry(),
     getBrowserExtensionsExperimentalSearchEntry(),
     // Index WSL toggles only on Windows desktops that expose them.
