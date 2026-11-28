@@ -34,6 +34,12 @@ Orca installs its status hooks in the home each launch uses: `~/.codex` for **Sy
 
 - Make `~/.codex` point at your custom home (`ln -s ~/.codex-openai ~/.codex`, after moving any existing `~/.codex` aside), so System default and the wrapper read the same folder.
 
+## Questions while Codex works
+
+An unanswered non-blocking Codex question marks its terminal agent as waiting for input in the sidebar, even while Codex continues working. Existing needs-input notification settings apply.
+
+Answer the question in Codex or use its default Ctrl+] shortcut to skip it. The indicator clears after answering or skipping questions in their default order, sending a plain message, or ending the turn. Codex does not report which question was skipped: navigating to a different question before skipping can leave the indicator waiting until a plain message or the turn ends. Custom skip bindings are not detected. Remote terminals need the updated runtime on their execution host for skip inference.
+
 ## Nested Task subagents
 
 When Codex spawns Task subagents, Orca can show them as child rows under the parent agent on the worktree agent list and [Agent Dashboard](/docs/model/agents-sessions#agent-dashboard). Expand the chevron to see each child; click a child to focus the parent terminal (subagents do not own a separate pane).

@@ -2,6 +2,7 @@ import { detectAgentStatusFromTitle as detectAgentStatusFromTitleDefault } from 
 import { useAppStore } from '@/store'
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
 import { createAgentInterruptInference } from '../agent-interrupt-inference'
+import { routeQuestionAnsweredInference } from '../agent-question-inference-route'
 import { createAgentQuestionAnsweredInference } from '../agent-question-answered-inference'
 import type { AgentInterruptInputIntent } from '../../../../../shared/agent-status/lifecycle/agent-interrupt-intent'
 import { markTerminalBracketedPasteInterrupted } from '../terminal-bracketed-paste'
@@ -60,7 +61,7 @@ export function installInterruptInputIntent(session: ConnectPanePtySession): voi
     paneKey: session.cacheKey,
     getStatusEntry: () => useAppStore.getState().agentStatusByPaneKey[session.cacheKey],
     inferQuestionAnswered: (request) =>
-      window.api.agentStatus.inferQuestionAnswered(request).catch((err) => {
+      routeQuestionAnsweredInference(session.transport.getPtyId(), request).catch((err) => {
         console.warn('[agent-question] inferQuestionAnswered failed:', err)
         return false
       })

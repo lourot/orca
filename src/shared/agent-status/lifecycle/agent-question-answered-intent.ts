@@ -8,6 +8,9 @@ export type AgentQuestionAnsweredInferenceRequest = {
   baselineStateStartedAt: number
   baselinePrompt: string
   baselineAgentType: AgentType | undefined
+  /** Skip inference only; answers arrive through hooks. */
+  codexSkip?: true
+  codexQuestionCallId?: string
 }
 
 /** True for the ask-the-user-a-question tool across agents: Claude's

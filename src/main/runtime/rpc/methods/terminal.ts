@@ -1,5 +1,6 @@
 import { TERMINAL_LIFECYCLE_METHODS } from './terminal/terminal-lifecycle-methods'
 import { TERMINAL_MULTIPLEX_METHODS } from './terminal/terminal-multiplex-method'
+import { TERMINAL_CODEX_QUESTION_SKIP_METHODS } from './terminal/terminal-codex-question-skip-method'
 import { TERMINAL_QUERY_METHODS } from './terminal/terminal-query-methods'
 import { TERMINAL_SEND_METHODS } from './terminal/terminal-send-method'
 import { TERMINAL_CLAUDE_AGENT_VIEW_METHODS } from './terminal/terminal-claude-agent-view-method'
@@ -20,5 +21,6 @@ export const TERMINAL_METHODS = [
   ...TERMINAL_SUBSCRIBE_METHODS,
   ...TERMINAL_VIEWPORT_METHODS_AFTER_STREAMS,
   ...TERMINAL_VIEWER_COLORS_METHODS,
-  ...TERMINAL_CLAUDE_AGENT_VIEW_METHODS
+  ...TERMINAL_CLAUDE_AGENT_VIEW_METHODS,
+  ...TERMINAL_CODEX_QUESTION_SKIP_METHODS
 ]

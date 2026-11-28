@@ -45,4 +45,28 @@ describe('paired/mobile Codex status while a /side chat is shown', () => {
     })
     expect(out).toBeNull()
   })
+
+  it.each([false, true])(
+    'retains an async question under working title only for its current process (replaced: %s)',
+    (replaced) => {
+      const hookAt = 1_000_000
+      const status = {
+        ...runningExec(hookAt, 'codex'),
+        state: 'waiting' as const,
+        mainAgent: { state: 'waiting' as const, stateStartedAt: hookAt },
+        toolName: 'request_user_input_async',
+        interactivePrompt: JSON.stringify({ questions: [{ title: 'Choose?' }] })
+      }
+      const out = renewRuntimeMobileAgentStatusFromPtyTitle(status, {
+        ...sideChatIdlePty(hookAt),
+        lastAgentStatus: 'working',
+        lastOscTitle: 'Working',
+        providerGenerationResetAtEpochMs: replaced ? hookAt + 1 : hookAt - 1
+      })
+      expect(out?.state).toBe(replaced ? 'working' : 'waiting')
+      if (!replaced) {
+        expect(out).toBe(status)
+      }
+    }
+  )
 })

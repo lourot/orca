@@ -149,4 +149,42 @@ describe('agent question-answered inference', () => {
       expect(inferQuestionAnswered).not.toHaveBeenCalled()
     }
   })
+
+  it.each(['\x1d', '\x1b[93;5u', '\x1b[93;5:1u', '\x1b[27;5;93~'])(
+    'reports a Codex async skip for %j',
+    (data) => {
+      const { inference, inferQuestionAnswered } = makeInference(
+        makeWaitingQuestionEntry({
+          agentType: 'codex',
+          toolName: 'request_user_input_async',
+          interactivePrompt: JSON.stringify({ codexCallId: 'call-test' })
+        })
+      )
+      inference.observeSentTerminalInput(data)
+      expect(inferQuestionAnswered).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ codexSkip: true, baselineAgentType: 'codex' })
+      )
+    }
+  )
+
+  it.each([
+    { agentType: 'claude', toolName: 'AskUserQuestion' },
+    { agentType: 'codex', toolName: 'request_user_input' },
+    {
+      agentType: 'codex',
+      toolName: 'request_user_input_async',
+      interactivePrompt: JSON.stringify({ codexCallId: 'call-test' }),
+      state: 'working'
+    },
+    {
+      agentType: 'codex',
+      toolName: 'request_user_input_async',
+      interactivePrompt: JSON.stringify({ codexCallId: 'call-test' }),
+      updatedAt: -100_000_000
+    }
+  ] as const)('refuses a skip for an unrelated or stale row: %j', (overrides) => {
+    const { inference, inferQuestionAnswered } = makeInference(makeWaitingQuestionEntry(overrides))
+    inference.observeSentTerminalInput('\x1d')
+    expect(inferQuestionAnswered).not.toHaveBeenCalled()
+  })
 })
