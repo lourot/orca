@@ -24,24 +24,7 @@ export type PendingWorktreeRemovals = ReadonlyMap<string, WorktreeRemovalRecord>
 
 const NO_PENDING_REMOVALS: PendingWorktreeRemovals = new Map()
 
-async function matchesRecordedMarker(
-  worktreePath: string,
-  record: Pick<WorktreeRemovalRecord, 'gitdir'>
-): Promise<boolean> {
-  try {
-    const marker = await readCheckoutMarkerState(worktreePath)
-    if (record.gitdir !== undefined) {
-      return (
-        marker.kind === 'absent' || (marker.kind === 'file' && marker.identity === record.gitdir)
-      )
-    }
-    return marker.kind === 'absent'
-  } catch {
-    return true
-  }
-}
-
-/** Keep unregistered removal leftovers visible until the folder disappears or a different checkout replaces it. */
+/** Keep failed removals visible until their remaining cleanup is done or a different checkout takes over. */
 export async function withUnregisteredRemovalCheckouts(
   repoId: string,
   gitWorktrees: GitWorktreeInfo[]
@@ -52,26 +35,19 @@ export async function withUnregisteredRemovalCheckouts(
       .filter((record) => record.repoId === repoId)
       .map((record) => [canonicalWorktreePath(record.worktreePath), record] as const)
   )
-  // Without this repo's failures every row is unchanged; skip canonicalizing each path.
-  if (failures.size > 0) {
-    gitWorktrees = await Promise.all(
-      gitWorktrees.map(async (row) => {
-        const record = failures.get(canonicalWorktreePath(row.path))
-        if (!record) {
-          return row
-        }
-        if (isRecordedCheckout(row, record) && (await matchesRecordedMarker(row.path, record))) {
-          return { ...row, removalError: record.failure?.message }
-        }
-        failedWorktreeRemovals.delete(record.worktreeId)
-        droppedFailure = true
-        return row
-      })
-    )
-  }
-  const unlisted = [
-    ...new Map([...pendingWorktreeRemovals, ...failedWorktreeRemovals]).values()
-  ].filter(
+  gitWorktrees = gitWorktrees.map((row) => {
+    const record = failures.get(canonicalWorktreePath(row.path))
+    if (!record) {
+      return row
+    }
+    if (!record.failure?.needsFinalization && isRecordedCheckout(row, record)) {
+      return { ...row, removalError: record.failure?.message }
+    }
+    failedWorktreeRemovals.delete(record.worktreeId)
+    droppedFailure = true
+    return row
+  })
+  const unlisted = [...pendingWorktreeRemovals.values(), ...failedWorktreeRemovals.values()].filter(
     (record) =>
       record.repoId === repoId &&
       !gitWorktrees.some((worktree) => areWorktreePathsEqual(worktree.path, record.worktreePath))
@@ -79,11 +55,11 @@ export async function withUnregisteredRemovalCheckouts(
   const leftovers: GitWorktreeInfo[] = []
   for (const record of unlisted) {
     const failed = failedWorktreeRemovals.get(record.worktreeId) === record
+    const checkoutExists = await worktreeCheckoutExists(record.worktreePath)
     if (
-      record.trashPath
-        ? await worktreeCheckoutExists(record.trashPath)
-        : (!failed && (await worktreeCheckoutExists(record.worktreePath))) ||
-          (failed && (await isUnregisteredRemovalLeftover(record.repoPath, record.worktreePath)))
+      checkoutExists
+        ? !failed || (await isUnregisteredRemovalLeftover(record.repoPath, record.worktreePath))
+        : record.failure?.needsFinalization
     ) {
       leftovers.push({
         path: record.worktreePath,
@@ -91,7 +67,7 @@ export async function withUnregisteredRemovalCheckouts(
         branch: record.branch ? `refs/heads/${record.branch}` : '',
         isBare: false,
         isMainWorktree: false,
-        ...(record.failure ? { removalError: record.failure.message } : {})
+        ...(failed && record.failure ? { removalError: record.failure.message } : {})
       })
     } else if (failed) {
       failedWorktreeRemovals.delete(record.worktreeId)

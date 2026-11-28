@@ -59,7 +59,10 @@ export async function loadWorktreeRemovalRecords(
   for (const record of await readWorktreeRemovalRecords(directory)) {
     if (record.failure) {
       // Removed repos have no listing to clear a failed-removal record.
-      if (hasRepo(record.repoId)) {
+      if (
+        hasRepo(record.repoId) &&
+        (record.failure.needsFinalization || (await worktreeCheckoutExists(record.worktreePath)))
+      ) {
         failedWorktreeRemovals.set(record.worktreeId, record)
       } else {
         droppedFailure = true
@@ -147,12 +150,21 @@ export function retryFailedWorktreeRemoval(
     return waitForPendingWorktreeRemoval(worktreeId, hostId, deleteBranch)
   }
   assertAcceptedBranchChoice(failed, deleteBranch)
-  const release = worktreeRemovalLifetime.acquirePreparation()
-  try {
-    const { failure: _failure, ...original } = failed
-    const record: WorktreeRemovalRecord = {
-      ...original,
-      force: force ?? original.force
+  const { failure: _failure, ...original } = failed
+  // Keep the failure on disk during finalization. A restart (even into an older build) must not resume it as a checkout delete.
+  const record: WorktreeRemovalRecord = failed.failure?.needsFinalization
+    ? { ...failed }
+    : { ...original, force: force ?? original.force }
+  const settlement = addPendingRemoval(record)
+  const job = jobFor(record)
+  const leftoverOnly: BackgroundWorktreeRemovalJob = {
+    ...job,
+    run: async (stopSignal) => {
+      // A newly registered checkout at this path needs a fresh delete, not the leftover's recorded choices.
+      if (await isCheckoutRegistered(record)) {
+        throw differentCheckoutAtPathError(record.worktreePath)
+      }
+      return job.run(stopSignal)
     }
     const settlement = addPendingRemoval(record)
     const job = jobFor(record)

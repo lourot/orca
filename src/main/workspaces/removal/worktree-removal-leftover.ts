@@ -19,15 +19,11 @@ import type { WorktreeRemovalRecord } from './worktree-removal-records'
 import type { CheckoutRegistrationAfterTrash } from './worktree-registration-after-trash'
 import { areWorktreePathsEqual } from '../../git/worktrees/catalog/worktree-path-comparison'
 import { CLIENT_REMOVAL_HOME } from './worktree-removal-home-guard'
-import { listWorktreesStrict as listUncachedWorktreesStrict } from '../../git/worktrees/catalog/worktree-listing'
 import {
   failedWorktreeRemovals,
   persistWorktreeRemovalRecords,
   worktreeCheckoutExists
 } from './worktree-removal-table'
-import type { LocalWorktreeFilesystemOptions } from './local-worktree-filesystem'
-import { readCheckoutMarkerState } from './worktree-removal-gitdir-identity'
-import { waitForWorktreeRemovalAcceptance } from './worktree-removal-settlement'
 import {
   assertWorktreeDoesNotContainRegisteredWorktree,
   canSafelyRemoveOrphanedWorktreeDirectory,
@@ -217,51 +213,19 @@ export async function retryFailedRemovalUnlessRegistered(
   retry: () => Promise<RemoveWorktreeResult> | undefined,
   force?: boolean
 ): Promise<boolean> {
-  if (registeredWorktrees.some((worktree) => areWorktreePathsEqual(worktree.path, worktreePath))) {
-    return false
-  }
   const failed = failedWorktreeRemovals.get(worktreeId)
-  if (failed && !failed.trashPath) {
-    const leftover = await assertUnregisteredLeftoverRemovable(
-      failed.repoPath,
-      failed.worktreePath,
-      registeredWorktrees
-    )
-    try {
-      if (leftover) {
-        await assertLeftoverIsRecordedCheckout(failed, localOptions)
-      }
-    } catch (error) {
-      // The recorded intent no longer describes this folder; the next delete starts fresh instead of looping on the refusal.
-      if (failed.gitdir && failedWorktreeRemovals.delete(worktreeId)) {
-        void persistWorktreeRemovalRecords()
-      }
-      throw error
+  if (registeredWorktrees.some((worktree) => areWorktreePathsEqual(worktree.path, worktreePath))) {
+    if (failed?.failure?.needsFinalization) {
+      failedWorktreeRemovals.delete(worktreeId)
+      await persistWorktreeRemovalRecords()
+      throw differentCheckoutAtPathError(worktreePath)
     }
-    if (leftover && !(force ?? failed.force)) {
-      throw new Error(ORPHANED_WORKTREE_DIRECTORY_MESSAGE)
-    }
-  }
-  if (retry() === undefined) {
     return false
   }
-  await waitForWorktreeRemovalAcceptance(worktreeId)
-  return true
-}
-
-/** Package a local removal outcome; a path Git lists, or one it could not rule out, keeps records and suppresses preservedBranch and `removed`. */
-export function worktreeRemovalOutcome(
-  result: RemoveWorktreeResult | undefined,
-  registration: CheckoutRegistrationAfterTrash
-): { result: RemoveWorktreeResult; notifyRemoved: boolean } {
-  if (registration === 'absent') {
-    return { result: result ?? {}, notifyRemoved: true }
-  }
-  return {
-    result:
-      registration === 'unknown'
-        ? { replacementCheckoutAtPath: true, replacementCheckoutUnconfirmed: true }
-        : { replacementCheckoutAtPath: true },
-    notifyRemoved: false
+  if (
+    failed &&
+    (failed.failure?.needsFinalization || !usesNativeWindowsRemoval(worktreePath, localOptions))
+  ) {
+    await assertUnregisteredCheckoutGone(failed.worktreePath, registeredWorktrees)
   }
 }
