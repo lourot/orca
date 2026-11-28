@@ -136,6 +136,16 @@ thousands of module requests, so the first render and full reloads are faster. W
 pending, a newly opened pop-out, space, or web window may briefly get placeholder HTML. If the
 renderer misbehaves, set `ORCA_DEV_BUNDLED=0` (PowerShell: `$env:ORCA_DEV_BUNDLED='0'`) and report it.
 
+Bundled dev reloads the renderer when project modules change their runtime imports or exports,
+or when modules are created or deleted. It waits for a successful rebuild before reloading;
+ordinary component-body, CSS and type-only edits retain HMR. A reload can reset temporary UI
+state. Edits to `.cjs`/`.cts` inputs also reload. The policy is conservative: a structural
+change makes each connected client reload on its next bundled update, even if it did not
+load that particular module. Only pages with the injected reload bridge register; workers
+keep Vite's normal behavior. This guard uses Vite 8.4's per-client bundled-update protocol: run
+`tests/e2e/renderer-bundled-hmr.spec.ts` when updating Vite or Rolldown. Restart `pnpm dev`
+once after changing the guard's configuration so the running server loads it.
+
 Vite and its Rolldown dependency are pinned together. Keep Rolldown within Vite's declared range
 when updating either package so Vite can rewrite its generated preload markers.
 
