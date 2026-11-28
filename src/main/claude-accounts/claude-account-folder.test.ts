@@ -29,7 +29,11 @@ vi.mock('../macos-keychain/generic-password', () => ({
   }
 }))
 
-import { readClaudeFolderLoginAsync, removeClaudeAccountFolder } from './claude-account-folder'
+import {
+  readClaudeFolderLoginAfterSignIn,
+  readClaudeFolderLoginAsync,
+  removeClaudeAccountFolder
+} from './claude-account-folder'
 
 import { claudeKeychainService } from './keychain'
 
@@ -67,6 +71,22 @@ describe('claude account folder', () => {
     expect((await readClaudeFolderLoginAsync(stateFile))?.email).toBe('b@example.test')
     rmSync(stateFile)
     await expect(readClaudeFolderLoginAsync(stateFile)).resolves.toBeNull()
+  })
+
+  it('checks the new organization after sign-in even when size and timestamp did not change', async () => {
+    const stateFile = join(fixture().home, '.claude.json')
+    const timestamp = new Date('2026-01-01T00:00:00Z')
+    const signIn = (organizationUuid: string): void => {
+      writeFileSync(
+        stateFile,
+        JSON.stringify({ oauthAccount: { emailAddress: 'seat@example.test', organizationUuid } })
+      )
+      utimesSync(stateFile, timestamp, timestamp)
+    }
+    signIn('seat-a')
+    expect((await readClaudeFolderLoginAsync(stateFile))?.organizationUuid).toBe('seat-a')
+    signIn('seat-b')
+    expect(readClaudeFolderLoginAfterSignIn(stateFile)?.organizationUuid).toBe('seat-b')
   })
 
   // A real symlink needs Developer Mode on Windows (EPERM otherwise).

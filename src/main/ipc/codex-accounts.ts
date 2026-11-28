@@ -54,6 +54,12 @@ export function registerCodexAccountHandlers(
     forgetStaleCodexPanes(args.ptyIds.filter((ptyId): ptyId is string => typeof ptyId === 'string'))
   })
   ipcMain.handle('codexAccounts:list', () => codexAccounts.listAccounts())
+  ipcMain.handle(
+    'codexAccounts:rename',
+    (_event, args: { accountId: string; displayName: string }) => {
+      codexAccounts.renameAccount(args?.accountId, args?.displayName)
+    }
+  )
   ipcMain.handle('codexAccounts:add', (_event, args?: CodexAccountAddTarget) =>
     codexAccounts.addAccount(args)
   )

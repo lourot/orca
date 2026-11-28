@@ -42,6 +42,7 @@ export const PAIRED_DESKTOP_METHODS = [
   'accounts.consumeCodexResetCredit',
   'accounts.list',
   'accounts.selectClaude',
+  'accounts.renameSaved',
   'accounts.selectCodex',
   'accounts.selectCodexForTarget',
   'accounts.subscribe',

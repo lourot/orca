@@ -25,7 +25,7 @@ import type { CodexResetCreditExpectedScope } from '../../shared/codex-reset-cre
 import type { CommitMessageAgentEnvironmentResolvers } from '../text-generation/commit-message-agent-environment'
 import {
   getClaudeSelectionTargetForAccount,
-  getSelectedClaudeAccountIdForTarget,
+  getSelectedClaudeSummaryIdForTarget,
   type ClaudeAccountSelectionTarget
 } from '../claude-accounts/runtime-selection'
 import {
@@ -35,6 +35,7 @@ import {
 import type { HostClaudeProfileRefresh } from './host-claude-profile-refresh'
 import { HostAccountLaunchEnvState } from './host-account-launch-env-state'
 import type { RuntimeNotifier } from './runtime-notifier-contract'
+import { AccountRenameObservers } from './account-rename-observers'
 
 export type RuntimeAccountServices = {
   claudeAccounts: ClaudeAccountService
@@ -65,6 +66,15 @@ export type CodexRateLimitResetRpcResult = {
 type ClaudeSelectionNotifier = Pick<RuntimeNotifier, 'claudeAccountSelected'>
 
 export class RuntimeAccountController {
+  private readonly accountRenames = new AccountRenameObservers()
+
+  renameSavedAccount(provider: 'claude' | 'codex', accountId: string, name: string): void {
+    const services = this.requireServices()
+    const accounts = provider === 'claude' ? services.claudeAccounts : services.codexAccounts
+    if (accounts.renameAccount(accountId, name)) {
+      this.accountRenames.publish()
+    }
+  }
   private services: RuntimeAccountServices | null = null
   private commitMessageAgentEnvironment: CommitMessageAgentEnvironmentResolvers | null = null
   private readonly hostAccounts = new HostAccountLaunchEnvState(() => this.services !== null)
@@ -122,22 +132,19 @@ export class RuntimeAccountController {
   }
 
   getSnapshot(): AccountsSnapshot {
-    const { claudeAccounts, codexAccounts, rateLimits } = this.requireServices()
-    return {
-      ...this.dataAccountsSnapshot(),
-      claude: claudeAccounts.listAccounts(),
-      codex: codexAccounts.listAccounts(),
-      rateLimits: rateLimits.getState()
-    }
+    return { ...this.providerAccountsSnapshot(), ...this.dataAccountsSnapshot() }
   }
 
   getStreamSnapshot(): AccountsSnapshot {
+    return { ...this.providerAccountsSnapshot(), ...this.streamDataAccountsSnapshot() }
+  }
+
+  private providerAccountsSnapshot(rateLimitsOverride?: RateLimitState): AccountsSnapshot {
     const { claudeAccounts, codexAccounts, rateLimits } = this.requireServices()
     return {
-      ...this.streamDataAccountsSnapshot(),
       claude: claudeAccounts.listAccounts(),
       codex: codexAccounts.listAccounts(),
-      rateLimits: rateLimits.getState()
+      rateLimits: rateLimitsOverride ?? rateLimits.getState()
     }
   }
 
@@ -221,8 +228,8 @@ export class RuntimeAccountController {
       : { runtime: 'host' }
     this.getNotifier()?.claudeAccountSelected?.({
       target,
-      before: { state: before, accountId: selectedClaudeAccountId(before, target) },
-      after: { state: after, accountId: selectedClaudeAccountId(after, target) }
+      before: { state: before, accountId: getSelectedClaudeSummaryIdForTarget(before, target) },
+      after: { state: after, accountId: getSelectedClaudeSummaryIdForTarget(after, target) }
     })
     return after
   }
@@ -303,18 +310,20 @@ export class RuntimeAccountController {
 
   onChanged(listener: (snapshot: AccountsSnapshot) => void): () => void {
     const services = this.requireServices()
+    const unsubscribeRename = this.accountRenames.subscribe(() =>
+      listener(this.getStreamSnapshot())
+    )
     const unsubscribeData = hasAppEnvironment()
       ? getManagedDataAccountService().onChanged(() => listener(this.getStreamSnapshot()))
       : () => {}
     const unsubscribeUsage = services.rateLimits.onStateChange((rateLimits) => {
       listener({
-        ...this.streamDataAccountsSnapshot(),
-        claude: services.claudeAccounts.listAccounts(),
-        codex: services.codexAccounts.listAccounts(),
-        rateLimits
+        ...this.providerAccountsSnapshot(rateLimits),
+        ...this.streamDataAccountsSnapshot()
       })
     })
     return () => {
+      unsubscribeRename()
       unsubscribeData()
       unsubscribeUsage()
     }
@@ -330,17 +339,4 @@ export class RuntimeAccountController {
     }
     return this.services
   }
-}
-
-function selectedClaudeAccountId(
-  state: ClaudeRateLimitAccountsState,
-  target: ClaudeAccountSelectionTarget
-): string | null {
-  return getSelectedClaudeAccountIdForTarget(
-    {
-      activeClaudeManagedAccountId: state.activeAccountId,
-      activeClaudeManagedAccountIdsByRuntime: state.activeAccountIdsByRuntime
-    },
-    target
-  )
 }

@@ -117,6 +117,31 @@ function fixture() {
 }
 
 describe('selective SQLite settings persistence', () => {
+  it('preserves a saved account name and its independently selected ID on reload', () => {
+    const { store, reopen } = fixture()
+    const account = {
+      id: 'enterprise-seat',
+      email: 'seat@example.test',
+      managedAuthPath: '/example/home',
+      authMethod: 'subscription-oauth' as const,
+      createdAt: 1,
+      updatedAt: 1,
+      lastAuthenticatedAt: 1
+    }
+    store.updateSettings({
+      claudeManagedAccounts: [account],
+      activeClaudeManagedAccountId: account.id,
+      activeClaudeManagedAccountIdsByRuntime: { host: account.id, wsl: {} },
+      managedAccountDisplayNames: { claude: { [account.id]: 'Enterprise' } }
+    })
+    store.flushOrThrow()
+    expect(reopen().getSettings()).toMatchObject({
+      claudeManagedAccounts: [account],
+      activeClaudeManagedAccountIdsByRuntime: { host: account.id, wsl: {} },
+      managedAccountDisplayNames: { claude: { [account.id]: 'Enterprise' } }
+    })
+  })
+
   it.each(['sync', 'async'] as const)(
     'saves settings through the %s barrier without rewriting history or unknown domains',
     async (mode) => {

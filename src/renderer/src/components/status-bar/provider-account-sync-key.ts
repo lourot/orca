@@ -62,6 +62,7 @@ export function getClaudeAccountSettings(
   }
   const next: ClaudeAccountSettings = {
     claudeManagedAccounts: settings.claudeManagedAccounts,
+    managedAccountDisplayNames: settings.managedAccountDisplayNames,
     activeClaudeManagedAccountId: settings.activeClaudeManagedAccountId,
     activeClaudeManagedAccountIdsByRuntime: settings.activeClaudeManagedAccountIdsByRuntime
   }

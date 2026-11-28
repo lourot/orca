@@ -22,6 +22,10 @@ Orca fetches your Claude usage from Anthropic with your existing Claude Code log
 
 Orca supports multiple Claude accounts and can swap between them in one click, matching the Codex flow. Switching accounts works even with live Claude sessions running — Orca holds the in-progress switch behind a guard so you don't trigger overlapping auth refreshes. See [Hot-swap Codex accounts](/docs/agents/codex-hot-swap) — the Claude flow is identical in shape.
 
+In **Settings → Accounts**, use **Rename** to tell saved accounts apart, even if they share an email. The selected account is the default for new sessions; running terminals follow your account-switch restart preference.
+
+Use **Sign in again** on the saved account row to reconnect it. `/login` inside Claude can change the login stored in that profile. If Orca detects a different organization, the row shows the sign-in it found and the one it expected. Sign in again with the expected organization to resolve the mismatch.
+
 ## Subagents and teams
 
 Background subagents and Agent Teams teammates can show as expandable child rows under the lead agent in the worktree agent list and [Agent Dashboard](/docs/model/agents-sessions#agent-dashboard). Selecting a child focuses the lead terminal.

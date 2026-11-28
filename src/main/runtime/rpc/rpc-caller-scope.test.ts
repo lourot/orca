@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { OrcaRuntimeService } from '../orca-runtime'
 import type { RpcRequest, RpcResponse } from './core'
 import { RpcDispatcher } from './dispatcher'
+import { ALL_RPC_METHODS } from './methods'
 import type { RpcCallerScope } from './rpc-caller-scope'
 
 const PAIRED: RpcCallerScope = { kind: 'runtime-paired', grants: [] }
@@ -27,6 +28,11 @@ function errorCode(response: RpcResponse): string | null {
 }
 
 describe('paired runtime clients', () => {
+  it('classifies saved account renames as account administration', () => {
+    expect(
+      ALL_RPC_METHODS.find((method) => method.name === 'accounts.renameSaved')?.permission
+    ).toBe('accounts-admin')
+  })
   it('cannot drive the desktop without a pairing-time grant', async () => {
     const response = await dispatchAs(PAIRED, 'computer.click', { app: 'Finder' })
     expect(errorCode(response)).toBe('forbidden')

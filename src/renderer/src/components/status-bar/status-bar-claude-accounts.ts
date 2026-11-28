@@ -2,6 +2,12 @@ import type { GlobalSettings } from '../../../../shared/global-settings-types'
 import type { ClaudeRateLimitAccountsState } from '../../../../shared/managed-account-types'
 import { translate } from '@/i18n/i18n'
 import {
+  claudeAccountIdentityLabel,
+  claudeAccountMismatchLabel,
+  claudeSavedAccountPrimaryLabel
+} from '@/lib/claude-account-identity-label'
+import { getManagedAccountDisplayName } from '../../../../shared/managed-account-display-names'
+import {
   getCodexStatusRuntimeKey,
   getCodexStatusRuntimeLabel,
   getCodexStatusWslKey,
@@ -92,7 +98,15 @@ export function buildClaudeStatusSwitchGroups(
         },
         ...accountsForTarget.map((account) => ({
           id: account.id,
-          label: account.email,
+          label: claudeSavedAccountPrimaryLabel(account),
+          detail: account.addedAs
+            ? undefined
+            : account.displayName
+              ? claudeAccountIdentityLabel(account)
+              : account.organizationName
+                ? account.email
+                : undefined,
+          mismatch: claudeAccountMismatchLabel(account),
           active: account.id === activeId,
           runtimeTarget: target,
           ...(account.needsSignIn
@@ -151,6 +165,7 @@ export type ClaudeAccountSettings = Pick<
   | 'claudeManagedAccounts'
   | 'activeClaudeManagedAccountIdsByRuntime'
   | 'activeClaudeManagedAccountId'
+  | 'managedAccountDisplayNames'
 >
 
 function getClaudeStatusAccountsFromSettings(
@@ -164,21 +179,24 @@ function getClaudeStatusAccountsFromSettings(
   const hostRows = new Map(runtimeState.accounts.map((account) => [account.id, account]))
   return {
     accounts: settings.claudeManagedAccounts
-      .map(
-        (account): ClaudeStatusAccount =>
-          hostRows.get(account.id) ?? {
-            id: account.id,
-            email: account.email,
-            managedAuthRuntime: account.managedAuthRuntime ?? 'host',
-            wslDistro: account.wslDistro ?? null,
-            authMethod: account.authMethod ?? 'unknown',
-            organizationUuid: account.organizationUuid ?? null,
-            organizationName: account.organizationName ?? null,
-            createdAt: account.createdAt,
-            updatedAt: account.updatedAt,
-            lastAuthenticatedAt: account.lastAuthenticatedAt
-          }
-      )
+      .map((account): ClaudeStatusAccount => ({
+        id: account.id,
+        email: account.email,
+        managedAuthRuntime: account.managedAuthRuntime ?? 'host',
+        wslDistro: account.wslDistro ?? null,
+        authMethod: account.authMethod ?? 'unknown',
+        organizationUuid: account.organizationUuid ?? null,
+        organizationName: account.organizationName ?? null,
+        createdAt: account.createdAt,
+        updatedAt: account.updatedAt,
+        lastAuthenticatedAt: account.lastAuthenticatedAt,
+        ...hostRows.get(account.id),
+        displayName: getManagedAccountDisplayName(
+          settings.managedAccountDisplayNames,
+          'claude',
+          account.id
+        )
+      }))
       .sort((a, b) => b.updatedAt - a.updatedAt),
     activeAccountId:
       settings.activeClaudeManagedAccountIdsByRuntime?.host ??

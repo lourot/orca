@@ -4,7 +4,7 @@ import type {
   ClaudeRateLimitAccountsState,
   ClaudeSignInRequest
 } from '../../shared/managed-account-types'
-import { claudeStateFile, readClaudeFolderLogin } from './claude-account-folder'
+import { claudeStateFile, readClaudeFolderLoginAfterSignIn } from './claude-account-folder'
 import type {
   ClaudeAccountRuntime,
   ClaudeAccountSelection,
@@ -13,6 +13,11 @@ import type {
 } from './claude-account-selection'
 import type { ClaudeCommandConfig } from './claude-command-process'
 import { findDuplicateClaudeAccount } from './claude-duplicate-account'
+import {
+  compareClaudeOrganization,
+  describeClaudeLogin,
+  isDifferentClaudeLogin
+} from './claude-saved-login'
 import {
   getClaudeSelectionTargetForAccount,
   normalizeClaudeAccountSelectionTarget,
@@ -88,7 +93,7 @@ export class ClaudeAccountRegistration {
     const target = saved ? getClaudeSelectionTargetForAccount(saved) : signInTarget(signIn)
     // Merge onboarding into the state file created by login.
     const folder = await runtimeAuth.prepareAccountFolder(signIn.accountId, target)
-    const login = readClaudeFolderLogin(claudeStateFile(folder.readPath))
+    const login = readClaudeFolderLoginAfterSignIn(claudeStateFile(folder.readPath))
     if (!login) {
       throw new Error(notSignedInMessage)
     }
@@ -97,17 +102,31 @@ export class ClaudeAccountRegistration {
       managedAuthRuntime: target.runtime ?? 'host',
       wslDistro: target.runtime === 'wsl' ? (target.wslDistro ?? null) : null
     } as const
-    if (
-      !saved &&
-      // Compare current folder logins; saved identities may be stale.
-      findDuplicateClaudeAccount(selection.list().accounts, {
-        email: login.email,
-        organizationUuid: login.organizationUuid,
-        ...scope
-      })
-    ) {
+    const organizationMatch = saved ? compareClaudeOrganization(saved, login) : 'unknown'
+    const duplicate =
+      (!saved || (organizationMatch === 'unknown' && !!login.organizationUuid)) &&
+      findDuplicateClaudeAccount(
+        selection.list().accounts.filter((entry) => entry.id !== signIn.accountId),
+        {
+          email: login.email,
+          organizationUuid: login.organizationUuid,
+          ...scope
+        }
+      )
+    if (!saved && duplicate) {
       await runtimeAuth.removeAccountFolder(signIn.accountId, target)
       throw new Error('This Claude account is already added.')
+    }
+    if (saved && (isDifferentClaudeLogin(saved, login) || duplicate)) {
+      // Claude has already written the profile; do not adopt that login as the saved identity.
+      throw new Error(
+        `Claude signed in as ${describeClaudeLogin(login)}. Sign in again as ${describeClaudeLogin(saved)}.`
+      )
+    }
+    if (saved?.organizationUuid?.trim() && organizationMatch === 'unknown') {
+      throw new Error(
+        `Claude did not report an organization. Sign in again as ${describeClaudeLogin(saved)}.`
+      )
     }
     const now = Date.now()
     selection.saveSettings({

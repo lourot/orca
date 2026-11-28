@@ -240,14 +240,16 @@ describe('ClaudeAccountService', () => {
     }
   )
 
-  it('relabels a saved account signed in again under another login', async () => {
-    const f = fixture()
+  it('does not rebind a saved account to a different email in the same organization', async () => {
+    const saved = account('b', { organizationUuid: 'enterprise-org' })
+    const f = fixture([account('a'), saved])
     const begun = await f.service.beginSignIn({ accountId: 'b' })
-    f.signIn('b', 'other@example.test')
-    await f.service.finishSignIn(begun)
-    expect(f.settings().claudeManagedAccounts.find((entry) => entry.id === 'b')).toMatchObject({
+    f.signIn('b', 'other@example.test', 'enterprise-org')
+    await expect(f.service.finishSignIn(begun)).rejects.toThrow(saved.email)
+    expect(f.settings().claudeManagedAccounts.find((entry) => entry.id === 'b')).toEqual(saved)
+    expect(f.service.listAccounts().accounts.find((entry) => entry.id === 'b')).toMatchObject({
       email: 'other@example.test',
-      createdAt: 1
+      addedAs: { email: saved.email }
     })
   })
 
@@ -483,6 +485,63 @@ describe('ClaudeAccountService', () => {
     await expect(f.service.reauthenticateAccount('b')).rejects.toThrow('cancelled')
     expect(f.runtimeAuth.removeAccountFolder).not.toHaveBeenCalled()
     expect(f.settings().claudeManagedAccounts.map((entry) => entry.id)).toEqual(['a', 'b'])
+  })
+
+  it.each([
+    ['team-org', 'addedAs'],
+    ['unlisted-org', 'addedAs'],
+    [undefined, 'organizationUnverified']
+  ] as const)('preserves the saved seat when reconnect returns %s', async (returnedOrg, status) => {
+    const email = 'seat@example.test'
+    const team = account('a', { email, organizationUuid: 'team-org', organizationName: 'Team' })
+    const enterprise = account('b', {
+      email,
+      organizationUuid: 'enterprise-org',
+      organizationName: 'Enterprise'
+    })
+    const f = fixture([team, enterprise])
+    f.signIn('a', email, team.organizationUuid ?? undefined)
+    f.service.renameAccount('b', 'Enterprise seat')
+    f.runLogin.mockImplementationOnce(async () => {
+      f.signIn('b', email, returnedOrg)
+      return ''
+    })
+
+    await expect(f.service.reauthenticateAccount('b')).rejects.toThrow('Enterprise')
+    expect(f.settings().claudeManagedAccounts).toEqual([team, enterprise])
+    expect(f.service.listAccounts().accounts.find((row) => row.id === 'b')).toMatchObject({
+      displayName: 'Enterprise seat',
+      organizationUuid: returnedOrg ?? null
+    })
+    expect(f.service.listAccounts().accounts.find((row) => row.id === 'b')).toHaveProperty(status)
+    expect(f.runtimeAuth.syncForCurrentSelection).not.toHaveBeenCalled()
+    expect(f.runtimeAuth.removeAccountFolder).not.toHaveBeenCalled()
+  })
+
+  it('stores same-email names and the selected ID independently, without signing in on rename', async () => {
+    const email = 'seat@example.test'
+    const team = account('a', { email, organizationUuid: 'team-org' })
+    const enterprise = account('b', { email, organizationUuid: 'enterprise-org' })
+    const f = fixture([team, enterprise])
+    f.signIn('a', email, 'team-org')
+    f.signIn('b', email, 'enterprise-org')
+    await f.service.selectAccount('b')
+    f.runtimeAuth.syncForCurrentSelection.mockClear()
+    f.service.renameAccount('b', 'Enterprise')
+    f.service.renameAccount('a', 'Team')
+
+    expect(f.service.listAccounts()).toMatchObject({
+      activeAccountId: 'b',
+      accounts: [
+        { id: 'a', email, displayName: 'Team' },
+        { id: 'b', email, displayName: 'Enterprise' }
+      ]
+    })
+    expect(f.settings().claudeManagedAccounts).toEqual([team, enterprise])
+    expect(f.runLogin).not.toHaveBeenCalled()
+    expect(f.runtimeAuth.syncForCurrentSelection).not.toHaveBeenCalled()
+    await f.service.removeAccount('a')
+    expect(f.settings().managedAccountDisplayNames?.claude).toEqual({ b: 'Enterprise' })
   })
 
   it('clears the selection, republishes, then deletes the folder on remove', async () => {

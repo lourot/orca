@@ -1,7 +1,8 @@
 import type { GlobalSettings } from '../../shared/global-settings-types'
 import type {
   ClaudeManagedAccount,
-  ClaudeManagedAccountRuntimeSelection
+  ClaudeManagedAccountRuntimeSelection,
+  ClaudeRateLimitAccountsState
 } from '../../shared/managed-account-types'
 
 export type ClaudeAccountSelectionTarget = {
@@ -166,4 +167,17 @@ export function findClaudeAccount(
   accountId: string
 ): ClaudeManagedAccount | undefined {
   return settings.claudeManagedAccounts.find((account) => account.id === accountId)
+}
+
+export function getSelectedClaudeSummaryIdForTarget(
+  state: ClaudeRateLimitAccountsState,
+  target: ClaudeAccountSelectionTarget
+): string | null {
+  return getSelectedClaudeAccountIdForTarget(
+    {
+      activeClaudeManagedAccountId: state.activeAccountId,
+      activeClaudeManagedAccountIdsByRuntime: state.activeAccountIdsByRuntime
+    },
+    target
+  )
 }

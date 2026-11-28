@@ -1,4 +1,7 @@
 import { Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react'
+import { SavedAccountRenameButton } from '../SavedAccountRenameButton'
+import { claudeAccountIdentityLabel } from '@/lib/claude-account-identity-label'
+import { ClaudeSavedAccountIdentity } from './ClaudeSavedAccountIdentity'
 import { translate } from '@/i18n/i18n'
 import { selectClaudeProviderAccount } from '@/runtime/runtime-provider-accounts-client'
 import { Badge } from '../../../ui/badge'
@@ -12,10 +15,7 @@ import {
   getProviderAccountRuntime,
   providerAccountIsActiveInView
 } from '../../../provider-accounts/provider-account-visibility'
-import {
-  formatAccountTimestamp,
-  getClaudeAccountRuntimeLabel
-} from '../scope/accounts-pane-runtime'
+import { getClaudeAccountRuntimeLabel } from '../scope/accounts-pane-runtime'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
 import {
   canOfferClaudeSignInLink,
@@ -211,7 +211,7 @@ export function renderClaudeAccountsSection(model: AccountsPaneSectionModel): Re
                     variant="outline"
                     className="h-4 shrink-0 rounded px-1.5 text-[10px] font-medium leading-none text-foreground/80"
                   >
-                    {translate('auto.components.settings.AccountsPane.e74831fb6b', 'Active')}
+                    {translate('accounts.names.launchDefault', 'Default for new sessions')}
                   </Badge>
                 ) : null}
               </div>
@@ -267,6 +267,8 @@ export function renderClaudeAccountsSection(model: AccountsPaneSectionModel): Re
               const isReauthing = claudeAction === `reauth:${account.id}`
               const isBusy = claudeAction !== 'idle' || accountRuntimeUnavailable
               const accountRuntimeView = getProviderAccountRuntime(account)
+              const identity = claudeAccountIdentityLabel(account)
+              const expected = claudeAccountIdentityLabel(account.addedAs ?? account)
               const reauthenticate = (copyLink: boolean): Promise<void> =>
                 runClaudeAccountAction(
                   `reauth:${account.id}`,
@@ -304,38 +306,19 @@ export function renderClaudeAccountsSection(model: AccountsPaneSectionModel): Re
                       disabled={isBusy || account.needsSignIn}
                       className="flex min-w-0 flex-1 flex-col gap-0.5 text-left disabled:cursor-default"
                     >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="truncate text-sm font-medium">{account.email}</span>
-                        <Badge
-                          variant="outline"
-                          className="h-4 shrink-0 rounded px-1.5 text-[10px] font-medium leading-none text-foreground/70"
-                        >
-                          {getClaudeAccountRuntimeLabel(account, accountRuntime.label)}
-                        </Badge>
-                        {isActive ? (
-                          <Badge
-                            variant="outline"
-                            className="h-4 shrink-0 rounded px-1.5 text-[10px] font-medium leading-none text-foreground/80"
-                          >
-                            {translate(
-                              'auto.components.settings.AccountsPane.e74831fb6b',
-                              'Active'
-                            )}
-                          </Badge>
-                        ) : null}
-                      </div>
-                      <span className="truncate text-[11px] text-muted-foreground">
-                        {account.needsSignIn
-                          ? translate(
-                              'accounts.claude.signInRequired',
-                              'Sign in again to use this account'
-                            )
-                          : account.organizationName
-                            ? `${account.organizationName} · ${formatAccountTimestamp(account.lastAuthenticatedAt)}`
-                            : formatAccountTimestamp(account.lastAuthenticatedAt)}
-                      </span>
+                      <ClaudeSavedAccountIdentity
+                        account={account}
+                        selected={isActive}
+                        runtimeLabel={getClaudeAccountRuntimeLabel(account, accountRuntime.label)}
+                      />
                     </button>
                     <div className="flex shrink-0 items-center justify-end gap-1 max-md:w-full max-md:flex-wrap">
+                      <SavedAccountRenameButton
+                        owner={accountOwner}
+                        provider="claude"
+                        account={account}
+                        identity={identity}
+                      />
                       <ButtonGroup>
                         <Button
                           variant="ghost"
@@ -345,6 +328,12 @@ export function renderClaudeAccountsSection(model: AccountsPaneSectionModel): Re
                             void reauthenticate(false)
                           }}
                           disabled={isRemoteAccountScope || isBusy}
+                          title={expected}
+                          aria-label={translate(
+                            'accounts.claude.signInExpected',
+                            'Sign in again as {{account}}',
+                            { account: expected }
+                          )}
                           className="h-6 px-2 text-muted-foreground hover:text-foreground"
                         >
                           {isReauthing ? (

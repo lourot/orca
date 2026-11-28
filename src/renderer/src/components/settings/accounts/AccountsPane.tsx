@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { applyLocalAccountNames } from '../../../../shared/managed-account-display-names'
 import type {
   ClaudeRateLimitAccountsState,
   CodexRateLimitAccountsState
@@ -144,13 +145,25 @@ export function AccountsPane({
       />
     ) : null
 
-  const [codexAccounts, setCodexAccounts] =
+  const [listedCodexAccounts, setCodexAccounts] =
     useState<CodexRateLimitAccountsState>(emptyCodexAccountsState)
   const [codexAccountsLoaded, setCodexAccountsLoaded] = useState(false)
   const [codexAction, setCodexAction] = useState<CodexAccountAction>('idle')
-  const [claudeAccounts, setClaudeAccounts] =
+  const [listedClaudeAccounts, setClaudeAccounts] =
     useState<ClaudeRateLimitAccountsState>(emptyClaudeAccountsState)
   const [claudeAction, setClaudeAction] = useState<ClaudeAccountAction>('idle')
+  const codexAccounts = applyLocalAccountNames(
+    listedCodexAccounts,
+    settings,
+    'codex',
+    isRemoteAccountScope
+  )
+  const claudeAccounts = applyLocalAccountNames(
+    listedClaudeAccounts,
+    settings,
+    'claude',
+    isRemoteAccountScope
+  )
   // Capture runtime slots at dialog opening; roster updates could remove the slot needed for restart diffs.
   const [removeCodexTarget, setRemoveCodexTarget] = useState<RemoveAccountTarget | null>(null)
   const [removeClaudeTarget, setRemoveClaudeTarget] = useState<RemoveAccountTarget | null>(null)

@@ -7,6 +7,12 @@ export function registerClaudeAccountHandlers(claudeAccounts: ClaudeAccountServi
   claudeAccounts.setWslSignInLinkOpener((signInLink) => openAccountSignInLink('claude', signInLink))
   ipcMain.handle('claudeAccounts:list', () => claudeAccounts.listAccounts())
   ipcMain.handle(
+    'claudeAccounts:rename',
+    (_event, args: { accountId: string; displayName: string }) => {
+      claudeAccounts.renameAccount(args?.accountId, args?.displayName)
+    }
+  )
+  ipcMain.handle(
     'claudeAccounts:add',
     (_event, args?: ClaudeAccountSelectionTarget & { copyLink?: boolean }) =>
       claudeAccounts.addAccount(args, args?.copyLink)

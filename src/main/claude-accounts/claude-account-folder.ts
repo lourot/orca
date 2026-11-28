@@ -88,6 +88,13 @@ export function claudeStateLogin(state: Record<string, unknown>): ClaudeFolderLo
     : null
 }
 
+/** Reconnect must validate the file Claude just wrote, not a cached pre-login identity. */
+export function readClaudeFolderLoginAfterSignIn(stateFile: string): ClaudeFolderLogin | null {
+  logins.delete(stateFile)
+  pendingLogins.delete(stateFile)
+  return readClaudeFolderLogin(stateFile)
+}
+
 /** `maxAgeMs` also skips stat calls while the cached login is fresh. */
 export function readClaudeFolderLogin(stateFile: string, maxAgeMs = 0): ClaudeFolderLogin | null {
   const recent = logins.get(stateFile)

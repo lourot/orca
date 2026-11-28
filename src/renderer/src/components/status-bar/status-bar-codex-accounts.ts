@@ -5,6 +5,7 @@ import {
   getCodexAccountDisplayDetail,
   getCodexAccountDisplayLabel
 } from '@/lib/codex-account-display-label'
+import { getManagedAccountDisplayName } from '../../../../shared/managed-account-display-names'
 import {
   getCodexStatusRuntimeKey,
   getCodexStatusRuntimeLabel,
@@ -103,8 +104,10 @@ export function buildCodexStatusSwitchGroups(
         ...accountsForTarget.map((account) => ({
           id: account.id,
           label: getCodexAccountDisplayLabel(account, accountsForTarget),
-          name: account.email,
-          detail: getCodexAccountDisplayDetail(account, accountsForTarget),
+          name: account.displayName ?? account.email,
+          detail: account.displayName
+            ? getCodexAccountDisplayLabel(account, accountsForTarget, false)
+            : getCodexAccountDisplayDetail(account, accountsForTarget),
           active: account.id === activeId,
           runtimeTarget: target
         }))
@@ -158,6 +161,11 @@ function getCodexStatusAccountsFromSettings(
     accounts: settings.codexManagedAccounts
       .map((account) => ({
         id: account.id,
+        displayName: getManagedAccountDisplayName(
+          settings.managedAccountDisplayNames,
+          'codex',
+          account.id
+        ),
         email: account.email,
         managedHomeRuntime: account.managedHomeRuntime ?? 'host',
         wslDistro: account.wslDistro ?? null,

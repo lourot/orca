@@ -224,6 +224,19 @@ export function createClaudeAccountActionRunner(
       if (isClaudeAccountCancellation(error)) {
         return
       }
+      if (action.startsWith('reauth:') && !isRemoteAccountScope) {
+        // A refused login can still have changed the profile before Claude returned control.
+        void window.api.claudeAccounts
+          .list()
+          .then((state) => {
+            if (isCurrentAccountOwner()) {
+              setClaudeAccounts(state)
+            }
+          })
+          .catch((cause: unknown) =>
+            console.error('Could not read Claude account sign-in status:', cause)
+          )
+      }
       toast.error(
         translate(
           'auto.components.settings.AccountsPane.2743cdc0af',

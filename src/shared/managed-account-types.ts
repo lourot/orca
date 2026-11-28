@@ -31,6 +31,7 @@ export type CodexManagedAccount = {
 
 export type CodexManagedAccountSummary = {
   id: string
+  displayName?: string
   email: string
   managedHomeRuntime?: 'host' | 'wsl'
   wslDistro?: string | null
@@ -85,12 +86,16 @@ export type ClaudeManagedAccount = {
 
 export type ClaudeManagedAccountSummary = {
   id: string
+  displayName?: string
   email: string
   managedAuthRuntime?: 'host' | 'wsl'
   wslDistro?: string | null
   authMethod: 'subscription-oauth' | 'unknown'
   organizationUuid?: string | null
   organizationName?: string | null
+  /** The expected identity when the current profile differs or lacks the expected organization. */
+  addedAs?: { email: string; organizationName?: string | null }
+  organizationUnverified?: true
   createdAt: number
   updatedAt: number
   lastAuthenticatedAt: number

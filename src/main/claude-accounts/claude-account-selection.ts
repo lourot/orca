@@ -6,6 +6,12 @@ import type {
 import type { GlobalSettings } from '../../shared/global-settings-types'
 import type { RateLimitService } from '../rate-limits/service'
 import { claudeStateFile, readClaudeFolderLogin } from './claude-account-folder'
+import { compareClaudeOrganization, isDifferentClaudeLogin } from './claude-saved-login'
+import {
+  getManagedAccountDisplayName,
+  normalizeManagedAccountDisplayName,
+  withManagedAccountDisplayName
+} from '../../shared/managed-account-display-names'
 import { savedWslClaudeAccountHome } from './claude-profile-wsl-paths'
 import type { ClaudeRuntimeAuthService } from './runtime-auth-service'
 import {
@@ -31,6 +37,7 @@ export type ClaudeAccountSettings = Pick<
   | 'claudeManagedAccounts'
   | 'activeClaudeManagedAccountId'
   | 'activeClaudeManagedAccountIdsByRuntime'
+  | 'managedAccountDisplayNames'
 >
 
 export type ClaudeAccountStore = {
@@ -111,12 +118,21 @@ export class ClaudeAccountSelection {
     const home = this.runtimeAuth.router.accountHome(account.id)
     const login = readClaudeFolderLogin(claudeStateFile(home))
     if (login) {
+      const organizationUnverified =
+        Boolean(account.organizationUuid?.trim()) &&
+        compareClaudeOrganization(account, login) === 'unknown'
+      const addedAs =
+        isDifferentClaudeLogin(account, login) || organizationUnverified
+          ? { email: account.email, organizationName: account.organizationName }
+          : undefined
       return {
         ...summary,
         home,
         email: login.email,
         organizationUuid: login.organizationUuid,
-        organizationName: login.organizationName
+        organizationName: login.organizationName,
+        ...(addedAs ? { addedAs } : {}),
+        ...(organizationUnverified ? { organizationUnverified: true as const } : {})
       }
     }
     // Allow System default to supply the login until the account signs in separately.
@@ -126,8 +142,14 @@ export class ClaudeAccountSelection {
   }
 
   private savedSummary(account: ClaudeManagedAccount): ClaudeManagedAccountSummary {
+    const displayName = getManagedAccountDisplayName(
+      this.store.getSettings().managedAccountDisplayNames,
+      'claude',
+      account.id
+    )
     return {
       id: account.id,
+      ...(displayName ? { displayName } : {}),
       email: account.email,
       managedAuthRuntime: account.managedAuthRuntime ?? 'host',
       wslDistro: account.wslDistro ?? null,
@@ -138,6 +160,22 @@ export class ClaudeAccountSelection {
       updatedAt: account.updatedAt,
       lastAuthenticatedAt: account.lastAuthenticatedAt
     }
+  }
+
+  rename(accountId: string, input: unknown): boolean {
+    this.requireAccount(accountId)
+    const current = this.store.getSettings().managedAccountDisplayNames
+    const next = withManagedAccountDisplayName(
+      current,
+      'claude',
+      accountId,
+      normalizeManagedAccountDisplayName(input)
+    )
+    if (next !== current) {
+      this.saveSettings({ managedAccountDisplayNames: next })
+      return true
+    }
+    return false
   }
 
   async remove(accountId: string): Promise<ClaudeRateLimitAccountsState> {
@@ -163,10 +201,17 @@ export class ClaudeAccountSelection {
       console.warn('[claude-accounts] Could not delete the account folder:', error)
       throw new Error(CLAUDE_ACCOUNT_FOLDER_IN_USE_MESSAGE)
     }
+    const remaining = this.store.getSettings()
     this.saveSettings({
-      claudeManagedAccounts: this.store
-        .getSettings()
-        .claudeManagedAccounts.filter((entry) => entry.id !== accountId)
+      claudeManagedAccounts: remaining.claudeManagedAccounts.filter(
+        (entry) => entry.id !== accountId
+      ),
+      managedAccountDisplayNames: withManagedAccountDisplayName(
+        remaining.managedAccountDisplayNames,
+        'claude',
+        accountId,
+        null
+      )
     })
     // Removing the last account also removes the selection file.
     await this.runtimeAuth.syncForCurrentSelection(target)

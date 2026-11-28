@@ -1,5 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import type { ClaudeRateLimitAccountsState } from '../../../shared/managed-account-types'
+import { claudeAccountIdentityLabel } from './claude-account-identity-label'
 
 /** Display label for a selected Claude account row; null is System default. */
 export function getClaudeAccountLabel(
@@ -9,8 +10,10 @@ export function getClaudeAccountLabel(
   if (accountId == null) {
     return translate('accounts.claude.systemDefault', 'System default')
   }
-  return (
-    state.accounts.find((account) => account.id === accountId)?.email ??
-    translate('accounts.claude.unnamedAccount', 'Claude account')
-  )
+  const account = state.accounts.find((row) => row.id === accountId)
+  if (!account) {
+    return translate('accounts.claude.unnamedAccount', 'Claude account')
+  }
+  const identity = claudeAccountIdentityLabel(account)
+  return account.displayName ? `${account.displayName} · ${identity}` : identity
 }

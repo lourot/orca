@@ -4,6 +4,11 @@ import type {
   CodexSystemDefaultIdentity
 } from '../../shared/managed-account-types'
 import { parseWslUncPath } from '../../shared/wsl-paths'
+import {
+  getManagedAccountDisplayName,
+  normalizeManagedAccountDisplayName,
+  withManagedAccountDisplayName
+} from '../../shared/managed-account-display-names'
 import type { Store } from '../persistence/loading-store/store'
 import type { RateLimitService } from '../rate-limits/service'
 import type { CodexRuntimeHomeService } from './runtime-home-service'
@@ -52,7 +57,17 @@ export class CodexAccountSelection {
     const settings = this.dependencies.store.getSettings()
     return {
       accounts: settings.codexManagedAccounts
-        .map(toCodexManagedAccountSummary)
+        .map((account) => {
+          const displayName = getManagedAccountDisplayName(
+            settings.managedAccountDisplayNames,
+            'codex',
+            account.id
+          )
+          return {
+            ...toCodexManagedAccountSummary(account),
+            ...(displayName ? { displayName } : {})
+          }
+        })
         .sort((a, b) => b.updatedAt - a.updatedAt),
       activeAccountId: normalizeCodexRuntimeSelection(settings).host,
       activeAccountIdsByRuntime: normalizeCodexRuntimeSelection(settings),
@@ -70,6 +85,25 @@ export class CodexAccountSelection {
     return account
   }
 
+  rename(accountId: string, input: unknown): boolean {
+    this.requireAccount(accountId)
+    const current = this.dependencies.store.getSettings().managedAccountDisplayNames
+    const next = withManagedAccountDisplayName(
+      current,
+      'codex',
+      accountId,
+      normalizeManagedAccountDisplayName(input)
+    )
+    if (next === current) {
+      return false
+    }
+    this.dependencies.store.updateSettings(
+      { managedAccountDisplayNames: next },
+      { notifyListeners: true }
+    )
+    return true
+  }
+
   async remove(accountId: string): Promise<CodexRateLimitAccountsState> {
     const account = this.requireAccount(accountId)
     const settings = this.dependencies.store.getSettings()
@@ -83,6 +117,12 @@ export class CodexAccountSelection {
 
     this.dependencies.store.updateSettings({
       codexManagedAccounts: nextAccounts,
+      managedAccountDisplayNames: withManagedAccountDisplayName(
+        settings.managedAccountDisplayNames,
+        'codex',
+        accountId,
+        null
+      ),
       activeCodexManagedAccountId: nextActiveId,
       activeCodexManagedAccountIdsByRuntime: nextSelection
     })

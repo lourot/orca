@@ -182,9 +182,10 @@ export function ClaudeSwitcherForOwner({
     signingInRef.current = true
     setSigningInId(accountId)
     try {
-      if (await signInToClaudeAccount(accountId)) {
-        await loadAccounts()
-      }
+      await signInToClaudeAccount(accountId)
+      await loadAccounts().catch((error: unknown) =>
+        console.error('Could not read Claude account sign-in status:', error)
+      )
     } finally {
       signingInRef.current = false
       if (mountedRef.current) {
@@ -244,7 +245,8 @@ export function ClaudeSwitcherForOwner({
     target,
     inactiveUsage: target.id ? inactiveClaudeAccounts.find((a) => a.accountId === target.id) : null,
     // Why local only: the hidden sign-in runs on this device, not a remote server.
-    signInId: target.needsSignIn && !hasActiveRuntimeEnvironment ? target.id : null
+    signInId:
+      (target.needsSignIn || target.mismatch) && !hasActiveRuntimeEnvironment ? target.id : null
   }))
   const signedOutRows = rows.filter((row) => row.signInId)
   const renderRow = ({
@@ -254,7 +256,7 @@ export function ClaudeSwitcherForOwner({
   }: (typeof rows)[number]): React.JSX.Element => (
     <AccountSwitchRowItem
       label={target.label}
-      detail={target.hint}
+      detail={target.mismatch ?? target.detail ?? target.hint}
       active={target.active}
       key={`${selectedGroup?.key}:${target.id ?? 'system'}`}
       disabled={

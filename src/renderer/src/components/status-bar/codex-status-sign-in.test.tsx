@@ -111,15 +111,18 @@ vi.mock('@/components/ui/dropdown-menu', () => {
     (role?: string) =>
     ({
       children,
-      onSelect
+      onSelect,
+      'aria-current': current
     }: {
       children?: React.ReactNode
       onSelect?: (event: { preventDefault: () => void }) => void
+      'aria-current'?: React.AriaAttributes['aria-current']
     }): React.JSX.Element =>
       React.createElement(
         'div',
         {
           role,
+          'aria-current': current,
           onClick: onSelect ? () => onSelect({ preventDefault: () => {} }) : undefined
         },
         children
@@ -219,7 +222,7 @@ describe('status bar Codex sign-in action', () => {
       storeSettings = settingsWithActive(activeAccountId)
       await renderSwitcherAndOpenAccounts(liveUsage)
 
-      const activeRow = screen.getByRole('menuitem', { name: /Active/ })
+      const activeRow = screen.getByRole('menuitem', { current: true })
       expect(within(activeRow).getByText('11% used wk')).toBeTruthy()
     }
   )
@@ -231,7 +234,7 @@ describe('status bar Codex sign-in action', () => {
       React.createElement(CodexSwitcherMenu, { codex: liveUsage, compact: false, iconOnly: false })
     )
 
-    const activeRow = await screen.findByRole('menuitem', { name: /Active/ })
+    const activeRow = await screen.findByRole('menuitem', { current: true })
     expect(within(activeRow).queryByText('11% used wk')).toBeNull()
   })
 

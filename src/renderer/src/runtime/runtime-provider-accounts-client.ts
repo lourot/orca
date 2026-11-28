@@ -7,6 +7,7 @@ import type { RuntimeRpcResponse } from '../../../shared/runtime-rpc-envelope'
 import { callRuntimeRpc } from './runtime-rpc-client'
 import { RuntimeRpcCallError } from './runtime-rpc-result'
 import type { RuntimeClientTarget } from '../../../shared/runtime-client-target'
+import { translate } from '@/i18n/i18n'
 
 // Mirrors OrcaRuntime.getAccountsSnapshot() / the accounts.subscribe payload.
 export type ProviderAccountsSnapshot = {
@@ -234,6 +235,33 @@ export async function selectClaudeProviderAccount(
     )
   }
   return window.api.claudeAccounts.select(selection)
+}
+
+export async function renameSavedProviderAccount(
+  target: RuntimeClientTarget,
+  provider: 'claude' | 'codex',
+  args: { accountId: string; displayName: string }
+): Promise<void> {
+  if (target.kind === 'environment') {
+    try {
+      await callRuntimeRpc(
+        target,
+        'accounts.renameSaved',
+        { provider, ...args },
+        { timeoutMs: REMOTE_ACCOUNT_MUTATION_TIMEOUT_MS }
+      )
+    } catch (error) {
+      if (error instanceof RuntimeRpcCallError && error.code === 'method_not_found') {
+        throw new Error(
+          translate('accounts.names.updateHost', 'Update Orca on the account’s host to rename it.')
+        )
+      }
+      throw error
+    }
+    return
+  }
+  const accounts = provider === 'claude' ? window.api.claudeAccounts : window.api.codexAccounts
+  await accounts.rename(args)
 }
 
 export async function selectCodexProviderAccount(

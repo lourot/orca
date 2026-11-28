@@ -12,6 +12,7 @@ import {
 } from '../../../provider-accounts/provider-account-visibility'
 import { formatAccountTimestamp, getCodexAccountRuntimeLabel } from '../scope/accounts-pane-runtime'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
+import { SavedAccountRenameButton } from '../SavedAccountRenameButton'
 
 export function renderCodexAccountRow(
   account: CodexRateLimitAccountsState['accounts'][number],
@@ -83,7 +84,9 @@ export function renderCodexAccountRow(
           className="flex min-w-0 flex-1 flex-col gap-0.5 text-left disabled:cursor-default"
         >
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-sm font-medium">{account.email}</span>
+            <span className="min-w-0 break-words text-sm font-medium">
+              {account.displayName ?? account.email}
+            </span>
             <Badge
               variant="outline"
               className="h-4 shrink-0 rounded px-1.5 text-[10px] font-medium leading-none text-foreground/70"
@@ -95,7 +98,7 @@ export function renderCodexAccountRow(
                 variant="outline"
                 className="h-4 shrink-0 rounded px-1.5 text-[10px] font-medium leading-none text-foreground/80"
               >
-                {translate('auto.components.settings.AccountsPane.e74831fb6b', 'Active')}
+                {translate('accounts.names.launchDefault', 'Default for new sessions')}
               </Badge>
             ) : null}
             {needsReauthentication ? (
@@ -112,6 +115,7 @@ export function renderCodexAccountRow(
               needsReauthentication ? 'text-destructive' : 'text-muted-foreground'
             }`}
           >
+            {account.displayName ? <span className="break-words">{account.email}</span> : null}
             {accountDetail ? (
               <>
                 <span className="min-w-0 break-words">{accountDetail}</span>
@@ -132,6 +136,12 @@ export function renderCodexAccountRow(
         </button>
 
         <div className="flex shrink-0 items-center justify-end gap-1 max-md:w-full max-md:flex-wrap">
+          <SavedAccountRenameButton
+            owner={accountOwner}
+            provider="codex"
+            account={account}
+            identity={[accountDetail, account.email].filter(Boolean).join(' · ')}
+          />
           {/* Keep maintenance actions lighter so account selection remains primary in dense lists. */}
           <Button
             variant="ghost"

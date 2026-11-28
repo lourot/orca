@@ -1,5 +1,11 @@
 import { z } from 'zod'
 
+export const RenameSavedAccountParams = z.object({
+  provider: z.enum(['claude', 'codex']),
+  accountId: z.string().min(1),
+  displayName: z.string().max(120)
+})
+
 export const ManagedDataAccountProviderParams = z.object({
   provider: z.enum(['opencode', 'devin'])
 })

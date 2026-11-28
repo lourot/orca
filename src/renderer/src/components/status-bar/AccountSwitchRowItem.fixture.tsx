@@ -47,7 +47,12 @@ function accountRows(provider: 'codex' | 'claude', width = 520) {
               {['2cdb7eb6', '9a41e0d3'].map((id, index) => (
                 <AccountSwitchRowItem
                   key={id}
-                  label={`longaccountemail@example.com (Personal (Pro) · ${id})`}
+                  label={index === 0 ? 'Team' : 'Enterprise'}
+                  detail={
+                    index === 0
+                      ? 'Team workspace · seat@example.test'
+                      : 'Enterprise workspace · seat@example.test'
+                  }
                   active={index === 0}
                   disabled={index === 0}
                 >

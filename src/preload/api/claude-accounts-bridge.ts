@@ -4,6 +4,8 @@ import type { PreloadApi } from '../api-types'
 
 export const claudeAccountsApi = {
   list: () => ipcRenderer.invoke('claudeAccounts:list'),
+  rename: (args: { accountId: string; displayName: string }): Promise<void> =>
+    ipcRenderer.invoke('claudeAccounts:rename', args),
   add: (args?: { runtime?: 'host' | 'wsl'; wslDistro?: string | null; copyLink?: boolean }) =>
     ipcRenderer.invoke('claudeAccounts:add', args),
   cancelPendingLogin: (): Promise<boolean> =>

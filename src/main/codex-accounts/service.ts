@@ -232,6 +232,10 @@ export class CodexAccountService {
     return this.serializeMutation(() => this.selection.remove(accountId))
   }
 
+  renameAccount(accountId: string, displayName: unknown): boolean {
+    return this.selection.rename(accountId, displayName)
+  }
+
   async selectAccount(accountId: string | null): Promise<CodexRateLimitAccountsState> {
     this.supersedePendingLogin()
     return this.serializeMutation(() => this.selection.select(accountId))

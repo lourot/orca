@@ -243,7 +243,7 @@ export function renderCodexAccountsSection(model: AccountsPaneSectionModel): Rea
                     variant="outline"
                     className="h-4 shrink-0 rounded px-1.5 text-[10px] font-medium leading-none text-foreground/80"
                   >
-                    {translate('auto.components.settings.AccountsPane.e74831fb6b', 'Active')}
+                    {translate('accounts.names.launchDefault', 'Default for new sessions')}
                   </Badge>
                 ) : null}
                 {systemCodexNeedsSignIn ? (
