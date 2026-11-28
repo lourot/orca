@@ -26,6 +26,8 @@ function child(
     kind: 'agent',
     name,
     agentType: 'general-purpose',
+    model: 'Sonnet 5.5',
+    ...(id !== 'c' ? { effort: 'low' } : {}),
     state,
     membership: 'live',
     ...(state === 'working'
@@ -45,54 +47,37 @@ function child(
   }
 }
 
-type ParentRow = Pick<AgentStatusEntry, 'prompt'> &
-  Partial<Pick<AgentStatusEntry, 'model' | 'lastAssistantMessage' | 'children'>>
-
-const PLUGIN_REVIEW: ParentRow = {
-  prompt: 'Orca plugin architecture review',
-  children: [
-    child('a', 'plugin-dx', 'idle', 4 * HOUR),
-    child('b', 'declarative-ui', 'idle', 3 * HOUR),
-    child('c', 'sandbox-model', 'idle', 3 * HOUR),
-    child('d', 'manifest-schema', 'working', 0.2 * HOUR)
-  ]
-}
-
-function setupRows(worktreeId: string, parents: readonly ParentRow[]) {
-  const tabs: TerminalTab[] = []
-  const entries: [string, AgentStatusEntry][] = []
-  parents.forEach((parent, index) => {
-    const tab: TerminalTab = {
-      id: `${worktreeId}-tab-${index}`,
-      ptyId: null,
-      worktreeId,
-      title: 'Claude',
-      customTitle: null,
-      color: null,
-      sortOrder: index,
-      createdAt: now
-    }
-    const paneKey = `${tab.id}:${LEAF}`
-    tabs.push(tab)
-    entries.push([
-      paneKey,
-      {
-        paneKey,
-        worktreeId,
-        tabId: tab.id,
-        agentType: 'claude',
-        state: 'working',
-        updatedAt: now,
-        stateStartedAt: now - 5 * HOUR,
-        stateHistory: [],
-        ...parent
-      }
-    ])
-  })
-  useAppStore.setState({
-    tabsByWorktree: { [worktreeId]: tabs },
-    agentStatusByPaneKey: acceptedAgentStatuses(entries)
-  })
+function rowsFor(worktreeId: string) {
+  const tab: TerminalTab = {
+    id: `${worktreeId}-tab`,
+    ptyId: null,
+    worktreeId,
+    title: 'Claude',
+    customTitle: null,
+    color: null,
+    sortOrder: 0,
+    createdAt: now
+  }
+  const parent: AgentStatusEntry = {
+    paneKey: `${tab.id}:${LEAF}`,
+    worktreeId,
+    tabId: tab.id,
+    agentType: 'claude',
+    model: 'Opus 5.5',
+    effort: 'high',
+    state: 'working',
+    prompt: 'Orca plugin architecture review',
+    updatedAt: now,
+    stateStartedAt: now - 5 * HOUR,
+    stateHistory: [],
+    children: [
+      child('a', 'plugin-dx', 'idle', 4 * HOUR),
+      child('b', 'declarative-ui', 'idle', 3 * HOUR),
+      child('c', 'sandbox-model', 'idle', 3 * HOUR),
+      child('d', 'manifest-schema', 'working', 0.2 * HOUR)
+    ]
+  }
+  return buildWorktreeAgentRows({ tabs: [tab], entries: [parent], retained: [], now })
 }
 
 function render(worktreeId: string) {
@@ -169,48 +154,16 @@ export const fullModeCollapsed = defineFixture({
   render: () => render('fixture-subagents-full-rest')
 })
 
-// Long, short and chipless titles, plus a subagent with its own model, at the narrowest (220)
-// and default (280) sidebar widths.
-const MODEL_ROWS: ParentRow[] = [
-  { prompt: 'Plan the sidebar model chip layout', model: 'claude-opus-5-5' },
-  {
-    prompt: 'Fix flaky test',
-    model: 'gpt-5.5-codex',
-    lastAssistantMessage: 'Pinned the clock and the retry now passes.'
-  },
-  { prompt: 'Short', model: 'claude-opus-5-5' },
-  { prompt: 'Draft the release notes' },
-  {
-    prompt: 'Summarize the review feedback',
-    model: 'claude-opus-5-5',
-    children: [
-      { ...child('e', 'review-summarizer', 'working', 0.1 * HOUR), model: 'claude-haiku-4-5' }
-    ]
-  }
-]
+export const narrowFullMode = defineFixture({
+  width: 240,
+  store: { agentActivityDisplayMode: 'full' },
+  setup,
+  render: () => render('fixture-subagents-narrow-full')
+})
 
-function modelRows(mode: 'compact' | 'full', width: number) {
-  const worktreeId = `fixture-subagents-models-${mode}-${width}`
-  return defineFixture({
-    width,
-    store: { agentActivityDisplayMode: mode },
-    setup: () => {
-      setup(worktreeId, MODEL_ROWS)()
-      seedWorktreeAgentExpansionStateForTests(worktreeId, {
-        expandedLineageParents: new Set(),
-        expandedIdleChildGroups: new Set(),
-        compactRootListExpanded: true
-      })
-    },
-    render: () => render(worktreeId),
-    interact: async (frame) => {
-      expand(frame, '[data-agent-child-disclosure-button]')
-      await wait()
-    }
-  })
-}
-
-export const modelsCompactNarrow = modelRows('compact', 220)
-export const modelsCompactDefault = modelRows('compact', 280)
-export const modelsFullNarrow = modelRows('full', 220)
-export const modelsFullDefault = modelRows('full', 280)
+export const narrowCompactMode = defineFixture({
+  width: 240,
+  store: { agentActivityDisplayMode: 'compact' },
+  setup,
+  render: () => render('fixture-subagents-narrow-compact')
+})

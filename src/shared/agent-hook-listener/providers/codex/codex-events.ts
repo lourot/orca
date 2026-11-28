@@ -83,7 +83,8 @@ export function buildCodexStatusPayload(
       resetOnNewTurn: options.updateLead && isNewTurnEvent('codex', eventName)
     }),
     agentType: 'codex',
-    model: lead?.model,
+    model: state.codexSubagentTranscriptByPaneKey.get(paneKey)?.rootOptions?.model ?? lead?.model,
+    effort: state.codexSubagentTranscriptByPaneKey.get(paneKey)?.rootOptions?.effort,
     toolName: asyncQuestion?.toolName ?? snapshot.toolName,
     // The snapshot's input belongs to whatever tool runs now, not the question.
     toolInput: asyncQuestion ? asyncQuestion.title : snapshot.toolInput,

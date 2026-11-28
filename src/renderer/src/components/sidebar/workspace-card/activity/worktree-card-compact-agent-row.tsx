@@ -1,13 +1,9 @@
-import React, { useCallback, useState } from 'react'
-import { DashboardAgentChildDisclosure } from '@/components/dashboard/rows/DashboardAgentChildDisclosure'
-import { AGENT_ROW_TITLE_BESIDE_MODEL_CHIP } from '@/components/dashboard/rows/agent-row-title-floor'
-import {
-  AgentStateDot,
-  agentStateLabel,
-  type AgentDotState
-} from '@/components/agent/status/AgentStateDot'
-import { AgentChildRowContent } from '@/components/agent/status/AgentChildRowContent'
-import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
+import React, { useCallback, useEffect, useRef } from 'react'
+import { DashboardAgentChildDisclosure } from '@/components/dashboard/DashboardAgentChildDisclosure'
+import { AgentRowEffort } from '@/components/dashboard/AgentRowEffort'
+import { AgentStateDot, agentStateLabel, type AgentDotState } from '@/components/AgentStateDot'
+import { AgentChildRowContent } from '@/components/AgentChildRowContent'
+import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/useDashboardData'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import { cn } from '@/lib/class-names'
@@ -231,12 +227,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
           - {shownNode(trailingText)}
         </span>
       )}
-    </span>
-  )
-
-  // Per-row extras sit left of the model chip so the chip and timestamp stay aligned columns.
-  const rowBadges = (
-    <>
+      {showModel && model && <AgentRowEffort effort={agent.entry.effort} />}
       {hasChildDisclosure && !childAgentsExpanded && (
         <span
           className={cn(

@@ -1,6 +1,7 @@
 import { statSync } from 'node:fs'
 import { prefetchedRolloutSize, rolloutHeadReadDeferred } from './codex-rollout-prefetch-scope'
 
+import { readAgentEffortLevel } from './agent-launch/choices/agent-effort-level'
 import {
   AGENT_MODEL_MAX_LENGTH,
   AGENT_STATUS_TOOL_INPUT_MAX_LENGTH,
@@ -28,6 +29,7 @@ export type TrackedCodexSubagent = {
   agentType?: string
   description?: string
   model?: string
+  effort?: string
   state: 'working' | 'waiting'
   startedAt: number
   /** Last hook-driven state and timestamp; older parent activity must not clear waiting. */
@@ -50,6 +52,7 @@ export function upsertCodexSubagent(
     agentType?: string
     description?: string
     model?: string
+    effort?: string
     state: 'working' | 'waiting'
     fromHook?: true
   },
@@ -62,10 +65,12 @@ export function upsertCodexSubagent(
   const agentType = normalizeOptionalField(fields.agentType, AGENT_TYPE_MAX_LENGTH)
   const description = normalizeOptionalField(fields.description, AGENT_STATUS_TOOL_INPUT_MAX_LENGTH)
   const model = normalizeOptionalField(fields.model, AGENT_MODEL_MAX_LENGTH)
+  const effort = readAgentEffortLevel(fields.effort)
   const existing = roster.get(normalizedId)
   if (existing) {
     existing.agentType = agentType ?? existing.agentType
     existing.description = description ?? existing.description
+    existing.effort = effort ?? (model && model !== existing.model ? undefined : existing.effort)
     existing.model = model ?? existing.model
     existing.state = fields.state
     if (fields.fromHook) {
@@ -78,6 +83,7 @@ export function upsertCodexSubagent(
     agentType,
     description,
     model,
+    ...(effort ? { effort } : {}),
     state: fields.state,
     startedAt: now,
     ...(fields.fromHook ? { hookState: fields.state, hookStateAt: now } : {})
@@ -271,13 +277,17 @@ export function seedCodexSubagentRoster(
         agentType: snapshot.agentType,
         description: snapshot.description,
         model: snapshot.model,
+        effort: snapshot.effort,
         state: snapshot.state
       },
       snapshot.startedAt
     )
-    const tracked = reportedBy ? roster.get(snapshot.id.trim()) : undefined
+    const tracked = roster.get(snapshot.id.trim())
     if (tracked) {
-      tracked.reportedBy = reportedBy
+      tracked.effort = readAgentEffortLevel(snapshot.effort)
+      if (reportedBy) {
+        tracked.reportedBy = reportedBy
+      }
     }
   }
 }
@@ -293,6 +303,7 @@ export function codexRosterToSnapshots(
     agentType: tracked.agentType,
     description: tracked.description,
     model: tracked.model,
+    ...(tracked.effort ? { effort: tracked.effort } : {}),
     state: tracked.state,
     startedAt: tracked.startedAt
   }))

@@ -34,7 +34,7 @@ export type AgentChildRowDetail =
   | { kind: 'reason'; state: 'waiting' | 'blocked' | 'unverifiable' }
 
 /** One child row, for every surface that lists child work (sidebar and chat strip). */
-export type AgentChildRowModel = {
+export type AgentChildRowModel = Pick<AgentStatusEntry, 'model' | 'effort'> & {
   /** Row identity: the host's child id, or the provider id an old host names it by. */
   id: string
   /** The id a targeted stop names; absent when the host holds none. */
@@ -46,7 +46,6 @@ export type AgentChildRowModel = {
   /** Set when the agent named itself only by role or not at all, so same-role siblings stay distinct. */
   idSuffix?: string
   agentType?: string
-  model?: string
   detail: AgentChildRowDetail | null
   /** When the child was first seen: the elapsed anchor. */
   firstObservedAt: number
@@ -198,6 +197,7 @@ function rowFromView(
     ...named,
     ...(view.agentType !== undefined ? { agentType: view.agentType } : {}),
     ...(view.model !== undefined ? { model: view.model } : {}),
+    ...(view.effort !== undefined ? { effort: view.effort } : {}),
     detail: agentChildRowDetail(
       {
         evidence: 'child',
@@ -262,6 +262,7 @@ export function buildLegacyAgentChildRowModels(
       ...named,
       ...(subagent.agentType !== undefined ? { agentType: subagent.agentType } : {}),
       ...(subagent.model !== undefined ? { model: subagent.model } : {}),
+      ...(subagent.effort !== undefined ? { effort: subagent.effort } : {}),
       detail: agentChildRowDetail(
         { evidence: 'child', kind: 'agent', name, agentType: subagent.agentType, settled: false },
         displayState
