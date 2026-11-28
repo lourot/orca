@@ -15,7 +15,7 @@ import {
   getProjectGroupingForRepo,
   type ProjectSectionModel
 } from '../../../../shared/project-section-grouping'
-import { isFullGitCommitOid } from '../../../../shared/source-control-base-ref-resolution'
+import { isFullGitCommitOid } from '../../../../shared/source-control/decisions/source-control-base-ref-resolution'
 
 /** Default-base lookups and branch candidates share the execution host, never just a repo id. */
 export function projectBaseRefKey(hostId: ExecutionHostId, repoId: string): string {

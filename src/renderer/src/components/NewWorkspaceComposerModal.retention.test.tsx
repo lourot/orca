@@ -145,6 +145,10 @@ vi.mock('@/hooks/useComposerState', () => ({
       NewWorkspaceComposerCardProps,
       'quickAgent' | 'onQuickAgentChange' | 'onOpenAgentSettings'
     > = {
+      tags: [],
+      onTagsChange: noOp,
+      tagDraft: '',
+      onTagDraftChange: noOp,
       eligibleRepos: [],
       repoId,
       selectedRepoIsGit: !folder,

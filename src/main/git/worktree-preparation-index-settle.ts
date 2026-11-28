@@ -6,7 +6,7 @@ import {
   gitExecOptions,
   resolveWorktreeAddTimeoutMs,
   type GitWorktreeExecOptions
-} from './worktree-operation-options'
+} from './worktrees/worktree-operation-options'
 
 // Elapsed time, not "next wall-clock second": Git may stamp files in another clock domain (WSL).
 const PREPARED_INDEX_SETTLE_DELAY_MS = 1100

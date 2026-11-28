@@ -1,7 +1,14 @@
+import { authorityKey } from '../../../../../../shared/host-authority'
+import {
+  parseExecutionHostId,
+  getRepoExecutionHostId
+} from '../../../../../../shared/execution-host'
+import { parseWorkspaceKey } from '../../../../../../shared/workspace-scope'
+import { resolveRecordOwner } from '@/lib/workspace-copy-owner'
+import { selectDiffCommentView } from '@/store/diff-comment-owner'
 import { useCallback } from 'react'
 import type { useAppStore } from '@/store'
 import type { Repo } from '../../../../../../shared/repo-types'
-import { getRepoExecutionHostId } from '../../../../../../shared/execution-host'
 import type { WorkspaceStatusDefinition, Worktree } from '../../../../../../shared/worktree/types'
 import {
   createWorktreeContextMenuDeleteIntent,
@@ -150,7 +157,30 @@ export function useWorktreeContextMenuCommands(args: {
     [args]
   )
   const handleAddGeneralNote = useCallback(() => {
-    args.openModal('general-notes', { worktreeId: args.worktree.id })
+    const row = args.worktree
+    if (parseWorkspaceKey(row.id)?.type === 'folder') {
+      const host = parseExecutionHostId(row.hostId)
+      const runtimeEnvironmentId =
+        row.runtimeOwnerEnvironmentId ?? (host?.kind === 'runtime' ? host.environmentId : null)
+      const owner = selectDiffCommentView(args.getState(), row.id, { runtimeEnvironmentId }).owner
+      if (owner?.kind !== 'folder') {
+        return
+      }
+      args.openModal('general-notes', {
+        worktreeId: row.id,
+        noteFolderHost: owner.executionHostId,
+        noteFolderRuntime: owner.runtimeEnvironmentId
+      })
+      return
+    }
+    const copy = resolveRecordOwner(args.getState(), row)
+    if (copy.kind !== 'resolved') {
+      return
+    }
+    args.openModal('general-notes', {
+      worktreeId: row.id,
+      noteOwnerAuthority: authorityKey(copy.owner)
+    })
   }, [args])
   const handleRename = useCallback(() => {
     args.openModal('edit-meta', {

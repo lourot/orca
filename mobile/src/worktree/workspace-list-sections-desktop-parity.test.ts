@@ -85,7 +85,12 @@ describe('Project grouping on the phone', () => {
       { key: 'repo:local-workspace', label: 'orca/orca' },
       { key: 'repo:local-stably', label: 'stably/orca' },
       { key: 'repo:m4-orca', label: 'orca' },
-      { key: 'repo:local-assets', label: 'design-assets' }
+      {
+        key: 'repo:local-assets',
+        label: PROJECT_SECTION_PARITY_HEADERS.manual.find(
+          (section) => section.key === 'project:repo:local-assets'
+        )?.label
+      }
     ])
   })
 

@@ -22,10 +22,7 @@ import {
   type ResolvedWorktreeScanJoin
 } from './resolved-worktree-scan-join'
 import { projectResolvedWorktreeLineage } from '../../../shared/resolved-worktree-lineage'
-import {
-  listRuntimeFolderWorkspaces,
-  projectRuntimeFolderWorkspaces
-} from '../runtime-worktree-filesystem'
+import * as folderWorkspaceRows from '../runtime-worktree-filesystem'
 import type { ExecutionHostId } from '../../../shared/execution-host'
 import type { Repo } from '../../../shared/repo-types'
 import type { ProjectExecutionRuntimeResolution } from '../../../shared/project-execution-runtime'
@@ -154,7 +151,7 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
       () => ({
         ...this.repoWorktreeRowDeps(),
         listFolderWorkspaces: (repo, count) =>
-          projectRuntimeFolderWorkspaces(this.requireStore(), repo, count)
+          folderWorkspaceRows.projectRuntimeFolderWorkspaces(this.requireStore(), repo, count)
       }),
       scans
     )
@@ -184,7 +181,7 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
           () => ({
             ...this.repoWorktreeRowDeps(),
             listFolderWorkspaces: (repo, count) =>
-              projectRuntimeFolderWorkspaces(this.requireStore(), repo, count)
+              folderWorkspaceRows.projectRuntimeFolderWorkspaces(this.requireStore(), repo, count)
           }),
           scans
         )
@@ -211,7 +208,7 @@ export abstract class RuntimeWorkspaceCatalog extends OrcaRuntimeWithReadKittyFi
         return undefined
       },
       listFolderWorkspaces: (repo, repoOwnerCount) =>
-        listRuntimeFolderWorkspaces(store, repo, repoOwnerCount),
+        folderWorkspaceRows.listRuntimeFolderWorkspaces(store, repo, repoOwnerCount),
       afterScan: (repo) => this.reconcileMissingBaseRefs(repo)
     }
   }

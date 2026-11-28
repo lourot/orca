@@ -48,7 +48,6 @@ export const scheduleWindow = defineFixture({
           sshConnectionStates={new Map()}
           runtimeStatusByEnvironmentId={new Map()}
           hostTargetFor={() => null}
-          automationSourceHostAvailabilityByRowKey={new Map()}
           onSelect={() => undefined}
           onRunNow={() => undefined}
           onEdit={() => undefined}

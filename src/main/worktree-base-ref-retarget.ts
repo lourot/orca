@@ -10,7 +10,7 @@ import {
   type HostWorktreeTarget
 } from '../shared/worktree/host-qualified-identity'
 import { splitWorktreeId } from '../shared/worktree/id'
-import { areWorktreePathsEqual } from './git/worktree-path-comparison'
+import { areWorktreePathsEqual } from './git/worktrees/catalog/worktree-path-comparison'
 import {
   onLocalBranchDeleted,
   type LocalBranchDeletedEvent

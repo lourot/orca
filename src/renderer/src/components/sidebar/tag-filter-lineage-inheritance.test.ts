@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Repo } from '../../../../shared/repo-types'
 import type { WorktreeLineage } from '../../../../shared/worktree/lineage-types'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { computeVisibleWorktreeIds, type VisibleWorktreeOptions } from './compute-visible-worktrees'
+import {
+  computeVisibleWorktreeIds,
+  type VisibleWorktreeOptions
+} from './worktree-list/listing/compute-visible-worktrees'
 import { revealWorktreeInTagFilter } from './tag-filter-reveal'
-import { repo, worktree } from './worktree-list-groups-test-fixtures'
+import { repo, worktree } from './worktree-list/grouping/worktree-list-groups-test-fixtures'
 
 const parentRepo: Repo = { ...repo, id: 'backbone', path: '/home/alice/acme/backbone' }
 const childRepo: Repo = { ...repo, id: 'apis', path: '/home/alice/zeta/apis' }

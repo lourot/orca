@@ -1,3 +1,5 @@
+import { WorktreeUncommittedChangesIndicator } from '../../UncommittedChangesIndicator'
+import { WorkspaceStatusDot } from '../../WorkspaceStatusDot'
 import React from 'react'
 
 import { shouldBeginWorktreeRename } from '../controller/worktree-card-model'
@@ -47,7 +49,9 @@ export function WorktreeCardHeader({
     titleRenaming,
     handleOpenRenameErrorDialog,
     isFolder,
-    handleWorkspaceQuickAction
+    handleWorkspaceQuickAction,
+    showWorkspaceStatusDot,
+    hasUncommittedChanges
   } = card
   const {
     showPinnedRepoIcon,
@@ -64,6 +68,7 @@ export function WorktreeCardHeader({
   return (
     <div className="flex min-w-0 items-center justify-between gap-2">
       <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        {showWorkspaceStatusDot && <WorkspaceStatusDot worktree={worktree} />}
         {showPinnedRepoIcon && <WorktreeCardRepoChip repo={repo!} />}
 
         {repo?.connectionId && (
@@ -103,6 +108,13 @@ export function WorktreeCardHeader({
           }
           onBeginEditingConsumed={affiliateListMode ? undefined : () => setRenamingWorktreeId(null)}
         />
+
+        {hasUncommittedChanges !== undefined && (
+          <WorktreeUncommittedChangesIndicator
+            worktreeId={worktree.id}
+            sweptDirty={hasUncommittedChanges}
+          />
+        )}
 
         {typeof worktree.firstAgentMessageRenameError === 'string' &&
         worktree.firstAgentMessageRenameError.length > 0 &&

@@ -49,7 +49,15 @@ it.each(['local', 'web'] as const)(
       await import('../../src/renderer/src/components/terminal-pane/terminal-agent-session-fork')
     const launcher = await import('../../src/renderer/src/lib/launch-agent-in-new-tab')
     const launched = vi.spyOn(launcher, 'launchAgentInNewTab')
-    const forking = startAgentSessionFork({ prompt, agent, worktreeId: 'wt-1', focusSource })
+    const forking = startAgentSessionFork({
+      prompt,
+      agent,
+      worktreeId: 'wt-1',
+      focusSource,
+      // The fork's prepared session also names how much history the fork carries.
+      providerSession: null,
+      mode: 'recent-context' as const
+    })
     await vi.waitFor(() => expect(pasteDraftWhenAgentReady).toHaveBeenCalledOnce())
     expect(mocks.toastSuccess).not.toHaveBeenCalled()
     expect(mocks.clipboard).not.toHaveBeenCalled()
@@ -129,7 +137,9 @@ it.skipIf(process.platform === 'win32')(
       prompt,
       agent: 'claude',
       worktreeId: 'wt-1',
-      focusSource
+      focusSource,
+      providerSession: null,
+      mode: 'recent-context' as const
     })
     void forking.catch(() => {})
     try {

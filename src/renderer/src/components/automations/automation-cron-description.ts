@@ -14,7 +14,7 @@ import {
   isValidAutomationCronSchedule,
   parseCronExpression
 } from '../../../../shared/automation-schedule-parsing'
-import { escapeTerminalControlCharacters } from '../../../../shared/terminal-control-character-escape'
+import { escapeTerminalControlCharacters } from '../../../../shared/terminal/output/terminal-control-character-escape'
 import { SUPPORTED_UI_LOCALES, type SupportedUiLocale } from '../../../../shared/ui-locale'
 import { i18n } from '@/i18n/i18n'
 

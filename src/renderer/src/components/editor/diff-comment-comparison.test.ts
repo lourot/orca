@@ -5,7 +5,7 @@ import {
   diffComparisonForCombinedSection,
   diffComparisonForOpenFile
 } from './diff-comment-comparison'
-import type { DiffSection } from './diff-section-types'
+import type { DiffSection } from './diff/sections/diff-section-types'
 
 const BRANCH: BranchCompareSnapshot = {
   baseRef: 'origin/main',

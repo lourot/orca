@@ -205,6 +205,7 @@ describe('worktree creation chat handoff', () => {
       useQuickSubmitAction({
         effectiveLinkedPR: null,
         executeQuickCreation: vi.fn(),
+        agentPrompt: '',
         fallbackCreatureName: 'feature',
         isProjectGroupTarget: false,
         isSubmissionCancelled: () => false,

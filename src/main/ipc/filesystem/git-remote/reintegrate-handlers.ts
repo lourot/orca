@@ -1,8 +1,12 @@
 import { realpath } from 'node:fs/promises'
 import { ipcMain } from 'electron'
-import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
+import {
+  getRepoExecutionHostId,
+  getRepoRoutingConnectionId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../../shared/execution-host'
 import { isGitRepoKind } from '../../../../shared/repo-kind'
-import { isFullGitCommitOid } from '../../../../shared/source-control-base-ref-resolution'
+import { isFullGitCommitOid } from '../../../../shared/source-control/decisions/source-control-base-ref-resolution'
 import { resolveWorktreeAddBaseRef } from '../../../../shared/worktree/base-ref'
 import { splitWorktreeId } from '../../../../shared/worktree/id'
 import type {
@@ -10,14 +14,14 @@ import type {
   WorktreeReintegrationSnapshot
 } from '../../../../shared/worktree/reintegrate'
 import { getBaseRefDefault } from '../../../git/repo'
-import { isShowRefNoMatchError } from '../../../../shared/git-show-ref-no-match'
+import { isShowRefNoMatchError } from '../../../../shared/git/refs/git-show-ref-no-match'
 import { gitExecFileAsync } from '../../../git/runner'
-import { readTranslatedWorktreeGraph } from '../../../git/worktree-list-reader'
-import { areWorktreePathsEqual } from '../../../git/worktree-path-comparison'
+import { readTranslatedWorktreeGraph } from '../../../git/worktrees/catalog/worktree-list-reader'
+import { areWorktreePathsEqual } from '../../../git/worktrees/catalog/worktree-path-comparison'
 import { reintegrateWorktree } from '../../../git/worktree-reintegrate'
 import { getLocalGitOptionsForRepo } from '../../local-worktree-runtime-options'
 import type { Store } from '../../../persistence/loading-store/store'
-import { blockedWslDistroForPath } from '../../../wsl/wsl-unc-access-gate'
+import { blockedWslDistroForPath } from '../../../wsl/filesystem/wsl-unc-access-gate'
 
 async function resolveReintegration(store: Store, childWorktreeId: string) {
   const parsed = typeof childWorktreeId === 'string' && splitWorktreeId(childWorktreeId)
@@ -30,7 +34,7 @@ async function resolveReintegration(store: Store, childWorktreeId: string) {
       (entry) =>
         entry.id === parsed.repoId && getRepoExecutionHostId(entry) === LOCAL_EXECUTION_HOST_ID
     )
-  if (!repo || !isGitRepoKind(repo) || repo.connectionId) {
+  if (!repo || !isGitRepoKind(repo) || getRepoRoutingConnectionId(repo)) {
     return null
   }
   const options = getLocalGitOptionsForRepo(store, repo)

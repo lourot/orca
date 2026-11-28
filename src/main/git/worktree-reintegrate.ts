@@ -1,14 +1,14 @@
 import { lstat, readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { runWithGitWorktreeOperationLock } from '../../shared/git-worktree-operation-lock'
-import { readGitCommandFailureText } from '../../shared/git-command-failure-text'
+import { runWithGitWorktreeOperationLock } from '../../shared/git/worktrees/git-worktree-operation-lock'
+import { readGitCommandFailureText } from '../../shared/git/commands/git-command-failure-text'
 import { ownerFastForwardArgs } from '../../shared/worktree/local-base-branch-fast-forward'
 import type {
   WorktreeReintegrationResult,
   WorktreeReintegrationSnapshot
 } from '../../shared/worktree/reintegrate'
-import { isGitWorktreeMutationInFlight } from './git-worktree-mutation-state'
+import { isGitWorktreeMutationInFlight } from './command-runner/git-worktree-mutation-state'
 import { gitOptionsForWorktree, type GitRuntimeOptions } from './git-runtime-options'
 import { gitExecFileAsync } from './runner'
 import { resolveGitDir } from './source-control/resolve-git-dir'

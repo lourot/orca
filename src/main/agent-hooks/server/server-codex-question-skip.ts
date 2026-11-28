@@ -1,6 +1,6 @@
 import { codexRowAfterQuestionSkip } from '../../../shared/agent-hook-listener/providers/codex-question-skip'
-import { AGENT_STATUS_STALE_AFTER_MS } from '../../../shared/agent-status-types'
-import type { AgentQuestionAnsweredInferenceRequest } from '../../../shared/agent-question-answered-intent'
+import { AGENT_STATUS_STALE_AFTER_MS } from '../../../shared/agent-status/contracts/agent-status-freshness'
+import type { AgentQuestionAnsweredInferenceRequest } from '../../../shared/agent-status/lifecycle/agent-question-answered-intent'
 import {
   CODEX_ASYNC_QUESTION_TOOL,
   readCodexAsyncQuestionCallId

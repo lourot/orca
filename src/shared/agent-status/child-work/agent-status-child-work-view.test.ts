@@ -35,6 +35,18 @@ function record(childWorkId: string, overrides: Partial<AgentChildWorkInput> = {
 }
 
 describe('projectAgentChildWorkViews', () => {
+  it('preserves the reported effort for each projected child', () => {
+    const views = projectAgentChildWorkViews(
+      [record('one', { effort: 'high' }), record('two', { effort: 'low' }), record('unknown')],
+      []
+    )
+    expect(views.map(({ id, effort }) => ({ id, effort }))).toEqual([
+      { id: 'one', effort: 'high' },
+      { id: 'two', effort: 'low' },
+      { id: 'unknown', effort: undefined }
+    ])
+  })
+
   it('keeps an owner only when it is present, in the same session, and not on a cycle', () => {
     const views = projectAgentChildWorkViews(
       [

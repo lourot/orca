@@ -72,7 +72,9 @@ export function useNativeChatSessionContextActions(
         prompt,
         agent: isTuiAgent(source.agent) ? source.agent : null,
         worktreeId: source.worktreeId,
-        focusSource: source.focusSource
+        focusSource: source.focusSource,
+        providerSession: null,
+        mode: 'recent-context'
       })
     } finally {
       if (operation.current === current) {

@@ -40,8 +40,8 @@ import { useWorkspaceBoardStatuses } from '../../workspace-status/presentation/u
 import {
   selectSidebarActivityWorkspaceKeys,
   sidebarActivityIdentity
-} from './sidebar-activity-filter'
-import type { Worktree } from '../../../../shared/worktree/types'
+} from '../../sidebar-activity-filter'
+import type { Worktree } from '../../../../../../shared/worktree/types'
 import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces

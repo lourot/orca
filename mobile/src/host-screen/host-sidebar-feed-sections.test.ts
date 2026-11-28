@@ -135,8 +135,8 @@ describe('the phone list from the sidebar feed', () => {
       'Pinned depth=0',
       'school group depth=0',
       'inner group depth=1',
-      'lab depth=2',
-      'orca depth=2'
+      'r/lab depth=2',
+      'r/orca depth=2'
     ])
     expect(
       sections

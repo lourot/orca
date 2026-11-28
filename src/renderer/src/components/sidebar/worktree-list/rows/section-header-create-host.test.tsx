@@ -76,6 +76,7 @@ function headerContext(): SectionHeaderRowContext {
   return {
     groupBy: 'repo',
     collapsedGroups: new Set(),
+    dirtyRepoIds: new Set(),
     workspaceStatuses: [],
     projectGroups: [],
     highlightedRevealRowKey: null,

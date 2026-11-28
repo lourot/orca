@@ -1,3 +1,5 @@
+import { sidebarActivityIdentity } from './sidebar-activity-identity'
+export { sidebarActivityIdentity } from './sidebar-activity-identity'
 import { shallow } from 'zustand/shallow'
 import type { AppState } from '@/store/types'
 import { getRepoMapFromState, getWorktreeMapFromState } from '@/store/selectors'
@@ -12,30 +14,13 @@ import {
   createActivityEventBuildCache
 } from '../activity/activity-event-builder'
 import { projectActivityTabs } from '../activity/activity-tab-projection'
-import {
-  getSettingsFocusedExecutionHostId,
-  getWorktreeExecutionHostId,
-  type ExecutionHostId
-} from '../../../../shared/execution-host'
+import { getSettingsFocusedExecutionHostId } from '../../../../shared/execution-host'
 import { composeWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import { getActiveSidebarWorkspaceId } from '../../../../shared/workspace-scope'
-import type { Repo } from '../../../../shared/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { StructuredChatTabNames } from '@/runtime/structured-chat-tab-name'
 
 const EMPTY_CHAT_NAMES: StructuredChatTabNames = new Map()
-
-/** Resolve legacy hostless records the same way as the sidebar's host scope. */
-export function sidebarActivityIdentity(
-  worktree: Worktree,
-  repo: Repo | undefined,
-  defaultHostId: ExecutionHostId
-): string {
-  return composeWorktreeHostIdentity(
-    getWorktreeExecutionHostId(worktree, repo, defaultHostId),
-    worktree.id
-  )
-}
 
 /** Reuse Activity's attribution, freshness and read receipts without its list layout or scope. */
 export function createSidebarActivityFilterSelector(): (
@@ -45,7 +30,7 @@ export function createSidebarActivityFilterSelector(): (
   let result: ReadonlySet<string> | null = null
   let retainedSelection: string | null = null
   const cache = createActivityEventBuildCache()
-  let activityTabs: ReturnType<typeof projectActivityTabs> | null = null
+  let unifiedTabsByWorktree: ReturnType<typeof projectActivityTabs> | null = null
   return (state) => {
     if (!state.workspaceActivityOnly) {
       inputs = []
@@ -53,7 +38,7 @@ export function createSidebarActivityFilterSelector(): (
       retainedSelection = null
       return null
     }
-    activityTabs = projectActivityTabs(state.unifiedTabsByWorktree, activityTabs)
+    unifiedTabsByWorktree = projectActivityTabs(state.unifiedTabsByWorktree, unifiedTabsByWorktree)
     const orchestration = selectVisibleAgentOrchestration(state)
     const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
     const nextInputs = [
@@ -64,7 +49,7 @@ export function createSidebarActivityFilterSelector(): (
       state.activityClearedAtByPaneKey,
       state.agentStatusEpoch,
       state.tabsByWorktree,
-      activityTabs,
+      unifiedTabsByWorktree,
       orchestration,
       state.repos,
       selectWorktreesByRepo(state),
@@ -88,7 +73,7 @@ export function createSidebarActivityFilterSelector(): (
         retainedAgentsByPaneKey: state.retainedAgentsByPaneKey,
         migrationUnsupportedByPtyId: state.migrationUnsupportedByPtyId,
         tabsByWorktree: state.tabsByWorktree,
-        unifiedTabsByWorktree: activityTabs,
+        unifiedTabsByWorktree,
         worktreeMap: getWorktreeMapFromState(state),
         repoMap,
         repos: state.repos,

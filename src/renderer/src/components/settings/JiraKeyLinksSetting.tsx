@@ -7,8 +7,8 @@ import {
 } from '../../../../shared/jira/jira-key-text-links'
 import { translate } from '@/i18n/i18n'
 import { Input } from '../ui/input'
-import { SearchableSetting } from './SearchableSetting'
-import { SettingsRow } from './SettingsFormControls'
+import { SearchableSetting } from './section-layout/SearchableSetting'
+import { SettingsRow } from './form-controls/SettingsFormControls'
 
 type JiraKeyLinksSettingProps = {
   settings: Pick<GlobalSettings, 'jiraKeyLinks'>

@@ -1,4 +1,4 @@
-import { cleanGeneratedCommitMessage } from './commit-message-agent-output'
+import { cleanGeneratedCommitMessage } from './source-control/ai/generation/commit-message-agent-output'
 import { sliceAtCodeUnitLimit } from './surrogate-safe-text-slice'
 
 export type DictationCleanupContext = { transcript: string }

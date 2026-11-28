@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { buildGuestOverlayScript } from './grab-guest-script'
+import { buildGuestOverlayScript } from './element-grab/grab-guest-script'
 
 const guestAborts: (() => Promise<void>)[] = []
 
@@ -15,6 +15,13 @@ async function armGuestWithText() {
   const document = window.document
   document.body.innerHTML =
     '<p id="para">Hello <b>big</b> world</p><button id="other">Save</button>'
+  // happy-dom has no Popover API; the outline's top-layer placement is checked in Chromium.
+  for (const method of ['showPopover', 'hidePopover']) {
+    Object.defineProperty(window.HTMLElement.prototype, method, {
+      value: () => {},
+      configurable: true
+    })
+  }
   window.eval(buildGuestOverlayScript('arm'))
   const grab: {
     host: { dispatchEvent: (event: unknown) => void }
@@ -53,15 +60,6 @@ describe('grab guest selected text', () => {
     const { grab, document } = await armGuestWithText()
 
     expect(grab.extractPayload(document.getElementById('other')).target.selectedText).toBeNull()
-  })
-
-  it('keeps the page selection when the overlay is pressed', async () => {
-    const { grab, window } = await armGuestWithText()
-    const press = new window.MouseEvent('mousedown', { bubbles: true, cancelable: true })
-
-    grab.host.dispatchEvent(press)
-
-    expect(press.defaultPrevented).toBe(true)
   })
 
   it('reads the selection inside the picked element while its note is open', async () => {

@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store'
 import { detectLanguage } from '@/lib/language-detect'
 import { buildMarkdownExportHtml } from './markdown-export-html'
-import { MARKDOWN_DOC_LINK_PREFIX } from './markdown-doc-links'
+import { MARKDOWN_DOC_LINK_PREFIX } from './markdown/documents/markdown-doc-links'
 
 export type MarkdownExportPayload = {
   title: string

@@ -1,8 +1,8 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { isExternalReloadableEditorTab, requestEditorFileReload } from './editor-autosave'
-import { reloadTabContentFromDisk } from './ExternalFileChangeBanner'
+import { isExternalReloadableEditorTab, requestEditorFileReload } from './autosave/editor-autosave'
+import { reloadTabContentFromDisk } from './external-changes/ExternalFileChangeBanner'
 
 /** User-requested "Reload from Disk" (editor tab context menu, `editor.reloadFromDisk`).
  *  Always routes through reloadTabContentFromDisk — isDirty lags editorDrafts (debounced),

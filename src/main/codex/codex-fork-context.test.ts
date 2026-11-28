@@ -8,7 +8,7 @@ import {
   forgetCodexPaneAccount,
   recordCodexPaneAccount,
   _internals
-} from './codex-pane-account-registry'
+} from './configuration/homes/codex-pane-account-registry'
 
 const { execLocalPreflightCommandOrThrowMock, resolveCodexCommandMock } = vi.hoisted(() => ({
   execLocalPreflightCommandOrThrowMock: vi.fn(),
@@ -79,10 +79,10 @@ describe('local Codex fork context', () => {
       '/usr/local/bin/codex',
       ['fork', '--help'],
       {
-        env: {
+        env: expect.objectContaining({
           CODEX_HOME: '/accounts/a/home',
           ORCA_CODEX_HOME: '/accounts/a/home'
-        }
+        })
       }
     )
   })

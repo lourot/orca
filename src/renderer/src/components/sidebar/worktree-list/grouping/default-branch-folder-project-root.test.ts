@@ -54,6 +54,7 @@ function visibleWithHideDefault(repos: Repo[], worktrees: Worktree[]): string[] 
     worktrees.map((worktree) => worktree.id),
     {
       filterRepoIds: [],
+      workspaceTagFilter: [],
       showSleepingWorkspaces: true,
       tabsByWorktree: {},
       ptyIdsByTabId: {},

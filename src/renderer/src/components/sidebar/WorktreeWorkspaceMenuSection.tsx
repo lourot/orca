@@ -1,9 +1,10 @@
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
 import { GitMerge, MessageSquarePlus, Pencil } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
-import { WorktreeStatusMenuItems } from './WorktreeStatusMenuItems'
+import type { WorktreeContextMenuModel } from './workspace-actions/context-menu/use-worktree-context-menu-model'
+import { WorktreeStatusMenuItems } from './workspace-status/presentation/WorktreeStatusMenuItems'
 import { WorktreeTagsMenuItems } from './WorktreeTagsMenuItems'
+import { WorktreeWslHostStartMenuItem } from './workspace-card/host/WorktreeWslHostStartMenuItem'
 
 /** The context menu's "Workspace" section: update details, add a general note, move status, tag. */
 export function WorktreeWorkspaceMenuSection({
@@ -14,9 +15,10 @@ export function WorktreeWorkspaceMenuSection({
   const { isMultiContext, isDeleting } = model
   return (
     <>
-      <DropdownMenuLabel className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
+      <DropdownMenuLabel>
         {translate('auto.components.sidebar.WorktreeContextMenu.workspaceSection', 'Workspace')}
       </DropdownMenuLabel>
+      {!isMultiContext && <WorktreeWslHostStartMenuItem worktreeId={model.worktree.id} />}
       {!isMultiContext && (
         <>
           <DropdownMenuItem onSelect={model.handleRename} disabled={isDeleting}>

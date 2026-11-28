@@ -79,7 +79,6 @@ function renderRows(sort: AutomationListSort | null = null) {
               sshConnectionStates={new Map()}
               runtimeStatusByEnvironmentId={new Map()}
               hostTargetFor={() => null}
-              automationSourceHostAvailabilityByRowKey={new Map()}
               onSelect={() => undefined}
               onRunNow={() => undefined}
               onViewRun={

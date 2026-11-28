@@ -1,5 +1,7 @@
 import { toast } from 'sonner'
 import { launchAgentInNewTab } from '@/lib/launch-agent-in-new-tab'
+import { settleAgentTabLaunch } from '@/lib/launch-agent-in-new-tab-host-agents'
+import { newAgentPromptOutcome } from '@/lib/new-agent-prompt-outcome'
 import { newAgentLaunchRequestId } from '@/lib/agent-launch-request-id'
 import { workspaceKindForWorktreeId } from '@/lib/agent-launch-route-input'
 import {
@@ -80,7 +82,14 @@ export async function launchForkAgent(
     ...(reveal ? { beforeSurfaceOpen: () => reveal(true) } : {}),
     ...(launchPlatform ? { launchPlatform } : {})
   })
-  if (!result) {
+  const settled = await settleAgentTabLaunch(result)
+  const delivery =
+    result?.promptDeliveryResult ??
+    (settled.kind === 'structured' ? settled.promptDeliveryResult : undefined)
+  if (
+    (settled.kind !== 'terminal' && settled.kind !== 'structured') ||
+    (delivery && !(await newAgentPromptOutcome({ delivery })).delivered)
+  ) {
     reveal?.(false)
     return copyAgentSessionForkContext(fork)
   }

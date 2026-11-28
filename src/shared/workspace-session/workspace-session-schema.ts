@@ -21,7 +21,7 @@ import {
   browserPageSchema,
   browserWorkspaceSchema
 } from './workspace-session-browser-schema'
-import { detachedBrowserNoteGroupSchema } from './browser-detached-annotation-schema'
+import { detachedBrowserNoteGroupSchema } from '../browser-detached-annotation-schema'
 import { workspaceSessionCloseIntentFieldSchemas } from './workspace-session-close-intent-schema'
 import { persistedClientHostedBrowserPageSchema } from './client-hosted-browser-page-record'
 import { persistedOpenFileSchema } from './workspace-session-editor-schema'

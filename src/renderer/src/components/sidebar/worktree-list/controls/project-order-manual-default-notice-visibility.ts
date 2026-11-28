@@ -1,4 +1,4 @@
-import type { ProjectOrderBy } from '../../../../shared/ui-chrome-types'
+import type { ProjectOrderBy } from '../../../../../../shared/ui-chrome-types'
 
 export function shouldShowProjectOrderManualDefaultNotice(args: {
   persistedUIReady: boolean

@@ -1,3 +1,8 @@
+import {
+  readOwnedDiffComments,
+  readOwnedGeneralNotes,
+  type DiffCommentOwner
+} from '../diff-comment-owner'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../types'
 import type { GeneralNote } from '../../../../shared/diff-comment-types'
@@ -6,13 +11,10 @@ import { translate } from '@/i18n/i18n'
 import {
   enqueueDiffCommentPersist,
   GENERAL_NOTES,
-  mutateDiffComments,
+  mutateReviewNotes,
   type PersistedReviewNoteKind
 } from './diff-comment-persistence'
-import {
-  readDiffCommentsForChange,
-  selectWorktreeGeneralNotesOrEmpty
-} from '../worktree-diff-comments-selector'
+import { selectWorktreeGeneralNotesOrEmpty } from '../worktree-diff-comments-selector'
 import type { GeneralNoteDeliverySnapshot } from './diffComments'
 
 type SliceSet = Parameters<StateCreator<AppState>>[0]
@@ -22,12 +24,12 @@ export type GeneralNoteActions = {
   getGeneralNotes: (worktreeId: string | null | undefined) => readonly GeneralNote[]
   /** Resolves the saved note, or why it was not saved (e.g. the host predates general notes). */
   addGeneralNote: (
-    worktreeId: string,
+    owner: DiffCommentOwner,
     body: string
   ) => Promise<{ note: GeneralNote } | { error: string }>
-  updateGeneralNote: (worktreeId: string, noteId: string, body: string) => Promise<boolean>
+  updateGeneralNote: (owner: DiffCommentOwner, noteId: string, body: string) => Promise<boolean>
   /** False when the deletion did not reach the host; the note is back in the list. */
-  deleteGeneralNote: (worktreeId: string, noteId: string) => Promise<boolean>
+  deleteGeneralNote: (owner: DiffCommentOwner, noteId: string) => Promise<boolean>
 }
 
 // Why: best-effort telemetry runs only after the note is on disk, so a throw here must not report a failed save.
@@ -46,12 +48,15 @@ export function recordReviewNoteInteraction(get: () => AppState): void {
 export async function commitReviewNotes<T>(
   set: SliceSet,
   get: () => AppState,
-  worktreeId: string,
+  owner: DiffCommentOwner,
   kind: PersistedReviewNoteKind<T>,
-  mutate: (existing: T[]) => T[] | null,
-  noteIds?: Iterable<string>
+  mutate: (existing: T[]) => T[] | null
 ): Promise<'unchanged' | 'saved' | { error: string }> {
-  const result = mutateDiffComments(set, worktreeId, kind, mutate, noteIds)
+  if (!readOwnedDiffComments(get(), owner)) {
+    return { error: translate('generalNotes.workspaceGone', 'The workspace is gone.') }
+  }
+  const worktreeId = owner.worktreeId
+  const result = mutateReviewNotes(set, owner, kind, mutate)
   if (!result) {
     return 'unchanged'
   }
@@ -67,25 +72,18 @@ export async function commitReviewNotes<T>(
 export async function clearDeliveredGeneralNotes(
   set: SliceSet,
   get: () => AppState,
-  worktreeId: string,
+  owner: DiffCommentOwner,
   snapshots: readonly GeneralNoteDeliverySnapshot[]
 ): Promise<boolean> {
   if (snapshots.length === 0) {
     return true
   }
   const bodiesById = new Map(snapshots.map((note) => [note.id, note.body]))
-  const outcome = await commitReviewNotes(
-    set,
-    get,
-    worktreeId,
-    GENERAL_NOTES,
-    (existing) => {
-      // Why: delivery is async; a note edited after its snapshot was sent is a fresh pending note.
-      const next = existing.filter((note) => bodiesById.get(note.id) !== note.body)
-      return next.length === existing.length ? null : next
-    },
-    bodiesById.keys()
-  )
+  const outcome = await commitReviewNotes(set, get, owner, GENERAL_NOTES, (existing) => {
+    // Why: delivery is async; a note edited after its snapshot was sent is a fresh pending note.
+    const next = existing.filter((note) => bodiesById.get(note.id) !== note.body)
+    return next.length === existing.length ? null : next
+  })
   if (outcome === 'saved') {
     recordReviewNoteInteraction(get)
   }
@@ -97,18 +95,18 @@ export function createGeneralNoteActions(set: SliceSet, get: () => AppState): Ge
   return {
     getGeneralNotes: (worktreeId) => selectWorktreeGeneralNotesOrEmpty(get(), worktreeId),
 
-    addGeneralNote: async (worktreeId, body) => {
+    addGeneralNote: async (owner, body) => {
       const trimmed = body.trim()
       if (!trimmed) {
         return { error: translate('generalNotes.empty', 'The note is empty.') }
       }
       const note: GeneralNote = {
         id: createBrowserUuid(),
-        worktreeId,
+        worktreeId: owner.worktreeId,
         body: trimmed,
         createdAt: Date.now()
       }
-      const outcome = await commitReviewNotes(set, get, worktreeId, GENERAL_NOTES, (existing) => [
+      const outcome = await commitReviewNotes(set, get, owner, GENERAL_NOTES, (existing) => [
         ...existing,
         note
       ])
@@ -121,46 +119,32 @@ export function createGeneralNoteActions(set: SliceSet, get: () => AppState): Ge
       return { note }
     },
 
-    updateGeneralNote: async (worktreeId, noteId, body) => {
+    updateGeneralNote: async (owner, noteId, body) => {
       const trimmed = body.trim()
       if (!trimmed) {
         return false
       }
-      const existing = readDiffCommentsForChange(get(), worktreeId, [noteId], GENERAL_NOTES)
+      const existing = readOwnedGeneralNotes(get(), owner) ?? []
       if (!existing.some((note) => note.id === noteId)) {
         return false
       }
-      const outcome = await commitReviewNotes(
-        set,
-        get,
-        worktreeId,
-        GENERAL_NOTES,
-        (current) => {
-          const idx = current.findIndex((note) => note.id === noteId)
-          if (idx === -1 || current[idx].body === trimmed) {
-            return null
-          }
-          const next = current.slice()
-          next[idx] = { ...current[idx], body: trimmed, updatedAt: Date.now(), sentAt: undefined }
-          return next
-        },
-        [noteId]
-      )
+      const outcome = await commitReviewNotes(set, get, owner, GENERAL_NOTES, (current) => {
+        const idx = current.findIndex((note) => note.id === noteId)
+        if (idx === -1 || current[idx].body === trimmed) {
+          return null
+        }
+        const next = current.slice()
+        next[idx] = { ...current[idx], body: trimmed, updatedAt: Date.now(), sentAt: undefined }
+        return next
+      })
       return typeof outcome === 'string'
     },
 
-    deleteGeneralNote: async (worktreeId, noteId) => {
-      const outcome = await commitReviewNotes(
-        set,
-        get,
-        worktreeId,
-        GENERAL_NOTES,
-        (existing) => {
-          const next = existing.filter((note) => note.id !== noteId)
-          return next.length === existing.length ? null : next
-        },
-        [noteId]
-      )
+    deleteGeneralNote: async (owner, noteId) => {
+      const outcome = await commitReviewNotes(set, get, owner, GENERAL_NOTES, (existing) => {
+        const next = existing.filter((note) => note.id !== noteId)
+        return next.length === existing.length ? null : next
+      })
       return typeof outcome === 'string'
     }
   }

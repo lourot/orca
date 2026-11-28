@@ -8,7 +8,7 @@ import { NO_WORKSPACE_ROW_FILTERS } from '../../../../shared/workspace-view/work
 import { getWorktreeRevealCollapsedGroupKeys } from './worktree-list/navigation/worktree-reveal-group-keys'
 import { buildProjectWorktreeParents, projectBaseRefKey } from './project-worktree-parents'
 import { unambiguousLocalBranches } from './project-base-ref-catalog'
-import { repo, worktree } from './worktree-list-groups-test-fixtures'
+import { repo, worktree } from './worktree-list/grouping/worktree-list-groups-test-fixtures'
 
 function row(id: string, overrides: Partial<Worktree> = {}): Worktree {
   return {
@@ -37,6 +37,7 @@ const lineage: WorktreeLineage = {
 function plan(rows: Worktree[], parents: ReadonlyMap<string, Worktree>) {
   return planSidebarRows({
     groupBy: 'repo',
+    sortBy: 'smart',
     worktrees: rows,
     repoMap: new Map([[repo.id, repo]]),
     prGroupOf: () => 'in-progress',

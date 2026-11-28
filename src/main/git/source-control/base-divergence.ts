@@ -1,7 +1,7 @@
-import type { GitBaseDivergence } from '../../../shared/git-diff-compare-types'
+import type { GitBaseDivergence } from '../../../shared/git/diff/git-diff-compare-types'
 import { resolveWorktreeAddBaseRef } from '../../../shared/worktree/base-ref'
 import type { GitRuntimeOptions } from '../git-runtime-options'
-import { resolveWorktreeBaseCommitOid } from '../worktree-base-ref-probe'
+import { resolveWorktreeBaseCommitOid } from '../worktrees/creation/worktree-base-ref-probe'
 import { countCompareDivergence, resolveRefOid } from './compare-ref-oids'
 
 /**

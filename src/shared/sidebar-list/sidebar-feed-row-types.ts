@@ -6,7 +6,7 @@ import type { ProjectOrderBy } from '../ui-chrome-types'
 import type { WorkspaceRowFilters } from '../workspace-view/workspace-row-filters'
 import type { WorkspaceStatusDefinition, Worktree } from '../worktree/types'
 import type { WorktreeLineage } from '../worktree/lineage-types'
-import type { FolderWorkspace } from '../folder-workspace-types'
+import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-types'
 import type { HostSectionOption, HostSectionRow } from './host-section-rows'
 import type {
   ImportedWorktreesCardCandidate,

@@ -1,0 +1,65 @@
+import type { IRange } from 'monaco-editor'
+import { getSelectionEndLine } from '../../../diff-comments/diff-comment-line-range'
+
+const FALLBACK_LINE_HEIGHT_PX = 19
+
+export type MonacoSelectionAnnotationTarget = {
+  lineNumber: number
+  startLine?: number
+  selectedText: string
+  top: number
+  left?: number
+}
+
+type MonacoSelectionModel = {
+  getLineCount: () => number
+  getValueInRange: (range: IRange) => string
+}
+
+type MonacoSelectionEditor = {
+  getModel: () => MonacoSelectionModel | null
+  getScrollTop: () => number
+  getTopForLineNumber: (lineNumber: number) => number
+}
+
+function isEmptySelection(selection: IRange): boolean {
+  return (
+    selection.startLineNumber === selection.endLineNumber &&
+    selection.startColumn === selection.endColumn
+  )
+}
+
+export function getMonacoSelectionAnnotationTarget(
+  editorInstance: MonacoSelectionEditor,
+  selection: IRange | null,
+  left?: number
+): MonacoSelectionAnnotationTarget | null {
+  if (!selection || isEmptySelection(selection)) {
+    return null
+  }
+  const model = editorInstance.getModel()
+  if (!model) {
+    return null
+  }
+  const selectedText = model.getValueInRange(selection).trim()
+  if (!selectedText) {
+    return null
+  }
+  const textEndLine = getSelectionEndLine(selection)
+  const startLine = Math.min(selection.startLineNumber, textEndLine)
+  const lineNumber = Math.max(selection.startLineNumber, textEndLine)
+  if (startLine < 1 || lineNumber > model.getLineCount()) {
+    return null
+  }
+  const top =
+    editorInstance.getTopForLineNumber(lineNumber) -
+    editorInstance.getScrollTop() +
+    FALLBACK_LINE_HEIGHT_PX
+  return {
+    lineNumber,
+    startLine: startLine === lineNumber ? undefined : startLine,
+    selectedText,
+    top,
+    left
+  }
+}

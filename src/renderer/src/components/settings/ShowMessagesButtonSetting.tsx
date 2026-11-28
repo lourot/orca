@@ -1,9 +1,9 @@
 import type React from 'react'
 import type { GlobalSettings } from '../../../../shared/global-settings-types'
 import { translate } from '@/i18n/i18n'
-import { SearchableSetting } from './SearchableSetting'
-import type { SettingsSearchEntry } from './settings-search'
-import { SettingsSwitchRow } from './SettingsFormControls'
+import { SearchableSetting } from './section-layout/SearchableSetting'
+import type { SettingsSearchEntry } from './search/settings-search'
+import { SettingsSwitchRow } from './form-controls/SettingsFormControls'
 
 type SidebarButtonSettingProps = {
   settings: GlobalSettings

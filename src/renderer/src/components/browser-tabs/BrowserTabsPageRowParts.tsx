@@ -7,7 +7,7 @@ import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { Repo } from '../../../../shared/repo-types'
 import { normalizeWorkspaceColorTag } from '../../../../shared/workspace-color-tag'
-import { resolveRepoHeaderColor } from '../sidebar/project-header-color'
+import { resolveRepoHeaderColor } from '../sidebar/worktree-list/rows/project-header-color'
 import type { LocalFileLocation } from './browser-tabs-page-rows'
 
 /** A list row's main button; `data-current` marks the persistent current row, per the style guide. */

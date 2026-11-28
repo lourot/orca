@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FolderWorkspace } from '../folder-workspace-types'
+import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-types'
 import { filterFolderWorkspacesByLabels } from './folder-workspace-label-filters'
 
 function folder(id: string, folderPath: string, tags?: string[]): FolderWorkspace {

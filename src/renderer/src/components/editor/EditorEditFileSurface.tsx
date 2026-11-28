@@ -14,7 +14,7 @@ import {
   MonacoEditor,
   MediaViewer
 } from './editor-lazy-views'
-import { canAnnotateEditorSurface } from './editor-panel-file-mode'
+import { canAnnotateEditorSurface } from './view-mode/editor-panel-file-mode'
 import type { EditorConflictNavigation } from './useEditorConflictNavigation'
 import { EditorFileLoadErrorView } from './EditorFileLoadErrorView'
 import { RecoverableRenderErrorBoundary } from '../error-boundaries/RecoverableRenderErrorBoundary'

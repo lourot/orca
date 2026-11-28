@@ -1,4 +1,4 @@
-import type { AgentHookSource } from '../../agent-hook-relay'
+import type { AgentHookSource } from '../transport/agent-hook-relay'
 import { readString } from '../tool-input-preview'
 
 /** True for a Claude PermissionRequest raised in auto mode, whose dialog can time out without a hook. */

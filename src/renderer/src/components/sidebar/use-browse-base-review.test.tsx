@@ -2,8 +2,8 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useBrowseBaseReview } from './use-browse-base-review'
-import { useAddRepoLocalFolderFlow } from './useAddRepoLocalFolderFlow'
-import { useAddRepoServerPathFlow } from './useAddRepoServerPathFlow'
+import { useAddRepoLocalFolderFlow } from './project-admission/dialog/useAddRepoLocalFolderFlow'
+import { useAddRepoServerPathFlow } from './project-admission/dialog/useAddRepoServerPathFlow'
 import type { Repo } from '../../../../shared/repo-types'
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }))

@@ -1,7 +1,7 @@
 import type { AppState } from '@/store'
 import type { OpenFile } from '@/store/slices/editor'
 import { editorModelRegistry, type EditorModelRegistryBridge } from '@/lib/editor-model-registry'
-import { editorTabModelUri } from './editor-save-disk-precondition'
+import { editorTabModelUri } from './save/queue/editor-save-disk-precondition'
 import { formatPathLineReference } from './line-copy-path'
 import { getRemoteUrlLineRange } from './selection-copy'
 

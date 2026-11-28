@@ -1,10 +1,18 @@
+import type { CodexPaneAccountRecord } from './configuration/homes/codex-pane-account-registry-types'
 import type { GlobalSettings } from '../../shared/global-settings-types'
 import type { CodexForkContext } from '../../shared/codex-fork-context'
-import { getCodexPaneAccount, type CodexPaneAccountRecord } from './codex-pane-account-registry'
-import { getSystemCodexHomePath, resolveOrcaManagedCodexHomePath } from './codex-home-paths'
+import { getCodexPaneAccount } from './configuration/homes/codex-pane-account-registry'
+import {
+  getSystemCodexHomePath,
+  resolveOrcaManagedCodexHomePath
+} from './configuration/homes/codex-home-paths'
 import { resolveCodexCommand } from '../codex-cli/command'
 import { execLocalPreflightCommandOrThrow } from '../ipc/preflight-command-exec'
-import { resolveStartupShell, tokenizeStartupCommand } from '../../shared/tui-agent-startup-shell'
+import { buildLocalPreflightEnv } from '../ipc/preflight-local-env'
+import {
+  resolveStartupShell,
+  tokenizeStartupCommand
+} from '../../shared/agent-launch/startup/tui-agent-startup-shell'
 
 type SourceCodexHome = {
   codexHome: string
@@ -18,12 +26,6 @@ function sourceCodexHome(
 ): SourceCodexHome | null {
   if (record.selectionKey !== 'host') {
     return null
-  }
-
-  const override =
-    record.environmentHomeOverride?.codexHome ?? record.shellStartupHomeOverride?.codexHome
-  if (override) {
-    return { codexHome: override }
   }
 
   switch (record.homeRoute) {
@@ -40,7 +42,6 @@ function sourceCodexHome(
       }
       return { codexHome: account.managedHomePath }
     }
-    case 'custom-home':
     case 'wsl-home':
     case undefined:
       return null
@@ -53,8 +54,10 @@ async function supportsCodexFork(command: string, sourceHome: SourceCodexHome): 
   if (existing) {
     return existing
   }
+  // The preflight runner replaces its base env when given one, so carry it explicitly.
   const probe = execLocalPreflightCommandOrThrow(command, ['fork', '--help'], {
     env: {
+      ...(buildLocalPreflightEnv() ?? process.env),
       CODEX_HOME: sourceHome.codexHome,
       ORCA_CODEX_HOME: sourceHome.codexHome
     }

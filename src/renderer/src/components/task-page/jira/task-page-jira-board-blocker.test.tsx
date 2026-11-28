@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { JiraIssue } from '../../../shared/jira/jira-types'
+import type { JiraIssue } from '../../../../../shared/jira/jira-types'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { TaskPageJiraBoard } from './task-page-jira-board'
 

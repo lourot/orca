@@ -162,6 +162,21 @@ type Case = {
 const wt = makeWorktree()
 const CASES: Record<string, Case> = {
   plain: {},
+  tagged: {
+    worktree: { tags: ['review'] },
+    cardProps: [...DEFAULT_WORKTREE_CARD_PROPERTIES, 'tags']
+  },
+  baseDivergence: { props: { baseDivergence: { ahead: 2, behind: 1, baseRef: 'main' } } },
+  statusDot: {
+    props: { showWorkspaceStatusDot: true },
+    state: {
+      workspaceStatuses: [],
+      browserTabsByWorktree: {},
+      unifiedTabsByWorktree: {},
+      ptyIdsByTabId: {}
+    }
+  },
+  dirtyDot: { props: { hasUncommittedChanges: true }, state: { gitStatusByWorktree: {} } },
   titleOnly: { cardProps: ['status'], worktree: { branch: '' } },
   noStatus: { cardProps: ['issue', 'pr', 'ports', 'inline-agents', 'host'] },
   noInlineAgents: { cardProps: ['status', 'unread', 'pr', 'host'] },
@@ -295,6 +310,7 @@ function stateFor(style: Partial<GlobalSettings>, testCase: Case): Record<string
 
 function Harness({ props, variant }: { props: WorktreeCardProps; variant: 'legacy' | 'template' }) {
   const card = useWorktreeCardController({
+    showWorkspaceStatusDot: props.showWorkspaceStatusDot ?? false,
     isActiveSurface: props.isActive,
     activeSurfaceVariant: 'primary',
     isMultiSelected: false,

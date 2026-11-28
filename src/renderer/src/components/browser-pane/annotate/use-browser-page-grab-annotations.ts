@@ -306,6 +306,7 @@ export function useBrowserPageGrabAnnotations({
   }, [cancelPendingBrowserCapture])
 
   return {
+    pendingAnchoredAnnotationPayload: pendingAnnotationUnanchored ? null : pendingAnnotationPayload,
     grabIntent,
     startGrabIntent,
     pendingAnnotationPayload,

@@ -236,9 +236,7 @@ export function BrowserPagePane({
     setFindOpen,
     focusAddressBarNow,
     focusWebviewNow,
-    pendingAnnotationPayload: grabAnnotations.pendingAnnotationUnanchored
-      ? null
-      : grabAnnotations.pendingAnnotationPayload,
+    pendingAnnotationPayload: grabAnnotations.pendingAnchoredAnnotationPayload,
     inputLocked,
     faviconUrl: browserTab.faviconUrl,
     webviewRef,

@@ -3,7 +3,10 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 const dependencyExports: [string, string[]][] = [
   ['../ipc/filesystem-watcher', ['closeAllWatchers']],
-  ['../ipc/worktree-base-directory-watcher', ['disposeWorktreeBaseDirectoryWatchers']],
+  [
+    '../ipc/worktrees/creation/worktree-base-directory-watcher',
+    ['disposeWorktreeBaseDirectoryWatchers']
+  ],
   ['../ipc/folder-repo-git-upgrade', ['stopFolderRepoGitUpgradeWatch']],
   ['../ipc/pty/kill-all', ['killAllPty']],
   ['../daemon/daemon-provider-state', ['disconnectDaemon', 'shutdownDaemon']],
@@ -29,18 +32,21 @@ const dependencyExports: [string, string[]][] = [
   ['../orca-profiles/profile-cloud-session-owner', ['flushUnsavedCloudSessions']],
   ['../browser/browser-manager', ['browserManager']],
   ['../browser/sessions/browser-session-registry', ['browserSessionRegistry']],
-  ['../codex/codex-state-db-backfill-recovery', ['stopCodexStateDbBackfillRecoveries']],
-  ['../codex/codex-account-session-bridge', ['stopCodexAccountSessionBridges']],
+  [
+    '../codex/history/index/codex-state-db-backfill-recovery',
+    ['stopCodexStateDbBackfillRecoveries']
+  ],
+  ['../codex/history/bridges/codex-account-session-bridge', ['stopCodexAccountSessionBridges']],
   ['../git/refs/maintenance/local-repo-ref-maintenance', ['awaitPackedRefsLockRelease']],
-  ['../worktree-background-removal', ['stopBackgroundWorktreeRemovals']],
+  ['../workspaces/removal/worktree-background-removal', ['stopBackgroundWorktreeRemovals']],
   ['./quit/quit-teardown-deadline', ['settleTeardownWithinDeadline', 'settleWithinMs']],
   ['./quit/quit-teardown-start-gate', ['quitTeardownStartGate']],
   ['../dock/unread-badge', ['setUnreadDockBadgeCount']],
   ['../tray/system-tray', ['destroySystemTray']],
   ['../telemetry/client', ['shutdownTelemetry']],
   ['../observability', ['shutdownObservability']],
-  ['../updater', ['isQuittingForUpdate']],
-  ['../updater-lifecycle-diagnostics', ['recordUpdaterLifecycle']],
+  ['../updater/updater-service', ['isQuittingForUpdate']],
+  ['../updater/updater-lifecycle-diagnostics', ['recordUpdaterLifecycle']],
   ['../macos-permissions/macos-tcc-prompt-notice', ['stopTccPromptNotice']],
   ['../pty/history/terminal-history-gc', ['cancelHistoryGc']],
   ['./window-all-closed-quit-policy', ['shouldQuitWhenAllWindowsClosed']],

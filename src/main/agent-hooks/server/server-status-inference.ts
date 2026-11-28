@@ -1,8 +1,5 @@
 import type { RemoteAgentInterruptDispatch } from '../../../shared/agent-hook-listener/transport/agent-hook-interrupt-reconciliation'
-import {
-  markClaudeLeadTurnDone,
-  clearClaudeAnsweredQuestionWait
-} from '../../../shared/agent-hook-listener/providers/claude-roster-state'
+import * as claudeRoster from '../../../shared/agent-hook-listener/providers/claude-roster-state'
 import {
   isAgentInterruptInputIntent,
   isNavigationEscapeIntent,
@@ -205,7 +202,7 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerRowO
     // Update local producer records too, or later child hooks revive stale work; remote records belong to the relay.
     const local =
       agentType === 'claude' && !existing.connectionId
-        ? markClaudeLeadTurnDone(this.state, existing.paneKey, outcome)
+        ? claudeRoster.markClaudeLeadTurnDone(this.state, existing.paneKey, outcome)
         : undefined
     const relayed =
       agentType === 'claude' && existing.connectionId
@@ -286,7 +283,7 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerRowO
       return false
     }
     // Update the producer too so later child hooks cannot resurrect the answered question.
-    const restored = clearClaudeAnsweredQuestionWait(this.state, existing.paneKey)
+    const restored = claudeRoster.clearClaudeAnsweredQuestionWait(this.state, existing.paneKey)
     const inferred = this.applyRestatedStatus({
       paneKey: existing.paneKey,
       tabId: existing.tabId,

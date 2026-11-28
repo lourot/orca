@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { BrowserPageAnnotation } from './browser-grab-types'
 import type { BrowserPageDocLocation } from './browser-workspace-types'
 import { browserPageAnnotationSchema } from './browser-page-annotation-schema'
-import { browserPageDocLocationSchema } from './workspace-session-browser-schema'
+import { browserPageDocLocationSchema } from './workspace-session/workspace-session-browser-schema'
 import { salvagingArray } from './zod-salvage'
 
 /** Unsent notes of a page that was closed; they stay on the worktree until reattached or discarded. */

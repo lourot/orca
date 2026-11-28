@@ -9,7 +9,10 @@ import { OpenCodeUsagePane } from './OpenCodeUsagePane'
 import { MuseUsagePane } from './MuseUsagePane'
 import { UsageOverviewPane } from './UsageOverviewPane'
 import { DailyAgentActivityPane } from './DailyAgentActivityPane'
-import { LOCAL_SETTINGS_HOST_SCOPE, type SettingsHostScope } from '../settings/settings-host-scope'
+import {
+  LOCAL_SETTINGS_HOST_SCOPE,
+  type SettingsHostScope
+} from '../settings/host-scope/settings-host-scope'
 import type { StatsSummary } from '../../../../shared/process-stats-types'
 import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
 import { Button } from '../ui/button'

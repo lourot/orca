@@ -1,4 +1,4 @@
-import { selectSidebarActivityWorkspaceKeys } from './sidebar-activity-filter'
+import { selectSidebarActivityWorkspaceKeys } from '../../sidebar-activity-filter'
 import { useAppStore } from '@/store'
 import { getRepoMapFromState } from '@/store/selectors'
 import {

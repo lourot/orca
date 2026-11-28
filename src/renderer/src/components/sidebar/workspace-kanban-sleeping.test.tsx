@@ -1,14 +1,19 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import { useAppStore } from '@/store'
-import { makeRepo, makeTerminalTab, makeWorktree } from '../worktree-jump-palette-test-fixtures'
-import { useWorkspaceKanbanBoardProjection } from './use-workspace-kanban-board-projection'
-import { useWorkspaceKanbanWorktreeActions } from './use-workspace-kanban-worktree-actions'
+import {
+  makeRepo,
+  makeTerminalTab,
+  makeWorktree
+} from '../worktree-jump/worktree-jump-palette-test-fixtures'
+import { useWorkspaceKanbanBoardProjection } from './workspace-board/projection/use-workspace-kanban-board-projection'
+import { useWorkspaceKanbanWorktreeActions } from './workspace-board/surface/use-workspace-kanban-worktree-actions'
 import {
   getDropTarget,
   resolveWorkspaceKanbanCardDropCommitTarget
-} from './workspace-kanban-card-pointer-drag-dom'
+} from './workspace-board/drag/workspace-kanban-card-pointer-drag-dom'
 
 const initialState = useAppStore.getInitialState()
 const repo = makeRepo()
@@ -79,7 +84,11 @@ describe('workspace board sleeping', () => {
         updateWorktreesMeta,
         workspaceStatuses: statuses,
         worktreeById: new Map([[worktree.id, worktree]]),
-        manualOrderCatalog: { orderedIds: [worktree.id], rankByWorktreeId: new Map() },
+        worktreeByKey: new Map([[getWorktreeHostIdentity(worktree), worktree]]),
+        manualOrderCatalog: {
+          orderedKeys: [getWorktreeHostIdentity(worktree)],
+          rankByKey: new Map()
+        },
         worktreesByStatus: new Map()
       })
     )

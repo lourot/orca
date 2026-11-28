@@ -5,8 +5,8 @@ import {
   makeWorktree,
   makeFolderWorkspace
 } from '../worktree-jump/worktree-jump-palette-test-fixtures'
-import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspace-worktree'
-import { selectSidebarFilterState } from './sidebar-filter-actions'
+import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
+import { selectSidebarFilterState } from './worktree-list/controls/sidebar-filter-actions'
 import { buildSidebarQuickFilter } from './sidebar-quick-filter'
 import { sidebarActivityIdentity } from './sidebar-activity-filter'
 

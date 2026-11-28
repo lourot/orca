@@ -58,6 +58,7 @@ function renderedHosts(worktrees: Worktree[]): string[] {
   }).sorted.map(getWorktreeHostIdentity)
   const visible = computeVisibleWorktrees({ [REPO_ID]: worktrees }, sortedKeys, {
     filterRepoIds: [],
+    workspaceTagFilter: [],
     showSleepingWorkspaces: true,
     tabsByWorktree: {},
     ptyIdsByTabId: {},

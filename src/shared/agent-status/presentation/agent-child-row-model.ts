@@ -9,10 +9,7 @@ import {
 } from '../child-work/agent-status-child-work-display'
 import { agentChildWorkViewOffersStop } from '../child-work/agent-child-work-stop-targets'
 import type { AgentChildWorkView } from '../child-work/agent-status-child-work-view'
-import {
-  agentStatusAuthorityObservedAt,
-  agentStatusEvidenceObservedAt
-} from '../contracts/agent-status-freshness'
+import * as freshness from '../contracts/agent-status-freshness'
 import type { AgentStatusEntry } from '../contracts/agent-status-types'
 import type { AgentSubagentSnapshot } from '../contracts/agent-status-subagent-snapshot'
 
@@ -77,12 +74,12 @@ export function agentChildRowContextForParent(
   parentEvidenceFresh: boolean
 ): AgentChildRowContext {
   // The parent row decays on this same clock, so a child's silence reads the same as its parent's.
-  const parentObservedAt = agentStatusEvidenceObservedAt(parent)
+  const parentObservedAt = freshness.agentStatusEvidenceObservedAt(parent)
   return {
     parentEvidenceFresh,
     transportObservation: parent.subagentObservation ?? 'live',
     parentObservedAt,
-    hostClockOffsetMs: parentObservedAt - agentStatusAuthorityObservedAt(parent)
+    hostClockOffsetMs: parentObservedAt - freshness.agentStatusAuthorityObservedAt(parent)
   }
 }
 

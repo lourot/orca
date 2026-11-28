@@ -4,7 +4,7 @@ import WorkspaceKanbanDrawerHeader from './WorkspaceKanbanDrawerHeader'
 import WorkspaceKanbanLaneGrid from '../viewport/WorkspaceKanbanLaneGrid'
 import WorkspaceKanbanPinDropTarget from '../drag/WorkspaceKanbanPinDropTarget'
 import WorkspaceKanbanSheet from './WorkspaceKanbanSheet'
-import { WORKSPACE_BOARD_LANE_GAP } from './workspace-chrome-metrics'
+import { WORKSPACE_BOARD_LANE_GAP } from '../../workspace-chrome-metrics'
 
 type WorkspaceKanbanDrawerViewProps = {
   areaSelectionOverlayRef: React.RefObject<HTMLDivElement | null>

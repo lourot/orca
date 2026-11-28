@@ -27,7 +27,17 @@ export function buildAutomationDuplicateInput(
     prompt: source.prompt,
     precheck: source.precheck,
     agentId: source.agentId,
-    extraAgentArgs: source.extraAgentArgs,
+    // Why one patch: the surface travels only in a launch setup change, which then owns the arguments.
+    ...(source.surface
+      ? {
+          launchSetupPatch: {
+            surface: source.surface,
+            ...(source.extraAgentArgs !== undefined
+              ? { arguments: { kind: 'legacy-extras' as const, value: source.extraAgentArgs } }
+              : {})
+          }
+        }
+      : { extraAgentArgs: source.extraAgentArgs }),
     runContext: source.runContext,
     sourceContext: source.sourceContext,
     projectId: source.projectId,

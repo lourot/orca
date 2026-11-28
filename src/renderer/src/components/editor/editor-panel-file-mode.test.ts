@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { canAnnotateEditorSurface } from './editor-panel-file-mode'
+import { canAnnotateEditorSurface } from './view-mode/editor-panel-file-mode'
 
 describe('canAnnotateEditorSurface', () => {
   // Why: the gate used to be `language === 'markdown'`, which silently blocked

@@ -10,7 +10,7 @@ import {
   joinWorkspaceProjectQuery,
   splitWorkspaceProjectQuery
 } from '../../../../shared/workspace-view/workspace-project-query'
-import WorkspaceKanbanSearchField from './WorkspaceKanbanSearchField'
+import WorkspaceKanbanSearchField from './workspace-board/search/WorkspaceKanbanSearchField'
 
 // Escape in an empty field hands the keyboard back to the app.
 function blurActiveElement(): void {

@@ -1,7 +1,7 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { getDefaultSettings } from '../../../../shared/constants'
 import { makeRepo, makeWorktree } from '../worktree-jump/worktree-jump-palette-test-fixtures'
-import WorktreeCard from './WorktreeCard'
+import WorktreeCard from './workspace-card/surface/WorktreeCard'
 
 const repo = makeRepo()
 const worktree = makeWorktree('fixture-base-divergence', 'Feature work', {

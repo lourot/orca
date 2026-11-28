@@ -4,7 +4,7 @@ import type {
   NotesSendOtherWorkspace,
   NotesSendSourceWorkspace
 } from '@/lib/notes-send-other-workspaces'
-import { ReviewNotesSendMenuContent } from './ReviewNotesSendMenuContent'
+import { ReviewNotesSendMenuContent } from './review-note-delivery/ReviewNotesSendMenuContent'
 
 type ElementLike = { type: unknown; props: Record<string, unknown> }
 
@@ -32,7 +32,7 @@ vi.mock('@/store', () => {
   }
 })
 vi.mock('zustand/react/shallow', () => ({ useShallow: (selector: unknown) => selector }))
-vi.mock('@/components/sidebar/worktree-card-status-inputs', () => ({
+vi.mock('@/components/sidebar/workspace-card/activity/worktree-card-status-inputs', () => ({
   selectLivePtyIdsForWorktree: () => ({})
 }))
 vi.mock('@/lib/agent-message-send', () => ({ sendMessageToAgent: harness.sendMessageToAgent }))
@@ -52,7 +52,13 @@ vi.mock('@/lib/notes-send-other-workspaces', () => ({
 }))
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }))
 vi.mock('@/hooks/use-now', () => ({ useNow: () => 0 }))
-vi.mock('@/components/sidebar/useWorktreeAgentRows', () => ({ useWorktreeAgentRows: () => [] }))
+vi.mock('@/runtime/structured-chat-name-observation', () => ({
+  useStructuredChatTabNames: () => new Map(),
+  getStructuredChatTabNames: () => new Map()
+}))
+vi.mock('@/components/sidebar/workspace-card/activity/useWorktreeAgentRows', () => ({
+  useWorktreeAgentRows: () => []
+}))
 vi.mock('@/components/AgentStateDot', () => ({
   AgentStateDot: () => null,
   agentStateLabel: (state: string) => state

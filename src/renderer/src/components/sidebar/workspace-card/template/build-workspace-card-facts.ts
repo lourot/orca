@@ -1,3 +1,4 @@
+import { normalizeWorktreeTags } from '../../../../../../shared/worktree/worktree-tags'
 import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import type { WorktreeCardProperty } from '../../../../../../shared/ui-chrome-types'
 import type {
@@ -29,7 +30,8 @@ function showOptions(cardProps: readonly WorktreeCardProperty[]): WorkspaceCardS
     comment: has('comment'),
     ports: has('ports'),
     inlineAgents: has('inline-agents'),
-    host: has('host')
+    host: has('host'),
+    tags: has('tags')
   }
   showOptionsCache.set(cardProps, show)
   return show
@@ -59,7 +61,8 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
         typeof worktree.firstAgentMessageRenameError === 'string' &&
         worktree.firstAgentMessageRenameError.length > 0,
       removalError: worktree.removalError || null,
-      comment: worktree.comment
+      comment: worktree.comment,
+      tags: normalizeWorktreeTags(worktree.tags)
     },
     repo: repo ? { id: repo.id, name: repo.displayName, ssh: Boolean(repo.connectionId) } : null,
     host: {
@@ -75,7 +78,11 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
             branch: card.remoteBranchConflict.branchName
           }
         : null,
-      cacheTimerActive: card.cacheStartedAt != null
+      cacheTimerActive: card.cacheStartedAt != null,
+      baseDivergence:
+        !card.isFolder &&
+        !!card.baseDivergence &&
+        (card.baseDivergence.ahead > 0 || card.baseDivergence.behind > 0)
     },
     review: hoverReview
       ? {
@@ -97,7 +104,9 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
       count: getWorkspaceAttachments(worktree).length,
       issue: Boolean(card.hoverIssue),
       linearIssue: Boolean(card.hoverLinearIssue),
-      jiraIssue: Boolean(card.hoverJiraIssue)
+      jiraIssue: Boolean(card.hoverJiraIssue),
+      unsentReviewNotes: card.hoverUnsentReviewNoteCount,
+      detachedBrowserNotes: card.detachedBrowserNoteCount
     },
     provenance: {
       automation: Boolean(worktree.automationProvenance),

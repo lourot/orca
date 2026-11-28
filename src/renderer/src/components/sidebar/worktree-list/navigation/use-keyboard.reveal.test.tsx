@@ -476,7 +476,8 @@ it('retires an old header, rejects stale preprocessing, and gives a same-key req
   drain()
   expect(store.getState().pendingRevealWorktree).toBeNull()
   expectVisible(child, 1020)
-  expect(list.scrollTop).toBe(866)
+  // The fork's 2px row gap (upstream 6px) leaves the reveal 4px further down.
+  expect(list.scrollTop).toBe(870)
   expect(toastError).not.toHaveBeenCalled()
 })
 

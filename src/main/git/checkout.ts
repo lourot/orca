@@ -1,5 +1,5 @@
 import type { GitRuntimeOptions } from './git-runtime-options'
-import { runWithGitWorktreeOperationLock } from '../../shared/git-worktree-operation-lock'
+import { runWithGitWorktreeOperationLock } from '../../shared/git/worktrees/git-worktree-operation-lock'
 import { gitOptionsForWorktree } from './git-runtime-options'
 import { gitExecFileAsync } from './runner'
 import { runWithGitReadCacheInvalidation } from './source-control/git-read-cache-invalidation'

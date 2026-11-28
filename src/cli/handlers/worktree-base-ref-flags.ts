@@ -1,4 +1,4 @@
-import type { GitBranchCompareResult } from '../../shared/git-diff-compare-types'
+import type { GitBranchCompareResult } from '../../shared/git/diff/git-diff-compare-types'
 import type { RuntimeClient } from '../runtime-client'
 import { RuntimeClientError } from '../runtime-client'
 import { getOptionalStringFlag } from '../flags'

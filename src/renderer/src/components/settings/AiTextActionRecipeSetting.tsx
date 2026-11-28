@@ -1,24 +1,27 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { replayGlobalTextModelEdits } from './source-control/text-actions/source-control-text-action-model-replay'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { GlobalSettings } from '../../../../shared/global-settings-types'
-import type { SourceControlAiSettingsPatch } from '../../../../shared/source-control-ai-types'
-import { normalizeSourceControlAiSettings } from '../../../../shared/source-control-ai'
+import type { SourceControlAiSettingsPatch } from '../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
+import { normalizeSourceControlAiSettings } from '../../../../shared/source-control/ai/settings/source-control-ai-settings'
 import {
   DEFAULT_SOURCE_CONTROL_ACTION_COMMAND_TEMPLATES,
   setSourceControlActionDefault,
   type RepoIndependentAiTextActionId
-} from '../../../../shared/source-control-ai-actions'
-import { CUSTOM_AGENT_ID } from '../../../../shared/commit-message-agent-spec'
-import { isTuiAgent } from '../../../../shared/tui-agent-config'
+} from '../../../../shared/source-control/ai/recipes/source-control-ai-actions'
+import { CUSTOM_AGENT_ID } from '../../../../shared/source-control/ai/generation/commit-message-agent-spec'
+import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import { translate } from '@/i18n/i18n'
 import { Switch } from '../ui/switch'
 import { Card, CardContent } from '../ui/card'
-import { SourceControlActionRecipeRow } from './SourceControlActionRecipeRow'
-import { CustomAgentCommandField } from './CustomAgentCommandField'
-import { SettingsSubsectionHeader } from './SettingsFormControls'
-import { SearchableSetting } from './SearchableSetting'
-import type { SettingsSearchEntry } from './settings-search'
-import type { ActionRecipeDraftValue } from './source-control-ai-action-recipe-draft'
+import { SourceControlActionRecipeRow } from './source-control/SourceControlActionRecipeRow'
+import { CustomAgentCommandField } from './source-control/CustomAgentCommandField'
+import { SettingsSubsectionHeader } from './form-controls/SettingsFormControls'
+import { SearchableSetting } from './section-layout/SearchableSetting'
+import type { SettingsSearchEntry } from './search/settings-search'
+import type { ActionRecipeDraftValue } from './source-control/source-control-ai-action-recipe-draft'
+import { AppearanceAdvancedDisclosure } from './appearance/AppearanceAdvancedDisclosure'
+import { resolveChatNameCliAgentDefault } from './chat-name-cli-agent-default'
 
 type AiTextActionRecipeSettingProps = {
   actionId: RepoIndependentAiTextActionId
@@ -55,20 +58,30 @@ export function AiTextActionRecipeSetting({
   forceVisible = false,
   children
 }: AiTextActionRecipeSettingProps): React.JSX.Element {
-  const config = normalizeSourceControlAiSettings(
-    settings.sourceControlAi,
-    settings.commitMessageAi
+  const config = useMemo(
+    () => normalizeSourceControlAiSettings(settings.sourceControlAi, settings.commitMessageAi),
+    [settings.sourceControlAi, settings.commitMessageAi]
   )
   const recipe = config.actions?.[actionId]
-  const persisted: ActionRecipeDraftValue = {
-    commandInputTemplate:
-      recipe?.commandInputTemplate ?? DEFAULT_SOURCE_CONTROL_ACTION_COMMAND_TEMPLATES[actionId],
-    agentArgs: recipe?.agentArgs ?? ''
-  }
+  const persisted = useMemo<ActionRecipeDraftValue>(
+    () => ({
+      commandInputTemplate:
+        recipe?.commandInputTemplate ?? DEFAULT_SOURCE_CONTROL_ACTION_COMMAND_TEMPLATES[actionId],
+      agentArgs: recipe?.agentArgs ?? '',
+      modelChoice: config.modelOverridesByOperation?.[actionId]
+    }),
+    [actionId, config, recipe]
+  )
   const [draft, setDraft] = useState<ActionRecipeDraftValue | null>(null)
   const [customCommandDraft, setCustomCommandDraft] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-  const value = draft ?? persisted
+  const value = useMemo(
+    () =>
+      draft && !draft.modelEdits?.length
+        ? { ...draft, modelChoice: persisted.modelChoice }
+        : (draft ?? persisted),
+    [draft, persisted]
+  )
   const customCommand = customCommandDraft ?? config.customAgentCommand
   const customCommandDirty = customCommand !== config.customAgentCommand
   const recipeDirty = JSON.stringify(value) !== JSON.stringify(persisted)
@@ -107,7 +120,18 @@ export function AiTextActionRecipeSetting({
     setIsSaving(true)
     try {
       await writeSourceControlAiSettings((current) => ({
-        actions: setSourceControlActionDefault(current.actions, actionId, value),
+        actions: setSourceControlActionDefault(current.actions, actionId, {
+          commandInputTemplate: value.commandInputTemplate,
+          agentArgs: value.agentArgs
+        }),
+        ...(value.modelEdits?.length
+          ? {
+              modelOverridesByOperation: {
+                ...current.modelOverridesByOperation,
+                [actionId]: replayGlobalTextModelEdits(current, actionId, value.modelEdits)
+              }
+            }
+          : {}),
         ...(customCommandDirty ? { customAgentCommand: customCommand } : {})
       }))
       if (!isMountedRef.current) {
@@ -147,6 +171,10 @@ export function AiTextActionRecipeSetting({
     }
   }
 
+  const cliDefault =
+    actionId === 'conversationName' ? resolveChatNameCliAgentDefault(settings, config, value) : null
+  const cliAgent = cliDefault?.cliAgent ?? null
+
   return (
     <SearchableSetting
       {...searchEntry}
@@ -171,8 +199,13 @@ export function AiTextActionRecipeSetting({
             </div>
             {enabled ? children : null}
             {enabled || dirty ? (
-              <>
-                {recipe?.agentId === CUSTOM_AGENT_ID || customCommandDirty ? (
+              <AppearanceAdvancedDisclosure
+                forceOpen={dirty || isSaving}
+                contentClassName="space-y-3 pt-3"
+              >
+                {recipe?.agentId === CUSTOM_AGENT_ID ||
+                cliAgent === CUSTOM_AGENT_ID ||
+                customCommandDirty ? (
                   <CustomAgentCommandField
                     id={`${sectionId}-custom-command`}
                     value={customCommand}
@@ -185,11 +218,21 @@ export function AiTextActionRecipeSetting({
                 ) : null}
                 <SourceControlActionRecipeRow
                   actionId={actionId}
+                  source={config}
+                  onTextModelChoiceChange={(_id, modelChoice, agentArgs, modelEdits) =>
+                    updateDraft({ ...value, modelChoice, agentArgs, modelEdits })
+                  }
+                  writeSourceControlAiSettings={writeSourceControlAiSettings}
                   selectedAgent={recipe?.agentId ?? null}
+                  defaultAgentLabel={cliDefault?.label}
+                  defaultAgentSupportText={cliDefault?.supportText}
+                  defaultAgentArgsPlaceholder={cliDefault?.argsPlaceholder}
                   draftValue={value}
                   baseValue={persisted}
                   hasUnsavedChanges={dirty}
-                  defaultTuiAgent={settings.defaultTuiAgent}
+                  defaultTuiAgent={
+                    cliAgent && cliAgent !== 'custom' ? cliAgent : settings.defaultTuiAgent
+                  }
                   isSavingTemplate={isSaving}
                   onAgentChange={(_id, selected) => void saveAgent(selected)}
                   onTemplateChange={(_id, template) =>
@@ -211,7 +254,7 @@ export function AiTextActionRecipeSetting({
                   }}
                   onSave={() => void save()}
                 />
-              </>
+              </AppearanceAdvancedDisclosure>
             ) : null}
           </div>
         </CardContent>

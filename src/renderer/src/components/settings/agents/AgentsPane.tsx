@@ -21,7 +21,7 @@ import {
 import {
   getRollingAgentTitleDescription,
   getRollingAgentTitleTitle
-} from './rolling-agent-title-copy'
+} from '../rolling-agent-title-copy'
 import {
   getAgentWorkspaceTrustDescription,
   getAgentWorkspaceTrustTitle

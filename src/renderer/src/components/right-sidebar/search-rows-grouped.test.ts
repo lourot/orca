@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildGroupedSearchRows } from './search-rows'
+import { buildGroupedSearchRows } from './file-explorer/content-search/search-rows'
 
 describe('buildGroupedSearchRows', () => {
   it('keeps worktree headers and owner metadata in result rows', () => {

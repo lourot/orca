@@ -3,10 +3,11 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { resolveOwner } from '@/lib/resolve-owner'
 import { useAppStore } from '@/store'
+import { selectWorktreesByRepo } from '@/store/workspace-record-selectors'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
 import { composeWorktreeId, splitWorktreeId } from '../../../../shared/worktree/id'
 import type { WorktreeReintegrationSnapshot } from '../../../../shared/worktree/reintegrate'
-import { refreshGitStatusForWorktree } from '../right-sidebar/git-status-refresh'
+import { refreshGitStatusForWorktree } from '../right-sidebar/source-control/sync/git-status-refresh'
 
 export const WORKTREE_REINTEGRATED_EVENT = 'orca:worktree-reintegrated'
 
@@ -122,7 +123,7 @@ export function useWorktreeReintegration(worktreeId: string, enabled: boolean) {
       window.dispatchEvent(new Event(WORKTREE_REINTEGRATED_EVENT))
       const state = useAppStore.getState()
       const repo = splitWorktreeId(snapshot.childWorktreeId)
-      const worktrees = state.worktreesByRepo[repo?.repoId ?? ''] ?? []
+      const worktrees = selectWorktreesByRepo(state)[repo?.repoId ?? ''] ?? []
       for (const checkout of [snapshot.child, snapshot.parent]) {
         const worktree = worktrees.find((entry) => entry.path === checkout.path)
         const fallback =

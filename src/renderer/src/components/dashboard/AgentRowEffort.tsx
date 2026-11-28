@@ -1,4 +1,4 @@
-import { readAgentEffortLevel } from '../../../../shared/agent-effort-level'
+import { readAgentEffortLevel } from '../../../../shared/agent-launch/choices/agent-effort-level'
 import { nativeChatSessionChoiceLabel } from '../../../../shared/native-chat/input/native-chat-session-option-labels'
 import { sayNativeChatSessionOptionTranslated } from '@/components/native-chat/native-chat-session-option-labels-text'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'

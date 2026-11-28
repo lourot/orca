@@ -128,6 +128,8 @@ export async function prepareQuickComposerStartup(
     executionHostId: ComposerModel['selectedRepoExecutionHostId']
     linkedWorkItem: Parameters<typeof resolveQuickCreateLinkedWorkItemPrompt>[0]
     note: string
+    /** Replaces the linked-work-item prompt; Backlog tasks go in as an unsent draft. */
+    promptOverride?: { prompt: string; draftPrompt: string | null }
   }
 ): Promise<QuickComposerStartup & { prompt: string; draftPrompt: string | null }> {
   const preferences = input.agent
@@ -137,10 +139,9 @@ export async function prepareQuickComposerStartup(
         executionHostId: input.executionHostId ?? undefined
       })
     : undefined
-  const { prompt, draftPrompt } = resolveQuickCreateLinkedWorkItemPrompt(
-    input.agent ? input.linkedWorkItem : null,
-    input.note
-  )
+  const { prompt, draftPrompt } =
+    input.promptOverride ??
+    resolveQuickCreateLinkedWorkItemPrompt(input.agent ? input.linkedWorkItem : null, input.note)
   return {
     prompt,
     draftPrompt,

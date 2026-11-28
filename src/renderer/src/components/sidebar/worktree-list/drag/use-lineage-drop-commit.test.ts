@@ -3,7 +3,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
-import { repo, worktree } from '../../worktree-list-groups-test-fixtures'
+import { repo, worktree } from '../grouping/worktree-list-groups-test-fixtures'
 import { useWorktreeLineageDropCommit } from './use-lineage-drop-commit'
 
 const mutations = vi.hoisted(() => ({

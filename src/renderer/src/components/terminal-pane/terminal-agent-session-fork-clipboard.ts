@@ -5,29 +5,29 @@ import { translate } from '@/i18n/i18n'
 
 async function writeAndFocus(args: {
   text: string
-  pane: ManagedPane
+  focusSource: () => void
   successMessage: string
   failureMessage: string
 }): Promise<boolean> {
   try {
     await window.api.ui.writeTerminalClipboardText(args.text)
     toast.message(args.successMessage)
-    args.pane.terminal.focus()
+    args.focusSource()
     return true
   } catch (error) {
     toast.error(error instanceof Error ? error.message : args.failureMessage)
-    args.pane.terminal.focus()
+    args.focusSource()
     return false
   }
 }
 
 export async function copyAgentSessionForkContext(fork: {
   prompt: string
-  pane: ManagedPane
+  focusSource: () => void
 }): Promise<boolean> {
   return writeAndFocus({
     text: fork.prompt,
-    pane: fork.pane,
+    focusSource: fork.focusSource,
     successMessage: translate(
       'auto.components.terminal.pane.terminal.agent.session.fork.c00421d320',
       'Fork context copied. Launch an agent and paste it to start the fork.'
@@ -58,7 +58,7 @@ export async function copyAgentSessionContextFromPane(pane: ManagedPane): Promis
   }
   return writeAndFocus({
     text: transcript,
-    pane,
+    focusSource: () => pane.terminal.focus(),
     successMessage: translate(
       'auto.components.terminal.pane.terminal.agent.session.fork.373a3103e7',
       'Context copied'

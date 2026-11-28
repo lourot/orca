@@ -7,8 +7,8 @@ import {
   getWorkspaceFilterLabels,
   revealWorkspaceTagFilter
 } from '../../../../shared/workspace-view/workspace-tag-filter'
-import { getDesktopWorkspaceTagFacts } from './desktop-workspace-row-facts'
-import { getLineageAncestorIndex } from './visible-worktree-indexes'
+import { getDesktopWorkspaceTagFacts } from './worktree-list/listing/desktop-workspace-row-facts'
+import { getLineageAncestorIndex } from './worktree-list/listing/visible-worktree-indexes'
 import { selectWorktreesByRepo } from '@/store/workspace-record-selectors'
 
 /** Loosens the tag filter just enough to show `worktree`; writes nothing when it already shows. */

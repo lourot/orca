@@ -3,6 +3,7 @@ import { InvalidArgumentError, ZodError, formatZodError } from './core'
 import type { RpcEnvelopeMeta, RpcRequest, RpcResponse } from './core'
 import { computerErrorData, errorResponse, mapEmulatorError, mapRuntimeError } from './errors'
 import { PluginHookDeniedError } from '../../plugins/hooks/plugin-hook-dispatch'
+import { BacklogNotSavedError } from '../../backlog/backlog-save-outcome'
 
 export function invalidArgumentResponse(
   request: RpcRequest,
@@ -28,6 +29,10 @@ export function mapDispatcherError(
   }
   if (error instanceof InvalidArgumentError) {
     return invalidArgumentResponse(request, meta, error.message)
+  }
+  // A Backlog save refused before the CLI ran keeps its code, so the editor offers a retry.
+  if (error instanceof BacklogNotSavedError) {
+    return errorResponse(request.id, meta, error.code, error.message)
   }
   if (error instanceof PluginHookDeniedError) {
     // Final, not transient: a retry sends the same refused action.

@@ -4,7 +4,7 @@ import { createRichMarkdownExtensions } from '../schema/rich-markdown-extensions
 import {
   createRichMarkdownJiraKeyLinks,
   richMarkdownJiraKeyLinksPluginKey
-} from './rich-markdown-jira-key-links'
+} from '../../rich-markdown-jira-key-links'
 import { getJiraKeyLinkConfig, useJiraKeyLinkConfig } from '@/lib/jira-key-link-config'
 import {
   createRichMarkdownEditorConfig,

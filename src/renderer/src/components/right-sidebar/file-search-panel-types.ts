@@ -2,10 +2,10 @@ import type React from 'react'
 import type { SearchResult } from '../../../../shared/code-search-types'
 import type { FileSearchResultOwner } from '@/lib/file-search-result-owner'
 import type { FileSearchWorktreeState } from '@/store/slices/editor/types/file-search-worktree-state'
-import type { SearchRow } from './search-rows'
+import type { SearchRow } from './file-explorer/content-search/search-rows'
 import type { FileSearchScope } from './file-search-scope'
 import type { GlobalFileSearchResult, GlobalFileSearchState } from './useGlobalFileSearchRunner'
-import type { openMatchResult } from './search-match-open'
+import type { openMatchResult } from './file-explorer/content-search/search-match-open'
 
 export type SearchOptionsState = Pick<
   GlobalFileSearchState,
@@ -19,6 +19,7 @@ export type FileSearchPanelActionsArgs = {
   currentSearchQuery: string
   currentSearchOptions: SearchOptionsState
   currentSearchResultOwner: FileSearchResultOwner | null
+  currentSearchError: string | null
   globalSearchState: GlobalFileSearchState
   setGlobalSearchState: React.Dispatch<React.SetStateAction<GlobalFileSearchState>>
   isGlobalScope: boolean

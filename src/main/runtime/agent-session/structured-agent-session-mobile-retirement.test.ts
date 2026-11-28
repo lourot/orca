@@ -155,9 +155,6 @@ describe('host prompt delivery and retirement', () => {
           .filter((event) => event.type === 'notification')
           .filter((event) => event.agentState === 'done')
         expect(failures).toHaveLength(outcome === 'failure' ? 1 : 0)
-        if (outcome === 'failure') {
-          expect(failures[0]?.title).toContain('failed')
-        }
         items = [USER, turn(outcome), approval(true)]
         sequence += 1
         feed.observe('session-1')

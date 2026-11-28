@@ -1,5 +1,5 @@
 import { useProjectWorktreeParents } from '../../use-project-worktree-parents'
-import { sidebarHasLabelFilter } from '../../sidebar-filter-actions'
+import { sidebarHasLabelFilter } from '../controls/sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useSidebarHostVisibleScope } from './use-host-visible-scope'

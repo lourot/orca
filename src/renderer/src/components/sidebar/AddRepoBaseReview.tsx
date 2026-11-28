@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BaseRefPicker } from '@/components/settings/BaseRefPicker'
+import { BaseRefPicker } from '@/components/source-control/BaseRefPicker'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { translate } from '@/i18n/i18n'
@@ -10,7 +10,7 @@ import {
 } from '@/store/workspace-record-selectors'
 import { getRepoHostIdentity } from '@/store/slices/repo-host-identity'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host'
-import type { BrowseAddedRepo } from './add-repo-dialog-types'
+import type { BrowseAddedRepo } from './project-admission/dialog/add-repo-dialog-types'
 import { suggestBrowseProjectBase } from './browse-project-base'
 
 type BaseChoice = BrowseAddedRepo & {

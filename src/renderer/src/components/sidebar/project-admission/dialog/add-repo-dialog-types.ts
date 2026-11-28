@@ -1,5 +1,5 @@
-import type { Repo } from '../../../../shared/repo-types'
-import type { AddRepoExistingWorkspaceSource } from '../../../../shared/telemetry-events'
+import type { Repo } from '../../../../../../shared/repo-types'
+import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/telemetry-events'
 
 export type AddRepoDialogStep =
   | 'add'

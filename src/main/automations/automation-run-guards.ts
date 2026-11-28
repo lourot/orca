@@ -1,4 +1,4 @@
-import type { Store } from '../persistence'
+import type { Store } from '../persistence/loading-store/store'
 import { isFinalAutomationRunStatus } from '../../shared/automation-run-status'
 import { MAX_AUTOMATION_PRECHECK_TIMEOUT_SECONDS } from '../../shared/automation-precheck'
 import type { Automation, AutomationRun, AutomationRunStatus } from '../../shared/automations-types'

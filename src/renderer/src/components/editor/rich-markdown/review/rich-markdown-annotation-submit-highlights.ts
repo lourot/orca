@@ -1,3 +1,5 @@
+import type { MutableRefObject } from 'react'
+import { captureReviewNoteExcerpt } from '@/lib/markdown-review-notes'
 import type { Editor } from '@tiptap/react'
 import type { DiffComment } from '../../../../../../shared/diff-comment-types'
 import { richMarkdownAnnotationHighlightPluginKey } from './rich-markdown-annotation-highlight'
@@ -36,4 +38,25 @@ export function updateRichMarkdownAnnotationHighlightsAfterSubmit({
         : [...noteRanges, { from: annotationPopover.from, to: annotationPopover.to }]
     })
   )
+}
+
+/** Persist source-space anchors, including the frontmatter offset used by the formatter. */
+export function captureRichMarkdownNoteAnchor(
+  target: { startLine?: number; lineNumber: number },
+  sourceLineOffset: number,
+  content: string
+) {
+  const anchor = {
+    startLine: target.startLine === undefined ? undefined : target.startLine + sourceLineOffset,
+    lineNumber: target.lineNumber + sourceLineOffset
+  }
+  return { ...anchor, anchorExcerpt: captureReviewNoteExcerpt(content, anchor) }
+}
+
+/** Cancel a pending annotation frame when its target changes. */
+export function cancelFrame(ref: MutableRefObject<number | null>): void {
+  if (ref.current !== null) {
+    window.cancelAnimationFrame(ref.current)
+    ref.current = null
+  }
 }

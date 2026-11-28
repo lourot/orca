@@ -15,10 +15,7 @@ import {
   type SleepingAgentLaunchConfig,
   type SleepingAgentSessionRecord
 } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
-import {
-  resolveAgentStatusIdentity,
-  shouldSuppressInheritedTerminalStatus
-} from '../../../../../shared/agent-status/identity/agent-status-identity'
+import * as statusIdentity from '../../../../../shared/agent-status/identity/agent-status-identity'
 import { isCommandCodeNewTurnWhileWorking } from '../../../../../shared/command-code-turn-boundary'
 import type {
   AgentStatusMetadata,
@@ -87,7 +84,7 @@ export function buildAgentStatusLiveEntry(
   const effectiveTitle = terminalTitle ?? existing?.terminalTitle
   const { history, lastCompletedAssistantMessage, stateObservedAt } =
     resolveAgentStatusLiveEntryStateHistory(existing, payload, updatedAt)
-  const identity = resolveAgentStatusIdentity({
+  const identity = statusIdentity.resolveAgentStatusIdentity({
     existing:
       existing &&
       sameAgentStatusTerminalOwner(
@@ -139,7 +136,7 @@ export function buildAgentStatusLiveEntry(
         : {}
   if (
     existing &&
-    shouldSuppressInheritedTerminalStatus({
+    statusIdentity.shouldSuppressInheritedTerminalStatus({
       inheritedFromActivePane: identity.inheritedFromActivePane
     })
   ) {

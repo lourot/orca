@@ -5,8 +5,11 @@ import {
   makeWorktree as workspace,
   makeRepo
 } from '../worktree-jump/worktree-jump-palette-test-fixtures'
-import { computeVisibleWorktreeIds, type VisibleWorktreeOptions } from './compute-visible-worktrees'
-import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options-from-state'
+import {
+  computeVisibleWorktreeIds,
+  type VisibleWorktreeOptions
+} from './worktree-list/listing/compute-visible-worktrees'
+import { buildVisibleWorktreeOptionsFromState } from './worktree-list/listing/visible-worktree-options-from-state'
 
 function makeWorktree(id: string, repoId = 'repo1') {
   return { ...workspace(id, id, { repoId }), instanceId: `${id}-instance` }

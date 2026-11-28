@@ -1,4 +1,4 @@
-import { selectSidebarActivityWorkspaceKeys } from './sidebar-activity-filter'
+import { selectSidebarActivityWorkspaceKeys } from '../../sidebar-activity-filter'
 import {
   getAllWorktreesFromState,
   getRepoMapFromState,
@@ -18,7 +18,7 @@ import {
   getWorktreeLineageAncestors
 } from '../../../../../../shared/sidebar-list/worktree-lineage-projection'
 import { selectWorktreesByRepo } from '@/store/workspace-record-selectors'
-import { projectWorktreeParentsFromState } from './project-worktree-parents-from-state'
+import { projectWorktreeParentsFromState } from '../../project-worktree-parents-from-state'
 
 type ChildWorkspacesToggleState = Pick<
   AppState,

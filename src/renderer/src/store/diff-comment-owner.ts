@@ -1,4 +1,4 @@
-import type { DiffComment } from '../../../shared/diff-comment-types'
+import type { DiffComment, GeneralNote } from '../../../shared/diff-comment-types'
 import type { ExecutionHostId } from '../../../shared/execution-host'
 import { authorityKey, type HostAuthority } from '../../../shared/host-authority'
 import {
@@ -217,3 +217,16 @@ export function createOwnedDiffCommentsSelector(): (
     Object.is
   )
 }
+
+export function readOwnedGeneralNotes(
+  state: DiffCommentSelectorState,
+  owner: DiffCommentOwner
+): readonly GeneralNote[] | undefined {
+  if (owner.kind === 'folder') {
+    const folder = findOwnedFolder(state, owner)
+    return folder ? (folder.generalNotes ?? EMPTY_GENERAL_NOTES) : undefined
+  }
+  const rows = findCopyRows(state, owner.worktreeId, owner.authority)
+  return rows.length ? (rows.at(-1)?.generalNotes ?? EMPTY_GENERAL_NOTES) : undefined
+}
+const EMPTY_GENERAL_NOTES: readonly GeneralNote[] = Object.freeze([])

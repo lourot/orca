@@ -1,3 +1,4 @@
+import { getWorkspaceStatus } from '../../../../shared/workspace-statuses'
 import React from 'react'
 
 import { StateIndicatorTooltip } from '@/components/StateIndicatorTooltip'
@@ -5,9 +6,9 @@ import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { hasSleepableWorkspaceActivity } from './workspace-lineage-menu-actions'
+import { hasSleepableWorkspaceActivity } from './workspace-actions/context-menu/workspace-lineage-menu-actions'
 import { resolveWorkspaceStatusDotVisualSource } from './workspace-status-dot-palette'
-import { getWorkspaceStatus, getWorkspaceStatusVisualMeta } from './workspace-status'
+import { getWorkspaceStatusVisualMeta } from './workspace-status/presentation/workspace-status'
 
 /**
  * Board status of a sidebar workspace row, as a small colored dot.

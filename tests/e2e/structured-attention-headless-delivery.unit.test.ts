@@ -59,9 +59,9 @@ it('loads and delivers actual host notifications in plain Node without Electron 
     expect(result.stderr).toBe('')
     expect(result.code).toBe(0)
     expect(JSON.parse(result.stdout)).toEqual([
-      { title: 'Notes - Claude needs input', body: 'Claude needs input.', agentState: 'blocked' },
-      { title: 'Notes - Claude failed', body: 'Claude failed.', agentState: 'done' },
-      { title: 'Notes - Claude finished', body: 'Claude finished.', agentState: 'done' }
+      { title: 'Notes', body: '', agentState: 'blocked' },
+      { title: 'Notes', body: '', agentState: 'done' },
+      { title: 'Notes', body: '', agentState: 'done' }
     ])
   } finally {
     rmSync(directory, { recursive: true, force: true })

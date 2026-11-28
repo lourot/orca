@@ -138,7 +138,8 @@ describe('loaded child-file save ownership', () => {
       expect(context.connectionId).toBeUndefined()
       expect(path).toBe(filePath)
     }
-    expect(io.write.mock.calls.map((call) => call[2])).toEqual(['autosave text', 'restart text'])
+    // The fork ends edited saves with one newline; a restart writes the existing text back as is.
+    expect(io.write.mock.calls.map((call) => call[2])).toEqual(['autosave text\n', 'restart text'])
     expect(live(id).isDirty).toBe(false)
   })
 

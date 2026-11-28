@@ -21,7 +21,7 @@ import {
   type RunningAgentTargetState
 } from './running-agent-targets'
 import type { AgentMessageTarget } from './agent-message-target'
-import { isAgentStatusFresh } from '../../../shared/agent-status-freshness'
+import { isAgentStatusFresh } from '../../../shared/agent-status/contracts/agent-status-freshness'
 
 export type NotesSendAgentTargetState = RunningAgentTargetState &
   Pick<AppState, 'runtimePaneTitlesByTabId'>

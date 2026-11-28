@@ -17,7 +17,7 @@ import type {
 import type { WorkspaceKanbanLaneView } from '../search/workspace-kanban-search'
 import { extractWorkspaceKanbanLaneRange } from './workspace-kanban-lane-range'
 import WorkspaceKanbanStatusLane from './WorkspaceKanbanStatusLane'
-import { WORKSPACE_BOARD_LANE_GAP } from './workspace-chrome-metrics'
+import { WORKSPACE_BOARD_LANE_GAP } from '../../workspace-chrome-metrics'
 
 // Reuse empty lane arrays so unrelated renders preserve memoization.
 const EMPTY_LANE_ITEMS: readonly Worktree[] = []

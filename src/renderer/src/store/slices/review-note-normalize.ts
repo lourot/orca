@@ -1,3 +1,4 @@
+import type { DiffCommentDeliverySnapshot } from './diffComments'
 import type { DiffComment, GeneralNote } from '../../../../shared/diff-comment-types'
 import { parseDiffComparison } from '../../../../shared/diff-comparison'
 
@@ -55,4 +56,20 @@ export function normalizeGeneralNote(note: GeneralNote): GeneralNote {
       ? note.sentAt
       : undefined
   return { ...note, sentAt }
+}
+
+/** Match the exact delivered revision before removing a pending note. */
+export function deliverySnapshotMatches(
+  comment: DiffComment,
+  snapshot: DiffCommentDeliverySnapshot
+): boolean {
+  return (
+    comment.id === snapshot.id &&
+    comment.body === snapshot.body &&
+    comment.filePath === snapshot.filePath &&
+    comment.lineNumber === snapshot.lineNumber &&
+    comment.startLine === snapshot.startLine &&
+    comment.selectedText === snapshot.selectedText &&
+    comment.source === snapshot.source
+  )
 }

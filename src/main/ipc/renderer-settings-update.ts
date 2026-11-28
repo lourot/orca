@@ -14,6 +14,7 @@ export function sanitizeRendererSettingsUpdate(
   // Plugin consent and enablement require main's reviewed-fingerprint handlers.
   delete sanitizedArgs.pluginConsents
   delete sanitizedArgs.disabledPlugins
+  delete sanitizedArgs.managedAccountDisplayNames
   delete sanitizedArgs.pluginExternalHostGrants
   if (
     'browserPasswordsFillRequiresReauth' in sanitizedArgs &&

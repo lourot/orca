@@ -7,32 +7,37 @@ import { DEFAULT_WORKSPACE_STATUSES } from '../../../../shared/workspace-statuse
 const WORKTREE_CARD_IMPORT_TIMEOUT_MS = 15_000
 const WORKTREE_ID = 'repo-1::/repo/worktrees/feature'
 
-vi.mock('@/store', () => ({
-  useAppStore: (selector: (state: unknown) => unknown) =>
-    selector({
-      deleteStateByWorktreeId: {},
-      fetchHostedReviewForBranch: vi.fn(),
-      fetchIssue: vi.fn(),
-      fetchLinearIssue: vi.fn(),
-      gitConflictOperationByWorktree: {},
-      hostedReviewCache: {},
-      issueCache: {},
-      linearIssueCache: {},
-      openModal: vi.fn(),
-      projectGroups: [],
-      remoteBranchConflictByWorktreeId: {},
-      settings: null,
-      sshConnectionStates: new Map(),
-      sshTargetLabels: new Map(),
-      updateWorktreeMeta: vi.fn(),
-      workspacePortScan: null,
-      workspaceStatuses: DEFAULT_WORKSPACE_STATUSES.map((status) => ({ ...status })),
-      worktreeCardProperties: [],
-      tabsByWorktree: {},
-      ptyIdsByTabId: {},
-      browserTabsByWorktree: {}
+vi.mock('@/store', () => {
+  const getState = () => ({
+    deleteStateByWorktreeId: {},
+    fetchHostedReviewForBranch: vi.fn(),
+    fetchIssue: vi.fn(),
+    fetchLinearIssue: vi.fn(),
+    gitConflictOperationByWorktree: {},
+    hostedReviewCache: {},
+    issueCache: {},
+    linearIssueCache: {},
+    openModal: vi.fn(),
+    projectGroups: [],
+    remoteBranchConflictByWorktreeId: {},
+    settings: null,
+    sshConnectionStates: new Map(),
+    sshTargetLabels: new Map(),
+    updateWorktreeMeta: vi.fn(),
+    workspacePortScan: null,
+    workspaceStatuses: DEFAULT_WORKSPACE_STATUSES.map((status) => ({ ...status })),
+    worktreeCardProperties: [],
+    tabsByWorktree: {},
+    ptyIdsByTabId: {},
+    browserTabsByWorktree: {}
+  })
+  return {
+    useAppStore: Object.assign((selector: (state: unknown) => unknown) => selector(getState()), {
+      getState,
+      subscribe: () => () => {}
     })
-}))
+  }
+})
 
 vi.mock('@/lib/worktree-activation', () => ({
   activateAndRevealWorktree: vi.fn()
@@ -44,20 +49,20 @@ vi.mock('@/components/ui/tooltip', () => ({
   TooltipTrigger: ({ children }: { children: ReactNode }) => <>{children}</>
 }))
 
-vi.mock('./use-worktree-activity-status', () => ({
+vi.mock('./workspace-card/activity/use-worktree-activity-status', () => ({
   useWorktreeActivityStatus: () => 'idle'
 }))
 
-vi.mock('./CacheTimer', () => ({
+vi.mock('./workspace-card/activity/CacheTimer', () => ({
   default: () => null,
   usePromptCacheCountdownStartedAt: () => null
 }))
 
-vi.mock('./WorktreeCardAgents', () => ({
+vi.mock('./workspace-card/activity/WorktreeCardAgents', () => ({
   default: () => null
 }))
 
-vi.mock('./WorktreeContextMenu', () => ({
+vi.mock('./workspace-actions/context-menu/WorktreeContextMenu', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
   CLOSE_ALL_CONTEXT_MENUS_EVENT: 'orca:test-close-context-menus',
   WORKTREE_NATIVE_CONTEXT_MENU_ATTR: 'data-worktree-native-context-menu',
@@ -91,7 +96,7 @@ describe('WorktreeCard color tag strip', () => {
   it(
     'paints the strip in the tagged color and names it for screen readers',
     async () => {
-      const { default: WorktreeCard } = await import('./WorktreeCard')
+      const { default: WorktreeCard } = await import('./workspace-card/surface/WorktreeCard')
 
       const markup = renderToStaticMarkup(
         <WorktreeCard
@@ -104,13 +109,14 @@ describe('WorktreeCard color tag strip', () => {
       expect(markup).toContain('background-color:#ef4444')
       expect(markup).toContain('Group color #ef4444')
     },
+    // Why: the first test imports WorktreeCard's whole module graph, slow under parallel load.
     WORKTREE_CARD_IMPORT_TIMEOUT_MS
   )
 
   it(
     'renders no strip for an untagged workspace',
     async () => {
-      const { default: WorktreeCard } = await import('./WorktreeCard')
+      const { default: WorktreeCard } = await import('./workspace-card/surface/WorktreeCard')
 
       const untagged = renderToStaticMarkup(
         <WorktreeCard worktree={makeWorktree()} repo={undefined} isActive={false} />
@@ -127,6 +133,7 @@ describe('WorktreeCard color tag strip', () => {
       // A cleared tag must render byte-identically to one that never had a color.
       expect(cleared).toBe(untagged)
     },
+    // Why: the first test imports WorktreeCard's whole module graph, slow under parallel load.
     WORKTREE_CARD_IMPORT_TIMEOUT_MS
   )
 })

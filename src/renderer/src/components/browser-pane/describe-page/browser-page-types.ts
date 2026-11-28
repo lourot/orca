@@ -70,6 +70,7 @@ export type BrowserPageGrabAnnotationsOptions = {
 export type BrowserPageGrabAnnotations = {
   grabIntent: GrabIntent
   startGrabIntent: (nextIntent: GrabIntent) => void
+  pendingAnchoredAnnotationPayload: BrowserGrabPayload | null
   pendingAnnotationPayload: BrowserGrabPayload | null
   /** True when the draft's element went away with a reload; the card then floats in the pane. */
   pendingAnnotationUnanchored: boolean

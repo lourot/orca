@@ -1,5 +1,5 @@
 import type { Store } from '../persistence/loading-store/store'
-import { loadKnownUsageWorktreesByRepo } from '../usage-worktree-metadata'
+import { loadKnownUsageWorktreesByRepo } from '../usage/usage-worktree-metadata'
 import { createWorktreeRefs } from '../usage/usage-worktree-refs'
 import type { StatsCollector } from './collector'
 

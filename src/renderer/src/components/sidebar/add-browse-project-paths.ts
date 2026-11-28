@@ -1,7 +1,10 @@
 import { isGitRepoKind } from '../../../../shared/repo-kind'
 import type { Repo } from '../../../../shared/repo-types'
-import type { BrowseAddedRepo, LocalPathAddResult } from './add-repo-dialog-types'
-import { showSkippedBatchFoldersToast } from './add-repo-skipped-folders-toast'
+import type {
+  BrowseAddedRepo,
+  LocalPathAddResult
+} from './project-admission/dialog/add-repo-dialog-types'
+import { showSkippedBatchFoldersToast } from './project-admission/completion/add-repo-skipped-folders-toast'
 
 /** Collect a folder pick before reviewing its Git projects together. */
 export async function addBrowseProjectPaths({

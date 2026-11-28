@@ -15,7 +15,7 @@ import {
 import {
   buildShellCommandFromArgv,
   resolveStartupShell
-} from '../../src/shared/tui-agent-startup-shell'
+} from '../../src/shared/agent-launch/startup/tui-agent-startup-shell'
 import { resolveLocalWindowsAgentStartupShell } from '../../src/shared/windows-terminal-shell'
 
 test('Codex async questions remain in the sidebar during work and clear on answer or skip', async ({

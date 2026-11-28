@@ -1,3 +1,14 @@
+import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
+import { getPresentStringFlag } from '../flags'
+import {
+  parseCliAgent,
+  callAgentLaunch,
+  formatAgentLaunch,
+  hasLaunchModelFlags,
+  getAgentLaunchCapabilities,
+  type CliAgentLaunch,
+  SURFACE_UNSUPPORTED_MESSAGE
+} from '../agent-launch-request'
 // Use agent.launch for surface/model/effort; older hosts fall back to the create startup terminal.
 
 import type { AgentLaunchResult } from '../../shared/agent-launch/contracts/agent-launch-intent'
@@ -6,14 +17,6 @@ import {
   AGENT_LAUNCH_PROMPT_CARRY_RUNTIME_CAPABILITY
 } from '../../shared/agent-launch/contracts/agent-launch-runtime-capability'
 import type { RuntimeWorktreeCreateResult, RuntimeWorktreeRecord } from '../../shared/runtime-types'
-import {
-  callAgentLaunch,
-  formatAgentLaunch,
-  hasLaunchModelFlags,
-  getAgentLaunchCapabilities,
-  type CliAgentLaunch,
-  SURFACE_UNSUPPORTED_MESSAGE
-} from '../agent-launch-request'
 import { formatWorktreeShow, printResult } from '../format'
 import { RuntimeClientError, type RuntimeClient } from '../runtime-client'
 import { printLineageSummary } from './worktree-lineage-summary'
@@ -125,4 +128,21 @@ async function showLaunchedWorktree(
   } catch {
     return undefined
   }
+}
+
+/** Resolve a requested startup agent and reject launch flags without one. */
+export function getOptionalStartupAgent(
+  flags: Map<string, string | boolean>
+): TuiAgent | undefined {
+  const agent = getPresentStringFlag(flags, 'agent')
+  if (agent === undefined) {
+    const needsAgent = ['prompt', 'model', 'effort', 'surface', 'retry-launch'].find((name) =>
+      flags.has(name)
+    )
+    if (needsAgent) {
+      throw new RuntimeClientError('invalid_argument', `--${needsAgent} requires --agent`)
+    }
+    return undefined
+  }
+  return parseCliAgent(agent)
 }

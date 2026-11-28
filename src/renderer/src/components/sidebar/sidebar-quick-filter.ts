@@ -1,9 +1,9 @@
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { Repo } from '../../../../shared/repo-types'
-import type { FolderWorkspace } from '../../../../shared/folder-workspace-types'
+import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../../../../shared/project-group-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host'
-import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspace-worktree'
+import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { getFolderWorkspaceExecutionHostIdForRows } from '../../../../shared/sidebar-list/host-filtering'
 import { filterFolderWorkspacesByLabels } from '../../../../shared/sidebar-list/folder-workspace-label-filters'
 import {
@@ -15,7 +15,10 @@ import {
   filterFolderWorkspacesByColoredProject
 } from './colored-project-filter'
 import { sidebarActivityIdentity } from './sidebar-activity-filter'
-import { sidebarHasLabelFilter, type SidebarFilterState } from './sidebar-filter-actions'
+import {
+  sidebarHasLabelFilter,
+  type SidebarFilterState
+} from './worktree-list/controls/sidebar-filter-actions'
 
 /** The desktop's transient quick filters over main-owned rows; no preferences enter the host feed. */
 export function buildSidebarQuickFilter(args: {
@@ -27,7 +30,7 @@ export function buildSidebarQuickFilter(args: {
   defaultHostId: ExecutionHostId
   matchesActivity?: (worktree: Worktree) => boolean
 }): ((worktree: Worktree) => boolean) | undefined {
-  const { filterState, defaultHostId, matchesActivity } = args
+  const { filterState, defaultHostId, matchesActivity, folderWorkspaces } = args
   if (!sidebarHasLabelFilter(filterState)) {
     return undefined
   }
@@ -39,7 +42,7 @@ export function buildSidebarQuickFilter(args: {
     : null
   const folders = filterFolderWorkspacesByLabels({
     folderWorkspaces: filterFolderWorkspacesByColoredProject(
-      args.folderWorkspaces,
+      folderWorkspaces,
       args.projectGroups,
       defaultHostId,
       filterState.workspaceColoredProjectsOnly

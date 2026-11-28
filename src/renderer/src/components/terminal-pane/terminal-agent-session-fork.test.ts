@@ -214,6 +214,7 @@ describe('forkAgentSessionFromPane', () => {
         agent: 'codex',
         worktreeId: 'wt-1',
         pane: makePane('User: compare OAuth options'),
+        focusSource: vi.fn(),
         providerSession: { key: 'session_id', id: SESSION_ID },
         mode: 'full-conversation',
         sourcePtyId: 'pty-1',
@@ -714,6 +715,7 @@ describe('startAgentSessionFork full-conversation mode', () => {
 
     const started = await startAgentSessionFork(
       {
+        focusSource: vi.fn(),
         prompt: 'bounded transcript',
         agent: 'claude',
         worktreeId: 'wt-1',
@@ -748,6 +750,7 @@ describe('startAgentSessionFork full-conversation mode', () => {
       agent: 'claude',
       worktreeId: 'wt-1',
       pane: makePane('User: keep going'),
+      focusSource: vi.fn(),
       providerSession: null,
       mode: 'full-conversation'
     })
@@ -769,6 +772,7 @@ describe('startAgentSessionFork full-conversation mode', () => {
       agent: 'codex',
       worktreeId: 'wt-1',
       pane: makePane('User: keep going'),
+      focusSource: vi.fn(),
       providerSession: { key: 'session_id', id: SESSION_ID },
       mode: 'full-conversation'
     })
@@ -787,6 +791,7 @@ describe('startAgentSessionFork full-conversation mode', () => {
         worktreeId: 'wt-1',
         groupId: 'group-1',
         pane: makePane('User: keep going'),
+        focusSource: vi.fn(),
         providerSession: { key: 'session_id', id: SESSION_ID },
         mode: 'full-conversation'
       },
@@ -816,6 +821,7 @@ describe('startAgentSessionFork full-conversation mode', () => {
         agent: 'claude',
         worktreeId: 'wt-1',
         pane: makePane('User: keep going'),
+        focusSource: vi.fn(),
         providerSession: { key: 'session_id', id: SESSION_ID },
         mode: 'full-conversation'
       },
@@ -859,6 +865,7 @@ describe('startAgentSessionFork full-conversation mode', () => {
       agent: 'claude',
       worktreeId: 'wt-1',
       pane: makePane('User: keep going'),
+      focusSource: vi.fn(),
       providerSession: { key: 'session_id', id: SESSION_ID },
       mode: 'recent-context'
     })

@@ -78,6 +78,8 @@ const DRAFT: AutomationDraft = {
   skipWhileSessionOpen: false,
   skipWhileAgentOpen: false,
   keepSessionOpen: false,
+  minMinutesSinceLastRun: '0',
+  skipWhileRunActive: true,
   precheckCommand: '',
   precheckTimeoutSeconds: '30',
   preset: 'weekly',
@@ -607,6 +609,11 @@ describe('AutomationEditorSettingsSidebar agent picker', () => {
       {
         agentId: 'claude',
         reuseSession: false,
+        skipWhileSessionOpen: false,
+        skipWhileAgentOpen: false,
+        keepSessionOpen: false,
+        minMinutesSinceLastRun: '0',
+        skipWhileRunActive: true,
         ...automationDraftLaunchSetup(next, 'terminal', null)
       },
       initial

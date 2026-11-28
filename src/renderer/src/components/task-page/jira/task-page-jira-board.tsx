@@ -23,10 +23,10 @@ import {
   type TaskPageJiraBoardSection
 } from './task-page-jira-board-sections'
 import { openAppHttpLink } from '@/lib/app-http-link-open'
-import { getJiraPriorityTone } from './task-page/jira/task-page-jira-status-tone'
-import { TaskDueDate } from './task-page/task-due-date-label'
-import { TaskTypeIcon } from './task-page/task-type-icon'
-import { TaskBlockedBy } from './task-page/task-blocked-by'
+import { getJiraPriorityTone } from './task-page-jira-status-tone'
+import { TaskDueDate } from '../task-due-date-label'
+import { TaskTypeIcon } from '../task-type-icon'
+import { TaskBlockedBy } from '../task-blocked-by'
 
 export function jiraBoardIssueRefKey(issue: Pick<JiraIssue, 'key' | 'siteId'>): string {
   return `${issue.siteId ?? 'site'}:${issue.key}`

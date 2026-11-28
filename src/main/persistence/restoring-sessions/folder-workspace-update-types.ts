@@ -1,5 +1,5 @@
-import type { FolderWorkspace } from '../../../shared/folder-workspace-types'
-import type { WorkspaceAttachmentMutation } from '../../../shared/workspace-attachment-mutation'
+import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
+import type { WorkspaceAttachmentMutation } from '../../../shared/workspace-attachments/workspace-attachment-mutation'
 
 /** The folder-workspace fields a persisted update may change. */
 export type FolderWorkspacePersistenceUpdates = Partial<

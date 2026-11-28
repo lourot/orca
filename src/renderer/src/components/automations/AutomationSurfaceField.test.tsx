@@ -3,10 +3,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import {
   AutomationEditorDialog,
-  AUTOMATION_EDITOR_SEGMENTED_GROUP_CLASS,
   AUTOMATION_EDITOR_SEGMENTED_ITEM_CLASS,
   type AutomationDraft
 } from './AutomationEditorDialog'
+import { AUTOMATION_EDITOR_SEGMENTED_GRID_CLASS } from './automation-page-parts'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { makeStoreState } from './automations-page-fixtures'
 import type { AgentLaunchRouteStore } from '@/lib/agent-launch-route-input'
@@ -96,7 +96,7 @@ it('places the current default on the right, highlights it, and preserves argume
       size="sm"
       spacing={1}
       value="chat"
-      className={AUTOMATION_EDITOR_SEGMENTED_GROUP_CLASS}
+      className={AUTOMATION_EDITOR_SEGMENTED_GRID_CLASS}
     >
       <ToggleGroupItem value="terminal" className={AUTOMATION_EDITOR_SEGMENTED_ITEM_CLASS}>
         Terminal

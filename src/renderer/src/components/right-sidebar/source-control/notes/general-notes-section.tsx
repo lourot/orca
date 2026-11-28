@@ -1,30 +1,50 @@
 import React, { useCallback, useState } from 'react'
 import { Check, Copy, Trash } from 'lucide-react'
 import { toast } from 'sonner'
-import { DiffCommentDraftCard } from '@/components/diff-comments/DiffCommentDraftCard'
+import {
+  DiffCommentDraftCard,
+  type DiffCommentDraftCardProps
+} from '@/components/diff-comments/DiffCommentDraftCard'
 import { translate } from '@/i18n/i18n'
 import { formatReviewNote } from '@/lib/diff-comments-format'
 import { useAppStore } from '@/store'
-import { selectWorktreeGeneralNotesOrEmpty } from '@/store/worktree-diff-comments-selector'
+import { readOwnedGeneralNotes, type DiffCommentOwner } from '@/store/diff-comment-owner'
 import type { GeneralNote } from '../../../../../../shared/diff-comment-types'
 import { useCopyFeedbackState } from './copy-feedback'
+
+const EMPTY_NOTES: readonly GeneralNote[] = Object.freeze([])
+
+/** Keep the draft's original copy when the sidebar switches between hosts of the same workspace. */
+function GeneralNoteDraftCard({
+  owner,
+  onSubmit,
+  ...props
+}: Omit<DiffCommentDraftCardProps, 'onSubmit'> & {
+  owner: DiffCommentOwner | null
+  onSubmit: (owner: DiffCommentOwner | null, body: string) => Promise<boolean>
+}): React.JSX.Element {
+  const [capturedOwner] = useState(owner)
+  return <DiffCommentDraftCard {...props} onSubmit={(body) => onSubmit(capturedOwner, body)} />
+}
 
 /**
  * A workspace's general notes (review notes not tied to a file): an optional composer, then one
  * row per note that copies, deletes, or opens an inline editor on click.
  */
 export function GeneralNotesSection({
-  worktreeId,
+  owner,
   composerOpen,
   onComposerClose,
   showEmptyHint = false
 }: {
+  owner: DiffCommentOwner | null
   worktreeId: string
   composerOpen: boolean
   onComposerClose: () => void
   showEmptyHint?: boolean
 }): React.JSX.Element | null {
-  const notes = useAppStore((s) => selectWorktreeGeneralNotesOrEmpty(s, worktreeId))
+  const notes =
+    useAppStore((s) => (owner ? readOwnedGeneralNotes(s, owner) : undefined)) ?? EMPTY_NOTES
   const addGeneralNote = useAppStore((s) => s.addGeneralNote)
   const updateGeneralNote = useAppStore((s) => s.updateGeneralNote)
   const deleteGeneralNote = useAppStore((s) => s.deleteGeneralNote)
@@ -32,8 +52,11 @@ export function GeneralNotesSection({
   const [copiedId, showCopiedId] = useCopyFeedbackState<string | null>(null)
 
   const handleAdd = useCallback(
-    async (body: string): Promise<boolean> => {
-      const added = await addGeneralNote(worktreeId, body)
+    async (draftOwner: DiffCommentOwner | null, body: string): Promise<boolean> => {
+      if (!draftOwner) {
+        return false
+      }
+      const added = await addGeneralNote(draftOwner, body)
       if ('error' in added) {
         toast.error(translate('generalNotes.saveFailed', 'Failed to save note'), {
           description: added.error
@@ -43,7 +66,7 @@ export function GeneralNotesSection({
       onComposerClose()
       return true
     },
-    [addGeneralNote, onComposerClose, worktreeId]
+    [addGeneralNote, onComposerClose]
   )
 
   const handleCopy = useCallback(
@@ -69,7 +92,7 @@ export function GeneralNotesSection({
       </div>
       {composerOpen ? (
         <div className="mt-1">
-          <DiffCommentDraftCard onCancel={onComposerClose} onSubmit={handleAdd} />
+          <GeneralNoteDraftCard owner={owner} onCancel={onComposerClose} onSubmit={handleAdd} />
         </div>
       ) : null}
       {notes.length === 0 && !composerOpen ? (
@@ -84,13 +107,16 @@ export function GeneralNotesSection({
         {notes.map((note) =>
           editingId === note.id ? (
             <li key={note.id}>
-              <DiffCommentDraftCard
+              <GeneralNoteDraftCard
+                owner={owner}
                 initialBody={note.body}
                 submitLabel={translate('generalNotes.save', 'Save')}
                 submittingLabel={translate('generalNotes.saving', 'Saving...')}
                 onCancel={() => setEditingId(null)}
-                onSubmit={async (body) => {
-                  const saved = await updateGeneralNote(worktreeId, note.id, body)
+                onSubmit={async (draftOwner, body) => {
+                  const saved = draftOwner
+                    ? await updateGeneralNote(draftOwner, note.id, body)
+                    : false
                   if (saved) {
                     setEditingId(null)
                   } else {
@@ -140,11 +166,13 @@ export function GeneralNotesSection({
                 type="button"
                 className="shrink-0 rounded p-0.5 text-muted-foreground can-hover:opacity-0 transition-opacity hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
                 onClick={() =>
-                  void deleteGeneralNote(worktreeId, note.id).then((deleted) => {
-                    if (!deleted) {
-                      toast.error(translate('generalNotes.deleteFailed', 'Failed to delete note'))
+                  void (owner ? deleteGeneralNote(owner, note.id) : Promise.resolve(false)).then(
+                    (deleted) => {
+                      if (!deleted) {
+                        toast.error(translate('generalNotes.deleteFailed', 'Failed to delete note'))
+                      }
                     }
-                  })
+                  )
                 }
                 title={translate(
                   'auto.components.right.sidebar.SourceControl.b656381c18',

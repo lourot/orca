@@ -33,7 +33,6 @@ function renderRow(automation = ELIGIBLE, overrides: Partial<AutomationListLocal
     sshConnectionStates: new Map(),
     runtimeStatusByEnvironmentId: new Map(),
     hostTargetFor: () => null,
-    automationSourceHostAvailabilityByRowKey: new Map(),
     onSelect: vi.fn(),
     onRunNow: vi.fn(),
     onEdit: vi.fn(),

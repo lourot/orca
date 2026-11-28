@@ -1,18 +1,16 @@
+import * as capabilities from '../../../../shared/protocol-version'
 import { resetHostStructuredAgentsForTests } from '@/runtime/host-structured-agents'
 import { setLocalRuntimeCapabilitiesForTests } from '@/runtime/local-runtime-capabilities'
 /** Record child props to test page orchestration rather than presentation. Import this harness first so shared vi.mock registrations precede AutomationsPage loading. */
 
 import { act, createElement, StrictMode, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { pageUnmounter } from './automations-page-unmount'
 import { afterEach, beforeEach, type Mock, vi } from 'vitest'
 import type { AutomationAuthorityRef } from '../../../../shared/automation-owner-ref'
 import type { Automation, AutomationRun } from '../../../../shared/automations-types'
 import type { Worktree } from '../../../../shared/worktree/types'
-import {
-  AUTOMATION_LIST_HOST_SCOPE_RUNTIME_CAPABILITY as LIST_HOST_SCOPE,
-  AUTOMATION_OWNER_FENCING_RUNTIME_CAPABILITY as OWNER_FENCING,
-  AUTOMATION_CREATE_IDEMPOTENCY_RUNTIME_CAPABILITY as CREATE_IDEMPOTENCY
-} from '../../../../shared/protocol-version'
+
 import type { AppState } from '@/store'
 import type { AutomationHostCatalogView } from './use-automation-host-catalog'
 import type { AutomationCreateDestinationControl } from './use-automation-create-destination'
@@ -297,7 +295,11 @@ export const DESKTOP_SELF_OWNER = { authority: { kind: 'desktop' }, selector: { 
 
 export const RUNTIME_ID = 'gpu'
 /** A runtime that advertises both automation capabilities, so its rows carry owners. */
-const RUNTIME_CAPABILITIES = [LIST_HOST_SCOPE, OWNER_FENCING, CREATE_IDEMPOTENCY]
+const RUNTIME_CAPABILITIES = [
+  capabilities.AUTOMATION_LIST_HOST_SCOPE_RUNTIME_CAPABILITY,
+  capabilities.AUTOMATION_OWNER_FENCING_RUNTIME_CAPABILITY,
+  capabilities.AUTOMATION_CREATE_IDEMPOTENCY_RUNTIME_CAPABILITY
+]
 export const RUNTIME_SELF_FILTER = {
   kind: 'host' as const,
   host: {
@@ -382,12 +384,7 @@ export async function renderPage(options?: { strict?: boolean }): Promise<{
     })
   }
   await rerender()
-  const unmount = async (): Promise<void> => {
-    await act(async () => root.unmount())
-    roots.splice(roots.indexOf(root), 1)
-    container.remove()
-  }
-  return { container, rerender, unmount }
+  return { container, rerender, unmount: pageUnmounter(root, roots, container) }
 }
 
 /** Lets the per-host queries, their capability probes, and the history read settle. */
@@ -405,11 +402,7 @@ export async function refreshOnFocus(): Promise<void> {
   })
 }
 
-export function rows(container: HTMLElement, testId: string): string[] {
-  return [...container.querySelectorAll(`[data-testid="${testId}"]`)].map(
-    (node) => node.textContent ?? ''
-  )
-}
+export { rows } from './automations-page-fixtures'
 
 /** Registers the per-case store reset and renderer cleanup for the current suite. */
 export function installAutomationsPageHarness(): void {

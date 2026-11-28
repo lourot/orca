@@ -1,7 +1,7 @@
-import { recognizeAgentProcess } from '../../shared/agent-process-recognition'
-import { parsePaneKey } from '../../shared/stable-pane-id'
+import { recognizeAgentProcess } from '../../shared/agent-status/process/agent-process-recognition'
+import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
 import { worktreeIdsEqual } from '../../shared/worktree/id'
-import type { WorkspaceSessionState } from '../../shared/workspace-session-state-types'
+import type { WorkspaceSessionState } from '../../shared/workspace-session/workspace-session-state-types'
 
 /** `unknown` never blocks a caller: loss of evidence is not proof an agent is there. */
 export type PaneAgentOpen = 'live' | 'sleeping' | 'none' | 'unknown'

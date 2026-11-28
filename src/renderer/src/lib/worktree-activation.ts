@@ -40,7 +40,7 @@ import { liftSidebarFiltersHidingWorktree } from './worktree-activation-sidebar-
 import { isFloatingWorkspaceId } from '../../../shared/floating-workspace-worktree'
 import { revealFloatingWorkspacePanel } from './floating-workspace-panel-reveal'
 import { revealWorktreeInActivityFilter } from '@/components/sidebar/sidebar-activity-filter'
-import { folderWorkspaceToWorktree } from '../../../shared/folder-workspace-worktree'
+import { folderWorkspaceToWorktree } from '../../../shared/folder-workspaces/folder-workspace-worktree'
 import { findPendingWorktreeCreationId } from './pending-worktree-creation'
 import {
   buildActivationStateTransition,

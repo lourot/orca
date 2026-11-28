@@ -8,6 +8,7 @@ import {
 } from '../metadata/worktree-card-meta-items'
 import { WorktreeLineageToggle } from '../identity/WorktreeLineageToggle'
 import type { WorktreeCardPresentation } from './worktree-card-presentation'
+import { WorktreeCardTagChips } from '../../WorktreeCardTagChips'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 
 export function WorktreeCardSecondaryRows({
@@ -34,7 +35,7 @@ export function WorktreeCardSecondaryRows({
     childWorkspaceShortLabel,
     isDeleting
   } = card
-  const { hasMetaRow } = presentation
+  const { hasMetaRow, visibleTags } = presentation
 
   return (
     <>
@@ -59,12 +60,16 @@ export function WorktreeCardSecondaryRows({
         />
       ) : null}
 
-      {/* Why: counterbalance the card stack gap (-mt-1) so agents right after the title read as one header group. */}
+      {visibleTags.length > 0 ? <WorktreeCardTagChips tags={visibleTags} /> : null}
+
+      {/* Why: claw back most of the card stack gap so agents right after the title read as one header group. */}
       {showInlineAgentList && (
         <WorktreeCardAgents
           worktreeId={worktree.id}
           agents={agentActivityDisplayMode === 'compact' ? compactInlineAgentRows : undefined}
-          className={hasMetaRow || remoteBranchConflict ? 'mt-0' : '-mt-1'}
+          className={
+            hasMetaRow || remoteBranchConflict || visibleTags.length > 0 ? 'mt-0' : '-mt-0.5'
+          }
         />
       )}
 

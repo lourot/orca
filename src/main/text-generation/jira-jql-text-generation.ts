@@ -4,7 +4,7 @@ import {
   type JiraJqlGenerationContext,
   type JiraJqlGenerationResult
 } from '../../shared/jira/jira-jql-generation'
-import type { ResolvedSourceControlAiGenerationParams } from '../../shared/source-control-ai'
+import type { ResolvedSourceControlAiGenerationParams } from '../../shared/source-control/ai/source-control-ai-operation-resolution'
 import { spawnSourceControlAgent } from './source-control-agent-launch'
 import { cancelLocalGeneration } from './source-control-generation-lanes'
 import { runGenerationRequest } from './agent-generation-request'
@@ -25,7 +25,6 @@ export async function generateJiraJqlFromContext(
     prompt: buildJiraJqlPrompt(context),
     target,
     spawnAgent,
-    emptyResultName: 'JQL',
     operation: 'jira-jql'
   })
   if (!result.success) {

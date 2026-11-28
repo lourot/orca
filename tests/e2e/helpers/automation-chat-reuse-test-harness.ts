@@ -67,6 +67,8 @@ export async function exerciseBusyChatReuse(
       workspaceId: location.workspaceId,
       launchSetupPatch: { surface: 'chat' },
       reuseSession: true,
+      // The fork's overlap guard would skip Run Now while the seeded runs are still open.
+      skipWhileRunActive: false,
       enabled: false,
       projectId: target.repo.id
     })

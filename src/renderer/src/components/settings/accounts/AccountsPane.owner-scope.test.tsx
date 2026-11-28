@@ -207,9 +207,9 @@ it('keeps a late account result once the pane is back on the server it was sent 
     expect(row).not.toBeNull()
     return row ?? document.body
   }
-  expect(within(alphaRow()).queryByText('Active')).toBeNull()
+  expect(within(alphaRow()).queryByText('Default for new sessions')).toBeNull()
 
   await act(async () => fake.pendingSelect?.(claudeRoster('acct-a', 'alpha@server-a.test', true)))
 
-  expect(within(alphaRow()).getByText('Active')).toBeTruthy()
+  expect(within(alphaRow()).getByText('Default for new sessions')).toBeTruthy()
 })

@@ -6,7 +6,7 @@ import {
 import { translate } from '@/i18n/i18n'
 import { getUiWeekdayNames } from '@/i18n/weekday-names'
 import { describeCustomAutomationCron } from './automation-cron-description'
-import { escapeTerminalControlCharacters } from '../../../../shared/terminal-control-character-escape'
+import { escapeTerminalControlCharacters } from '../../../../shared/terminal/output/terminal-control-character-escape'
 
 /** Translate whole schedule sentences for locale grammar; the shared English formatter also serves the CLI. */
 export function formatUiAutomationScheduleDescriptor(

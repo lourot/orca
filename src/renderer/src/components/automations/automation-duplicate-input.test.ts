@@ -39,7 +39,7 @@ const configuration = {
   missedRunGraceMinutes: 19,
   minMinutesSinceLastRun: 43,
   skipWhileRunActive: false
-} satisfies Required<Omit<AutomationCreateInput, 'name' | 'creationKey'>>
+} satisfies Required<Omit<AutomationCreateInput, 'name' | 'creationKey' | 'launchSetupPatch'>>
 
 describe('automation duplicate input', () => {
   it.each(['existing', 'new_per_run'] as const)(
@@ -69,6 +69,16 @@ describe('automation duplicate input', () => {
       expect(source).toEqual(before)
     }
   )
+
+  it('carries a saved launch surface and its arguments as one launch setup change', () => {
+    const source = makeAutomation({ ...configuration, surface: 'chat' })
+    const { extraAgentArgs, launchSetupPatch } = buildAutomationDuplicateInput(source, [source])
+    expect(extraAgentArgs).toBeUndefined()
+    expect(launchSetupPatch).toEqual({
+      surface: 'chat',
+      arguments: { kind: 'legacy-extras', value: configuration.extraAgentArgs }
+    })
+  })
 
   it('uses the next available copy name from the full host list', () => {
     const source = makeAutomation({ name: 'Nightly <checks>' })

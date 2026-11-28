@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { WorktreeCardDetailsHover } from './WorktreeCardMeta'
 import { WorktreeCardMetaBadges } from '../metadata/WorktreeCardMetaBadges'
+import { withReviewNotesDetails } from '../../WorktreeCardReviewNotesDetailSection'
 
 vi.mock('@/components/ui/hover-card', () => ({
   HoverCard: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -45,7 +46,7 @@ describe('WorktreeCardDetailsHover', () => {
           linearIssue={null}
           review={null}
           comment={null}
-          unsentReviewNoteCount={count}
+          detailsAfter={withReviewNotesDetails(count, null)}
         >
           <span>card</span>
         </WorktreeCardDetailsHover>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
-import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspace-worktree'
+import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { liftSidebarFiltersHidingWorktree } from '@/lib/worktree-activation-sidebar-filters'
 import {
   makeFolderWorkspace,
@@ -11,7 +11,7 @@ import {
   filterFolderWorkspacesByColoredProject,
   revealWorktreeInColoredProjectFilter
 } from './colored-project-filter'
-import { computeRenderedSidebarWorktreeOrder } from './rendered-sidebar-worktree-order'
+import { computeRenderedSidebarWorktreeOrder } from './worktree-list/listing/rendered-sidebar-worktree-order'
 
 const initialState = useAppStore.getInitialState()
 afterEach(() => useAppStore.setState(initialState, true))

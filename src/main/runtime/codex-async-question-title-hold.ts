@@ -1,7 +1,5 @@
-import {
-  agentStatusAuthorityObservedAt,
-  type AgentStatusEntry
-} from '../../shared/agent-status-types'
+import type { AgentStatusEntry } from '../../shared/agent-status/contracts/agent-status-types'
+import { agentStatusAuthorityObservedAt } from '../../shared/agent-status/contracts/agent-status-freshness'
 import { CODEX_ASYNC_QUESTION_TOOL } from '../../shared/codex-async-question-input'
 import type { RuntimePtyWorktreeRecord } from './runtime-terminal-state-records'
 

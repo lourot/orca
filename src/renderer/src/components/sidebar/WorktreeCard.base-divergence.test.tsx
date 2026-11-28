@@ -48,15 +48,15 @@ vi.mock('@/components/ui/tooltip', () => ({
   TooltipTrigger: ({ children }: { children: ReactNode }) => <>{children}</>
 }))
 
-vi.mock('./use-worktree-activity-status', () => ({
+vi.mock('./workspace-card/activity/use-worktree-activity-status', () => ({
   useWorktreeActivityStatus: () => 'active'
 }))
 
-vi.mock('./use-worktree-sleep-state', () => ({
+vi.mock('./workspace-actions/sleep/use-worktree-sleep-state', () => ({
   useIsSleepingWorktree: () => false
 }))
 
-vi.mock('./WorktreeContextMenu', () => ({
+vi.mock('./workspace-actions/context-menu/WorktreeContextMenu', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
   WORKTREE_CONTEXT_MENU_SCOPE_ATTR: 'data-orca-context-menu-scope',
   WORKTREE_NATIVE_CONTEXT_MENU_ATTR: 'data-worktree-native-context-menu'
@@ -90,7 +90,7 @@ function makeWorktree(overrides: Partial<Worktree> = {}): Worktree {
 }
 
 async function renderCard(baseRef: string): Promise<string> {
-  const { default: WorktreeCard } = await import('./WorktreeCard')
+  const { default: WorktreeCard } = await import('./workspace-card/surface/WorktreeCard')
   return renderToStaticMarkup(
     <WorktreeCard
       worktree={makeWorktree()}

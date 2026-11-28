@@ -9,7 +9,7 @@ import type {
   AgentChildWorkState
 } from './agent-status-child-work'
 import type { AgentChildWorkView } from './agent-status-child-work-view'
-import { readAgentEffortLevel } from './agent-effort-level'
+import { readAgentEffortLevel } from '../../agent-launch/choices/agent-effort-level'
 
 const KINDS: readonly AgentChildWorkKind[] = ['agent', 'workflow', 'command', 'monitor', 'unknown']
 const STATES: readonly AgentChildWorkState[] = [

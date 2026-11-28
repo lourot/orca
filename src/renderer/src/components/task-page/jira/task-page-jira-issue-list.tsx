@@ -13,8 +13,8 @@ import { jiraListColumnVisibility, type JiraListColumn } from '../../jira-list-c
 import { JiraIssueCell, JiraPriorityText, unassignedLabel } from './task-page-jira-issue-cells'
 import type { JiraIssue, JiraProjectStatusOrder } from '../../../../../shared/jira/jira-types'
 import { openAppHttpLink } from '@/lib/app-http-link-open'
-import { TaskTypeIcon } from './task-page/task-type-icon'
-import { TaskBlockedBy } from './task-page/task-blocked-by'
+import { TaskTypeIcon } from '../task-type-icon'
+import { TaskBlockedBy } from '../task-blocked-by'
 
 // Why: the measured height of one issue row, so the scrollbar does not jump before rows are measured.
 const JIRA_ISSUE_ROW_HEIGHT_PX = 56

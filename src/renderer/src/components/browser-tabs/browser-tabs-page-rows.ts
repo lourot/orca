@@ -1,6 +1,6 @@
 import type { BrowserPage } from '../../../../shared/browser-workspace-types'
 import { browserPageDocLocationsEqual } from '../../../../shared/browser-page-doc-location'
-import { fileUriToFilesystemPath } from '../../../../shared/file-uri-path'
+import { fileUriToFilesystemPath } from '../../../../shared/file-links/file-uri-path'
 import {
   isPathInsideOrEqual,
   normalizeRuntimePathForComparison,
@@ -16,7 +16,7 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import {
   isLocalFileHistoryUrl,
   normalizeBrowserHistoryUrl
-} from '../../../../shared/workspace-session-browser-history'
+} from '../../../../shared/workspace-session/workspace-session-browser-history'
 import type { BrowserPaletteSearchResult } from '@/lib/browser-palette-search'
 import { resolvePaletteRepoForWorktree } from '@/lib/palette-repo-resolution'
 import { getRepoHostIdentity } from '../../../../shared/repo-host-identity'

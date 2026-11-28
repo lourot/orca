@@ -7,7 +7,9 @@ import {
   editorTabModelUri,
   isCodeViewTab,
   type EditorSaveTrigger
-} from './editor-save-disk-precondition'
+} from './save/queue/editor-save-disk-precondition'
+import { editorSavePluginHook } from './save/transforms/editor-save-plugin-hook'
+import type { AppStoreApi } from './save/queue/editor-save-queue-contract'
 
 const TRAILING_WHITESPACE = /[ \t]+$/
 
@@ -139,4 +141,15 @@ export function normalizeSavedText(
   const next = model.getValue()
   state.setEditorDraft(file.id, next)
   return next
+}
+
+/** The text a save starts from: the buffered draft after any plugin save hook, before normalization. */
+export async function hookedSaveContent(
+  store: AppStoreApi,
+  file: OpenFile,
+  trigger: EditorSaveTrigger,
+  buffered: string
+): Promise<string> {
+  const hooked = editorSavePluginHook(store, file, trigger, buffered)
+  return hooked ? await hooked : buffered
 }

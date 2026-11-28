@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { DiffComment, GeneralNote } from '../../../../shared/diff-comment-types'
-import { DiffNotesSendMenu } from './DiffNotesSendMenu'
-import type { NotesSendMenuScope } from './NotesSendMenu'
+import { DiffNotesSendMenu } from './diff/review/DiffNotesSendMenu'
+import type { NotesSendMenuScope } from './review-note-delivery/NotesSendMenu'
 
 vi.mock('react', async () => {
   const actual = await vi.importActual<object>('react')
@@ -11,6 +11,8 @@ vi.mock('react', async () => {
     useMemo: <T,>(factory: () => T): T => factory()
   }
 })
+
+vi.mock('@/i18n/use-ui-language-revision', () => ({ useUiLanguageRevision: () => 0 }))
 
 vi.mock('@/store', () => ({
   useAppStore: (selector: (state: Record<string, unknown>) => unknown) =>
@@ -38,6 +40,7 @@ function hasScopes(props: unknown): props is { scopes: NotesSendMenuScope<{ id: 
 
 function allScopeNoteIds(props: Partial<Parameters<typeof DiffNotesSendMenu>[0]>): string[] {
   const element = DiffNotesSendMenu({
+    owner: null,
     worktreeId: 'wt-1',
     groupId: 'wt-1',
     comments: [fileNote],

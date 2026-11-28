@@ -1,11 +1,11 @@
-import type { ClaudeManagedAccountSummary } from '../../../../shared/managed-account-types'
+import type { ClaudeManagedAccountSummary } from '../../../../../../shared/managed-account-types'
 import {
   claudeAccountIdentityLabel,
   claudeAccountMismatchLabel,
   claudeSavedAccountPrimaryLabel
 } from '@/lib/claude-account-identity-label'
 import { translate } from '@/i18n/i18n'
-import { formatAccountTimestamp } from './accounts-pane-runtime'
+import { formatAccountTimestamp } from '../scope/accounts-pane-runtime'
 
 export function ClaudeSavedAccountIdentity({
   account,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getDefaultSettings } from './constants'
-import { SOURCE_CONTROL_TEXT_ACTION_IDS } from './source-control-ai-actions'
-import { resolveSourceControlAiForOperation } from './source-control-ai'
+import { SOURCE_CONTROL_TEXT_ACTION_IDS } from './source-control/ai/recipes/source-control-ai-actions'
+import { resolveSourceControlAiForOperation } from './source-control/ai/source-control-ai-operation-resolution'
 
 describe('repo-independent AI text actions', () => {
   it.each(['conversationName', 'dictationCleanup'] as const)(

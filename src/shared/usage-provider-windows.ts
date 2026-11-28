@@ -3,6 +3,7 @@ import type { ProviderRateLimits, RateLimitWindow } from './rate-limit-types'
 // Structural so mobile's decoded snapshot, whose provider id is any string, fits too.
 type ProviderUsageWindows = {
   provider: string
+  creditUsage?: ProviderRateLimits['creditUsage']
   session: RateLimitWindow | null
   weekly: RateLimitWindow | null
   fableWeekly?: RateLimitWindow | null
@@ -44,6 +45,7 @@ export function hasUsageData(provider: ProviderUsageWindows): boolean {
     provider.weekly ||
     provider.fableWeekly ||
     provider.monthly ||
+    provider.creditUsage ||
     (provider.buckets && provider.buckets.length > 0)
   )
 }

@@ -8,8 +8,8 @@ import {
   createMarkdownDocumentIndex,
   getMarkdownDocLinkTarget,
   resolveMarkdownDocLink
-} from './markdown-doc-links'
-import { getMarkdownDocLinkDecorationRanges } from './monaco-markdown-doc-link-decorations'
+} from './markdown/documents/markdown-doc-links'
+import { getMarkdownDocLinkDecorationRanges } from './markdown-source-tools/monaco/monaco-markdown-doc-link-decorations'
 
 /**
  * The `[[target]]` under `position`, using the same ranges the source view decorates, so text in

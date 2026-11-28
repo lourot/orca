@@ -1,4 +1,4 @@
-import type { AgentStatusEntry } from '../../../shared/agent-status-types'
+import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
 import type {
   RollingAgentTitleArgs,
   RollingAgentTitleResult
@@ -10,7 +10,7 @@ import { resolveOwner } from '@/lib/resolve-owner'
 import { getTerminalTabOwnerWorktreeId } from '@/store/slices/terminal-tab-owner-index'
 import { getTabIdFromPaneKey } from '@/store/terminals/terminal-pty-identities'
 import type { AppState } from '@/store/types'
-import { getAgentRowPrimaryText } from '../../../shared/agent-row-primary-text'
+import { getAgentRowPrimaryText } from '../../../shared/agent-status/presentation/agent-row-primary-text'
 
 /** One generation per tab per window; a turn inside it is titled when the window ends. */
 export const ROLLING_TITLE_MIN_INTERVAL_MS = 2 * 60_000

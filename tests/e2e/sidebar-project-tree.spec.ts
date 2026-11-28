@@ -13,6 +13,7 @@ test.use({ seedTestRepo: false, launchEnv: { ORCA_BACKGROUND_LAUNCH: '1' } })
 /** Exercise the actual divider rather than injecting the requested width into the store. */
 async function resizeSidebar(page: Page, width: number): Promise<void> {
   const divider = page.locator('[data-sidebar-resize-handle]').first()
+  await divider.hover()
   const box = await divider.boundingBox()
   if (!box) {
     throw new Error('Sidebar divider is not rendered')

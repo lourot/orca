@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { applyLocalAccountNames } from '../../../../shared/managed-account-display-names'
+import { applyLocalAccountNames } from '../../../../../shared/managed-account-display-names'
 import type {
   ClaudeRateLimitAccountsState,
   CodexRateLimitAccountsState

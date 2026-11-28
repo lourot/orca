@@ -3,23 +3,17 @@ import { MessageSquare } from 'lucide-react'
 import {
   WorktreeCardDetailSection,
   WorktreeCardDetailSectionContent
-} from './WorktreeCardDetailSection'
-import { DetailHeader } from './WorktreeCardMetadataControls'
+} from './workspace-card/details/WorktreeCardDetailSection'
+import { DetailHeader } from './workspace-card/metadata/WorktreeCardMetadataControls'
 import { translate } from '@/i18n/i18n'
 
 /** "N unsent review note(s)", shared by the card badge's a11y label and the hover row. */
 export function unsentReviewNotesLabel(count: number): string {
-  return count === 1
-    ? translate(
-        'auto.components.sidebar.WorktreeCardMeta.unsentReviewNotes_one',
-        '{{count}} unsent review note',
-        { count }
-      )
-    : translate(
-        'auto.components.sidebar.WorktreeCardMeta.unsentReviewNotes_other',
-        '{{count}} unsent review notes',
-        { count }
-      )
+  return translate(
+    'auto.components.sidebar.WorktreeCardMeta.unsentReviewNotes',
+    '{{count}} unsent review notes',
+    { count, defaultValue_one: '{{count}} unsent review note' }
+  )
 }
 
 export function WorktreeCardReviewNotesDetailSection({
@@ -42,5 +36,20 @@ export function WorktreeCardReviewNotesDetailSection({
         </div>
       </WorktreeCardDetailSectionContent>
     </WorktreeCardDetailSection>
+  )
+}
+
+/** Review notes ride in the details hover's `detailsAfter` slot, ahead of what the caller puts there. */
+export function withReviewNotesDetails(
+  count: number,
+  detailsAfter: React.ReactNode
+): React.ReactNode {
+  return count > 0 ? (
+    <>
+      <WorktreeCardReviewNotesDetailSection count={count} />
+      {detailsAfter}
+    </>
+  ) : (
+    detailsAfter
   )
 }

@@ -3,10 +3,10 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { useWorktreeContextMenuCommands } from './use-worktree-context-menu-commands'
+import { useWorktreeContextMenuCommands } from './workspace-actions/context-menu/use-worktree-context-menu-commands'
 
 vi.mock('@/lib/worktree-activation', () => ({ activateAndRevealWorktree: vi.fn() }))
-vi.mock('./sleep-worktree-flow', () => ({ runSleepWorktrees: vi.fn() }))
+vi.mock('./workspace-actions/sleep/sleep-worktree-flow', () => ({ runSleepWorktrees: vi.fn() }))
 
 function makeWorktree(id: string, overrides: Partial<Worktree> = {}): Worktree {
   return {

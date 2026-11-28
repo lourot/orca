@@ -36,6 +36,24 @@ export function resolveAutomationSessionMode(
   }
 }
 
+/** A new automation's session fields: the resolved mode, with flags that are off left absent. */
+export function createdAutomationSessionFields(
+  input: Pick<AutomationUpdateInput, (typeof SESSION_MODES)[number] | 'keepSessionOpen'> & {
+    workspaceMode: AutomationWorkspaceMode
+  }
+): Pick<
+  Automation,
+  'reuseSession' | 'skipWhileSessionOpen' | 'skipWhileAgentOpen' | 'keepSessionOpen'
+> {
+  const mode = resolveAutomationSessionMode(input.workspaceMode, input, { reuseSession: false })
+  return {
+    reuseSession: mode.reuseSession,
+    ...(mode.skipWhileSessionOpen ? { skipWhileSessionOpen: true } : {}),
+    ...(mode.skipWhileAgentOpen ? { skipWhileAgentOpen: true } : {}),
+    ...(input.keepSessionOpen ? { keepSessionOpen: true } : {})
+  }
+}
+
 const OMITTED_WHEN_FALSE = [
   'skipWhileSessionOpen',
   'skipWhileAgentOpen',

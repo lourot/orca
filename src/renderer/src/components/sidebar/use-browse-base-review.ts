@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRepoExecutionHostId, type ParsedExecutionHost } from '../../../../shared/execution-host'
-import { routeAddRepoBrowse, type AddRepoBrowseAuthorityActions } from './add-repo-browse-authority'
+import {
+  routeAddRepoBrowse,
+  type AddRepoBrowseAuthorityActions
+} from './project-admission/dialog/add-repo-browse-authority'
 import type { AddRepoExistingWorkspaceSource } from '../../../../shared/telemetry-events'
-import type { AddRepoDialogStep, BrowseAddedRepo, ReviewBrowseBases } from './add-repo-dialog-types'
-import type { CompleteGitRepoAdd } from './use-complete-git-repo-add'
-import type { DroppedHostPath } from './add-repo-wsl-host-folder-picker'
+import type {
+  AddRepoDialogStep,
+  BrowseAddedRepo,
+  ReviewBrowseBases
+} from './project-admission/dialog/add-repo-dialog-types'
+import type { CompleteGitRepoAdd } from './project-admission/completion/use-complete-git-repo-add'
+import type { DroppedHostPath } from './project-admission/host-selection/add-repo-wsl-host-folder-picker'
 
 /** Pause Browse folder completion without affecting other import entry points. */
 export function useBrowseBaseReview(

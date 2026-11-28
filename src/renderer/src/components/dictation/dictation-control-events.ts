@@ -34,9 +34,9 @@ export function readDictationTerminalInsert(event: Event): DictationTerminalInse
   if (typeof text !== 'string' || !text) {
     return null
   }
-  const agentText = Reflect.get(detail, 'agentText')
-  const tabId = Reflect.get(detail, 'tabId')
-  const paneId = Reflect.get(detail, 'paneId')
+  const agentText = 'agentText' in detail ? detail.agentText : undefined
+  const tabId = 'tabId' in detail ? detail.tabId : undefined
+  const paneId = 'paneId' in detail ? detail.paneId : undefined
   return {
     text,
     agentText: typeof agentText === 'string' ? agentText : undefined,

@@ -196,7 +196,8 @@ describe('legacy automation on a repo id two hosts share', () => {
   })
 
   it('captures the only host on its first run, which still launches, and keeps it', async () => {
-    seed([localRow], legacyAutomation({ runContext: null }))
+    // The renderer-ready tick queues a catch-up run; the default overlap guard would skip Run Now.
+    seed([localRow], legacyAutomation({ runContext: null, skipWhileRunActive: false }))
     const store = createStore()
     const send = vi.fn()
     const service = new AutomationService(store, { tickMs: 60_000 })
@@ -427,7 +428,9 @@ describe('legacy automation on a repo id two hosts share', () => {
           rrule: '*/1 * * * *',
           dtstart: now - 120000,
           nextRunAt: now - 60000,
-          precheck: { command: 'must never run', timeoutSeconds: 1 }
+          precheck: { command: 'must never run', timeoutSeconds: 1 },
+          // The fork's overlap guard would skip Run Now while the scheduled run is active.
+          skipWhileRunActive: false
         }),
         futureField: { retained: true }
       })

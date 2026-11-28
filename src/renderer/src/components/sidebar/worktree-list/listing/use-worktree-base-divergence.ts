@@ -8,7 +8,7 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId
 } from '../../../../../../shared/execution-host'
-import type { GitBaseDivergence } from '../../../../../../shared/git-diff-compare-types'
+import type { GitBaseDivergence } from '../../../../../../shared/git/diff/git-diff-compare-types'
 import type { Repo } from '../../../../../../shared/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { WORKTREE_REINTEGRATED_EVENT } from '../../use-worktree-reintegration'

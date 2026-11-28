@@ -256,7 +256,7 @@ describe('registerSettingsHandlers', () => {
     )
   })
 
-  it('does not accept plugin authority grants from generic renderer settings IPC', async () => {
+  it('does not accept plugin authority grants or saved account names from generic renderer settings IPC', async () => {
     store.getSettings.mockReturnValue({ pluginConsents: {}, disabledPlugins: [] })
     store.updateSettings.mockReturnValue({ pluginConsents: {}, disabledPlugins: [] })
     registerSettingsHandlers(store as never)
@@ -268,7 +268,8 @@ describe('registerSettingsHandlers', () => {
 
     await handler(settingsInvokeEvent, {
       pluginConsents: { 'samples.demo': 'sha256-forged' },
-      disabledPlugins: ['samples.demo']
+      disabledPlugins: ['samples.demo'],
+      managedAccountDisplayNames: { claude: { seat: 'Forged' } }
     })
 
     expect(store.updateSettings).toHaveBeenCalledWith(

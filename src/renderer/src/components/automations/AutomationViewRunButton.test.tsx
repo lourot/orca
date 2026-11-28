@@ -27,7 +27,6 @@ function renderRow({ enabled = true, session = true } = {}) {
         sshConnectionStates={new Map()}
         runtimeStatusByEnvironmentId={new Map()}
         hostTargetFor={() => null}
-        automationSourceHostAvailabilityByRowKey={new Map()}
         onSelect={onSelect}
         onRunNow={onRunNow}
         onViewRun={session ? onViewRun : undefined}

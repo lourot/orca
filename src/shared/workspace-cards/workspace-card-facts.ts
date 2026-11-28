@@ -19,6 +19,7 @@ export type WorkspaceCardShowOptions = {
   ports: boolean
   inlineAgents: boolean
   host: boolean
+  tags?: boolean
 }
 
 /** What a card template can read about one workspace. Host-neutral: SSH and server workspaces
@@ -47,6 +48,7 @@ export type WorkspaceCardFacts = {
     hasRenameError: boolean
     removalError: string | null
     comment: string
+    tags?: readonly string[]
   }
   repo: { id: string; name: string; ssh: boolean } | null
   host: {
@@ -60,6 +62,7 @@ export type WorkspaceCardFacts = {
     conflictOperation: string | null
     remoteBranchConflict: { remote: string; branch: string } | null
     cacheTimerActive: boolean
+    baseDivergence?: boolean
   }
   review: {
     provider: string
@@ -78,6 +81,8 @@ export type WorkspaceCardFacts = {
     issue: boolean
     linearIssue: boolean
     jiraIssue: boolean
+    unsentReviewNotes?: number
+    detachedBrowserNotes?: number
   }
   provenance: { automation: boolean; cli: boolean }
   ports: { count: number }

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Pencil } from 'lucide-react'
-import { Button } from '../ui/button'
+import { Button } from '../../ui/button'
 import {
   Dialog,
   DialogContent,
@@ -9,17 +9,17 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger
-} from '../ui/dialog'
-import { Input } from '../ui/input'
-import { Label } from '../ui/label'
+} from '../../ui/dialog'
+import { Input } from '../../ui/input'
+import { Label } from '../../ui/label'
 import { translate } from '@/i18n/i18n'
 import { renameSavedProviderAccount } from '@/runtime/runtime-provider-accounts-client'
-import type { RuntimeClientTarget } from '../../../../shared/runtime-client-target'
+import type { RuntimeClientTarget } from '../../../../../shared/runtime-client-target'
 import {
   MANAGED_ACCOUNT_DISPLAY_NAME_MAX_LENGTH,
   normalizeManagedAccountDisplayName,
   type ManagedAccountNameProvider
-} from '../../../../shared/managed-account-display-names'
+} from '../../../../../shared/managed-account-display-names'
 
 export function SavedAccountRenameButton({
   owner,

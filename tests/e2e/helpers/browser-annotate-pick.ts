@@ -31,6 +31,7 @@ export async function pickGuestElementForAnnotation(
     .poll(
       async () => {
         const before = loads()
+        // ast-grep-ignore: test-no-real-time-wait -- settling is a quiet window: no new guest load for 1.5 s.
         await page.waitForTimeout(1_500)
         return before > 0 && loads() === before
       },

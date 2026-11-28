@@ -14,7 +14,7 @@ import { countActiveWorkspaceFilters } from '../../../../../../shared/workspace-
 import { useShallow } from 'zustand/react/shallow'
 import { selectSidebarFilterState, sidebarWorkspaceRowFilters } from './sidebar-filter-actions'
 import SidebarRepositoryFilterSection from './SidebarRepositoryFilterSection'
-import SidebarTagFilterSection from './SidebarTagFilterSection'
+import SidebarTagFilterSection from '../../SidebarTagFilterSection'
 import { WorkspaceFilterOptionRow } from './workspace-filter-option-row'
 import {
   getSidebarHostVisibilityLabel,

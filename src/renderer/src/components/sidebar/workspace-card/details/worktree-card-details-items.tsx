@@ -1,3 +1,5 @@
+import { withReviewNotesDetails } from '../../WorktreeCardReviewNotesDetailSection'
+import { DetachedBrowserNotesButton } from '@/components/browser-pane/annotate/detached-browser-notes'
 import React from 'react'
 import { useComposedRefs } from 'radix-ui/internal'
 import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
@@ -40,6 +42,16 @@ export function renderWorktreeCardIndicators(
           jiraIssue={card.metaJiraIssue}
           review={newCardStyle ? null : card.metaReview}
           comment={card.metaComment}
+          unsentReviewNoteCount={card.metaUnsentReviewNoteCount}
+          onOpenReviewNotes={card.affiliateListMode ? undefined : card.handleOpenReviewNotes}
+          detachedBrowserNotes={
+            card.detachedBrowserNoteCount > 0 ? (
+              <DetachedBrowserNotesButton
+                worktreeId={worktree.id}
+                count={card.detachedBrowserNoteCount}
+              />
+            ) : null
+          }
           automationProvenance={card.metaAutomationProvenance}
           cliProvenance={card.metaCliProvenance}
           className="ml-0 pr-0"
@@ -78,7 +90,10 @@ export function WorktreeCardMetaDetailsHover({
       comment={card.metaComment}
       automationProvenance={card.metaAutomationProvenance}
       cliProvenance={card.metaCliProvenance}
-      detailsAfter={card.hasPorts ? <WorktreeCardPortsDetails ports={workspacePorts} /> : null}
+      detailsAfter={withReviewNotesDetails(
+        card.metaUnsentReviewNoteCount,
+        card.hasPorts ? <WorktreeCardPortsDetails ports={workspacePorts} /> : null
+      )}
       hoverControl={card.detailsHoverControl}
       onEditIssue={affiliateListMode ? undefined : card.handleEditIssue}
       onEditComment={affiliateListMode ? undefined : card.handleEditComment}
@@ -133,9 +148,10 @@ export function WorktreeCardIdentityHover({
       branchName={branchName}
       workspaceTitle={workspaceTitle}
       workspaceTitleRenameDisabled={card.isDeleting || affiliateListMode}
-      detailsAfter={
+      detailsAfter={withReviewNotesDetails(
+        card.hoverUnsentReviewNoteCount,
         workspacePorts.length > 0 ? <WorktreeCardPortsDetails ports={workspacePorts} /> : null
-      }
+      )}
       openDelay={100}
       hoverControl={{
         ...hoverControl,

@@ -1,4 +1,4 @@
-import type { RuntimeAutomationUpdateInput } from './runtime-automation-controller'
+import type { RuntimeAutomationUpdateInput } from './runtime-automation-run-context'
 
 export function hasRuntimeAutomationUpdateValue<K extends keyof RuntimeAutomationUpdateInput>(
   updates: RuntimeAutomationUpdateInput,
@@ -14,6 +14,7 @@ export const RUNTIME_AUTOMATION_UPDATE_KEYS = [
   'precheck',
   'agentId',
   'extraAgentArgs',
+  'launchSetupPatch',
   'runContext',
   'sourceContext',
   'baseBranch',

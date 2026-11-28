@@ -1,3 +1,7 @@
+import { WorktreeCardBaseDivergence } from '../metadata/worktree-card-meta-row'
+import { WorktreeUncommittedChangesIndicator } from '../../UncommittedChangesIndicator'
+import { WorkspaceStatusDot } from '../../WorkspaceStatusDot'
+import { WorktreeCardTagChips } from '../../WorktreeCardTagChips'
 import React from 'react'
 import { DetachedHeadBadge } from '@/components/DetachedHeadBadge'
 import { useWslHostDistro, WslHostMark } from '@/components/wsl-host-mark/WslHostMark'
@@ -90,6 +94,29 @@ function sidebarLabel(text: string, tooltip: unknown): React.ReactNode {
 }
 
 export const CARD_IDENTITY_PARTS = {
+  WorkspaceStatus: part([], (_props, _children, card) =>
+    card.showWorkspaceStatusDot ? <WorkspaceStatusDot worktree={card.worktree} /> : null
+  ),
+  UncommittedChanges: part([], (_props, _children, card) =>
+    card.hasUncommittedChanges !== undefined ? (
+      <WorktreeUncommittedChangesIndicator
+        worktreeId={card.worktree.id}
+        sweptDirty={card.hasUncommittedChanges}
+      />
+    ) : null
+  ),
+  BaseDivergence: part(['tooltip'], (props, _children, card) =>
+    card.baseDivergence ? (
+      <WorktreeCardBaseDivergence
+        divergence={card.baseDivergence}
+        tooltipEnabled={props.tooltip !== false}
+      />
+    ) : null
+  ),
+  Tags: part([], (_props, _children, card) => (
+    <WorktreeCardTagChips tags={card.worktree.tags ?? []} />
+  )),
+
   Title: part(['dimWhenRead', 'tooltip'], (props, _children, card) => title(props, card)),
   RepoChip: part([], (_props, _children, { repo }) =>
     repo ? <WorktreeCardRepoChip repo={repo} /> : null

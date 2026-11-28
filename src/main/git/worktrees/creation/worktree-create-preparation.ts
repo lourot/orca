@@ -37,7 +37,7 @@ import {
   WorktreePreparationLockOwnershipError
 } from './worktree-preparation-lock'
 import { addLockedWorktreePreparation } from './worktree-preparation-add'
-import { settlePreparedWorktreeIndex } from './worktree-preparation-index-settle'
+import { settlePreparedWorktreeIndex } from '../../worktree-preparation-index-settle'
 
 export async function prepareWorktreeCreateCheckout(
   repoPath: string,

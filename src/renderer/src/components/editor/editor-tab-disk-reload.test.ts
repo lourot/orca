@@ -24,7 +24,7 @@ import { useAppStore } from '@/store'
 import {
   ORCA_EDITOR_REQUEST_FILE_RELOAD_EVENT,
   type EditorRequestFileReloadDetail
-} from './editor-autosave'
+} from './autosave/editor-autosave'
 import { requestEditorTabDiskReload } from './editor-tab-disk-reload'
 
 function makeFile(overrides: Partial<OpenFile> = {}): OpenFile {
@@ -55,6 +55,8 @@ describe('requestEditorTabDiskReload', () => {
       markFileDirty,
       setExternalMutation,
       editorDrafts,
+      editorBufferIdOf: {},
+      editorBufferViews: {},
       openFiles
     } as never)
   }

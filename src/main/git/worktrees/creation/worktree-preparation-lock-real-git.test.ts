@@ -19,7 +19,7 @@ import {
 } from '../../../workspaces/creation/preparation/worktree-create-preparation-pool'
 
 // Its delay would hang the fake-timer cases; lock ownership does not depend on it.
-vi.mock('./worktree-preparation-index-settle', () => ({
+vi.mock('../../worktree-preparation-index-settle', () => ({
   settlePreparedWorktreeIndex: async () => {}
 }))
 

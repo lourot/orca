@@ -12,10 +12,10 @@ import {
   createSidebarActivityFilterSelector,
   revealWorktreeInActivityFilter
 } from './sidebar-activity-filter'
-import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options-from-state'
-import { computeVisibleWorktrees } from './compute-visible-worktrees'
+import { buildVisibleWorktreeOptionsFromState } from './worktree-list/listing/visible-worktree-options-from-state'
+import { computeVisibleWorktrees } from './worktree-list/listing/compute-visible-worktrees'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
-import type { AgentStatusEntry } from '../../../../shared/agent-status-types'
+import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 
 const initialState = useAppStore.getInitialState()
 const now = 10_000
