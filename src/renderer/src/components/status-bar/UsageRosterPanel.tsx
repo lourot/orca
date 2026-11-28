@@ -383,7 +383,12 @@ export function UsageRosterPanel({
         )
       })}
       {openCodeMonthlyCost?.status === 'ok' && openCodeMonthlyCost.estimatedCostUsd !== null ? (
-        <OpenCodeMonthlyCostRow usage={openCodeMonthlyCost} onSelect={onUsageDetails} />
+        <OpenCodeMonthlyCostRow
+          usage={openCodeMonthlyCost}
+          onSelect={onUsageDetails}
+          display={display}
+          mode={statusBarUsageMode}
+        />
       ) : null}
       <div className="border-t border-border/70" />
       <DropdownMenuItem

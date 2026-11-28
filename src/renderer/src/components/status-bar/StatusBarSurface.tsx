@@ -201,7 +201,12 @@ export function StatusBarSurface({
                     ) : null}
                     {openCodeMonthlyCost?.status === 'ok' &&
                     openCodeMonthlyCost.estimatedCostUsd !== null ? (
-                      <OpenCodeMonthlyCostSegment usage={openCodeMonthlyCost} compact={compact} />
+                      <OpenCodeMonthlyCostSegment
+                        usage={openCodeMonthlyCost}
+                        compact={compact}
+                        display={usagePercentageDisplay}
+                        mode={usageMode}
+                      />
                     ) : null}
                   </button>
                 </DropdownMenuTrigger>
