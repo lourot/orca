@@ -1,5 +1,5 @@
 import type { RemoveWorktreeResult } from '../../shared/worktree/create-types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host'
+import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host'
 import type { RuntimeStore } from './runtime-store-contract'
 import {
   releaseStartupRemovalFence,
@@ -130,10 +130,18 @@ async function finishInterruptedLocalWorktreeRemoval(
   args: InterruptedLocalWorktreeRemovalArgs
 ): Promise<RemoveWorktreeResult> {
   const { record, store } = args
+  const finalizeOnly = record.failure?.needsFinalization === true
   const repo = store.getRepo(record.repoId)
   if (!repo) {
     console.warn(`[worktrees] dropping removal of ${record.worktreePath}: its repo is gone`)
     return {}
+  }
+  if (
+    finalizeOnly &&
+    (getRepoExecutionHostId(repo) !== LOCAL_EXECUTION_HOST_ID ||
+      !areWorktreePathsEqual(repo.path, record.repoPath))
+  ) {
+    throw differentCheckoutAtPathError(record.worktreePath)
   }
   const localOptions = getLocalProjectWorktreeGitOptions(store, repo)
   const finishArgs: RuntimeLocalWorktreeRemovalFinishArgs = {
@@ -152,6 +160,9 @@ async function finishInterruptedLocalWorktreeRemoval(
   const registered = worktrees.some((worktree) =>
     areWorktreePathsEqual(worktree.path, record.worktreePath)
   )
+  if (finalizeOnly && registered) {
+    throw differentCheckoutAtPathError(record.worktreePath)
+  }
   let deletable = registered
     ? findRegisteredDeletableWorktree(
         repo.path,
@@ -168,7 +179,7 @@ async function finishInterruptedLocalWorktreeRemoval(
   if (deletable && !isRecordedCheckout(deletable, record)) {
     throw differentCheckoutAtPathError(record.worktreePath)
   }
-  const native = usesNativeWindowsRemoval(record.worktreePath, localOptions)
+  const native = !finalizeOnly && usesNativeWindowsRemoval(record.worktreePath, localOptions)
   const removalOptions = {
     ...localOptions,
     deleteBranch: false,
@@ -222,7 +233,21 @@ async function finishInterruptedLocalWorktreeRemoval(
     }
     const branch =
       record.deleteBranch && record.branch ? { name: record.branch, head: record.head } : null
-    if (native) {
+    if (finalizeOnly) {
+      const current = await listWorktreesStrict(repo.path, localOptions)
+      if (current.some((row) => areWorktreePathsEqual(row.path, record.worktreePath))) {
+        throw differentCheckoutAtPathError(record.worktreePath)
+      }
+      await assertUnregisteredCheckoutGone(record.worktreePath, current)
+      // A delayed retry cannot prove the recorded branch wasn't moved or recreated outside Orca.
+      result = branch?.head
+        ? { preservedBranch: { branchName: branch.name, head: branch.head } }
+        : {}
+      await cleanupRemovedWorktreePushTarget(finishArgs)
+      args.finishRemoval(result, true, record.head)
+      removed = true
+      return result
+    } else if (native) {
       await assertUnregisteredCheckoutGone(record.worktreePath)
       result = await deleteBranchOfUnregisteredWorktree(
         repo.path,

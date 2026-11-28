@@ -13,29 +13,43 @@ export async function failureLeftByGit(
   error: unknown,
   cleanupPushTargetRemote: (() => Promise<void>) | undefined
 ): Promise<WorktreeRemovalFailure | undefined> {
-  if (!(await worktreeCheckoutExists(record.worktreePath))) {
-    return undefined
-  }
   const message = error instanceof Error ? error.message : String(error)
+  const failedAt = Date.now()
+  const finalizing = record.failure?.needsFinalization === true
+  if (!(await worktreeCheckoutExists(record.worktreePath))) {
+    return finalizing ? { message, failedAt, needsFinalization: true } : undefined
+  }
   const failure = {
     message: message.replace(
       / Close (?:that program|any program using it) and delete again\.$/,
       () =>
         ` Close any program using it. You may need to delete the remaining folder at ${record.worktreePath} manually to finish removing this workspace.`
     ),
-    failedAt: Date.now()
+    failedAt
   }
   try {
     const registered = await registeredRemovalCheckout(record)
     if (registered) {
+      if (finalizing) {
+        return undefined
+      }
       return isRecordedCheckout(registered, record) ? { ...failure, message } : undefined
     }
     if (!(await isUnregisteredRemovalLeftover(record.repoPath, record.worktreePath))) {
       return undefined
     }
+    if (finalizing || process.platform === 'darwin' || process.platform === 'linux') {
+      return {
+        ...failure,
+        message: /\bENOTEMPTY\b|directory not empty/i.test(message)
+          ? `${message} Stop any jobs still writing to the workspace. Remove the remaining folder and retry to finish cleanup.`
+          : failure.message,
+        needsFinalization: true
+      }
+    }
   } catch (error) {
     console.warn(`[worktrees] could not inspect failed removal of ${record.worktreePath}`, error)
-    return failure
+    return finalizing ? { ...failure, needsFinalization: true } : failure
   }
   await finishGitSideOfFailedRemoval(record, cleanupPushTargetRemote)
   return failure

@@ -4,6 +4,8 @@
 
 Orca runs the user's Git binary on native, WSL, and SSH hosts, which may all have different versions. Treat Git 2.25 as the core-workflow baseline.
 
+Keep native POSIX partial-delete finalization separate from checkout deletion. A retry of an unregistered leftover may finish Git and Orca bookkeeping only after confirming the folder is gone; neither a recorded path nor a reused branch authorizes filesystem deletion.
+
 ## Git Scan Safety
 
 - Never enumerate every ref and then run `git ls-tree -r` or `git show` once per ref. That ref × tree fan-out can retain gigabytes of output before a downstream `sort -u` or search can make progress.

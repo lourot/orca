@@ -144,6 +144,8 @@ Use **Resource Manager → Clean up workspaces** when you need to review workspa
 
 ## Preserved branches
 
+On macOS and Linux, if deletion leaves a folder that Git no longer registers, stop any jobs still writing there, remove the leftover folder yourself, then retry in Orca to finish workspace cleanup. The retry remains available after a restart. Orca keeps the branch for separate review rather than deleting it based on an earlier request.
+
 Bulk-deleting workspaces (sidebar multi-select or Resource Manager cleanup) still removes the on-disk folders. If git refuses to drop a local branch because it may contain unmerged commits, Orca keeps those branches and shows a toast such as **Review N Branches**. Opening it lists the kept branches so you can force-delete some and leave others. Unselected branches stay in the repository; workspace folders are not restored.
 
 ## Multi-repo project groups & folder workspaces

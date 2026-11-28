@@ -11,7 +11,10 @@ import { handlers, setupWorktreeHandlers, store } from './worktrees-test-harness
 import { makeWorktreeMeta, mockKnownFeatureWorktree } from './worktrees-test-fixtures'
 import type { RemoveWorktreeResult } from '../../shared/worktree/create-types'
 import type { DetectedWorktree, DetectedWorktreeListResult } from '../../shared/worktree/types'
-import { finishUnregisteredWorktreeRemoval } from '../git/worktrees/removal/worktree-removal'
+import {
+  deleteBranchOfUnregisteredWorktree,
+  finishUnregisteredWorktreeRemoval
+} from '../git/worktrees/removal/worktree-removal'
 import { worktreeCheckoutExists } from '../workspaces/removal/worktree-removal-table'
 import type * as WorktreeRemovalModule from '../git/worktrees/removal/worktree-removal'
 import type * as WorktreeRemovalTable from '../workspaces/removal/worktree-removal-table'
@@ -170,6 +173,7 @@ vi.mock('./pty/provider/state-cleanup', async () =>
 
 vi.mock('../git/worktrees/removal/worktree-removal', async (importOriginal) => ({
   ...(await importOriginal<typeof WorktreeRemovalModule>()),
+  deleteBranchOfUnregisteredWorktree: vi.fn(async () => ({})),
   finishUnregisteredWorktreeRemoval: vi.fn(async () => ({})),
   removeWorktree: (await import('./worktrees-test-module-mocks')).removeWorktreeMock
 }))
@@ -235,41 +239,48 @@ describe('a failed delete Git no longer registers, over desktop IPC', () => {
   afterEach(() => {
     _resetPendingWorktreeRemovalsForTests()
     vi.mocked(finishUnregisteredWorktreeRemoval).mockClear()
+    vi.mocked(deleteBranchOfUnregisteredWorktree).mockClear()
     vi.mocked(worktreeCheckoutExists).mockResolvedValue(true)
   })
 
-  it('removes the push-target remote Orca added when Delete fails partway', async () => {
-    const [main] = mockKnownFeatureWorktree()
-    const pushTarget = {
-      remoteName: 'pr-contributor-orca',
-      branchName: 'feature',
-      remoteUrl: 'https://github.com/contributor/orca.git',
-      remoteCreated: true
+  it.skipIf(process.platform === 'win32')(
+    'preserves the push-target remote when Delete fails partway',
+    async () => {
+      const [main] = mockKnownFeatureWorktree()
+      const pushTarget = {
+        remoteName: 'pr-contributor-orca',
+        branchName: 'feature',
+        remoteUrl: 'https://github.com/contributor/orca.git',
+        remoteCreated: true
+      }
+      store.getWorktreeMeta.mockReturnValue(makeWorktreeMeta({ pushTarget }))
+      store.getAllWorktreeMeta.mockReturnValue({ [featureId]: makeWorktreeMeta({ pushTarget }) })
+      gitExecFileAsyncMock.mockImplementation(async (args: string[]) =>
+        args[0] === 'remote' && args[1] === 'get-url'
+          ? { stdout: `${pushTarget.remoteUrl}\n`, stderr: '' }
+          : { stdout: '', stderr: '' }
+      )
+      removeWorktreeMock.mockImplementation(async () => {
+        listWorktreesMock.mockResolvedValue([main])
+        throw new Error(GIT_ERROR)
+      })
+      // Orca's follow-up delete of the folder Git left also fails, so the row stays listed.
+      vi.mocked(removeLocalWorktreePath).mockRejectedValueOnce(new Error(FOLLOW_UP_DELETE_ERROR))
+
+      await expect(remove({ worktreeId: featureId })).rejects.toThrow(FOLLOW_UP_DELETE_ERROR)
+      await _settlePendingWorktreeRemovalsForTests()
+
+      expect(gitExecFileAsyncMock).not.toHaveBeenCalledWith(
+        ['remote', 'remove', pushTarget.remoteName],
+        {
+          cwd: '/workspace/repo'
+        }
+      )
+      expect(await listFeature()).toMatchObject({
+        removalError: expect.stringContaining(FOLLOW_UP_DELETE_ERROR)
+      })
     }
-    store.getWorktreeMeta.mockReturnValue(makeWorktreeMeta({ pushTarget }))
-    store.getAllWorktreeMeta.mockReturnValue({ [featureId]: makeWorktreeMeta({ pushTarget }) })
-    gitExecFileAsyncMock.mockImplementation(async (args: string[]) =>
-      args[0] === 'remote' && args[1] === 'get-url'
-        ? { stdout: `${pushTarget.remoteUrl}\n`, stderr: '' }
-        : { stdout: '', stderr: '' }
-    )
-    removeWorktreeMock.mockImplementation(async () => {
-      listWorktreesMock.mockResolvedValue([main])
-      throw new Error(GIT_ERROR)
-    })
-    // Orca's follow-up delete of the folder Git left also fails, so the row stays listed.
-    vi.mocked(removeLocalWorktreePath).mockRejectedValueOnce(new Error(FOLLOW_UP_DELETE_ERROR))
-
-    await expect(remove({ worktreeId: featureId })).rejects.toThrow(FOLLOW_UP_DELETE_ERROR)
-    await _settlePendingWorktreeRemovalsForTests()
-
-    expect(gitExecFileAsyncMock).toHaveBeenCalledWith(['remote', 'remove', pushTarget.remoteName], {
-      cwd: '/workspace/repo'
-    })
-    expect(await listFeature()).toMatchObject({
-      removalError: expect.stringContaining(FOLLOW_UP_DELETE_ERROR)
-    })
-  })
+  )
 
   it('stays in the listing with the error instead of vanishing', async () => {
     await failAfterGitDroppedIt()
@@ -305,13 +316,10 @@ describe('a failed delete Git no longer registers, over desktop IPC', () => {
     await expect(remove({ worktreeId: featureId })).resolves.not.toHaveProperty('removing')
 
     expect(removeWorktreeMock).not.toHaveBeenCalled()
-    expect(finishUnregisteredWorktreeRemoval).toHaveBeenCalledWith(
-      '/workspace/repo',
-      '/workspace/feature-wt',
-      { name: 'feature', head: 'feature' },
-      expect.any(Function),
-      {}
-    )
+    if (process.platform !== 'win32') {
+      expect(finishUnregisteredWorktreeRemoval).not.toHaveBeenCalled()
+      expect(deleteBranchOfUnregisteredWorktree).not.toHaveBeenCalled()
+    }
     expect(killAllProcessesForWorktreeMock).toHaveBeenCalledWith(
       featureId,
       expect.objectContaining({ requirePhysicalStop: true })
@@ -344,10 +352,18 @@ describe('a failed delete Git no longer registers, over desktop IPC', () => {
     expect(removeWorktreeMock).not.toHaveBeenCalled()
   })
 
-  it('Delete takes the normal delete once Git registers a checkout at the path again', async () => {
+  it('requires a fresh Delete for a replacement checkout after a POSIX partial failure', async () => {
     await failAfterGitDroppedIt()
     mockKnownFeatureWorktree()
     removeWorktreeMock.mockResolvedValue({})
+
+    if (process.platform !== 'win32') {
+      await expect(remove({ worktreeId: featureId, force: false })).rejects.toThrow(
+        /A different checkout/
+      )
+      expect(removeWorktreeMock).not.toHaveBeenCalled()
+      expect(deleteBranchOfUnregisteredWorktree).not.toHaveBeenCalled()
+    }
 
     await remove({ worktreeId: featureId, force: false })
     await _settlePendingWorktreeRemovalsForTests()

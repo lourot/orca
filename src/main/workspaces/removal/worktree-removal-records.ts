@@ -22,13 +22,15 @@ export type WorktreeRemovalRecord = {
   deleteBranch: boolean
   force: boolean
   requestedAt: number
-  /** Git dropped registration; branch/remote cleanup ran, but the folder remains. */
+  /** Last failure, retained for a user-initiated retry. */
   failure?: WorktreeRemovalFailure
 }
 
 export type WorktreeRemovalFailure = {
   message: string
   failedAt: number
+  /** The directory may be removed by hand, but the accepted branch and workspace cleanup is still pending. */
+  needsFinalization?: true
 }
 
 type PersistedWorktreeRemovalRecords = {
@@ -45,7 +47,11 @@ function parseFailure(value: unknown): WorktreeRemovalFailure | null | undefined
     return undefined
   }
   return isRecord(value) && typeof value.message === 'string' && typeof value.failedAt === 'number'
-    ? { message: value.message, failedAt: value.failedAt }
+    ? {
+        message: value.message,
+        failedAt: value.failedAt,
+        ...(value.needsFinalization === true ? { needsFinalization: true } : {})
+      }
     : null
 }
 

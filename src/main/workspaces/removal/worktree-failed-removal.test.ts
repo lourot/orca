@@ -190,27 +190,34 @@ describe('a delete that fails after Git dropped the registration', () => {
     }
   )
 
-  it('runs the Git side of the delete when it fails: the recorded branch and the push-target remote', async () => {
+  it('defers branch and push-target cleanup after a partial delete on native POSIX', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('darwin')
     const cleanupPushTargetRemote = vi.fn(async () => {})
-    await expect(startFailingRemoval({ cleanupPushTargetRemote })).rejects.toThrow(GIT_ERROR)
-    await _settlePendingWorktreeRemovalsForTests()
+    try {
+      await expect(startFailingRemoval({ cleanupPushTargetRemote })).rejects.toThrow(GIT_ERROR)
+      await _settlePendingWorktreeRemovalsForTests()
+    } finally {
+      platform.mockRestore()
+    }
 
-    expect(deleteBranchOfUnregisteredWorktree).toHaveBeenCalledWith('/work/repo', checkout, {
-      name: 'feature',
-      head: 'abc'
-    })
-    expect(cleanupPushTargetRemote).toHaveBeenCalledTimes(1)
+    expect(deleteBranchOfUnregisteredWorktree).not.toHaveBeenCalled()
+    expect(cleanupPushTargetRemote).not.toHaveBeenCalled()
     expect(await readdir(checkout)).toEqual(['node_modules'])
     expect(await listRows()).toEqual([mainWorktree, leftoverRow()])
   })
 
-  it('keeps the failed row and its error when that bookkeeping fails', async () => {
+  it('keeps the failed row and its error when immediate Windows bookkeeping fails', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
     vi.mocked(deleteBranchOfUnregisteredWorktree).mockRejectedValue(new Error('branch locked'))
     const cleanupPushTargetRemote = vi.fn(async () => {
       throw new Error('remote busy')
     })
-    await expect(startFailingRemoval({ cleanupPushTargetRemote })).rejects.toThrow(GIT_ERROR)
-    await _settlePendingWorktreeRemovalsForTests()
+    try {
+      await expect(startFailingRemoval({ cleanupPushTargetRemote })).rejects.toThrow(GIT_ERROR)
+      await _settlePendingWorktreeRemovalsForTests()
+    } finally {
+      platform.mockRestore()
+    }
 
     expect(cleanupPushTargetRemote).toHaveBeenCalledTimes(1)
     expect(await listRows()).toEqual([mainWorktree, leftoverRow()])
@@ -254,7 +261,9 @@ describe('a delete that fails after Git dropped the registration', () => {
 
     const retried = retryFailedWorktreeRemoval(worktreeId, 'local', (record) => {
       expect(record).toMatchObject({ deleteBranch: true, force: true })
-      expect(record).not.toHaveProperty('failure')
+      if (process.platform !== 'win32') {
+        expect(record.failure?.needsFinalization).toBe(true)
+      }
       return { run, publish }
     })
 
@@ -302,9 +311,11 @@ describe('a delete that fails after Git dropped the registration', () => {
     await expect(retried).rejects.toThrow(message)
     await _settlePendingWorktreeRemovalsForTests()
     expect(run).not.toHaveBeenCalled()
-    expect(await readWorktreeRemovalRecords(join(directory, 'profile'))).toEqual([
-      { ...record, failure: { message, failedAt: expect.any(Number) } }
-    ])
+    expect(await readWorktreeRemovalRecords(join(directory, 'profile'))).toEqual(
+      process.platform === 'win32'
+        ? [{ ...record, failure: { message, failedAt: expect.any(Number) } }]
+        : []
+    )
   })
 
   it('is not retried for another host', async () => {
@@ -313,24 +324,13 @@ describe('a delete that fails after Git dropped the registration', () => {
     expect(retryFailedWorktreeRemoval(worktreeId, 'ssh:box', vi.fn())).toBeUndefined()
   })
 
-  it('ends at the next listing once the checkout is deleted outside Orca', async () => {
+  it('keeps deferred cleanup visible after the checkout is deleted outside Orca', async () => {
     await failRemoval()
     await rm(checkout, { recursive: true })
 
-    expect(await listRows()).toEqual([mainWorktree])
-    await vi.waitFor(async () =>
-      expect(await readWorktreeRemovalRecords(join(directory, 'profile'))).toEqual([])
+    expect(await listRows()).toEqual(
+      process.platform === 'win32' ? [mainWorktree] : [mainWorktree, leftoverRow()]
     )
-  })
-
-  it('ends at startup once the checkout is deleted outside Orca', async () => {
-    await failRemoval()
-    _resetPendingWorktreeRemovalsForTests()
-    await rm(checkout, { recursive: true })
-
-    await loadWorktreeRemovalRecords(join(directory, 'profile'))
-
-    expect(await readWorktreeRemovalRecords(join(directory, 'profile'))).toEqual([])
   })
 
   it('ends at startup once its repo is removed from Orca, leaving the files', async () => {

@@ -246,10 +246,10 @@ describe.skipIf(process.platform !== 'darwin')('a worktree delete Git fails part
     const error = await failStartupFinish()
 
     expect(String(error)).toMatch(LOCKED_FILE_ERROR)
-    // Git removed registration and merged branch but left checkout files and Orca metadata.
+    // Git removed registration but left checkout files; Orca keeps the branch until cleanup.
     expect(await isRegistered(worktreePath)).toBe(false)
     expect(existsSync(lockedFile)).toBe(true)
-    expect(await git(['branch', '--list', 'feature'])).toBe('')
+    expect(await git(['branch', '--list', 'feature'])).toContain('feature')
     expect(await listedRows()).toEqual([
       {
         path: worktreePath,
@@ -303,7 +303,7 @@ describe.skipIf(process.platform !== 'darwin')('a worktree delete Git fails part
 
     expect(stopPtys).toHaveBeenCalledTimes(1)
     expect(removeHostTree).not.toHaveBeenCalled()
-    expect(await git(['branch', '--list', 'feature'])).toBe('')
+    expect(await git(['branch', '--list', 'feature'])).toContain('feature')
     expect(purged).toEqual([worktreeId])
     expect(await readWorktreeRemovalRecords(recordsDir)).toEqual([])
     expect(await listedRows()).toEqual([])
@@ -330,22 +330,25 @@ describe.skipIf(process.platform !== 'darwin')('a worktree delete Git fails part
     ])
   })
 
-  it('deletes the merged branch when the delete fails, and only the folder is left to the user', async () => {
+  it('keeps the merged branch until the user clears the folder and retries after restart', async () => {
     await failInSession()
 
-    expect(await git(['branch', '--list', 'feature'])).toBe('')
+    expect(await git(['branch', '--list', 'feature'])).toContain('feature')
     expect(existsSync(lockedFile)).toBe(true)
     expect(removeHostTree).not.toHaveBeenCalled()
     expect(await listedRows()).toEqual([
       { path: worktreePath, removalError: expect.stringMatching(/Operation not permitted/) }
     ])
 
-    // Once the folder is gone, listing finishes the remaining record.
     await setImmutable(false)
     await rm(worktreePath, { recursive: true })
+    _resetPendingWorktreeRemovalsForTests()
+    await loadWorktreeRemovalRecords(recordsDir)
+    expect(await listedRows()).toHaveLength(1)
+    expect(await deleteRow([])).toBeUndefined()
     expect(await listedRows()).toEqual([])
-    await vi.waitFor(async () => expect(await readWorktreeRemovalRecords(recordsDir)).toEqual([]))
-    expect(await git(['branch', '--list', 'feature'])).toBe('')
+    expect(await readWorktreeRemovalRecords(recordsDir)).toEqual([])
+    expect(await git(['branch', '--list', 'feature'])).toContain('feature')
     expect(await git(['worktree', 'list', '--porcelain'])).not.toContain(worktreePath)
   })
 
@@ -363,7 +366,7 @@ describe.skipIf(process.platform !== 'darwin')('a worktree delete Git fails part
     expect(await git(['status', '--porcelain'], other)).toBe('?? wip.txt\n')
   })
 
-  it('removes the push-target remote Orca added when a runtime delete fails', async () => {
+  it('retains the push-target remote when a runtime delete fails', async () => {
     const pushTarget = await addOrcaPushTargetRemote()
     const worktree = (await listWorktreesStrict(repoPath)).find((row) =>
       areWorktreePathsEqual(row.path, worktreePath)
@@ -400,16 +403,16 @@ describe.skipIf(process.platform !== 'darwin')('a worktree delete Git fails part
     await _settlePendingWorktreeRemovalsForTests()
 
     expect(String(error)).toMatch(LOCKED_FILE_ERROR)
-    expect(await git(['remote'])).not.toContain(pushTarget.remoteName)
+    expect(await git(['remote'])).toContain(pushTarget.remoteName)
     expect(existsSync(lockedFile)).toBe(true)
   })
 
-  it('removes the push-target remote Orca added when the startup finish fails', async () => {
+  it('retains the push-target remote when the startup finish fails', async () => {
     const pushTarget = await addOrcaPushTargetRemote()
 
     expect(String(await finishAtStartup([], pushTarget))).toMatch(LOCKED_FILE_ERROR)
 
-    expect(await git(['remote'])).not.toContain(pushTarget.remoteName)
+    expect(await git(['remote'])).toContain(pushTarget.remoteName)
     expect(existsSync(lockedFile)).toBe(true)
   })
 
@@ -455,8 +458,7 @@ describe.skipIf(process.platform !== 'darwin')('a worktree delete Git fails part
     await failStartupFinish()
     await setImmutable(false)
     await rm(worktreePath, { recursive: true })
-    // The failed delete already deleted the merged branch; the user makes it again.
-    await git(['worktree', 'add', '-q', worktreePath, '-b', 'feature'])
+    await git(['worktree', 'add', '-q', worktreePath, 'feature'])
     await writeFile(join(worktreePath, 'unsaved.txt'), 'work\n')
     const purged: string[] = []
 
@@ -470,14 +472,7 @@ describe.skipIf(process.platform !== 'darwin')('a worktree delete Git fails part
     expect(await isRegistered(worktreePath)).toBe(true)
     expect(await git(['branch', '--list', 'feature'])).not.toBe('')
     expect(purged).toEqual([])
-    expect(await readWorktreeRemovalRecords(recordsDir)).toEqual([
-      expect.objectContaining({
-        worktreeId,
-        failure: expect.objectContaining({
-          message: expect.stringMatching(/A different checkout is now at/)
-        })
-      })
-    ])
+    expect(await readWorktreeRemovalRecords(recordsDir)).toEqual([])
   })
 
   it('never deletes a worktree Git registers inside the leftover', async () => {
@@ -535,7 +530,7 @@ describe.skipIf(process.platform !== 'darwin')('a worktree delete Git fails part
     expect(existsSync(lockedFile)).toBe(true)
     expect(removeHostTree).not.toHaveBeenCalled()
     expect(await isRegistered(worktreePath)).toBe(false)
-    expect(await git(['branch', '--list', 'feature'])).toBe('')
+    expect(await git(['branch', '--list', 'feature'])).toContain('feature')
     expect(purged).toEqual([])
     expect(await listedRows()).toEqual([{ path: worktreePath, removalError: refusal() }])
 

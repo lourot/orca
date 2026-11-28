@@ -48,7 +48,10 @@ export async function loadWorktreeRemovalRecords(
   for (const record of await readWorktreeRemovalRecords(directory)) {
     if (record.failure) {
       // Removed repos have no listing to clear a failed-removal record.
-      if (hasRepo(record.repoId) && (await worktreeCheckoutExists(record.worktreePath))) {
+      if (
+        hasRepo(record.repoId) &&
+        (record.failure.needsFinalization || (await worktreeCheckoutExists(record.worktreePath)))
+      ) {
         failedWorktreeRemovals.set(record.worktreeId, record)
       } else {
         droppedFailure = true
@@ -176,7 +179,10 @@ export function retryFailedWorktreeRemoval(
   }
   assertAcceptedBranchChoice(failed, deleteBranch)
   const { failure: _failure, ...original } = failed
-  const record = { ...original, force: force ?? original.force }
+  // Keep the failure on disk during finalization. A restart (even into an older build) must not resume it as a checkout delete.
+  const record: WorktreeRemovalRecord = failed.failure?.needsFinalization
+    ? { ...failed }
+    : { ...original, force: force ?? original.force }
   const settlement = addPendingRemoval(record)
   const job = jobFor(record)
   const leftoverOnly: BackgroundWorktreeRemovalJob = {

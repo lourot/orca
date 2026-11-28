@@ -13,7 +13,11 @@ import {
 import type { WorktreeRemovalRecord } from './worktree-removal-records'
 import { areWorktreePathsEqual } from '../../git/worktrees/catalog/worktree-path-comparison'
 import { CLIENT_REMOVAL_HOME } from './worktree-removal-home-guard'
-import { failedWorktreeRemovals, worktreeCheckoutExists } from './worktree-removal-table'
+import {
+  failedWorktreeRemovals,
+  persistWorktreeRemovalRecords,
+  worktreeCheckoutExists
+} from './worktree-removal-table'
 import {
   assertWorktreeDoesNotContainRegisteredWorktree,
   canSafelyRemoveOrphanedWorktreeDirectory
@@ -83,11 +87,19 @@ export async function retryFailedRemovalUnlessRegistered(
   localOptions: LocalProjectWorktreeGitOptions,
   retry: () => Promise<RemoveWorktreeResult> | undefined
 ): Promise<boolean> {
+  const failed = failedWorktreeRemovals.get(worktreeId)
   if (registeredWorktrees.some((worktree) => areWorktreePathsEqual(worktree.path, worktreePath))) {
+    if (failed?.failure?.needsFinalization) {
+      failedWorktreeRemovals.delete(worktreeId)
+      await persistWorktreeRemovalRecords()
+      throw differentCheckoutAtPathError(worktreePath)
+    }
     return false
   }
-  const failed = failedWorktreeRemovals.get(worktreeId)
-  if (failed && !usesNativeWindowsRemoval(worktreePath, localOptions)) {
+  if (
+    failed &&
+    (failed.failure?.needsFinalization || !usesNativeWindowsRemoval(worktreePath, localOptions))
+  ) {
     await assertUnregisteredCheckoutGone(failed.worktreePath, registeredWorktrees)
   }
   return retry() !== undefined
