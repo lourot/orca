@@ -1,11 +1,13 @@
 import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import type {
+  GitBaseDivergence,
   GitBranchCompareResult,
   GitCommitCompareResult
 } from '../../../../shared/git/diff/git-diff-compare-types'
-import { getBranchCompare } from '../../../git/source-control/comparisons/branch-compare'
-import { getCommitCompare } from '../../../git/source-control/comparisons/commit-compare'
+import { getBaseDivergence } from '../../../git/source-control/base-divergence'
+import { getBranchCompare } from '../../../git/source-control/branch-compare'
+import { getCommitCompare } from '../../../git/source-control/commit-compare'
 import { resolveRegisteredWorktreePath } from '../../worktrees/removal/registered-worktree-roots-cache'
 import { getLocalGitOptionsForRegisteredWorktree } from '../../worktrees/local-worktree-runtime-options'
 import { validateFullGitObjectId } from '../../../filesystem/local-file-io/filesystem-path-containment'
@@ -14,12 +16,14 @@ import type { GitAdmissionTier } from '../../../../shared/rpc-contract/source-co
 import { requireReachableGitRoute } from '../../../providers/execution-host-provider-dispatch'
 import { getConnectionExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { assertWslUncPathRunning } from '../../../wsl/filesystem/wsl-unc-access-gate'
+import { registerWorktreeReintegrationHandlers } from './reintegrate-handlers'
 
 export function registerGitRemoteCompareHandlers(
   context: FilesystemHandlerContext,
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
   const { store } = context
+  registerWorktreeReintegrationHandlers(store)
 
   ipc.handle(
     'git:branchCompare',
@@ -49,7 +53,27 @@ export function registerGitRemoteCompareHandlers(
     }
   )
 
-  ipc.handle(
+  ipcMain.handle(
+    'git:baseDivergence',
+    async (
+      _event,
+      args: { worktreePath: string; baseRef: string; connectionId?: string }
+    ): Promise<GitBaseDivergence | null> => {
+      requireReachableGitRoute(getConnectionExecutionHostId(args.connectionId))
+      const worktreePath = await resolveRegisteredWorktreePath(args.worktreePath, store)
+      const gitOptions = getLocalGitOptionsForRegisteredWorktree(
+        store,
+        args.worktreePath,
+        worktreePath
+      )
+      return getBaseDivergence(worktreePath, args.baseRef, {
+        ...gitOptions,
+        admissionTier: 'background'
+      })
+    }
+  )
+
+  ipcMain.handle(
     'git:commitCompare',
     async (
       _event,

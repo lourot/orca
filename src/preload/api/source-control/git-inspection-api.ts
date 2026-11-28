@@ -1,6 +1,7 @@
 import type { GitBlameResult } from '../../../shared/git/blame/git-blame-types'
 import type { GitDiffEncodingOptions } from '../../../shared/git/diff/git-diff-encoding'
 import type {
+  GitBaseDivergence,
   GitBranchCompareResult,
   GitCommitCompareResult,
   GitDiffResult
@@ -103,6 +104,12 @@ export type GitInspectionApi = {
     connectionId?: string
     admissionTier?: 'interactive' | 'status' | 'background'
   }) => Promise<GitBranchCompareResult>
+  /** Local only: the sidebar's base-divergence sweep skips remote worktrees. */
+  baseDivergence: (args: {
+    worktreePath: string
+    baseRef: string
+    connectionId?: string
+  }) => Promise<GitBaseDivergence | null>
   commitCompare: (args: {
     worktreePath: string
     commitId: string
