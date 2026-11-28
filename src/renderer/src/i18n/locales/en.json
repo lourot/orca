@@ -86,6 +86,7 @@
     "failed": "Failed to open the file."
   },
   "sidebar": {
+    "resizeWorkspaceSidebar": "Resize workspace sidebar",
     "revealFiltered": {
       "title": "Reveal hidden workspace?",
       "description": "The active workspace is hidden in the sidebar. Revealing it will adjust only the filters hiding it.",

@@ -7,6 +7,7 @@ import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDefaultSettings } from '../../../../shared/constants'
 import type { GlobalSettings } from '../../../../shared/global-settings-types'
+import type * as SidebarResizeModule from '@/hooks/useSidebarResize'
 
 const mocks = vi.hoisted(() => ({
   state: {} as Record<string, unknown>,
@@ -24,7 +25,8 @@ vi.mock('@/store', () => ({
   useAppStore: (selector: (state: Record<string, unknown>) => unknown) => selector(mocks.state)
 }))
 
-vi.mock('@/hooks/useSidebarResize', () => ({
+vi.mock('@/hooks/useSidebarResize', async (importOriginal) => ({
+  ...(await importOriginal<typeof SidebarResizeModule>()),
   useSidebarResize: () => ({
     containerRef: { current: null },
     isResizing: false,

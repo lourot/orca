@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { useSidebarResize } from '@/hooks/useSidebarResize'
+import { clampSidebarResizeWidth, useSidebarResize } from '@/hooks/useSidebarResize'
 import SidebarHeader from './SidebarHeader'
 import SidebarProjectQueryField from './SidebarProjectQueryField'
 import SidebarNav from './SidebarNav'
 import { LEFT_SIDEBAR_MIN_WIDTH, LEFT_SIDEBAR_MAX_WIDTH } from './left-sidebar-width'
 import { setSidebarLiveWidth } from './sidebar-live-width'
-import { SidebarSeamScrollbarStrip } from './SidebarSeamScrollbarStrip'
 import SetupScriptPromptCard from './SetupScriptPromptCard'
 import WorktreeList from './worktree-list/listing/WorktreeList'
 import WslMovedProjectsSection from './WslMovedProjectsSection'
@@ -15,6 +14,8 @@ import SidebarToolbar from './SidebarToolbar'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/hooks/useVirtualizedScrollAnchor'
 import { cn } from '@/lib/utils'
+import { translate } from '@/i18n/i18n'
+import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { FolderPlus, Loader2 } from 'lucide-react'
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
 import { useWorkspaceBoardPanel } from './workspace-board/surface/useWorkspaceBoardPanel'
@@ -42,13 +43,7 @@ const ForgetSshWorkspaceDialog = lazyWithRetry(
 )
 const AgentDashboardSidebarHost = lazyWithRetry(() => import('./AgentDashboardSidebarHost'))
 
-// Why: start past the seam scrollbar strip so the list scrollbar stays grabbable from both sides of the seam.
-export const WORKTREE_SIDEBAR_RESIZE_HANDLE_CLASS_NAME =
-  'peer absolute -right-3.5 top-0 z-10 h-full w-2.5 cursor-col-resize'
-// Why: an open drawer covers the outer side of the seam, so keep the inner overlap wide enough to grab.
-const WORKTREE_SIDEBAR_RESIZE_HANDLE_UNDER_DRAWER_CLASS_NAME = '-right-1.5 w-3'
-export const WORKTREE_SIDEBAR_RESIZE_HANDLE_LINE_CLASS_NAME =
-  'pointer-events-none absolute -right-px top-0 z-10 h-full w-px bg-transparent transition-colors peer-hover:bg-ring/50 peer-active:bg-ring'
+const SIDEBAR_RESIZE_KEYBOARD_STEP = 16
 
 type SidebarProps = {
   worktreeScrollOffsetRef: React.MutableRefObject<number>
@@ -59,6 +54,7 @@ function Sidebar({
   worktreeScrollOffsetRef,
   worktreeScrollAnchorRef
 }: SidebarProps): React.JSX.Element {
+  useUiLanguageRevision()
   const sidebarOpen = useAppStore((s) => s.sidebarOpen)
   const sidebarWidth = useAppStore((s) => s.sidebarWidth)
   const setSidebarWidth = useAppStore((s) => s.setSidebarWidth)
@@ -120,8 +116,22 @@ function Sidebar({
     onDraftWidthChange: setSidebarLiveWidth
   })
 
-  const drawerCoversSeam =
-    workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
+  /** Use the same limits and saved width for pointer and keyboard resizing. */
+  function handleResizeKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    if (!isResizing) {
+      const step =
+        event.key === 'ArrowLeft' ? -SIDEBAR_RESIZE_KEYBOARD_STEP : SIDEBAR_RESIZE_KEYBOARD_STEP
+      setSidebarWidth(
+        clampSidebarResizeWidth(sidebarWidth + step, LEFT_SIDEBAR_MIN_WIDTH, LEFT_SIDEBAR_MAX_WIDTH)
+      )
+    }
+  }
+
   // A collapsed sidebar takes no drops.
   const sidebarRef = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -133,11 +143,15 @@ function Sidebar({
 
   return (
     <TooltipProvider delayDuration={400}>
-      {/* Why: the handle lives outside the clipped sidebar so its outer half isn't cut off. */}
       <div className="relative flex min-h-0 flex-shrink-0 scrollbar-sleek-parent">
         <div
           ref={sidebarRef}
-          className="relative min-h-0 flex-shrink-0 bg-worktree-sidebar flex flex-col overflow-hidden"
+          id="workspace-sidebar-panel"
+          className={cn(
+            'relative min-h-0 flex-shrink-0 bg-worktree-sidebar flex flex-col overflow-hidden',
+            // Reserve the divider inside this width, clear of both the scrollbar and terminal cells.
+            sidebarOpen && 'pr-1'
+          )}
           style={leftSidebarStyle}
           {...dropHandlers}
         >
@@ -193,28 +207,36 @@ function Sidebar({
           ) : null}
         </div>
 
-        {sidebarOpen && (
-          <>
-            {drawerCoversSeam ? null : (
-              <SidebarSeamScrollbarStrip sidebarRef={containerRef} onResizeStart={onResizeStart} />
+        {sidebarOpen ? (
+          <div
+            data-sidebar-resize-handle=""
+            role="separator"
+            aria-label={translate('sidebar.resizeWorkspaceSidebar', 'Resize workspace sidebar')}
+            aria-orientation="vertical"
+            aria-controls="workspace-sidebar-panel"
+            aria-valuemin={LEFT_SIDEBAR_MIN_WIDTH}
+            aria-valuemax={LEFT_SIDEBAR_MAX_WIDTH}
+            aria-valuenow={Math.round(sidebarWidth)}
+            tabIndex={0}
+            className={cn(
+              'group absolute inset-y-0 right-0 z-10 w-1 cursor-col-resize outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
+              isResizing && 'bg-ring/10'
             )}
-            <div
-              data-sidebar-resize-handle=""
-              className={cn(
-                WORKTREE_SIDEBAR_RESIZE_HANDLE_CLASS_NAME,
-                drawerCoversSeam && WORKTREE_SIDEBAR_RESIZE_HANDLE_UNDER_DRAWER_CLASS_NAME,
-                isResizing && 'bg-ring/10'
-              )}
-              onMouseDown={onResizeStart}
-            />
+            onMouseDown={(event) => {
+              if (event.button === 0) {
+                onResizeStart(event)
+              }
+            }}
+            onKeyDown={handleResizeKeyDown}
+          >
             <div
               className={cn(
-                WORKTREE_SIDEBAR_RESIZE_HANDLE_LINE_CLASS_NAME,
-                isResizing && 'bg-ring'
+                'pointer-events-none absolute inset-y-0 right-0 w-px transition-colors',
+                isResizing ? 'bg-ring' : 'bg-transparent group-hover:bg-ring/50'
               )}
             />
-          </>
-        )}
+          </div>
+        ) : null}
       </div>
 
       {/* Render dialogs outside the sidebar to avoid clipping; mount each flow only while its modal is active. */}

@@ -26,4 +26,4 @@ Pinned placement, other grouping modes and the Workspace Board retain their exis
 
 ## Sidebar width
 
-Drag the left divider to choose a width between 220 and 800 pixels. The chosen width survives restart, including widths above the former 500-pixel limit. The default remains 280 pixels.
+Drag the divider just inside the sidebar's right edge, or press Left or Right Arrow while the divider has keyboard focus. The sidebar scrollbar and the terminal's first column remain separate targets. The width range is 220 to 800 pixels, with a default of 280 pixels. The chosen width survives restart.

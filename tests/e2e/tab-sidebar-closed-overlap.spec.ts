@@ -5,6 +5,56 @@ import { test, expect } from './helpers/orca-app'
 import { waitForSessionReady, waitForActiveWorktree, ensureTerminalVisible } from './helpers/store'
 import { pressShortcut } from './helpers/shortcuts'
 
+test('the inside edge resizes beside a terminal without intercepting its first column', async ({
+  orcaPage
+}) => {
+  await waitForSessionReady(orcaPage)
+  await waitForActiveWorktree(orcaPage)
+  await ensureTerminalVisible(orcaPage)
+  await orcaPage.evaluate(() => window.__store?.getState().updateSettings({ terminalPaddingX: 0 }))
+
+  const divider = orcaPage.locator('[data-sidebar-resize-handle]')
+  const screen = orcaPage.locator('.xterm:visible .xterm-screen').first()
+  await expect(divider).toBeVisible()
+  await expect(screen).toBeVisible()
+  const terminal = await screen.boundingBox()
+  if (!terminal) {
+    throw new Error('The terminal screen has no bounds')
+  }
+  const y = Math.round(terminal.y + terminal.height / 2)
+  const x = Math.round(terminal.x) - 2
+  const dividerRight = () =>
+    divider.evaluate((element) => Math.round(element.getBoundingClientRect().right))
+  const initialRight = await dividerRight()
+
+  await orcaPage.mouse.move(x, y)
+  await expect
+    .poll(() =>
+      divider.evaluate(
+        (element, { x, y }) => {
+          const hit = document.elementFromPoint(x, y)
+          return hit && element.contains(hit) ? getComputedStyle(hit).cursor : null
+        },
+        { x, y }
+      )
+    )
+    .toBe('col-resize')
+
+  await orcaPage.mouse.down()
+  await orcaPage.mouse.move(x + 40, y, { steps: 5 })
+  await orcaPage.mouse.up()
+  await expect.poll(dividerRight).toBe(initialRight + 40)
+
+  // Playwright requires the terminal to receive the click, not just be visible under the divider.
+  await screen.click({ position: { x: 1, y: Math.round(terminal.height / 2) } })
+  await expect.poll(dividerRight).toBe(initialRight + 40)
+
+  await divider.press('ArrowLeft')
+  await expect.poll(dividerRight).toBe(initialRight + 24)
+  await divider.press('ArrowRight')
+  await expect.poll(dividerRight).toBe(initialRight + 40)
+})
+
 test.describe('Tab visibility with closed sidebar', () => {
   test.beforeEach(async ({ orcaPage }) => {
     await waitForSessionReady(orcaPage)
