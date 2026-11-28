@@ -1,4 +1,5 @@
 import type { UserConfig } from 'electron-vite'
+import { createRendererHmrReloadPlugin } from './renderer-hmr-reload'
 
 /** Default to bundled dev chunks to reduce renderer requests and startup/reload time; opt out with ORCA_DEV_BUNDLED=0. */
 export function withBundledRendererDev(
@@ -15,6 +16,7 @@ export function withBundledRendererDev(
     ...config,
     renderer: {
       ...renderer,
+      plugins: [...(renderer.plugins ?? []), createRendererHmrReloadPlugin()],
       experimental: { ...renderer.experimental, bundledDev: true },
       build: {
         ...renderer.build,
