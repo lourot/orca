@@ -14,6 +14,37 @@ export function sharedCodexServersSettingAvailable(): boolean {
   return !isWebClientLocation()
 }
 
+/** Keep the Experimental switch and Settings search on the same copy. */
+export function getForkWorkspaceNameSearchEntry(): SettingsSearchEntry {
+  return {
+    title: translate('settings.experimental.forkWorkspaceName.title', 'Name session forks'),
+    description: translate(
+      'settings.experimental.forkWorkspaceName.description',
+      'Choose a workspace name and use it to name the Git branch when forking a terminal agent session.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('settings.experimental.forkWorkspaceName.branch', 'branch'),
+      ...translateSearchKeyword('settings.experimental.forkWorkspaceName.worktree', 'worktree')
+    ]
+  }
+}
+
+/** Shared copy for the visual-zoom switch and Settings search. */
+export function getBrowserVisualZoomSearchEntry(): SettingsSearchEntry {
+  return {
+    title: translate('settings.experimental.browserVisualZoom.title', 'Browser visual zoom'),
+    description: translate(
+      'settings.experimental.browserVisualZoom.description',
+      'Magnify locally rendered browser pages without changing their layout. Pinch to zoom and scroll to pan. Server-streamed pages are unchanged.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('settings.experimental.browserVisualZoom.pinch', 'pinch'),
+      ...translateSearchKeyword('settings.experimental.browserVisualZoom.trackpad', 'trackpad'),
+      ...translateSearchKeyword('settings.experimental.browserVisualZoom.magnify', 'magnify')
+    ]
+  }
+}
+
 export const getExperimentalSearchEntry = createLocalizedCatalog(
   () =>
     ({
@@ -204,39 +235,16 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
     }) satisfies Record<string, SettingsSearchEntry>
 )
 
-/** Experiments new users no longer see. Their rows and search entries stay only for people who
- *  already turned them on, so nobody loses a feature they use. */
-export type OptInOnlyExperimentKey = 'agentDashboard'
-
-export type OptInOnlyExperimentVisibility = Record<OptInOnlyExperimentKey, boolean>
-
-export function getOptInOnlyExperimentVisibility(
-  settings:
-    | Partial<
-        Pick<
-          GlobalSettings,
-          'experimentalAgentDashboardPopout' | 'experimentalAgentDashboardEverEnabled'
-        >
-      >
-    | null
-    | undefined
-): OptInOnlyExperimentVisibility {
-  return {
-    agentDashboard:
-      settings?.experimentalAgentDashboardPopout === true ||
-      settings?.experimentalAgentDashboardEverEnabled === true
-  }
-}
-
-function isOptInOnlyExperimentKey(key: string): key is OptInOnlyExperimentKey {
-  return key === 'agentDashboard'
-}
-
-const getAvailableExperimentalSearchEntries = createLocalizedCatalog(
-  (): [string, SettingsSearchEntry][] =>
-    Object.entries(getExperimentalSearchEntry()).filter(
-      ([key]) => key !== 'sharedCodexServers' || sharedCodexServersSettingAvailable()
-    )
+export const getExperimentalPaneSearchEntries = createLocalizedCatalog(
+  (): SettingsSearchEntry[] => [
+    ...Object.values(getExperimentalSearchEntry()),
+    getForkWorkspaceNameSearchEntry(),
+    getBrowserVisualZoomSearchEntry(),
+    // Index WSL toggles only on Windows desktops that expose them.
+    ...(typeof window !== 'undefined' && window.api?.runtimeEnvironments?.wslHosts
+      ? [getWslHostsExperimentalSearchEntry()]
+      : [])
+  ]
 )
 
 export function getExperimentalPaneSearchEntries(

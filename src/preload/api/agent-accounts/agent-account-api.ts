@@ -3,18 +3,12 @@ import type {
   ClaudeHostRunningSessionsMove,
   ClaudeRateLimitAccountsState,
   CodexRateLimitAccountsState
-} from '../../../shared/agent-accounts/managed-account-types'
-import type { ClaudeHostSelectionChange } from '../../../shared/agent-accounts/claude/claude-pane-account-folder'
-import type { AntigravityAccountSelectionChange } from '../../../shared/agent-accounts/antigravity/antigravity-account-types'
-import type { CodexConfigSyncStatus } from '../../../shared/agent-accounts/codex/codex-config-sync-types'
-import type {
-  CopilotAccountStatus,
-  CursorAccountStatus,
-  GrokAccountStatus
-} from '../../../shared/agent-usage/rate-limits/rate-limit-types'
-import type { ZcodePlanCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/zcode-plan-sites'
-import type { MiniMaxCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/minimax-credentials-status'
-import type { DeepSeekCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/deepseek-credentials-status'
+} from '../../shared/managed-account-types'
+import type { CodexConfigSyncStatus } from '../../shared/codex-config-sync-types'
+import type { CursorAccountStatus, GrokAccountStatus } from '../../shared/rate-limit-types'
+import type { ZcodePlanCredentialsStatus } from '../../shared/zcode-plan-sites'
+import type { CodexForkContext } from '../../shared/codex-fork-context'
+import type { MiniMaxCredentialsStatus } from '../../shared/minimax-credentials-status'
 
 export type CodexAccountsApi = {
   list: () => Promise<CodexRateLimitAccountsState>
@@ -50,6 +44,7 @@ export type CodexAccountsApi = {
   >
   /** The selection lane each PTY launched from, keyed by pty id; unrecorded panes are absent. */
   listRecordedPaneLanes: (args: { ptyIds: string[] }) => Promise<Record<string, string>>
+  getForkContext: (args: { ptyId: string; command?: string }) => Promise<CodexForkContext>
   /** Drops launch records so a dismissed prompt stays dismissed across restarts. */
   forgetStalePanes: (args: { ptyIds: string[] }) => Promise<void>
 }

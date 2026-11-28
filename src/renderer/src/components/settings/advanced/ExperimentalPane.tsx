@@ -6,21 +6,12 @@ import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { matchesSettingsSearch } from '../search/settings-search'
 import {
+  getBrowserVisualZoomSearchEntry,
   getExperimentalSearchEntry,
-  sharedCodexServersSettingAvailable,
-  type OptInOnlyExperimentVisibility
+  getForkWorkspaceNameSearchEntry
 } from './experimental-search'
 import { HiddenExperimentalGroup } from './HiddenExperimentalGroup'
 import { NumberField, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
-import {
-  LOCAL_SETTINGS_HOST_SCOPE,
-  type SettingsHostScope
-} from '../host-scope/settings-host-scope'
-import {
-  getHostSettingUpdateFailedMessage,
-  useHostSetting,
-  useSettingsHostLabel
-} from '../host-scope/use-host-setting'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentDashboardExperimentalSetting } from '../../dashboard/settings/AgentDashboardExperimentalSetting'
 import { EphemeralVmsExperimentalSetting } from '../virtual-machines/recipes/EphemeralVmsExperimentalSetting'
@@ -55,15 +46,7 @@ export function ExperimentalPane({
 }: ExperimentalPaneProps): React.JSX.Element {
   const t = useTranslate()
   const searchQuery = useAppStore((s) => s.settingsSearchQuery)
-  const rustTerminalHostEntry = getExperimentalSearchEntry().rustTerminalHost
-  const hostLabel = useSettingsHostLabel(hostScope.target)
-  const rustTerminalHost = useHostSetting({
-    owner: hostScope.target,
-    settingKey: 'experimentalRustTerminalHost',
-    localSettings: settings,
-    updateLocalSettings: updateSettingsOrThrow,
-    updateFailedMessage: getHostSettingUpdateFailedMessage(hostLabel, t)
-  })
+  const browserVisualZoomEntry = getBrowserVisualZoomSearchEntry()
   const showPet = matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().pet])
   const showAgentDashboard =
     optInOnlyExperimentRows.agentDashboard &&
@@ -80,6 +63,9 @@ export function ExperimentalPane({
     getExperimentalSearchEntry().activityCenter
   ])
   const agentHibernationEnabled = settings.experimentalAgentHibernation === true
+  const newWorktreeCardStyleEnabled = settings.experimentalNewWorktreeCardStyle === true
+  const forkWorkspaceNameEntry = getForkWorkspaceNameSearchEntry()
+  const forkWorkspaceNameEnabled = settings.experimentalForkWorkspaceName === true
   // Use the planner’s clamped millisecond value/default while editing minutes.
   const agentHibernationIdleMinutes = Math.round(
     getEffectiveAgentHibernationIdleMs(settings.agentHibernationIdleMs) / MS_PER_MINUTE
@@ -88,25 +74,18 @@ export function ExperimentalPane({
   return (
     <div className="space-y-8">
       <SettingsGroup>
-        {matchesSettingsSearch(searchQuery, [rustTerminalHostEntry]) ? (
-          <SearchableSetting
-            {...rustTerminalHostEntry}
-            id="experimental-rust-terminal-host"
-            className="py-3"
-          >
-            <SettingsSwitchRow
-              label={rustTerminalHostEntry.title}
-              description={rustTerminalHostEntry.description}
-              checked={rustTerminalHost.setting.state === 'ready' && rustTerminalHost.setting.value}
-              disabled={!hostScope.available || rustTerminalHost.setting.state !== 'ready'}
-              onChange={() => {
-                if (rustTerminalHost.setting.state === 'ready') {
-                  void rustTerminalHost.update(!rustTerminalHost.setting.value)
-                }
-              }}
-            />
-          </SearchableSetting>
-        ) : null}
+        <SearchableSetting {...browserVisualZoomEntry} id="experimental-browser-visual-zoom">
+          <SettingsSwitchRow
+            label={browserVisualZoomEntry.title}
+            description={browserVisualZoomEntry.description}
+            checked={settings.experimentalBrowserVisualZoom === true}
+            onChange={() =>
+              updateSettings({
+                experimentalBrowserVisualZoom: settings.experimentalBrowserVisualZoom !== true
+              })
+            }
+          />
+        </SearchableSetting>
         {showAgentDashboard ? (
           <AgentDashboardExperimentalSetting settings={settings} updateSettings={updateSettings} />
         ) : null}
@@ -262,8 +241,25 @@ export function ExperimentalPane({
           </SearchableSetting>
         ) : null}
 
-        {showAppRail ? (
-          <AppRailExperimentalSetting settings={settings} updateSettings={updateSettings} />
+        {matchesSettingsSearch(searchQuery, [forkWorkspaceNameEntry]) ? (
+          <SearchableSetting {...forkWorkspaceNameEntry} id="experimental-fork-workspace-name">
+            <SettingsSwitchRow
+              label={forkWorkspaceNameEntry.title}
+              description={forkWorkspaceNameEntry.description}
+              checked={forkWorkspaceNameEnabled}
+              onChange={() =>
+                updateSettings({ experimentalForkWorkspaceName: !forkWorkspaceNameEnabled })
+              }
+            />
+          </SearchableSetting>
+        ) : null}
+
+        <EphemeralVmsExperimentalSetting settings={settings} updateSettings={updateSettings} />
+
+        <BrowserExtensionsExperimentalSetting settings={settings} updateSettings={updateSettings} />
+
+        {wslHostsAvailable() ? (
+          <WslHostsExperimentalSetting settings={settings} updateSettings={updateSettings} />
         ) : null}
 
         {showActivityCenter ? (
