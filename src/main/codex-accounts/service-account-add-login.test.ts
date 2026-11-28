@@ -45,13 +45,17 @@ vi.mock(import('node:os'), async (importOriginal) => {
 describe('CodexAccountService config sync', () => {
   registerCodexAccountsTestHomes()
 
-  it('seeds the managed home config before codex login runs', async () => {
+  it('makes shared skills available before login initializes built-in skills', async () => {
     vi.resetModules()
 
     const canonicalConfigPath = join(testState.fakeHomeDir, '.codex', 'config.toml')
     const canonicalConfig =
       'model_provider = "openai"\napproval_policy = "never"\nsandbox_mode = "danger-full-access"\n'
     writeFileSync(canonicalConfigPath, canonicalConfig, 'utf-8')
+    const skillContents = '---\nname: sample-review\ndescription: Review changes.\n---\nReview.\n'
+    const sourceSkills = join(testState.fakeHomeDir, '.codex', 'skills')
+    mkdirSync(join(sourceSkills, 'sample-review'), { recursive: true })
+    writeFileSync(join(sourceSkills, 'sample-review', 'SKILL.md'), skillContents)
 
     const spawnMock = vi.fn(
       (_command: string, _args: string[], options: { env: NodeJS.ProcessEnv }) => {
@@ -67,6 +71,15 @@ describe('CodexAccountService config sync', () => {
         const loginHome = options.env.CODEX_HOME
         expect(loginHome).toBeTruthy()
         expect(readFileSync(join(loginHome!, 'config.toml'), 'utf-8')).toBe(canonicalConfig)
+        expect(existsSync(join(loginHome!, 'skills', 'sample-review', 'SKILL.md'))).toBe(true)
+        expect(readFileSync(join(loginHome!, 'skills', 'sample-review', 'SKILL.md'), 'utf-8')).toBe(
+          skillContents
+        )
+        mkdirSync(join(loginHome!, 'skills', '.system'), { recursive: true })
+        writeFileSync(
+          join(loginHome!, 'skills', '.system', '.codex-system-skills.marker'),
+          'builtin-version\n'
+        )
 
         const payload = Buffer.from(JSON.stringify({ email: 'user@example.com' })).toString(
           'base64url'
@@ -109,6 +122,11 @@ describe('CodexAccountService config sync', () => {
     )
 
     await service.addAccount()
+
+    const accountHome = store.getSettings().codexManagedAccounts[0].managedHomePath
+    expect(readFileSync(join(accountHome, 'skills', 'sample-review', 'SKILL.md'), 'utf-8')).toBe(
+      skillContents
+    )
 
     expect(spawnMock).toHaveBeenCalledTimes(1)
     expect(runtimeHome.syncForCurrentSelection).toHaveBeenCalledTimes(1)

@@ -208,6 +208,8 @@ ORCA_DEV_USER_DATA_PATH="$HOME/Library/Application Support/orca" pnpm dev
 
 # Agent Sessions
 
+Native Codex account login seeds shared skills first. Repair only empty or marked built-in-only skills folders, retain one original, and preserve account-local custom skills and unrelated links.
+
 Codex non-blocking questions keep terminal agents waiting for input while work continues. Preserve question tracking, host-routed skip inference and terminal-backed Chat card deduplication; see [Codex questions](docs/site/content/docs/agents/codex.mdx).
 
 ## Resuming vs. Forking an Agent Session

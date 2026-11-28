@@ -22,6 +22,16 @@ Many Codex users run multiple accounts to stretch rate limits. Orca's account sw
 
 **System default** uses your real `~/.codex` login (the same home a bare `codex` outside Orca would use). Extra accounts Orca manages get their own home under Orca's account data so credentials and rollouts stay isolated. New Codex launches follow the active account; already-running sessions keep the home they started with until you restart them.
 
+## Custom skills in extra accounts
+
+Native host accounts share `~/.codex/skills` through a link (or a managed copy when linking is unavailable). Orca prepares this before account login so Codex's built-in skills cannot block custom-skill discovery.
+
+On subsequent launches, Orca also repairs empty skills folders and folders containing only a marked Codex `.system` directory. It retains the original once at `.orca-skills-before-mirror` inside that account's home. Folders containing account-local custom entries or unrelated links are preserved without merging. Legacy Windows-to-WSL accounts keep their separate resource handling.
+
+If repair fails, Orca restores the original when the destination is absent. An existing backup is never overwritten; if a bootstrap folder and backup both exist, automatic replacement stops. The retained folder can be recovered manually while Codex is stopped. If a crash left `skills` absent, the next launch can install the shared mirror while preserving the backup. A leftover `.orca-skills-mirror` staging directory blocks another repair rather than being overwritten.
+
+Restart the Codex session after upgrading Orca to refresh its skill catalog.
+
 ## Wrapper scripts that set `CODEX_HOME`
 
 Orca installs its status hooks in the home each launch uses: `~/.codex` for **System default**, or the account's own home for extra accounts (passed as `CODEX_HOME`). If a `codex` wrapper earlier on your `PATH` always exports a different `CODEX_HOME`, Codex reads a home Orca didn't set up: status hooks never fire and account switching has no effect. To keep a custom home:
