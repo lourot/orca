@@ -53,7 +53,7 @@ function AgentModelProperty(): React.JSX.Element {
       onCheckedChange={(checked) => setShowAgentModels(checked === true)}
       onSelect={(e) => e.preventDefault()}
     >
-      {translate('sidebar.cardProperties.agentModel', 'Agent model')}
+      {translate('sidebar.cardProperties.agentModel', 'Agent model and effort')}
     </DropdownMenuCheckboxItem>
   )
 }

@@ -94,7 +94,7 @@ afterEach(() => {
 describe('AgentHookServer ingestStructuredStatus', () => {
   it('stores the projection as a row under the pane key the renderer derives', () => {
     const server = new AgentHookServer()
-    server.ingestStructuredStatus(summary(), SUBJECT)
+    server.ingestStructuredStatus(summary({ effort: 'high' }), SUBJECT)
 
     expect(server.getStatusSnapshot()).toEqual([
       expect.objectContaining({
@@ -106,6 +106,7 @@ describe('AgentHookServer ingestStructuredStatus', () => {
         agentType: 'codex',
         prompt: 'ship the thing',
         model: 'gpt-6-astra',
+        effort: 'high',
         toolName: 'shell',
         toolInput: 'sleep 30',
         lastAssistantMessage: 'on it',
@@ -130,6 +131,14 @@ describe('AgentHookServer ingestStructuredStatus', () => {
     })
     server.ingestStructuredStatus({ ...starting, hostExecutionPhase: 'ready' }, SUBJECT)
     expect(server.getStatusSnapshot()[0]).toMatchObject({ structuredHost: 'owned', state: 'done' })
+  })
+
+  it('publishes effort-only changes and clears effort when the session no longer reports it', () => {
+    const server = new AgentHookServer()
+    for (const effort of ['high', 'medium', undefined]) {
+      server.ingestStructuredStatus(summary({ effort }), SUBJECT)
+      expect(server.getStatusSnapshot()[0]?.effort).toBe(effort)
+    }
   })
 
   it('maps attention to blocked and idle to done', () => {

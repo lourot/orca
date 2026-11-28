@@ -1,3 +1,4 @@
+import { readAgentEffortLevel } from '../../agent-launch/choices/agent-effort-level'
 import {
   agentChildWorkEndingConflicts,
   mergedAgentChildWorkEnding
@@ -180,6 +181,7 @@ function parseObservationFacts(
     ),
     agentType: normalizeChildWorkText(request.agentType, AGENT_CHILD_WORK_LABEL_MAX_LENGTH),
     model: normalizeChildWorkText(request.model, AGENT_CHILD_WORK_LABEL_MAX_LENGTH),
+    effort: readAgentEffortLevel(request.effort),
     totalTokens: isChildWorkTokenCount(request.totalTokens) ? request.totalTokens : undefined,
     providerTiming: timing ?? undefined,
     parentChildWorkId: isAgentChildWorkOwner(request.parentChildWorkId, host.childWorkId)
@@ -206,6 +208,7 @@ function mergeObservationFacts(
     description: said.description ?? prior?.description,
     agentType: said.agentType ?? prior?.agentType,
     model: said.model ?? prior?.model,
+    effort: said.effort ?? (said.model && said.model !== run?.model ? undefined : run?.effort),
     residency: said.residency ?? prior?.residency,
     // Cumulative, so a late or duplicate frame never shrinks it.
     totalTokens:

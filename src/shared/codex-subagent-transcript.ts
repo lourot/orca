@@ -13,6 +13,7 @@ import { reconcileCodexTranscriptTurn, type CodexTranscriptTurn } from './codex-
 import { isCodexStatusTranscriptLine } from './codex-status-transcript-line'
 
 import { readApprovalsReviewer } from './codex-subagent-reviewer'
+import { readCodexRolloutSessionOptions } from './codex-rollout-session-options'
 import type { CodexApprovalsReviewer } from './codex-subagent-reviewer'
 
 import {
@@ -31,12 +32,14 @@ type TrackedTranscriptSubagent = JsonlCursor & {
   description?: string
   /** Retain the child’s own model across incremental reads; turn_context appears once per turn. */
   model?: string
+  effort?: string
   startedAt: number
   unresolvedSince?: number
 }
 
 export type CodexSubagentTranscriptState = {
   parent: JsonlCursor
+  rootOptions?: { model?: string; effort?: string }
   rootTurn: CodexTranscriptTurn
   turnEnds: Map<string, 'completed' | 'failed'>
   subagents: Map<string, TrackedTranscriptSubagent>
@@ -136,22 +139,6 @@ function readActivity(recordValue: JsonRecord):
   }
 }
 
-/** Read model from child turn_context; it may differ from the parent’s. */
-function readChildModel(records: JsonRecord[]): string | undefined {
-  let model: string | undefined
-  for (const recordValue of records) {
-    if (recordValue.type !== 'turn_context') {
-      continue
-    }
-    const payload = record(recordValue.payload)
-    const value = typeof payload?.model === 'string' ? payload.model.trim() : ''
-    if (value) {
-      model = value
-    }
-  }
-  return model
-}
-
 function normalizedTranscriptPath(transcriptPath: string | undefined): string | undefined {
   const normalizedPath = transcriptPath?.trim()
   return normalizedPath && isAbsolute(normalizedPath) && extname(normalizedPath) === '.jsonl'
@@ -229,6 +216,7 @@ export function reconcileCodexSubagentTranscript(
     }
     changed = true
     state.parent = { filePath: normalizedPath, offset: 0, carry: '' }
+    state.rootOptions = undefined
     state.rootTurn = { interrupted: false }
     state.turnEnds.clear()
     state.subagents.clear()
@@ -238,6 +226,7 @@ export function reconcileCodexSubagentTranscript(
     state.approvalsReviewer = undefined
   }
   const parentRecords = readJsonlCursor(state.parent, isCodexStatusTranscriptLine)
+  state.rootOptions = readCodexRolloutSessionOptions(parentRecords ?? [], state.rootOptions)
   changed ||=
     Boolean(parentRecords?.length) ||
     (parentRecords === undefined && state.approvalsReviewer !== undefined)
@@ -309,9 +298,15 @@ export function reconcileCodexSubagentTranscript(
       }
     } else {
       tracked.unresolvedSince = undefined
-      tracked.model = readChildModel(records) ?? tracked.model
+      const options = readCodexRolloutSessionOptions(records, tracked)
+      tracked.model = options.model
+      tracked.effort = options.effort
       // Reapply each poll because parent activity can rebuild the child row and erase its discovered model.
       setCodexSubagentModel(roster, id, tracked.model)
+      const child = roster.get(id)
+      if (child) {
+        child.effort = tracked.effort
+      }
       if (!childIsComplete(records)) {
         continue
       }

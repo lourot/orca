@@ -42,6 +42,7 @@ function childDashboardRow(
     stateStartedAt: startedAt,
     agentType: row.agentType,
     model: row.model,
+    effort: row.effort,
     ...(detail?.kind === 'operation'
       ? {
           toolName: detail.toolName,

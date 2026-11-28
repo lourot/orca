@@ -238,6 +238,7 @@ export abstract class AgentHookServerStatusInference extends AgentHookServerRowO
         prompt: payload.prompt,
         agentType,
         ...(payload.model ? { model: payload.model } : {}),
+        ...(payload.effort ? { effort: payload.effort } : {}),
         // Older readers use interrupted on done rows; monitoring rows keep cancellation on mainAgent.outcome.
         ...(state === 'done' && outcome ? { interrupted: true } : {}),
         // Idle children remain display state across inferred cancellation.

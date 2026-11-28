@@ -69,7 +69,8 @@ export function buildCodexStatusPayload(
       resetOnNewTurn: options.updateLead && isNewTurnEvent('codex', eventName)
     }),
     agentType: 'codex',
-    model: lead?.model,
+    model: state.codexSubagentTranscriptByPaneKey.get(paneKey)?.rootOptions?.model ?? lead?.model,
+    effort: state.codexSubagentTranscriptByPaneKey.get(paneKey)?.rootOptions?.effort,
     toolName: asyncQuestion?.toolName ?? snapshot.toolName,
     toolInput: snapshot.toolInput,
     interactivePrompt: asyncQuestion?.prompt ?? snapshot.interactivePrompt,

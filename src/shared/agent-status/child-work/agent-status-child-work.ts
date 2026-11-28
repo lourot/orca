@@ -84,6 +84,7 @@ export type AgentChildWorkInput = {
   description?: string
   agentType?: string
   model?: string
+  effort?: string
   totalTokens?: number
   providerTiming?: AgentChildWorkProviderTiming
   /** Invocation owner (spawner or launching agent); absence identifies the session lead. */

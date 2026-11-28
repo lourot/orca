@@ -22,6 +22,8 @@ function child(
     kind: 'agent',
     name,
     agentType: 'general-purpose',
+    model: 'Sonnet 5.5',
+    ...(id !== 'c' ? { effort: 'low' } : {}),
     state,
     membership: 'live',
     ...(state === 'working'
@@ -57,6 +59,8 @@ function rowsFor(worktreeId: string) {
     worktreeId,
     tabId: tab.id,
     agentType: 'claude',
+    model: 'Opus 5.5',
+    effort: 'high',
     state: 'working',
     prompt: 'Orca plugin architecture review',
     updatedAt: now,
@@ -139,4 +143,18 @@ export const fullModeCollapsed = defineFixture({
   store: { agentActivityDisplayMode: 'full' },
   setup,
   render: () => render('fixture-subagents-full-rest')
+})
+
+export const narrowFullMode = defineFixture({
+  width: 240,
+  store: { agentActivityDisplayMode: 'full' },
+  setup,
+  render: () => render('fixture-subagents-narrow-full')
+})
+
+export const narrowCompactMode = defineFixture({
+  width: 240,
+  store: { agentActivityDisplayMode: 'compact' },
+  setup,
+  render: () => render('fixture-subagents-narrow-compact')
 })

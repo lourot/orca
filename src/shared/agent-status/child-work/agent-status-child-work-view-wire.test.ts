@@ -9,6 +9,7 @@ const LIVE: AgentChildWorkView = {
   name: 'Explore',
   description: 'Map call sites',
   agentType: 'Explore',
+  effort: 'high',
   state: 'working',
   membership: 'live',
   operation: { toolName: 'Read', input: 'src/a.ts', basis: 'open', observedAt: 150 },

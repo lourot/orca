@@ -22,6 +22,7 @@ export type AgentChildWorkLegacyProjectionCandidate = Pick<
       | 'description'
       | 'agentType'
       | 'model'
+      | 'effort'
       | 'totalTokens'
     >
   >
@@ -109,6 +110,7 @@ export function projectAgentChildWorkLegacySubagents(
       startedAt: candidate.firstObservedAt,
       ...(candidate.agentType !== undefined ? { agentType: candidate.agentType } : {}),
       ...(candidate.model !== undefined ? { model: candidate.model } : {}),
+      ...(candidate.effort !== undefined ? { effort: candidate.effort } : {}),
       ...(candidate.description !== undefined ? { description: candidate.description } : {})
     })
   }

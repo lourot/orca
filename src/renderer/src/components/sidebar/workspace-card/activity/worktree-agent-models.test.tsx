@@ -24,6 +24,7 @@ import type { AgentStatusEntry } from '../../../../../../shared/agent-status/con
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { buildWorktreeAgentRows } from './worktree-agent-rows'
+import { normalizeAgentStatusEvent } from '@/hooks/ipc-events/normalize-agent-status-event'
 
 vi.mock('@/components/dashboard/use-agent-row-conversation-name', () => ({
   useAgentRowConversationName: () => null
@@ -56,7 +57,8 @@ function entry(id: string): AgentStatusEntry {
     updatedAt: NOW,
     stateStartedAt: 1000,
     stateHistory: [],
-    model: '  reported-model  '
+    model: '  reported-model  ',
+    effort: 'high'
   }
 }
 
@@ -68,6 +70,7 @@ function sourceRows() {
       state: 'working',
       startedAt: 1500,
       model: 'child-model',
+      effort: 'low',
       description: 'Child review'
     }
   ]
@@ -141,7 +144,7 @@ const setUI = vi.fn().mockResolvedValue(undefined)
 function controls(): HTMLButtonElement[] {
   return [
     ...container.querySelectorAll<HTMLButtonElement>('button[role="menuitemcheckbox"]')
-  ].filter((button) => button.textContent === 'Agent model')
+  ].filter((button) => button.textContent === 'Agent model and effort')
 }
 
 function mount(): void {
@@ -178,7 +181,15 @@ function expectVisibleModels(visible: boolean): void {
     }
     const tree = container.querySelector('[role="tree"]')
     expect(tree).not.toBeNull()
-    expect(tree?.querySelectorAll('span.font-mono[title]')).toHaveLength(visible ? 4 : 0)
+    expect(tree?.querySelectorAll('span.font-mono[title]:not([data-agent-effort])')).toHaveLength(
+      visible ? 4 : 0
+    )
+    expect(tree?.querySelectorAll('[data-agent-effort="high"]')).toHaveLength(visible ? 3 : 0)
+    expect(tree?.querySelectorAll('[data-agent-effort="low"]')).toHaveLength(visible ? 1 : 0)
+    for (const effort of tree?.querySelectorAll('[data-agent-effort]') ?? []) {
+      expect(effort.previousElementSibling?.getAttribute('title')).toMatch(/model/)
+      expect(effort.nextElementSibling).not.toBeNull()
+    }
     expect(tree?.querySelectorAll('[title="reported-model"]')).toHaveLength(visible ? 3 : 0)
     expect(
       tree?.querySelectorAll('.worktree-agent-lineage-children [title="child-model"]')
@@ -231,9 +242,56 @@ afterEach(() => {
   useAppStore.setState(originalState, true)
   window.localStorage.clear()
   clearWorktreeAgentExpansionStateForTests()
+  vi.restoreAllMocks()
 })
 
 describe('agent model visibility across persisted UI consumers', () => {
+  it('updates the rendered effort from paired IPC and removes unavailable values', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW)
+    const liveTab = tab('live')
+    act(() =>
+      useAppStore.setState({
+        tabsByWorktree: { 'folder-1': [liveTab] },
+        agentActivityDisplayMode: 'full'
+      })
+    )
+    act(() =>
+      root.render(
+        <TooltipProvider>
+          <WorktreeCardAgents worktreeId="folder-1" />
+        </TooltipProvider>
+      )
+    )
+    for (const effort of ['high', 'medium', undefined, 'invalid effort']) {
+      const payload = normalizeAgentStatusEvent({
+        paneKey: `live:${LEAF}`,
+        connectionId: 'paired-host',
+        worktreeId: 'folder-1',
+        tabId: 'live',
+        receivedAt: NOW,
+        stateStartedAt: NOW,
+        state: 'working',
+        prompt: 'Review',
+        agentType: 'codex',
+        model: 'gpt-current',
+        effort
+      })
+      if (!payload) {
+        throw new Error('IPC status was rejected')
+      }
+      act(() =>
+        useAppStore.getState().setAgentStatus(`live:${LEAF}`, payload, undefined, undefined, {
+          worktreeId: 'folder-1',
+          tabId: 'live',
+          connectionId: 'paired-host'
+        })
+      )
+      expect(
+        container.querySelector('[data-agent-effort]')?.getAttribute('data-agent-effort')
+      ).toBe(effort === 'high' || effort === 'medium' ? effort : undefined)
+    }
+  })
+
   it.each([undefined, false])(
     'hydrates a delayed profile (%s), toggles both menus and consumes live snapshots',
     async (saved) => {

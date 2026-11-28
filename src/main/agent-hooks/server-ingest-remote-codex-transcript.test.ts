@@ -34,6 +34,117 @@ afterEach(() => {
 })
 
 describe('remote Codex transcript completion', () => {
+  it('relays live effort changes without borrowing a child or previous session effort', () => {
+    const parentPath = join(directory, 'rollout-parent.jsonl')
+    const childPath = join(directory, `rollout-child-${CHILD}.jsonl`)
+    const jsonl = (record: unknown) => `${JSON.stringify(record)}\n`
+    writeFileSync(
+      parentPath,
+      jsonl({ type: 'turn_context', payload: { model: 'gpt-current', effort: 'high' } })
+    )
+    const hostState = createHookListenerState()
+    const server = new AgentHookServer()
+    const body = buildBody({
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 'root',
+      model: 'gpt-current',
+      transcript_path: parentPath
+    })
+    const root = normalizeHookPayload(hostState, 'codex', body, 'production')
+    if (!root) {
+      throw new Error('Root hook was rejected')
+    }
+    server.ingestRemote(buildRelayHookEnvelope(root, 'codex'), 'wsl:Ubuntu')
+    expect(server.getStatusSnapshot()[0]?.effort).toBe('high')
+
+    appendFileSync(
+      parentPath,
+      jsonl({
+        type: 'event_msg',
+        payload: {
+          type: 'thread_settings_applied',
+          thread_settings: { model: 'gpt-current', reasoning_effort: 'medium' }
+        }
+      })
+    )
+    const polled = pollCodexTranscriptStatus(hostState, root, body, 'production')
+    const update = polled && transcriptPollUpdate('codex', root, polled)
+    expect(update?.payload.effort).toBe('medium')
+    if (!update) {
+      throw new Error('Effort update was rejected')
+    }
+    server.ingestRemote(buildRelayHookEnvelope(update, 'codex'), 'wsl:Ubuntu')
+    expect(server.getStatusSnapshot()[0]?.effort).toBe('medium')
+
+    writeFileSync(
+      childPath,
+      jsonl({ type: 'turn_context', payload: { model: 'gpt-child', effort: 'low' } })
+    )
+    appendFileSync(
+      parentPath,
+      jsonl({
+        type: 'event_msg',
+        payload: {
+          type: 'sub_agent_activity',
+          agent_thread_id: CHILD,
+          kind: 'started',
+          occurred_at_ms: 1_700_000_000_000
+        }
+      })
+    )
+    const withChild = pollCodexTranscriptStatus(hostState, update, body, 'production')
+    if (!withChild) {
+      throw new Error('Child update was rejected')
+    }
+    server.ingestRemote(buildRelayHookEnvelope(withChild, 'codex'), 'wsl:Ubuntu')
+    expect(server.getStatusSnapshot()[0]).toMatchObject({
+      effort: 'medium',
+      subagents: [expect.objectContaining({ model: 'gpt-child', effort: 'low' })]
+    })
+
+    appendFileSync(
+      childPath,
+      jsonl({
+        type: 'event_msg',
+        payload: {
+          type: 'thread_settings_applied',
+          thread_settings: { model: 'gpt-child', reasoning_effort: null }
+        }
+      })
+    )
+    const polledChild = pollCodexTranscriptStatus(hostState, withChild, body, 'production')
+    const clearedChild = polledChild && transcriptPollUpdate('codex', withChild, polledChild)
+    if (!clearedChild) {
+      throw new Error('Child effort clear was rejected')
+    }
+    server.ingestRemote(buildRelayHookEnvelope(clearedChild, 'codex'), 'wsl:Ubuntu')
+    expect(server.getStatusSnapshot()[0]?.subagents?.[0]?.effort).toBeUndefined()
+
+    appendFileSync(parentPath, jsonl({ type: 'turn_context', payload: { model: 'gpt-other' } }))
+    const polledModel = pollCodexTranscriptStatus(hostState, clearedChild, body, 'production')
+    const changedModel = polledModel && transcriptPollUpdate('codex', clearedChild, polledModel)
+    if (!changedModel) {
+      throw new Error('Model update was rejected')
+    }
+    server.ingestRemote(buildRelayHookEnvelope(changedModel, 'codex'), 'wsl:Ubuntu')
+    expect(server.getStatusSnapshot()[0]?.effort).toBeUndefined()
+
+    const otherPath = join(directory, 'rollout-other.jsonl')
+    writeFileSync(otherPath, jsonl({ type: 'turn_context', payload: { model: 'gpt-current' } }))
+    const otherSession = normalizeHookPayload(
+      hostState,
+      'codex',
+      buildBody({
+        hook_event_name: 'SessionStart',
+        session_id: 'other',
+        model: 'gpt-current',
+        transcript_path: otherPath
+      }),
+      'production'
+    )
+    expect(otherSession?.payload.effort).toBeUndefined()
+  })
+
   it('retires transcript-completed children while keeping surviving child work live', () => {
     const parentPath = join(directory, 'rollout-parent.jsonl')
     const childPath = join(directory, `rollout-child-${CHILD}.jsonl`)

@@ -6,6 +6,7 @@ import {
   AGENT_TYPE_MAX_LENGTH,
   normalizeOptionalField
 } from './agent-status-field-normalization'
+import { readAgentEffortLevel } from './agent-effort-level'
 
 export type AgentSubagentState = 'working' | 'blocked' | 'waiting' | 'idle' | 'unverifiable'
 
@@ -16,6 +17,7 @@ export type AgentSubagentSnapshot = {
   agentType?: string
   /** Provider model used by this child, when exposed by its lifecycle event. */
   model?: string
+  effort?: string
   description?: string
   state: AgentSubagentState
   /** Timestamp (ms) when this subagent was first observed. */
@@ -51,6 +53,7 @@ function normalizeSubagentSnapshot(
       typeof obj.startedAt === 'number' && Number.isFinite(obj.startedAt) ? obj.startedAt : 0,
     agentType: normalizeOptionalField(obj.agentType, AGENT_TYPE_MAX_LENGTH),
     model: normalizeOptionalField(obj.model, AGENT_MODEL_MAX_LENGTH),
+    ...(readAgentEffortLevel(obj.effort) ? { effort: readAgentEffortLevel(obj.effort) } : {}),
     description: normalizeOptionalField(obj.description, AGENT_STATUS_TOOL_INPUT_MAX_LENGTH)
   }
 }
@@ -101,6 +104,7 @@ export function agentSubagentsEqual(
       x.startedAt !== y.startedAt ||
       x.agentType !== y.agentType ||
       x.model !== y.model ||
+      x.effort !== y.effort ||
       x.description !== y.description
     ) {
       return false

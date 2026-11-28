@@ -119,6 +119,7 @@ export abstract class AgentHookServerIngestStructured extends AgentHookServerIng
       prompt: summary.latestPrompt,
       agentType: summary.agent,
       ...(summary.model ? { model: summary.model } : {}),
+      ...(summary.effort ? { effort: summary.effort } : {}),
       ...(summary.toolName ? { toolName: summary.toolName } : {}),
       ...(summary.toolInput ? { toolInput: summary.toolInput } : {}),
       ...(summary.lastAssistantMessage

@@ -38,6 +38,7 @@ import {
 } from '@/components/agent-child-row-text'
 import { translate } from '@/i18n/i18n'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import { AgentRowEffort } from './AgentRowEffort'
 
 function formatTimeAgo(ts: number, now: number): string {
   const delta = now - ts
@@ -292,7 +293,12 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
           <span className="absolute left-0 top-[0.7rem] w-1.5 border-t-[1.5px] border-muted-foreground/45 dark:border-muted-foreground/35" />
         </span>
       ) : null}
-      <div className="flex items-center gap-1.5">
+      <div
+        className={cn(
+          'flex items-center',
+          showModel && model && agent.entry.effort ? 'gap-1' : 'gap-1.5'
+        )}
+      >
         {/* Why: state dot sits in the leading gutter so the eye can scan one column for row state. */}
         <Tooltip>
           <TooltipTrigger asChild>
@@ -321,7 +327,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         {/* Why: interpolate-size:allow-keywords is the only way to animate height to/from auto without measuring in JS; falls back to an instant swap where unsupported. */}
         <span
           className={cn(
-            'block min-w-0 flex-1 overflow-hidden text-[11px] leading-snug',
+            'block min-w-4 flex-1 overflow-hidden text-[11px] leading-snug',
             'transition-[height] duration-200 ease-out [interpolate-size:allow-keywords]',
             expanded ? 'h-auto whitespace-pre-wrap break-words' : 'h-[1lh] truncate',
             isUnvisited ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground',
@@ -334,19 +340,13 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         </span>
         {showModel && model && (
           <span
-            className={cn(
-              'max-w-24',
-              // Why: only shrink when the in-flow Send button would otherwise overflow the row.
-              sendTargetStatus === 'eligible' || sendTargetStatus === 'sending'
-                ? 'min-w-0'
-                : 'shrink-0',
-              'truncate font-mono text-3xs text-muted-foreground/70'
-            )}
+            className="min-w-6 max-w-24 truncate font-mono text-3xs text-muted-foreground/70"
             title={model}
           >
             {model}
           </span>
         )}
+        {showModel && model && <AgentRowEffort effort={agent.entry.effort} />}
         {/* Why: "+N" badge shows the hidden child count when collapsed; redundant once children are expanded below. */}
         {hasChildDisclosure && !childAgentsExpanded && (
           <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-normal leading-none text-muted-foreground/70 tabular-nums">

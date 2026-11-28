@@ -56,7 +56,10 @@ export function transcriptPollUpdate<T extends AgentHookEventPayload>(
   const leadChanged =
     polled.payload.mainAgent?.state !== original.payload.mainAgent?.state ||
     polled.payload.mainAgent?.outcome !== original.payload.mainAgent?.outcome
-  if (!subagentsChanged && !leadChanged) {
+  const optionsChanged =
+    polled.payload.model !== original.payload.model ||
+    polled.payload.effort !== original.payload.effort
+  if (!subagentsChanged && !leadChanged && !optionsChanged) {
     return undefined
   }
   // Keep root Stop for remote turn-end derivation, but unlabel failures so clients cannot derive success.

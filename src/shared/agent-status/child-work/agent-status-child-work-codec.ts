@@ -29,6 +29,7 @@ import {
 } from './agent-status-child-work-value-guards'
 import { parseAgentChildWorkActivityFields } from './agent-status-child-work-activity-codec'
 import { isAgentChildWorkLifecycleLegal } from './agent-status-child-work-legality'
+import { readAgentEffortLevel } from './agent-effort-level'
 
 const CHILD_WORK_KIND_SET: ReadonlySet<string> = new Set(AGENT_CHILD_WORK_KINDS)
 const CHILD_WORK_STATE_SET: ReadonlySet<string> = new Set(AGENT_CHILD_WORK_STATES)
@@ -162,6 +163,7 @@ export function parseAgentChildWorkInput(value: unknown): AgentChildWorkInput | 
         'description',
         'agentType',
         'model',
+        'effort',
         'totalTokens',
         'providerTiming',
         'parentChildWorkId',
@@ -185,7 +187,8 @@ export function parseAgentChildWorkInput(value: unknown): AgentChildWorkInput | 
     !isTimestamp(value.observedAt) ||
     value.firstObservedAt > value.observedAt ||
     typeof value.stoppable !== 'boolean' ||
-    (value.totalTokens !== undefined && !isChildWorkTokenCount(value.totalTokens))
+    (value.totalTokens !== undefined && !isChildWorkTokenCount(value.totalTokens)) ||
+    (value.effort !== undefined && !readAgentEffortLevel(value.effort))
   ) {
     return null
   }
@@ -268,6 +271,7 @@ export function parseAgentChildWorkInput(value: unknown): AgentChildWorkInput | 
     ...(labels.description ? { description: labels.description } : {}),
     ...(labels.agentType ? { agentType: labels.agentType } : {}),
     ...(labels.model ? { model: labels.model } : {}),
+    ...(readAgentEffortLevel(value.effort) ? { effort: readAgentEffortLevel(value.effort) } : {}),
     ...(typeof value.totalTokens === 'number' ? { totalTokens: value.totalTokens } : {}),
     ...(timing ? { providerTiming: timing } : {}),
     ...activity,
