@@ -13,8 +13,9 @@ import {
 } from '../../../../../../shared/agent-status/lifecycle/agent-question-answered-intent'
 import {
   CODEX_ASYNC_QUESTION_TOOL,
+  readCodexAsyncQuestionCallId,
   isCodexSkipQuestionInput
-} from '../../../../../../shared/native-chat/input/questions/codex-async-question-input'
+} from '../../../../../../shared/codex-async-question-input'
 
 export type AgentQuestionAnsweredInference = {
   observeSentTerminalInput(data: string): void
@@ -35,15 +36,21 @@ function inferQuestionAnsweredFromEntry(
   deps: AgentQuestionAnsweredInferenceDeps,
   entry: AgentStatusEntry | undefined,
   /** Codex async questions resolve only by skip; their answers arrive as hooks. */
-  wait: AnsweredWait = 'question'
+  codexSkip = false
 ): boolean {
   const now = deps.now ?? Date.now
   if (
     !entry ||
     entry.state !== 'waiting' ||
-    !answersWait(entry, wait) ||
+    !(codexSkip
+      ? entry.agentType === 'codex' && entry.toolName === CODEX_ASYNC_QUESTION_TOOL
+      : entry.agentType === 'claude' && isAskUserQuestionTool(entry.toolName)) ||
     !isExplicitAgentStatusFresh(entry, now(), AGENT_STATUS_STALE_AFTER_MS)
   ) {
+    return false
+  }
+  const callId = codexSkip ? readCodexAsyncQuestionCallId(entry.interactivePrompt) : undefined
+  if (codexSkip && !callId) {
     return false
   }
   void deps.inferQuestionAnswered({
@@ -52,8 +59,7 @@ function inferQuestionAnsweredFromEntry(
     baselineStateStartedAt: entry.stateStartedAt,
     baselinePrompt: entry.prompt,
     baselineAgentType: entry.agentType,
-    ...(wait === 'codex-skip' ? { codexSkip: true as const } : {}),
-    ...(wait === 'claude-permission' ? { claudePermissionApproval: true as const } : {})
+    ...(codexSkip ? { codexSkip: true as const, codexQuestionCallId: callId } : {})
   })
   return true
 }
@@ -86,44 +92,20 @@ export function createAgentQuestionAnsweredInference({
   now = () => Date.now()
 }: AgentQuestionAnsweredInferenceDeps): AgentQuestionAnsweredInference {
   const deps = { paneKey, getStatusEntry, inferQuestionAnswered, now }
-  // The Claude wait (by its start) that has already seen a key: after arrows, j/k, a rebind or Esc,
-  // Enter or 1 may be No or feedback text, so only a dialog's first key can be read as Yes.
-  let touchedWaitStartedAt: number | null = null
-  const touch = (entry: AgentStatusEntry | undefined): void => {
-    if (entry?.state === 'waiting' && entry.agentType === 'claude') {
-      touchedWaitStartedAt = entry.stateStartedAt
-    }
-  }
   return {
     observeSentTerminalInput(data) {
       // Codex's skip removes an async question in the TUI only; no hook or transcript line reports it.
       if (isCodexSkipQuestionInput(data)) {
-        inferQuestionAnsweredFromEntry(deps, getStatusEntry(), 'codex-skip')
+        inferQuestionAnsweredFromEntry(deps, getStatusEntry(), true)
         return
       }
-      if (isPassiveTerminalReport(data)) {
-        return
-      }
-      // Ordinary input skips prompt JSON parsing; it only marks a Claude wait as touched.
+      // Reject ordinary hot-path terminal input before store reads or prompt JSON parsing.
       if (!isPotentialQuestionAnsweredSubmitInput(data)) {
         touch(getStatusEntry())
         return
       }
       const entry = getStatusEntry()
       if (!entry) {
-        return
-      }
-      if (entry.agentType === 'claude' && !isAskUserQuestionTool(entry.toolName)) {
-        if (
-          touchedWaitStartedAt !== entry.stateStartedAt &&
-          isClaudePermissionApprovalInput(data)
-        ) {
-          inferQuestionAnsweredFromEntry(deps, entry, 'claude-permission')
-        }
-        touch(entry)
-        return
-      }
-      if (!isQuestionAnsweredSubmitInput(data, entry.interactivePrompt)) {
         return
       }
       inferQuestionAnsweredFromEntry(deps, entry)

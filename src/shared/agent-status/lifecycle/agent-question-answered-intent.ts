@@ -8,10 +8,9 @@ export type AgentQuestionAnsweredInferenceRequest = {
   baselineStateStartedAt: number
   baselinePrompt: string
   baselineAgentType: AgentType | undefined
-  /** Codex's skip key, not an answer: Codex reports neither, but only a skip drops a question. */
+  /** Skip inference only; answers arrive through hooks. */
   codexSkip?: true
-  /** A Yes on Claude's permission dialog; main accepts it only while that dialog is the sole one open. */
-  claudePermissionApproval?: true
+  codexQuestionCallId?: string
 }
 
 /** True for the ask-the-user-a-question tool across agents: Claude's

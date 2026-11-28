@@ -167,6 +167,7 @@ export function seedCodexStateFromSnapshot(
 /** Sync the Codex lead record when the server infers an interrupt, so delayed child events cannot restore stale working state. */
 export function markCodexLeadTurnInterrupted(state: HookListenerState, paneKey: string): void {
   const lead = state.codexLeadStateByPaneKey.get(paneKey)
+  state.codexAsyncQuestionsByPaneKey.delete(paneKey)
   setCodexMainAgentTurnState(state, paneKey, {
     state: 'done',
     outcome: 'cancellation',

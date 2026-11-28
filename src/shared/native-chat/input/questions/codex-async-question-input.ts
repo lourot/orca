@@ -34,3 +34,21 @@ const CODEX_SKIP_QUESTION_INPUTS: ReadonlySet<string> = new Set([
 export function isCodexSkipQuestionInput(data: string): boolean {
   return CODEX_SKIP_QUESTION_INPUTS.has(data)
 }
+
+/** The hook's call identity fences delayed skips from replacement questions and turns. */
+export function readCodexAsyncQuestionCallId(prompt: string | undefined): string | undefined {
+  if (!prompt) {
+    return undefined
+  }
+  try {
+    const input: unknown = JSON.parse(prompt)
+    return input !== null &&
+      typeof input === 'object' &&
+      'codexCallId' in input &&
+      typeof input.codexCallId === 'string'
+      ? input.codexCallId
+      : undefined
+  } catch {
+    return undefined
+  }
+}

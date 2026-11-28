@@ -18,11 +18,7 @@ import {
   CLOSED_AGENT_STATUS_TAB_IDS_MAX,
   RETIRED_PANE_FENCES_MAX
 } from './server-constants'
-import type {
-  AgentStatusDispositionEvent,
-  RetiredPaneAlias,
-  RetiredPaneFence
-} from './server-types'
+import type { RetiredPaneAlias, RetiredPaneFence } from './server-types'
 import { AgentHookServerCodexQuestionSkip } from './server-codex-question-skip'
 
 export abstract class AgentHookServerStatusDisposition extends AgentHookServerCodexQuestionSkip {
