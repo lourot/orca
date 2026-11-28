@@ -18,6 +18,7 @@ import {
   targetIsOwnedFallbackCopy
 } from './codex-managed-home-resource-copy-marker'
 import { syncSystemCodexRulesIntoManagedHome } from './codex-managed-home-rules'
+import { repairCodexBootstrapSkills } from './codex-managed-skills-repair'
 import { observe, observeResolvedPathEntry } from '../codex-path-observation'
 
 const CODEX_GLOBAL_INSTRUCTIONS_ENTRY = 'AGENTS.md'
@@ -94,6 +95,11 @@ export function syncSystemCodexResourcesIntoManagedHome(managedHomePath?: string
   syncSystemCodexRulesIntoManagedHome(systemHomePath, targetHome)
 }
 
+/** Seed shared skills before Codex login can create its own bootstrap skills directory. */
+export function syncSystemCodexSkillsIntoManagedHome(managedHomePath: string): void {
+  linkSystemCodexResource(getSystemCodexHomePath(), managedHomePath, 'skills')
+}
+
 export function syncCodexGlobalInstructionsIntoManagedHome({
   systemHomePath,
   managedHomePath
@@ -146,6 +152,11 @@ function linkSystemCodexResource(
     targetObservation.kind === 'present' &&
     targetIsOwnedFallbackCopy(targetPath, managedHomePath, entryName, sourcePath)
   if (targetObservation.kind === 'present' && !shouldRefreshFallbackCopy) {
+    if (entryName === 'skills' && sourceObservation.value.isDirectory()) {
+      repairCodexBootstrapSkills(sourcePath, managedHomePath, (stagingHomePath) =>
+        linkSystemCodexResource(systemHomePath, stagingHomePath, entryName)
+      )
+    }
     return
   }
   if (shouldRefreshFallbackCopy) {

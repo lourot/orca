@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
+import { isDefinitiveAbsence } from '../../shared/definitive-filesystem-absence'
+import { parseWslUncPath } from '../../shared/wsl-paths'
+import { syncSystemCodexSkillsIntoManagedHome } from '../codex/configuration/homes/codex-home-paths'
 import {
   WINDOWS_RM_MAX_RETRIES,
   WINDOWS_RM_RETRY_DELAY_MS
@@ -206,6 +208,13 @@ export class CodexAccountRegistration {
       canonicalConfig,
       accountId
     )
+    if (!parseWslUncPath(managedHomePath)) {
+      const trustedHome = await this.dependencies.managedHomePaths.assert(
+        managedHomePath,
+        accountId
+      )
+      syncSystemCodexSkillsIntoManagedHome(trustedHome)
+    }
   }
 
   private async persistCapturedAccount(
