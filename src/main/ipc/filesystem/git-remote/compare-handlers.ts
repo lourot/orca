@@ -1,8 +1,10 @@
 import { ipcMain } from 'electron'
 import type {
+  GitBaseDivergence,
   GitBranchCompareResult,
   GitCommitCompareResult
 } from '../../../../shared/git/diff/git-diff-compare-types'
+import { getBaseDivergence } from '../../../git/source-control/base-divergence'
 import { getBranchCompare } from '../../../git/source-control/branch-compare'
 import { getCommitCompare } from '../../../git/source-control/commit-compare'
 import { resolveRegisteredWorktreePath } from '../../worktrees/removal/registered-worktree-roots-cache'
@@ -13,9 +15,11 @@ import type { GitAdmissionTier } from '../../../git/command-runner/git-exec-opti
 import { requireReachableGitRoute } from '../../../providers/execution-host-provider-dispatch'
 import { getConnectionExecutionHostId } from '../../../../shared/execution-host'
 import { assertWslUncPathRunning } from '../../../wsl/filesystem/wsl-unc-access-gate'
+import { registerWorktreeReintegrationHandlers } from './reintegrate-handlers'
 
 export function registerGitRemoteCompareHandlers(context: FilesystemHandlerContext): void {
   const { store } = context
+  registerWorktreeReintegrationHandlers(store)
 
   ipcMain.handle(
     'git:branchCompare',
@@ -41,6 +45,26 @@ export function registerGitRemoteCompareHandlers(context: FilesystemHandlerConte
       return getBranchCompare(worktreePath, args.baseRef, {
         ...gitOptions,
         ...(args.admissionTier ? { admissionTier: args.admissionTier } : {})
+      })
+    }
+  )
+
+  ipcMain.handle(
+    'git:baseDivergence',
+    async (
+      _event,
+      args: { worktreePath: string; baseRef: string; connectionId?: string }
+    ): Promise<GitBaseDivergence | null> => {
+      requireReachableGitRoute(getConnectionExecutionHostId(args.connectionId))
+      const worktreePath = await resolveRegisteredWorktreePath(args.worktreePath, store)
+      const gitOptions = getLocalGitOptionsForRegisteredWorktree(
+        store,
+        args.worktreePath,
+        worktreePath
+      )
+      return getBaseDivergence(worktreePath, args.baseRef, {
+        ...gitOptions,
+        admissionTier: 'background'
       })
     }
   )
