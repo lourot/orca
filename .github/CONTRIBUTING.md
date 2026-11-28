@@ -62,6 +62,13 @@ when `mobile/pnpm-lock.yaml` changes:
 pnpm -C mobile install --frozen-lockfile
 ```
 
+### Titlebar app name
+
+On macOS, use **Settings → Appearance → Interface → Advanced → Titlebar App Name** to
+rename the label next to the sidebar toggle. Changes save to your profile. Leave the
+field blank to restore the fork default. The build version is appended automatically;
+turn off **Show Titlebar App Name** to hide both.
+
 ### Dev Profiles and Parallel Instances
 
 `pnpm dev` in a linked Git worktree uses its own userData profile, renderer port, and remote

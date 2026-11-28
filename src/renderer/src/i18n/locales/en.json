@@ -716,6 +716,10 @@
         "codexDescriptionWithCredits": "Show Codex usage and monthly credits in the status bar.",
         "codexToggleDescriptionWithCredits": "Show Codex usage and monthly credits for the active account."
       },
+      "titlebarAppName": {
+        "description": "Leave blank to use the default. The version is added automatically.",
+        "searchDescription": "Choose what name to show next to the sidebar toggle."
+      },
       "menuBarIcon": {
         "title": "Show Menu Bar Icon",
         "description": "Keep an Orca shortcut and activity indicator in the macOS menu bar.",

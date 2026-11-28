@@ -1,4 +1,5 @@
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
+import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { defineConfig, type UserConfig } from 'electron-vite'
@@ -71,6 +72,15 @@ function createDarkBuildMarkerPlugin(): Plugin {
 
 // Pin official skill installs to the bundled commit on every channel; main installs, renderer prints the command.
 const ORCA_BUILD_COMMIT_LITERAL = JSON.stringify(resolveBuildSourceCommit())
+const packageManifest: unknown = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
+if (
+  !packageManifest ||
+  typeof packageManifest !== 'object' ||
+  !('version' in packageManifest) ||
+  typeof packageManifest.version !== 'string'
+) {
+  throw new Error('Missing Orca version in package.json')
+}
 
 function createStartupDiagnosticsBanner(chunkName: string): string {
   return `
@@ -271,6 +281,7 @@ export const electronViteConfig: UserConfig = {
     cacheDir: resolve('.cache/vite/renderer'),
     define: {
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      ORCA_BUILD_VERSION: JSON.stringify(packageManifest.version),
       ...DARK_BUILD_DEFINES
     },
     resolve: {

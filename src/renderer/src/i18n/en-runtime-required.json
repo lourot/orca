@@ -777,6 +777,11 @@
             "ff8de8a2ad": "display"
           }
         },
+        "appearance": {
+          "search": {
+            "18b4c4c30b": "Show Orca in the titlebar."
+          }
+        },
         "claudeSubagentNavigation": {
           "search": {
             "mod": "mod",

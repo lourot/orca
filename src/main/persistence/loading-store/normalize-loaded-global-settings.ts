@@ -6,6 +6,7 @@ import { normalizeTerminalQuickCommands } from '../../../shared/terminal/quick-c
 import { normalizeOpenInApplications } from '../../../shared/open-in-applications'
 import { normalizeTerminalShortcutPolicy } from '../../../shared/keybindings'
 import { normalizeAppIconId } from '../../../shared/app-icon'
+import { normalizeTitlebarAppName } from '../../../shared/titlebar-app-name'
 import { normalizeTerminalCustomThemes } from '../../../shared/terminal-themes/terminal-custom-themes'
 import { normalizePluginOwnedSettings } from '../../../shared/plugins/capabilities/plugin-owned-settings'
 import {
@@ -138,6 +139,7 @@ export function normalizeLoadedGlobalSettings(
       hasLegacyMatchTerminalSidebar(matchTerminalSidebarInputs)
     ),
     appIcon: normalizeAppIconId(parsed.settings?.appIcon),
+    titlebarAppName: normalizeTitlebarAppName(parsed.settings?.titlebarAppName),
     mobilePairingCustomAddress,
     mobilePairingCustomAddresses,
     machineName: normalizeMachineName(parsed.settings?.machineName),

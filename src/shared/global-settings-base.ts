@@ -60,4 +60,6 @@ export type GlobalSettingsBase = ClaudeAgentViewSettings &
     experimentalForkWorkspaceName?: boolean
     /** Backlog.md project last chosen in Tasks; null opens the first supported project. */
     defaultBacklogProject: string | null
+    /** Presentation only; no name or an empty name selects the fork default. */
+    titlebarAppName?: string
   }

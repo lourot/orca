@@ -13,15 +13,20 @@ import {
   canGoBackWorktreeHistory,
   canGoForwardWorktreeHistory
 } from '@/store/slices/worktree-nav-history'
+import { DEFAULT_TITLEBAR_APP_NAME } from '../../../shared/titlebar-app-name'
 import { useShortcutLabel } from '../hooks/useShortcutLabel'
 import { useAppStore } from '../store'
 import { hasCustomTitleBar, hasMacTrafficLights } from './app-window-chrome'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 
+const titlebarVersion =
+  hasMacTrafficLights && typeof ORCA_BUILD_VERSION === 'string' ? `v${ORCA_BUILD_VERSION}` : null
+
 /** Reuse left chrome across full-width and sidebar-width headers so controls/popovers stay consistent. */
 export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const toggleSidebar = useAppStore((s) => s.toggleSidebar)
   const updateSettings = useAppStore((s) => s.updateSettings)
+  const titlebarName = useAppStore((s) => s.settings?.titlebarAppName || DEFAULT_TITLEBAR_APP_NAME)
   const canGoBackWorktree = useAppStore(canGoBackWorktreeHistory)
   const canGoForwardWorktree = useAppStore(canGoForwardWorktreeHistory)
   const leftSidebarShortcutLabel = useShortcutLabel('sidebar.left.toggle')
@@ -36,7 +41,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         layout.leftTitlebarChromeLayout.isFloating ? ' w-max' : ' w-full'
       }`}
     >
-      <div className="flex h-full items-center">
+      <div className="flex h-full min-w-0 items-center">
         {hasMacTrafficLights && !layout.isFullScreen ? (
           <div className="titlebar-traffic-light-pad" />
         ) : hasCustomTitleBar ? (
@@ -66,11 +71,17 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             <ContextMenuTrigger asChild>
               <div
                 className="titlebar-app-name"
-                aria-label={translate('auto.App.5096cbbc86', 'Orca')}
+                title={titlebarVersion ? `${titlebarName} ${titlebarVersion}` : undefined}
               >
-                <span className="titlebar-app-name-main">
-                  {translate('auto.App.5096cbbc86', 'Orca')}
-                </span>
+                {titlebarVersion ? (
+                  <span className="titlebar-app-name-branded">
+                    <span>{titlebarName}</span> <span>{titlebarVersion}</span>
+                  </span>
+                ) : (
+                  <span className="titlebar-app-name-main">
+                    {translate('auto.App.5096cbbc86', 'Orca')}
+                  </span>
+                )}
               </div>
             </ContextMenuTrigger>
             <ContextMenuContent>
@@ -88,7 +99,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           <Tooltip>
             <TooltipTrigger asChild>
               <button
-                className="sidebar-toggle"
+                className="sidebar-toggle shrink-0"
                 onClick={toggleSidebar}
                 aria-label={translate('auto.App.e4b9e7dff7', 'Toggle sidebar')}
               >
@@ -106,7 +117,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
       {/* Show shared workspace/page history wherever its shortcut is available. */}
       {shouldShowWorktreeHistoryControls(layout.activeView) && (
         // Collapsed headers shrink-wrap, so ml-auto alone cannot leave a history-button gutter.
-        <div className="ml-auto mr-3 flex items-center pl-2">
+        <div className="titlebar-history-controls ml-auto mr-3 flex shrink-0 items-center pl-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <button

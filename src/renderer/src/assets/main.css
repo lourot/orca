@@ -1286,6 +1286,34 @@ html.native-shell .app-layout {
   flex: 0 0 auto;
 }
 
+/* Let the sidebar (including its live resize width) size the header, not the longer label. */
+.titlebar-left:not(.titlebar-left-floating):has(.titlebar-app-name-branded) {
+  contain: inline-size;
+
+  & .titlebar-app-name {
+    margin-right: 0;
+    padding-inline: 2px;
+  }
+
+  & .titlebar-history-controls {
+    margin-right: 4px;
+    padding-left: 0;
+  }
+}
+
+.titlebar-app-name-branded {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 4px;
+  min-width: 0;
+  line-height: 12px;
+}
+
+.titlebar-app-name-branded > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .titlebar-icon-button {
   -webkit-app-region: no-drag;
   background: none;
