@@ -12,6 +12,8 @@ import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutHintList } from './AppearanceShortcutHintList'
 import { AppFontFamilyControl } from './fonts/AppFontFamilyControl'
 import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import { DEFAULT_APP_FONT_FAMILY } from '../../../../../shared/constants'
+import { AppearanceTitlebarSetting } from './AppearanceTitlebarSetting'
 import {
   APPEARANCE_EDITOR_THEME_SETTING_ID,
   getCodeEditorThemeEntries,
@@ -98,7 +100,6 @@ export function AppearanceInterfaceSection({
   const systemTrayEntry = getSystemTrayEntries({ showSystemTray: true })[0]
   const themeEntry = getThemeEntries()[0]
   const themeLabel = t('auto.components.settings.AppearancePane.932ff1fbff', 'Theme')
-  const titlebarEntry = getTitlebarEntries()[0]
   const typographyEntry = getTypographyEntries()[0]
   const zoomEntry = getZoomEntries()[0]
   const reduceVisualEffectsEntry = getReduceVisualEffectsEntries()[0]
@@ -292,38 +293,23 @@ export function AppearanceInterfaceSection({
       </SearchableSetting>
 
       {showAdvanced ? (
-        <SettingsGroupDisclosure>
-          <SearchableSetting
-            title={t('auto.components.settings.AppearancePane.8063dd3b6b', 'Titlebar app name')}
-            description={titlebarEntry?.description}
-            keywords={titlebarEntry?.keywords ?? ['titlebar', 'orca', 'app', 'name']}
-          >
-            <SettingsSwitchRow
-              label={t('auto.components.settings.AppearancePane.8063dd3b6b', 'Titlebar app name')}
-              checked={settings.showTitlebarAppName}
-              onChange={() =>
-                updateSettings({ showTitlebarAppName: !settings.showTitlebarAppName })
-              }
+        <AppearanceAdvancedDisclosure showTopBorder={false}>
+          <div className="divide-y divide-border/40">
+            <AppearanceTitlebarSetting
+              settings={settings}
+              updateSettings={updateSettings}
+              isDesktopMac={isDesktopMac}
             />
-          </SearchableSetting>
 
-          <ReduceVisualEffectsSetting
-            entry={reduceVisualEffectsEntry}
-            enabled={settings.reduceVisualEffects === true}
-            updateSettings={updateSettings}
-          />
+            <ReduceVisualEffectsSetting
+              entry={reduceVisualEffectsEntry}
+              enabled={settings.reduceVisualEffects === true}
+              updateSettings={updateSettings}
+            />
 
-          {isDesktopWindows ? (
-            <SearchableSetting
-              title={t(
-                'auto.components.settings.AppearancePane.95a5581f66',
-                'Minimize to tray on close'
-              )}
-              description={systemTrayEntry?.description}
-              keywords={systemTrayEntry?.keywords ?? ['tray', 'minimize', 'close']}
-            >
-              <SettingsSwitchRow
-                label={t(
+            {isDesktopWindows ? (
+              <SearchableSetting
+                title={t(
                   'auto.components.settings.AppearancePane.95a5581f66',
                   'Minimize to tray on close'
                 )}

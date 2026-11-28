@@ -1,17 +1,14 @@
-import { normalizeAgentDefaultSurface } from '../../../../shared/native-chat/settings/native-chat-providers'
-import { normalizeUsageLimitAutoContinueDefaultOn } from '../../../../shared/native-chat/settings/native-chat-usage-limit-auto-continue'
-import { normalizeNativeChatAppearanceSettings } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
-import { getDefaultVoiceSettings } from '../../../../shared/orca-profiles/constants'
-import { normalizePRBotAuthorOverrides } from '../../../../shared/source-control/review-comments/pr-bot-author-overrides'
-import { normalizeGiteaApiBaseUrlSetting } from '../../../../shared/source-control/gitea-settings'
-import { normalizeNewTabMenuLayout } from '../../../../shared/new-tab-menu/new-tab-menu-layout'
-import { normalizeTerminalQuickCommands } from '../../../../shared/terminal/quick-commands/terminal-quick-commands'
-import { normalizeOpenInApplications } from '../../../../shared/editor/launch/open-in-applications'
-
-import { normalizeTerminalShortcutPolicy } from '../../../../shared/keybindings/effective'
-import { normalizeAppIconId } from '../../../../shared/app-lifecycle/identity/app-icon'
-import { normalizeTerminalCustomThemes } from '../../../../shared/terminal-themes/terminal-custom-themes'
-import { normalizePluginOwnedSettings } from '../../../../shared/plugins/capabilities/plugin-owned-settings'
+import { normalizeAgentDefaultSurface } from '../../../shared/native-chat/native-chat-providers'
+import { normalizeNativeChatAppearanceSettings } from '../../../shared/native-chat/native-chat-appearance-settings'
+import { getDefaultVoiceSettings } from '../../../shared/constants'
+import { normalizePRBotAuthorOverrides } from '../../../shared/source-control/review-comments/pr-bot-author-overrides'
+import { normalizeTerminalQuickCommands } from '../../../shared/terminal/quick-commands/terminal-quick-commands'
+import { normalizeOpenInApplications } from '../../../shared/open-in-applications'
+import { normalizeTerminalShortcutPolicy } from '../../../shared/keybindings'
+import { normalizeAppIconId } from '../../../shared/app-icon'
+import { normalizeTitlebarAppName } from '../../../shared/titlebar-app-name'
+import { normalizeTerminalCustomThemes } from '../../../shared/terminal-themes/terminal-custom-themes'
+import { normalizePluginOwnedSettings } from '../../../shared/plugins/capabilities/plugin-owned-settings'
 import {
   hasLegacyMatchTerminalSidebar,
   syncLegacyMatchTerminalSidebar
@@ -182,6 +179,7 @@ export function normalizeLoadedGlobalSettings(
       hasLegacyMatchTerminalSidebar(matchTerminalSidebarInputs)
     ),
     appIcon: normalizeAppIconId(parsed.settings?.appIcon),
+    titlebarAppName: normalizeTitlebarAppName(parsed.settings?.titlebarAppName),
     mobilePairingCustomAddress,
     mobilePairingCustomAddresses,
     machineName: normalizeMachineName(parsed.settings?.machineName),

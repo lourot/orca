@@ -221,8 +221,8 @@ export const getTitlebarEntries = createLocalizedCatalog((): SettingsSearchEntry
   {
     title: translate('auto.components.settings.appearance.search.fb2353b8dd', 'Titlebar app name'),
     description: translate(
-      'auto.components.settings.appearance.search.18b4c4c30b',
-      'Show Orca in the titlebar.'
+      'settings.appearance.titlebarAppName.searchDescription',
+      'Choose what name to show next to the sidebar toggle.'
     ),
     keywords: [
       ...translateSearchKeyword(
