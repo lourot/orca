@@ -7,6 +7,7 @@ import { requestVirtualizedScrollAnchorRecord } from '@/hooks/requestVirtualized
 import { showTerminalShortcutCaptureNotification } from '@/lib/terminal-shortcut-capture-notification'
 import { shouldShowWorktreeHistoryControls } from '../lib/titlebar-worktree-history-controls'
 import { TOGGLE_WORKSPACE_BOARD_EVENT } from '../components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
+import { projectWorktreeParentsFromState } from '@/components/sidebar/project-worktree-parents-from-state'
 import {
   getRenderedLineageChipKeys,
   resolveChildWorkspacesToggleGroupKey
@@ -172,7 +173,9 @@ export function createAppCommandHandlers(
         }
         const groupKey = resolveChildWorkspacesToggleGroupKey(
           store,
-          getRenderedLineageChipKeys(store)
+          getRenderedLineageChipKeys(store),
+          undefined,
+          projectWorktreeParentsFromState(store)
         )
         if (!groupKey) {
           return false

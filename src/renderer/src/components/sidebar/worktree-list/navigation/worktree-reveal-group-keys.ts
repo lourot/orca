@@ -18,6 +18,8 @@ import type {
 } from '../../../../../../shared/sidebar-list/row-types'
 import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
 import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
+import { buildProjectWorktreeParents } from '../../project-worktree-parents'
+import { readProjectBaseRefCatalog } from '../../project-base-ref-catalog'
 
 export function getWorktreeRevealCollapsedGroupKeys(args: {
   occurrencePlan?: WorktreeOccurrencePlan<Worktree>
@@ -55,6 +57,17 @@ export function getWorktreeRevealCollapsedGroupKeys(args: {
       lineageById: { ...args.worktreeLineageById },
       worktreeMap: new Map(args.worktrees.map((row) => [row.id, row])),
       nestLineage: true,
+      projectParents:
+        args.groupBy === 'repo'
+          ? buildProjectWorktreeParents({
+              worktrees: args.worktrees,
+              repos: [...args.repoMap.values()],
+              lineageById: args.worktreeLineageById,
+              projectGrouping: args.projectGrouping,
+              defaultHostId: args.defaultHostId,
+              ...readProjectBaseRefCatalog()
+            })
+          : undefined,
       projectGroups: args.projectGroups,
       placeholderRepoIds: new Set(),
       importedWorktreesByRepo: new Map(),
@@ -73,7 +86,7 @@ export function getWorktreeRevealCollapsedGroupKeys(args: {
   const keys = [`host:${hostId}`]
   let ancestor = occurrence.parent
   while (ancestor) {
-    keys.push(getWorktreeLineageGroupKey(ancestor.row))
+    keys.push(ancestor.childGroupKey ?? getWorktreeLineageGroupKey(ancestor.row))
     ancestor = ancestor.parent
   }
   let path: typeof occurrence.sectionPath | undefined = occurrence.sectionPath

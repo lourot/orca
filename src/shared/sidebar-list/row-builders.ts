@@ -85,8 +85,8 @@ export function appendWorktreeRows(
       childIdsByParent.set(occurrence.parent.key, children)
     }
   }
-  const occurrences = getExpandedWorktreeOccurrences(sectionOccurrences, (worktree) =>
-    options.collapsedGroups.has(getWorktreeLineageGroupKey(worktree))
+  const occurrences = getExpandedWorktreeOccurrences(sectionOccurrences, (worktree, occurrence) =>
+    options.collapsedGroups.has(occurrence.childGroupKey ?? getWorktreeLineageGroupKey(worktree))
   )
   for (const occurrence of occurrences) {
     const worktree = occurrence.row
@@ -108,8 +108,10 @@ export function appendWorktreeRows(
         options.hostContextLabelByRepoId?.get(worktree.repoId),
       ...(occurrence.childCount > 0
         ? {
-            lineageGroupKey: getWorktreeLineageGroupKey(worktree),
-            lineageCollapsed: options.collapsedGroups.has(getWorktreeLineageGroupKey(worktree))
+            lineageGroupKey: occurrence.childGroupKey ?? getWorktreeLineageGroupKey(worktree),
+            lineageCollapsed: options.collapsedGroups.has(
+              occurrence.childGroupKey ?? getWorktreeLineageGroupKey(worktree)
+            )
           }
         : {})
     })

@@ -21,6 +21,7 @@ export type VisibleSidebarWorktreeInputs = {
   worktreeLineageById: Record<string, WorktreeLineage>
   filterRepoIds: readonly string[]
   injectLineageAncestors?: boolean
+  displayParents?: ReadonlyMap<string, Worktree>
   preserveLineageParentOrder?: boolean
   forcedVisibleWorktreeIds?: readonly string[]
   /** The sidebar's typed project/tag/title filter (workspace-project-query.ts); never persisted. */
@@ -40,6 +41,7 @@ export function selectVisibleSidebarWorktrees({
   worktreeLineageById,
   filterRepoIds,
   injectLineageAncestors,
+  displayParents,
   preserveLineageParentOrder,
   forcedVisibleWorktreeIds,
   projectQuery,
@@ -77,7 +79,13 @@ export function selectVisibleSidebarWorktrees({
 
   // Append unranked/new rows until the next sortEpoch. Manual placement follows the parent, even if a hidden child ranks higher.
   if (injectLineageAncestors !== false && preserveLineageParentOrder) {
-    all = addVisibleLineageAncestors(all, ancestorByIdentity, worktreeLineageById, selectedRepoIds)
+    all = addVisibleLineageAncestors(
+      all,
+      ancestorByIdentity,
+      worktreeLineageById,
+      selectedRepoIds,
+      displayParents
+    )
   }
   all = all
     .map((worktree) => ({ worktree, rank: rankOf(worktree) ?? Infinity }))
@@ -86,19 +94,27 @@ export function selectVisibleSidebarWorktrees({
 
   return injectLineageAncestors === false || preserveLineageParentOrder
     ? all
-    : addVisibleLineageAncestors(all, ancestorByIdentity, worktreeLineageById, selectedRepoIds)
+    : addVisibleLineageAncestors(
+        all,
+        ancestorByIdentity,
+        worktreeLineageById,
+        selectedRepoIds,
+        displayParents
+      )
 }
 
 function addVisibleLineageAncestors(
   worktrees: Worktree[],
   ancestorByIdentity: ReadonlyMap<string, Worktree>,
   lineageById: Record<string, WorktreeLineage>,
-  selectedRepoIds: ReadonlySet<string> | null
+  selectedRepoIds: ReadonlySet<string> | null,
+  displayParents?: ReadonlyMap<string, Worktree>
 ): Worktree[] {
   const result: Worktree[] = []
   const included = new Set<string>()
   // Use the same parent for ancestor injection and nesting.
-  const parentByIdentity = getSidebarLineageParentsByIdentity(lineageById, ancestorByIdentity)
+  const parentByIdentity =
+    displayParents ?? getSidebarLineageParentsByIdentity(lineageById, ancestorByIdentity)
 
   const addWithAncestors = (worktree: Worktree): void => {
     const identity = getWorktreeHostIdentity(worktree)
@@ -107,7 +123,11 @@ function addVisibleLineageAncestors(
     }
     const parent = parentByIdentity.get(identity)
     // Repository filters are hard boundaries; ordinary filters may retain ancestors.
-    if (parent && (!selectedRepoIds || selectedRepoIds.has(parent.repoId))) {
+    if (
+      parent &&
+      ancestorByIdentity.has(getWorktreeHostIdentity(parent)) &&
+      (!selectedRepoIds || selectedRepoIds.has(parent.repoId))
+    ) {
       addWithAncestors(parent)
     }
     if (!included.has(identity)) {

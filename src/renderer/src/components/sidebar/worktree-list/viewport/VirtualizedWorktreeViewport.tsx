@@ -136,6 +136,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
 
   const session = useWorktreeDragSession({ rows, scrollRef })
   const lineageDrop = useWorktreeLineageDropCommit({
+    disabled: groupBy === 'repo',
     repoMap,
     worktreeMap,
     worktreeLineageById,

@@ -23,6 +23,7 @@ export function buildRenderableRows(rows: HostSectionRow[]): RenderRow[] {
     const row = rows[index]
     if (
       !isWorktreeItemRow(row) ||
+      row.occurrence?.childGroupKey?.startsWith('project-tree:') ||
       row.lineageChildCount === 0 ||
       row.lineageCollapsed ||
       rows[index + 1]?.type !== 'item' ||
@@ -44,7 +45,7 @@ export function buildRenderableRows(rows: HostSectionRow[]): RenderRow[] {
     }
     renderRows.push({
       type: 'lineage-group',
-      key: `${row.sectionKey}:${getWorktreeLineageGroupKey(row.worktree)}`,
+      key: `${row.sectionKey}:${row.lineageGroupKey ?? getWorktreeLineageGroupKey(row.worktree)}`,
       rows: groupRows
     })
     index = cursor - 1

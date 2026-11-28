@@ -18,6 +18,7 @@ import {
   getWorktreeLineageAncestors
 } from '../../../../../../shared/sidebar-list/worktree-lineage-projection'
 import { selectWorktreesByRepo } from '@/store/workspace-record-selectors'
+import { projectWorktreeParentsFromState } from './project-worktree-parents-from-state'
 
 type ChildWorkspacesToggleState = Pick<
   AppState,
@@ -66,15 +67,25 @@ function getParentWorktree(
 export function resolveChildWorkspacesToggleGroupKey(
   state: ChildWorkspacesToggleState,
   renderedChipKeys: ReadonlySet<string>,
-  doc: HoverDocument = document
+  doc: HoverDocument = document,
+  projectParents?: ReadonlyMap<string, Worktree>
 ): string | null {
   const target = resolveTargetWorktree(state, doc)
   if (!target || target.isArchived) {
     return null
   }
-  const ownKey = getWorktreeLineageGroupKey(target)
-  if (renderedChipKeys.has(ownKey)) {
-    return ownKey
+  for (const ownKey of [
+    `project-tree:${getWorktreeHostIdentity(target)}`,
+    getWorktreeLineageGroupKey(target)
+  ]) {
+    if (renderedChipKeys.has(ownKey)) {
+      return ownKey
+    }
+  }
+  const displayParent = projectParents?.get(getWorktreeHostIdentity(target))
+  const displayKey = displayParent ? `project-tree:${getWorktreeHostIdentity(displayParent)}` : null
+  if (displayKey && renderedChipKeys.has(displayKey)) {
+    return displayKey
   }
   const parent = getParentWorktree(state, target)
   const parentKey = parent ? getWorktreeLineageGroupKey(parent) : null
@@ -89,15 +100,14 @@ export function getRenderedLineageChipKeys(state: AppState): Set<string> {
       publishedTargets.flatMap((target) => (target.lineageGroupKey ? [target.lineageGroupKey] : []))
     )
   }
-  const visibleWorktrees = computeVisibleWorktrees(
-    selectWorktreesByRepo(state),
-    [],
-    buildVisibleWorktreeOptionsFromState(
+  const visibleWorktrees = computeVisibleWorktrees(selectWorktreesByRepo(state), [], {
+    ...buildVisibleWorktreeOptionsFromState(
       state,
       getRepoMapFromState(state),
       selectSidebarActivityWorkspaceKeys(state)
-    )
-  )
+    ),
+    displayParents: projectWorktreeParentsFromState(state)
+  })
   const keys = new Set<string>()
   for (const row of computeRenderedSidebarRows(state, visibleWorktrees)) {
     if (row.type === 'item' && row.lineageGroupKey && row.lineageChildCount > 0) {

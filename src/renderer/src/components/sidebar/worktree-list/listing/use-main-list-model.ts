@@ -9,12 +9,9 @@ import {
 } from '@/lib/sidebar-pending-layer'
 import { useSidebarListSession } from '@/lib/sidebar-list-session'
 import { readEndedCreations, subscribeEndedCreations } from '@/lib/sidebar-ended-creations'
-import '../../../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import { getFolderWorkspaceHostId } from '../../../../../../shared/folder-workspaces/folder-workspace-host-id'
-import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import {
   getLocalExecutionHostLabel,
-  parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host'
 import { getHostDisplayLabelOverrides } from '../../../../../../shared/host-setting-overrides'
@@ -34,7 +31,6 @@ import {
 } from '../../../../../../shared/sidebar-list/host-filtering'
 import { mergeDraggedHostSectionOrder } from '../../../../../../shared/sidebar-list/host-section-order'
 import type { HostSectionRow } from '../../../../../../shared/sidebar-list/host-section-rows'
-import type { Worktree } from '../../../../../../shared/worktree/types'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { sidebarWorkspaceRowFilters } from '../controls/sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
@@ -46,30 +42,18 @@ import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useOrderHeldWhileEngaged, useProjectRecencyHeldWhileEngaged } from './use-order-hold'
 import { useReusedArrayIdentity } from './use-reused-array-identity'
+import { useProjectWorktreeParents } from '../../use-project-worktree-parents'
+import { folderRecordKey, windowRecordOf, windowFolderRecordOf } from './sidebar-window-records'
 import { buildSidebarQuickFilter } from '../../sidebar-quick-filter'
 
 // The window renders its own collapse, so planning never re-runs on a toggle.
 const PLANNED_UNCOLLAPSED: ReadonlySet<string> = new Set()
 
-function folderRecordKey(id: string, hostId: string | null | undefined): string {
-  return `${parseExecutionHostId(hostId)?.id ?? ''}\0${id}`
-}
-
-// Main's rows answer for the list; the window's own records answer for what a card shows.
-function windowRecordOf(records: ReadonlyMap<string, Worktree>, worktree: Worktree): Worktree {
-  return records.get(getWorktreeHostIdentity(worktree)) ?? worktree
-}
-
-function windowFolderRecordOf(
-  records: ReadonlyMap<string, FolderWorkspace>,
-  folder: FolderWorkspace
-): FolderWorkspace {
-  return records.get(folderRecordKey(folder.id, folder.executionHostId)) ?? folder
-}
-
 /** Use the phone’s builder over main’s domains, adding desktop state and pending writes; cards read window records. */
 export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarListModel {
+  const { folderWorkspaces } = args
   const { filterState, sortBy, groupBy, repos, defaultHostId, settings } = args
+  const projectParents = useProjectWorktreeParents(args)
   useSidebarListSession()
   const feed = useDesktopSidebarFeed()
   const pending = useSyncExternalStore(subscribeSidebarPendingLayer, readSidebarPendingLayer)
@@ -161,6 +145,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
   const planned = useMemo(
     () =>
       planSidebarFeedRows(domains, index, catalog, view, rankedIds, {
+        projectParents,
         matchesQuickFilter: buildSidebarQuickFilter({
           filterState,
           repos: catalog.repos,
@@ -178,6 +163,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       }),
     [
       domains,
+      projectParents,
       args.matchesActivity,
       filterState,
       index,
@@ -198,12 +184,12 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
   const folderByKey = useMemo(
     () =>
       new Map(
-        args.folderWorkspaces.map((folder) => [
+        folderWorkspaces.map((folder) => [
           folderRecordKey(folder.id, getFolderWorkspaceHostId(folder, args.projectGroups)),
           folder
         ])
       ),
-    [args.folderWorkspaces, args.projectGroups]
+    [folderWorkspaces, args.projectGroups]
   )
   const visibleWorktrees = useReusedArrayIdentity(
     useMemo(

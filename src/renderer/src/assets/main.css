@@ -1487,6 +1487,11 @@ html.native-shell .app-layout {
   transition: width 200ms ease;
 }
 
+:where([data-worktree-sidebar]) .worktree-sidebar-card-hover {
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 2%, var(--worktree-sidebar));
+  border-color: color-mix(in srgb, var(--worktree-sidebar-border) 20%, transparent);
+}
+
 /* Light sidebar-accent/40 disappears on the panel; lift nested hover without overpowering workspace cards. */
 .worktree-sidebar-card-hover:hover {
   background: color-mix(in srgb, var(--sidebar-foreground) 4%, transparent);

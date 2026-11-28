@@ -36,7 +36,7 @@ Tokens pair a **surface** with a **foreground** that meets contrast on it; alway
 - `border` = all hairlines; `ring` = focus-visible outlines and selection halos, not persistent decoration.
 - `sidebar*` only inside the worktree sidebar; `editor-surface` for Monaco/markdown editor panes, not app chrome.
 - `--git-decoration-*` only for git status, never other state.
-- **List rows:** idle transparent; hover `bg-accent` (`bg-sidebar-accent` in the sidebar); cmdk keyboard selection must not rely on flat `bg-accent` on light popovers/dialogs — use the `.jump-palette-item[data-selected='true']` recipe in `main.css`; the persistent current row is `bg-accent` plus `data-current="true"`. Never invent a "selected" color.
+- **List rows:** idle transparent, except sidebar workspace cards use a barely visible 2% foreground wash and a 20% sidebar-border outline; hover `bg-accent` (`bg-sidebar-accent` in the sidebar); cmdk keyboard selection must not rely on flat `bg-accent` on light popovers/dialogs — use the `.jump-palette-item[data-selected='true']` recipe in `main.css`; the persistent current row is `bg-accent` plus `data-current="true"`. Never invent a "selected" color.
 
 ## Typography
 

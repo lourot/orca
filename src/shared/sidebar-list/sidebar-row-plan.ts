@@ -5,7 +5,7 @@ import type { ProjectOrderBy } from '../ui-chrome-types'
 import type { WorktreeLineage } from '../worktree/lineage-types'
 import type { WorkspaceStatusDefinition, Worktree } from '../worktree/types'
 import type { ExecutionHostId } from '../execution-host'
-import { ALL_GROUP_KEY, PINNED_GROUP_KEY } from './group-keys'
+import { ALL_GROUP_KEY, PINNED_GROUP_KEY, getWorktreeLineageGroupKey } from './group-keys'
 import { appendOrderedGroups, type SectionAppendContext } from './group-sections'
 
 import {
@@ -75,6 +75,7 @@ export type SidebarRowPlanInputs = {
   lineageById: Record<string, WorktreeLineage>
   worktreeMap: Map<string, Worktree>
   nestLineage: boolean
+  projectParents?: ReadonlyMap<string, Worktree>
   projectGroups: readonly ProjectGroup[]
   placeholderRepoIds: ReadonlySet<string>
   importedWorktreesByRepo: ReadonlyMap<string, ImportedWorktreesCardCandidate>
@@ -138,6 +139,21 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     owningSectionOf: (worktree) =>
       getProjectGroupingForRepo(worktree.repoId, repoMap, projectIndex),
     projectIdOf: (worktree) => worktree.repoId,
+    ...(inputs.projectParents && groupBy === 'repo'
+      ? {
+          naturalChildrenByParentIdentity: getSidebarLineageChildren(
+            worktrees,
+            lineageById,
+            worktreeMap,
+            filterRepoIds,
+            inputs.projectParents
+          ),
+          childGroupKeyOf: (row: Worktree, section: SidebarOccurrenceSection) =>
+            section.placement === 'pinned'
+              ? getWorktreeLineageGroupKey(row)
+              : `project-tree:${getWorktreeHostIdentity(row)}`
+        }
+      : {}),
     sectionsOf: ({ pinned, natural, displayRootByIdentity }) => {
       const groups: OrderedGroupEntry[] =
         groupBy === 'none'

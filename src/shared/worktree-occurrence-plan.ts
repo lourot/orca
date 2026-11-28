@@ -15,6 +15,7 @@ export type WorktreeOccurrence<Row> = {
   parent?: WorktreeOccurrence<Row>
   depth: number
   childCount: number
+  childGroupKey?: string
   isLastChild: boolean
   showProjectName: boolean
 }
@@ -43,6 +44,7 @@ export function getLineagePlacementRows<Row>(args: {
   identityOf: (row: Row) => string
   isPinned: (row: Row) => boolean
   duplicatePinned: boolean
+  naturalChildrenByParentIdentity?: ReadonlyMap<string, readonly Row[]>
 }): LineagePlacementRows<Row> {
   const { rows, childrenByParentIdentity, identityOf } = args
   const pinnedPlacement = getVisibleLineagePlacement(
@@ -59,7 +61,11 @@ export function getLineagePlacementRows<Row>(args: {
   return {
     pinned,
     natural,
-    displayRootByIdentity: getTopVisibleLineageRoots(natural, childrenByParentIdentity, identityOf)
+    displayRootByIdentity: getTopVisibleLineageRoots(
+      natural,
+      args.naturalChildrenByParentIdentity ?? childrenByParentIdentity,
+      identityOf
+    )
   }
 }
 
@@ -76,21 +82,28 @@ export function buildWorktreeOccurrencePlan<
   sectionsOf: (placement: LineagePlacementRows<Row>) => readonly Section[]
   owningSectionOf?: (row: Row) => { key: string; label: string }
   projectIdOf?: (row: Row) => string
+  naturalChildrenByParentIdentity?: ReadonlyMap<string, readonly Row[]>
+  childGroupKeyOf?: (row: Row, section: Section) => string
 }): WorktreeOccurrencePlan<Row> & { sections: readonly Section[] } {
   const { identityOf, childrenByParentIdentity } = args
   const ownerByIdentity = new Map(
     args.rows.map((row) => [identityOf(row), args.owningSectionOf?.(row)])
   )
   const sections = args.sectionsOf(getLineagePlacementRows(args))
-  const parentByIdentity = new Map<string, string>()
-  for (const [parent, children] of childrenByParentIdentity) {
-    for (const child of children) {
-      parentByIdentity.set(identityOf(child), parent)
-    }
-  }
   const bySection = new Map<string, WorktreeOccurrence<Row>[]>()
   const preferredByIdentity = new Map<string, WorktreeOccurrence<Row>>()
+  const indexParents = (graph: ReadonlyMap<string, readonly Row[]>) =>
+    new Map(
+      [...graph].flatMap(([parent, children]) =>
+        children.map((child) => [identityOf(child), parent] as const)
+      )
+    )
+  const lineageParents = indexParents(childrenByParentIdentity)
+  const naturalParents = args.naturalChildrenByParentIdentity
+    ? indexParents(args.naturalChildrenByParentIdentity)
+    : lineageParents
   for (const section of sections) {
+    const parentByIdentity = section.placement === 'pinned' ? lineageParents : naturalParents
     const sectionPath = section.revealPath ?? { key: section.key }
     const members = new Set(section.items.map(identityOf))
     const children = new Map<string, Row[]>()
@@ -131,6 +144,9 @@ export function buildWorktreeOccurrencePlan<
           parent: next.parent,
           depth: next.parent ? next.parent.depth + 1 : 0,
           childCount: descendants.length,
+          ...(args.childGroupKeyOf
+            ? { childGroupKey: args.childGroupKeyOf(next.row, section) }
+            : {}),
           isLastChild: next.isLastChild,
           showProjectName:
             next.parent !== undefined &&
@@ -169,7 +185,7 @@ export function buildWorktreeOccurrencePlan<
 /** Collapse only removes occurrences; it never changes their parent or section. */
 export function getExpandedWorktreeOccurrences<Row>(
   occurrences: readonly WorktreeOccurrence<Row>[],
-  isCollapsed: (row: Row) => boolean
+  isCollapsed: (row: Row, occurrence: WorktreeOccurrence<Row>) => boolean
 ): WorktreeOccurrence<Row>[] {
   const result: WorktreeOccurrence<Row>[] = []
   let hiddenBelowDepth = Infinity
@@ -179,7 +195,7 @@ export function getExpandedWorktreeOccurrences<Row>(
     }
     hiddenBelowDepth = Infinity
     result.push(occurrence)
-    if (isCollapsed(occurrence.row)) {
+    if (isCollapsed(occurrence.row, occurrence)) {
       hiddenBelowDepth = occurrence.depth
     }
   }

@@ -1,3 +1,4 @@
+import { useProjectWorktreeParents } from '../../use-project-worktree-parents'
 import { sidebarHasLabelFilter } from '../../sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
@@ -9,12 +10,14 @@ import { useVisibleSidebarWorktrees } from './use-visible-worktrees'
 
 export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarListModel {
   const { filterState, sortBy, repoMap, repos, defaultHostId } = args
+  const projectParents = useProjectWorktreeParents(args)
   const sortedIds = useOrderHeldWhileEngaged(
     useSidebarWorktreeSortOrder({ repoMap, sortBy }),
     sortBy
   )
   const { visibleWorktrees, pairedDeviceIdsByEnvironment } = useVisibleSidebarWorktrees({
     filterState,
+    projectParents,
     sortBy,
     sortedIds,
     repoMap,
@@ -41,6 +44,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     visibleWorktrees: labelFilterActive ? visibleWorktrees : undefined
   })
   const rowModel = useSidebarSectionRows({
+    projectParents,
     groupBy: args.groupBy,
     sortBy: args.sortBy,
     projectOrderBy: args.projectOrderBy,

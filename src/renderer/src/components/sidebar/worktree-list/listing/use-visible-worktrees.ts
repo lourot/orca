@@ -54,6 +54,7 @@ function createSidebarPairedDeviceIdsSelector(enabled: boolean) {
 export function useVisibleSidebarWorktrees(args: {
   filterState: SidebarWorktreeFilters['filterState']
   sortBy: SortBy
+  projectParents?: ReadonlyMap<string, Worktree>
   sortedIds: string[]
   repoMap: Map<string, Repo>
   worktreeLineageById: Record<string, WorktreeLineage>
@@ -153,6 +154,7 @@ export function useVisibleSidebarWorktrees(args: {
       visibleWorkspaceHostIds,
       defaultHostId,
       worktreeLineageById,
+      displayParents: args.projectParents,
       preserveLineageParentOrder: sortBy === 'manual',
       // Both sorts rank by host identity (use-sort-order.ts).
       sortedByHostIdentity: true,
@@ -163,6 +165,7 @@ export function useVisibleSidebarWorktrees(args: {
   }, [
     args.agentSendTargetWorktreeId,
     args.matchesActivity,
+    args.projectParents,
     worktreeIdsWithLiveAgent,
     sleepingSweepExemptWorktreeIds,
     filterRepoIds,

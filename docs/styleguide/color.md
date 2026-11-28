@@ -38,7 +38,7 @@ Diff hunks (line, changed-character and gutter tints in chat diffs and Monaco's 
 
 A common point of drift. Use these conventions for any list-style row (worktrees, command palette items, settings nav):
 
-- **Idle:** transparent background.
+- **Idle:** transparent background, except sidebar workspace cards use a 2% sidebar-foreground wash over the sidebar surface and a 20% sidebar-border outline.
 - **Hover:** `bg-accent` (in the worktree sidebar, `bg-sidebar-accent`).
 - **Keyboard-selected (cmdk highlight):** do **not** rely on flat `bg-accent` alone on light popover/dialog surfaces — light `--accent` is nearly identical to `--background`, so the cursor vanishes. Use the jump-palette recipe in `main.css` (`.jump-palette-item[data-selected='true']`): `color-mix` foreground into background plus an inset ring. Expose the mix as `--jump-palette-selection-surface` when nested cutouts (status pips) must match. The `data-selected` attribute is set by `cmdk` automatically.
 - **Persistent "current" / "active" row** (e.g. the worktree the user is viewing): also `bg-accent`, _plus_ a `data-current="true"` attribute so CSS or future styling can distinguish it from the cmdk highlight.

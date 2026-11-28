@@ -177,29 +177,35 @@ describe('collectCollapsedGroupKeysHidingWorkspace', () => {
     expect(keys).toEqual(['host:local'])
   })
 
-  it('returns collapsed lineage ancestor keys', () => {
-    const parent = makeWorktree({ id: 'parent-1', instanceId: 'parent-instance' })
-    const child = makeWorktree({ id: 'child-1', instanceId: 'child-instance' })
-    const lineage: WorktreeLineage = {
-      worktreeId: child.id,
-      worktreeInstanceId: 'child-instance',
-      parentWorktreeId: parent.id,
-      parentWorktreeInstanceId: 'parent-instance',
-      origin: 'cli',
-      capture: { source: 'explicit-cli-flag', confidence: 'explicit' },
-      createdAt: 1
-    }
-    const keys = collectCollapsedGroupKeysHidingWorkspace(
-      makeInputs({
-        worktrees: [parent, child],
-        worktreeLineageById: { [child.id]: lineage },
-        collapsedGroups: new Set([getLineageGroupKey(parent.id)])
-      }),
-      child.id
-    )
+  it.each(['none', 'repo'] as const)(
+    'returns collapsed ancestor keys for %s grouping',
+    (groupBy) => {
+      const parent = makeWorktree({ id: 'parent-1', instanceId: 'parent-instance' })
+      const child = makeWorktree({ id: 'child-1', instanceId: 'child-instance' })
+      const lineage: WorktreeLineage = {
+        worktreeId: child.id,
+        worktreeInstanceId: 'child-instance',
+        parentWorktreeId: parent.id,
+        parentWorktreeInstanceId: 'parent-instance',
+        origin: 'cli',
+        capture: { source: 'explicit-cli-flag', confidence: 'explicit' },
+        createdAt: 1
+      }
+      const collapseKey =
+        groupBy === 'repo' ? `project-tree:|${parent.id}` : getLineageGroupKey(parent.id)
+      const keys = collectCollapsedGroupKeysHidingWorkspace(
+        makeInputs({
+          groupBy,
+          worktrees: [parent, child],
+          worktreeLineageById: { [child.id]: lineage },
+          collapsedGroups: new Set([collapseKey])
+        }),
+        child.id
+      )
 
-    expect(keys).toEqual([getLineageGroupKey(parent.id)])
-  })
+      expect(keys).toEqual([collapseKey])
+    }
+  )
 
   it('returns the pinned section key instead of group keys under single-location pinning', () => {
     const group = makeProjectGroup({ id: 'group-1' })

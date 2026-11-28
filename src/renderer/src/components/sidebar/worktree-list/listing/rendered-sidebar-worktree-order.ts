@@ -1,3 +1,4 @@
+import { projectWorktreeParentsFromState } from '../../project-worktree-parents-from-state'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { AppState } from '@/store/types'
 import { getHostDisplayLabelOverrides } from '../../../../../../shared/host-setting-overrides'
@@ -32,7 +33,7 @@ import {
 } from '../../../../../../shared/sidebar-list/host-filtering'
 import { selectFolderWorkspaces } from '@/store/workspace-record-selectors'
 import { selectWorkspaceBoardStatuses } from '@/store/host-workspace-status-columns'
-import { filterFolderWorkspacesByColoredProject } from './colored-project-filter'
+import { filterFolderWorkspacesByColoredProject } from '../../colored-project-filter'
 
 const EMPTY_REPO_ID_SET: ReadonlySet<string> = Object.freeze(new Set<string>())
 const EMPTY_IMPORTED_BY_REPO: ReadonlyMap<string, ImportedWorktreesCardCandidate> = new Map()
@@ -83,6 +84,7 @@ export function computeRenderedSidebarRows(
       ? new Map(visibleWorktrees.map((worktree) => [worktree.id, worktree]))
       : getWorktreeMapFromState(state),
     nestLineage: true,
+    projectParents: projectWorktreeParentsFromState(state),
     projectGroups: filterProjectGroupsForVisibleHosts(
       projectGroups,
       visibleHostIdSet,

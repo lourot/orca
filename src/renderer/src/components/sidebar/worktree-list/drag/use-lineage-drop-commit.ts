@@ -17,6 +17,7 @@ export type WorktreeLineageDropCommit = ReturnType<typeof useWorktreeLineageDrop
 
 export function useWorktreeLineageDropCommit(args: {
   repoMap: Map<string, Repo>
+  disabled?: boolean
   worktreeMap: Map<string, Worktree>
   worktreeLineageById: Record<string, WorktreeLineage>
   worktreeDragGroups: readonly WorktreeDragGroup[]
@@ -34,6 +35,9 @@ export function useWorktreeLineageDropCommit(args: {
       target: WorktreeSidebarLineageDropTarget,
       draggedIds: readonly string[]
     ): WorktreeSidebarLineageDropTarget => {
+      if (args.disabled) {
+        return { ...target, lineageParentId: null }
+      }
       const parentId = target.lineageParentId
       if (!parentId) {
         return target
@@ -58,7 +62,7 @@ export function useWorktreeLineageDropCommit(args: {
       })
       return canAssignAll ? target : { ...target, lineageParentId: null }
     },
-    [cyclicLineageIds, repoMap, worktreeLineageById, worktreeMap]
+    [args.disabled, cyclicLineageIds, repoMap, worktreeLineageById, worktreeMap]
   )
 
   const commitWorktreeLineageParentDrop = useCallback(
@@ -88,6 +92,9 @@ export function useWorktreeLineageDropCommit(args: {
 
   const clearReorderedWorktreeParents = useCallback(
     (unnestArgs: { draggedIds: readonly string[]; sourceGroupKey: string }) => {
+      if (args.disabled) {
+        return
+      }
       const sourceGroup = worktreeDragGroups.find(
         (group) => group.key === unnestArgs.sourceGroupKey
       )
@@ -108,7 +115,14 @@ export function useWorktreeLineageDropCommit(args: {
       // Why: dropping a nested card on a reorder line is the un-nest escape hatch; clear only the dragged children.
       void unnestWorktrees(ids, updateWorktreeLineage)
     },
-    [cyclicLineageIds, updateWorktreeLineage, worktreeDragGroups, worktreeLineageById, worktreeMap]
+    [
+      args.disabled,
+      cyclicLineageIds,
+      updateWorktreeLineage,
+      worktreeDragGroups,
+      worktreeLineageById,
+      worktreeMap
+    ]
   )
 
   return {

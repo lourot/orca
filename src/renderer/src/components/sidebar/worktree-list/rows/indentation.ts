@@ -1,4 +1,5 @@
 export const SIDEBAR_TREE_INDENT = 18
+export const PROJECT_TREE_INDENT = 40
 // Why: keeps project-grouped cards reading as children after the surface inset is subtracted.
 const PROJECT_WORKTREE_CARD_EXTRA_INDENT = 2
 // Why: seats full-row flush-card content under the group header; smaller pullback = more indent.
@@ -164,6 +165,25 @@ export function getNewCardStyleParentContentMarginLeft(contentIndent: number): n
   // Why: shallow rows hit the padding floor; finish with margin but never pass the inner edge.
   const rawMargin = -remainingShift
   return Math.max(-newInnerPadding, rawMargin)
+}
+
+/** Match the activity lane's center inside a flush card, including its border and padding. */
+export function getFlushWorktreeCardActivityCenter(
+  contentIndent: number,
+  newCardStyle: boolean
+): number {
+  const padding = Math.max(
+    FLUSH_CARD_MIN_CONTENT_INSET,
+    contentIndent -
+      FLUSH_CARD_CONTENT_PULLBACK -
+      (newCardStyle ? NEW_CARD_STYLE_STATUS_LANE_EXTRA_PULLBACK : 0)
+  )
+  return (
+    WORKTREE_CARD_SURFACE_MARGIN +
+    1 +
+    padding +
+    (newCardStyle ? getNewCardStyleParentContentMarginLeft(contentIndent) + 10 : 8)
+  )
 }
 
 export function getLineageChildrenInlineStyle(offset: number | string): {

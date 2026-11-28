@@ -20,11 +20,13 @@ export function getSidebarLineageChildren(
   worktrees: readonly Worktree[],
   lineageById: Readonly<Record<string, WorktreeLineage>>,
   worktreeMap: ReadonlyMap<string, Worktree>,
-  filterRepoIds: readonly string[] = []
+  filterRepoIds: readonly string[] = [],
+  displayParents?: ReadonlyMap<string, Worktree>
 ): Map<string, Worktree[]> {
   const rowsByIdentity = getSidebarLineageRowsByIdentity(worktrees, worktreeMap)
   const allowedRepoIds = filterRepoIds.length > 0 ? new Set(filterRepoIds) : null
-  const parentByIdentity = getSidebarLineageParentsByIdentity(lineageById, rowsByIdentity)
+  const parentByIdentity =
+    displayParents ?? getSidebarLineageParentsByIdentity(lineageById, rowsByIdentity)
   const childrenByParentIdentity = new Map<string, Worktree[]>()
   for (const [childIdentity, child] of rowsByIdentity) {
     const parent = parentByIdentity.get(childIdentity)

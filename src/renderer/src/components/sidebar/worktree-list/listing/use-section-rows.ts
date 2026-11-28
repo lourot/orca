@@ -169,6 +169,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
         lineageById: args.worktreeLineageById,
         worktreeMap: args.worktreeMap,
         nestLineage: true,
+        projectParents: args.projectParents,
         projectGroups: args.visibleProjectGroupsForRows,
         placeholderRepoIds,
         importedWorktreesByRepo: args.importedWorktreesByRepo,
@@ -184,6 +185,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     [
       args.groupBy,
       args.sortBy,
+      args.projectParents,
       worktrees,
       repoMap,
       repoOfWorktree,

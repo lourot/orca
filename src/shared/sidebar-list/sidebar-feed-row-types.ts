@@ -56,6 +56,7 @@ export type SidebarFeedRows = {
 /** What only the desktop window adds over the inputs: transient reveals and its own cards. */
 export type SidebarFeedWindowExtras = {
   matchesQuickFilter?: (worktree: Worktree) => boolean
+  projectParents?: ReadonlyMap<string, Worktree>
   forcedVisibleWorktreeIds?: readonly string[]
   importedWorktreesByRepo?: ReadonlyMap<string, ImportedWorktreesCardCandidate>
   newExternalWorktreesInboxByRepo?: ReadonlyMap<string, NewExternalWorktreesInboxCandidate>
