@@ -1,3 +1,4 @@
+import { BUNDLED_MAIN_DEPENDENCIES } from './config/build-plugins/main-bundled-dependencies'
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -36,8 +37,7 @@ import {
   RENDERER_CHUNK_SIZE_WARNING_LIMIT_KB
 } from './config/build-plugins/rollup-warning-filter'
 import { reactPluginOptions } from './config/build-plugins/react-compiler'
-import { BUNDLED_MAIN_DEPENDENCIES } from './config/build-plugins/bundled-main-dependencies'
-import { resolveBuildSourceCommit } from './config/scripts/build-identity/build-source-commit.mjs'
+import * as buildSource from './config/scripts/build-identity/build-source-commit.mjs'
 
 // Official CI alone injects ORCA_BUILD_IDENTITY (stable|rc) and ORCA_POSTHOG_WRITE_KEY secrets; other builds substitute literal null.
 // Compile-time substitution gates telemetry at module load without runtime env fallback; declarations live in src/types/build-constants.d.ts.
@@ -61,7 +61,7 @@ const DARK_BUILD_DEFINES = darkBuildDefinesWithFold()
 const LAYOUT_OWNER_FOLD_PLUGINS = layoutOwnerSwitchFoldPlugins()
 
 // Pin official skill installs to the bundled commit on every channel; main installs, renderer prints the command.
-const ORCA_BUILD_COMMIT_LITERAL = JSON.stringify(resolveBuildSourceCommit())
+const ORCA_BUILD_COMMIT_LITERAL = JSON.stringify(buildSource.resolveBuildSourceCommit())
 const packageManifest: unknown = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
 if (
   !packageManifest ||
@@ -268,6 +268,7 @@ export const electronViteConfig: UserConfig = {
     define: {
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
       ORCA_BUILD_VERSION: JSON.stringify(packageManifest.version),
+      ORCA_BUILD_CONTRIBUTION_DATE: JSON.stringify(buildSource.resolveBuildContributionDate()),
       ...DARK_BUILD_DEFINES
     },
     resolve: {
