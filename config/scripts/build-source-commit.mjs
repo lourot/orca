@@ -17,3 +17,24 @@ export function resolveBuildSourceCommit() {
   }
   return commit
 }
+
+/** Returns the latest non-temp first-parent commit's recorded date, when Git is available. */
+export function resolveBuildContributionDate(cwd = process.cwd()) {
+  try {
+    const date = execFileSync(
+      'git',
+      ['log', '-1', '--first-parent', '--invert-grep', '--grep=^temp:', '--format=%cs'],
+      {
+        cwd,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        timeout: 2000,
+        windowsHide: true
+      }
+    ).trim()
+    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.replaceAll('-', '') : null
+  } catch {
+    // The titlebar date is optional, including for checkouts without usable Git history.
+    return null
+  }
+}

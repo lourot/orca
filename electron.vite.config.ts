@@ -16,7 +16,7 @@ import { createViteCacheRetentionPlugin } from './config/build-plugins/vite-cach
 import { MAIN_BUILD_ENTRY_POINTS } from './config/build-plugins/main-build-entry-points'
 import { createPlainNodeEntryGuardPlugin } from './config/build-plugins/plain-node-entry-guard'
 import { createDevServeConfig } from './config/build-plugins/dev-serve-config'
-import { resolveBuildSourceCommit } from './config/scripts/build-source-commit.mjs'
+import * as buildSource from './config/scripts/build-source-commit.mjs'
 
 const BUNDLED_MAIN_DEPENDENCIES = new Set([
   'stream-json',
@@ -71,7 +71,7 @@ function createDarkBuildMarkerPlugin(): Plugin {
 }
 
 // Pin official skill installs to the bundled commit on every channel; main installs, renderer prints the command.
-const ORCA_BUILD_COMMIT_LITERAL = JSON.stringify(resolveBuildSourceCommit())
+const ORCA_BUILD_COMMIT_LITERAL = JSON.stringify(buildSource.resolveBuildSourceCommit())
 const packageManifest: unknown = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
 if (
   !packageManifest ||
@@ -282,6 +282,7 @@ export const electronViteConfig: UserConfig = {
     define: {
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
       ORCA_BUILD_VERSION: JSON.stringify(packageManifest.version),
+      ORCA_BUILD_CONTRIBUTION_DATE: JSON.stringify(buildSource.resolveBuildContributionDate()),
       ...DARK_BUILD_DEFINES
     },
     resolve: {

@@ -84,7 +84,7 @@ Size the board sheet from every rendered lane, including Sleeping, using the sav
 
 All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role.
 
-Keep the [titlebar app name](.github/CONTRIBUTING.md#titlebar-app-name) a profile-level display setting, separate from app identity and updater behavior.
+Keep the [titlebar app name](.github/CONTRIBUTING.md#titlebar-app-name) a profile-level display setting, separate from app identity and updater behavior. Its contribution-date suffix is optional build metadata; omit it when Git history is unavailable.
 
 # Electron UI Validation
 

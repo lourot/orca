@@ -129,6 +129,8 @@ declare global {
   const ORCA_BUILD_COMMIT: string
   /** Package version stamped by the Electron renderer build. */
   const ORCA_BUILD_VERSION: string
+  /** Optional YYYYMMDD date of the latest non-temp first-parent commit at dev startup or build time. */
+  const ORCA_BUILD_CONTRIBUTION_DATE: string | null
   var MonacoEnvironment:
     | {
         getWorker(workerId: string, label: string): Worker

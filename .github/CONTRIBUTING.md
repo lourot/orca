@@ -66,8 +66,12 @@ pnpm -C mobile install --frozen-lockfile
 
 On macOS, use **Settings → Appearance → Interface → Advanced → Titlebar App Name** to
 rename the label next to the sidebar toggle. Changes save to your profile. Leave the
-field blank to restore the fork default. The build version is appended automatically;
-turn off **Show Titlebar App Name** to hide both.
+field blank to restore the fork default. The build version is appended automatically,
+followed by `-YYYYMMDD` from the latest non-`temp:` commit on the first-parent history.
+The date uses the committer's recorded timezone and is captured at dev startup or build
+time; uncommitted edits do not advance it. If Git or history is unavailable, the date
+is omitted. This optional lookup leaves the existing source-commit build requirement
+unchanged. Turn off **Show Titlebar App Name** to hide the whole label.
 
 ### Dev Profiles and Parallel Instances
 

@@ -19,8 +19,12 @@ import { useAppStore } from '../store'
 import { hasCustomTitleBar, hasMacTrafficLights } from './app-window-chrome'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 
+const titlebarDate =
+  typeof ORCA_BUILD_CONTRIBUTION_DATE === 'string' ? `-${ORCA_BUILD_CONTRIBUTION_DATE}` : ''
 const titlebarVersion =
-  hasMacTrafficLights && typeof ORCA_BUILD_VERSION === 'string' ? `v${ORCA_BUILD_VERSION}` : null
+  hasMacTrafficLights && typeof ORCA_BUILD_VERSION === 'string'
+    ? `v${ORCA_BUILD_VERSION}${titlebarDate}`
+    : null
 
 /** Reuse left chrome across full-width and sidebar-width headers so controls/popovers stay consistent. */
 export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
