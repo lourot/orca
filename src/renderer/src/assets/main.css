@@ -2466,21 +2466,6 @@ html.native-shell .app-layout {
   -webkit-app-region: drag;
 }
 
-/* Tiling window managers own window movement, so hide the extra strip drag handle. */
-.app-layout[data-linux-tiling-window-mode] .workspace-tab-drag-handle {
-  display: none;
-}
-
-.app-layout[data-linux-tiling-window-mode]
-  :is(
-    .titlebar,
-    .titlebar-left,
-    .right-sidebar-header-drag,
-    [data-terminal-focus-release-surface='true']
-  ) {
-  -webkit-app-region: no-drag;
-}
-
 /* Hidden workspaces stay laid out at opacity 0; Chromium skips only visibility:hidden app-regions, so their strips would steal visible tab clicks. */
 [inert] [data-terminal-focus-release-surface='true'] {
   visibility: hidden;
