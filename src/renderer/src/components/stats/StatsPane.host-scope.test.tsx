@@ -6,6 +6,7 @@ import type {
   StatsSummary
 } from '../../../../shared/process-stats-types'
 import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
+import { TooltipProvider } from '../ui/tooltip'
 import { StatsPane } from './StatsPane'
 
 vi.mock('@/runtime/runtime-rpc-client', () => ({ callRuntimeRpc: vi.fn() }))
@@ -52,7 +53,11 @@ describe('Stats & Usage host scope', () => {
     })
 
     const pane = (environmentId: string) => (
-      <StatsPane hostScope={{ target: { kind: 'environment', environmentId }, available: true }} />
+      <TooltipProvider>
+        <StatsPane
+          hostScope={{ target: { kind: 'environment', environmentId }, available: true }}
+        />
+      </TooltipProvider>
     )
     const { rerender } = render(pane('first'))
     await waitFor(() => expect(oldReplies.size).toBe(2))

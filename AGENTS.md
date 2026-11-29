@@ -62,7 +62,7 @@ Sidebar agent rows show reported effort between model and timestamp under the ex
 
 OpenCode monthly cost bars follow Detailed/Compact and used/remaining preferences. Preserve genuine zero, omit unavailable bars, and keep the estimate distinct from provider-reported limits. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
 
-Daily agent activity follows the lifetime stats host. Keep imported transcript estimates outside measured dates and distinguish missing historical values from measured zero. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
+Daily agent activity follows the lifetime stats host. Keep imported transcript estimates outside measured dates and distinguish missing historical values from measured zero. Both histograms show host-calendar date and weekday tooltips over full day columns, with dashed Monday boundaries; the accessible values table also includes weekdays. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
 
 Automation run-ahead buttons use the cooldown window before `nextRunAt` and `lastDispatchedAt`, never `lastRunAt` (skips update it). Reuse the owner-qualified Run Now action; see [run-ahead behavior](docs/readme/automation-run-ahead.md).
 

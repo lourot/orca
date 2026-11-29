@@ -3,6 +3,7 @@ import type { DailyAgentActivitySnapshot } from '../../../../shared/process-stat
 import { getIntlLocale, translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from '../ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { dailyActivityDays, type DailyActivityDay } from './daily-agent-activity-days'
 
 const HOUR_MS = 3_600_000
@@ -10,9 +11,9 @@ const HOUR_MS = 3_600_000
 /** Format a host calendar label in the viewer's language. */
 function activityDate(day: string, full = false): string {
   return new Intl.DateTimeFormat(getIntlLocale(), {
-    month: 'short',
+    month: full ? 'long' : 'short',
     day: 'numeric',
-    ...(full ? { year: 'numeric' } : {}),
+    ...(full ? ({ year: 'numeric', weekday: 'long' } as const) : {}),
     timeZone: 'UTC'
   }).format(new Date(`${day}T00:00:00Z`))
 }
@@ -70,18 +71,30 @@ function DailyHistogram({
       >
         {days.map((day) => {
           const value = day[metric]
-          if (value === null) {
-            return <span key={day.day} />
-          }
           return (
-            <span
-              key={day.day}
-              className={cn(
-                'w-full max-w-10 justify-self-center rounded-t-sm',
-                day.coverage === 'estimated' ? ['border border-dashed', estimatedBar] : measuredBar
-              )}
-              style={{ height: value === 0 ? 1 : `${(value / ceiling) * 100}%` }}
-            />
+            <Tooltip key={day.day}>
+              <TooltipTrigger asChild>
+                <span className="relative flex h-full items-end justify-center">
+                  {new Date(`${day.day}T00:00:00Z`).getUTCDay() === 1 ? (
+                    <span className="pointer-events-none absolute inset-y-0 left-0 border-l border-dashed border-border" />
+                  ) : null}
+                  {value !== null ? (
+                    <span
+                      className={cn(
+                        'relative w-full max-w-10 rounded-t-sm',
+                        day.coverage === 'estimated'
+                          ? ['border border-dashed', estimatedBar]
+                          : measuredBar
+                      )}
+                      style={{ height: value === 0 ? 1 : `${(value / ceiling) * 100}%` }}
+                    />
+                  ) : null}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={4}>
+                {activityDate(day.day, true)}
+              </TooltipContent>
+            </Tooltip>
           )
         })}
       </div>
