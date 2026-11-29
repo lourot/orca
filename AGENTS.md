@@ -64,6 +64,8 @@ OpenCode monthly cost bars follow Detailed/Compact and used/remaining preference
 
 Daily agent activity follows the lifetime stats host. Keep imported transcript estimates outside measured dates and distinguish missing historical values from measured zero. Both histograms show host-calendar date and weekday tooltips over full day columns, with dashed Monday boundaries; the accessible values table also includes weekdays. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
 
+Daily intensity squares expose their calendar date, exact token total and contributing provider counts/shares on hover or keyboard focus. Preserve zero-token dates and the existing aggregate totals; see [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
+
 Automation run-ahead buttons use the cooldown window before `nextRunAt` and `lastDispatchedAt`, never `lastRunAt` (skips update it). Reuse the owner-qualified Run Now action; see [run-ahead behavior](docs/readme/automation-run-ahead.md).
 
 Automation list session shortcuts use the newest accessible retained session and its captured owner, independently of row selection. Keep workspace-only fallbacks out of shortcut eligibility; see [View run](docs/readme/automation-view-run.md).

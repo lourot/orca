@@ -2,20 +2,8 @@ import { AlertCircle } from 'lucide-react'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { formatUsageCost, formatUsageTokens } from './usage-overview-model'
-import type {
-  UsageOverviewDailyPoint,
-  UsageOverviewModel,
-  UsageProviderOverview
-} from './usage-overview-types'
+import type { UsageOverviewModel, UsageProviderOverview } from './usage-overview-types'
 import { getIntlLocale, translate } from '@/i18n/i18n'
-
-const INTENSITY_CLASS: Record<UsageOverviewDailyPoint['intensity'], string> = {
-  0: 'border-border/60 bg-muted/40',
-  1: 'border-border/60 bg-muted-foreground/20',
-  2: 'border-border/60 bg-muted-foreground/35',
-  3: 'border-border/60 bg-muted-foreground/55',
-  4: 'border-border/60 bg-foreground/75'
-}
 
 function sessionCountLabel(sessions: number): string {
   return translate(
@@ -59,17 +47,6 @@ function providerSessionsSummary(provider: UsageProviderOverview): string {
     '{{sessions}} - {{activity}}',
     { sessions: sessionCountLabel(provider.sessions), activity: activityCountLabel(provider) }
   )
-}
-
-function formatDayLabel(day: string): string {
-  const parsed = new Date(`${day}T12:00:00`)
-  if (Number.isNaN(parsed.getTime())) {
-    return day
-  }
-  return parsed.toLocaleDateString(getIntlLocale(), {
-    month: 'short',
-    day: 'numeric'
-  })
 }
 
 export function TokenMixBar({ overview }: { overview: UsageOverviewModel }): React.JSX.Element {
@@ -157,76 +134,6 @@ export function TokenMixBar({ overview }: { overview: UsageOverviewModel }): Rea
             </span>
           </div>
         ))}
-      </div>
-    </section>
-  )
-}
-
-export function DailyIntensityGrid({
-  days,
-  bestDay
-}: {
-  days: UsageOverviewDailyPoint[]
-  bestDay: UsageOverviewDailyPoint | null
-}): React.JSX.Element {
-  return (
-    <section className="rounded-lg border border-border/60 bg-card/40 p-4">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div>
-          <h4 className="text-sm font-semibold text-foreground">
-            {translate(
-              'auto.components.stats.usage.overview.sections.69e2b50427',
-              'Daily intensity'
-            )}
-          </h4>
-          <p className="text-xs text-muted-foreground">
-            {translate(
-              'auto.components.stats.usage.overview.sections.recentCombinedActivity',
-              'Recent combined Claude, Codex, OpenCode, and Muse token activity.'
-            )}
-          </p>
-        </div>
-        {bestDay && bestDay.totalTokens > 0 ? (
-          <Badge variant="outline" className="shrink-0">
-            {translate('auto.components.stats.usage.overview.sections.c424eb3f8e', 'Best:')}
-            {formatDayLabel(bestDay.day)}
-          </Badge>
-        ) : null}
-      </div>
-
-      <div
-        className="grid grid-cols-[repeat(14,minmax(0,1fr))] gap-1 sm:grid-cols-[repeat(21,minmax(0,1fr))]"
-        aria-label={translate(
-          'auto.components.stats.usage.overview.sections.52d9221dc0',
-          'Recent token activity heatmap'
-        )}
-      >
-        {days.map((day) => (
-          <div
-            key={day.day}
-            className={`aspect-square min-h-3 rounded-[2px] border ${INTENSITY_CLASS[day.intensity]}`}
-            aria-label={translate(
-              'auto.components.stats.usage.overview.sections.32330a6e66',
-              '{{value0}}: {{value1}} tokens',
-              { value0: day.day, value1: day.totalTokens.toLocaleString(getIntlLocale()) }
-            )}
-          />
-        ))}
-      </div>
-
-      <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span>{formatDayLabel(days[0]?.day ?? '')}</span>
-        <span>{translate('auto.components.stats.usage.overview.sections.1dd166c920', 'Less')}</span>
-        <div className="flex items-center gap-1" aria-hidden>
-          {[0, 1, 2, 3, 4].map((intensity) => (
-            <span
-              key={intensity}
-              className={`size-2 rounded-[2px] border ${INTENSITY_CLASS[intensity as UsageOverviewDailyPoint['intensity']]}`}
-            />
-          ))}
-        </div>
-        <span>{translate('auto.components.stats.usage.overview.sections.f6df0d7d6d', 'More')}</span>
-        <span>{formatDayLabel(days.at(-1)?.day ?? '')}</span>
       </div>
     </section>
   )
