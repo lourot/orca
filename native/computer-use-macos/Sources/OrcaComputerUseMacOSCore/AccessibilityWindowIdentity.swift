@@ -34,6 +34,23 @@ public enum AccessibilityWindowIdentity {
         }
     }
 
+    /// Web views can return an invalid AXWindow reference even while their parent chain remains readable.
+    public static func containingWindow<Element>(
+        of element: Element,
+        isWindow: (Element) -> Bool,
+        window: (Element) -> Element?,
+        parent: (Element) -> Element?
+    ) -> Element? {
+        var current = element
+        for _ in 0..<64 {
+            if isWindow(current) { return current }
+            if let candidate = window(current), isWindow(candidate) { return candidate }
+            guard let next = parent(current) else { return nil }
+            current = next
+        }
+        return nil
+    }
+
     private typealias GetWindow = @convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError
 
     // AppKit and WebKit windows often omit AXWindowNumber.

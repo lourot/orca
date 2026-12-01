@@ -150,7 +150,9 @@ These need the foreground, so ask the user first:
 - On Windows, keyboard input (`press-key`, `hotkey`, `paste-text` and `type-text` without `--element-index`) needs the target window in front; otherwise it is refused with `background_unavailable` and nothing is sent. Enter text with `type-text --element-index` or `set-value`.
 - On Linux and Windows, actions that need the real pointer, and on Linux keys sent while the target window is not active (Return in a focused GTK text field works). They are refused with `background_unavailable`; see below.
 
-On macOS, `list-windows` and `get-app-state` also read windows that are minimized, hidden (Cmd+H) or on another Space, full-screen ones included; `isMinimized` and `isOffscreen` say which. Element actions work there (`click --element-index`, `set-value`, `type-text --element-index`, secondary actions), while coordinate clicks, scrolls, drags, keys and pastes are refused with `background_unavailable` and nothing is sent. Minimized and hidden windows have no screenshot. A window on another Space that nothing has read yet fails with `window_not_found`; ask the user to show it once.
+With `--restore-window`, a macOS click may use the topmost window at the point when keyboard focus is unavailable; the window must still match the requested target. Foreground scrolls, drags and keyboard input keep their focus requirements. Inspect the returned state to verify a click took effect.
+
+Popup menus and web `<select>` controls: set the option with `set-value` on the popup element. Background clicks on them are refused because they open the menu off screen or wedge the app's input.
 
 On macOS, background actions that would open a menu or dialog over the user are refused before anything is sent: right-clicks and Control-clicks, clicks or drags that start on popup menus, menu buttons, native combo boxes and web `<select>` controls, and buttons whose title ends in an ellipsis (`Save…`), which usually open a dialog. For a popup, native combo box or `<select>`, set the option with `set-value` on that element.
 
