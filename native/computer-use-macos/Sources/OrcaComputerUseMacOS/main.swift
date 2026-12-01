@@ -814,7 +814,7 @@ final class Provider {
         if let elementIndex = try optionalInteger(params, "elementIndex") {
             let record = try element(snapshot, elementIndex)
             if !foreground {
-                try requireBackgroundClickAllowed(backgroundClickHit(record.element, snapshot: snapshot))
+                try requireBackgroundClickAllowed(BackgroundInputTransport.classifyPointerHit(record.element))
             }
             if modifiers.isEmpty,
                count <= 1,
@@ -1297,6 +1297,17 @@ private func currentSyntheticClickRecipient(
     }
 }
 
+private func topmostSyntheticClickRecipient(snapshot: Snapshot, point: CGPoint) -> SyntheticMouseClickDelivery.RecipientObservation {
+    let target = syntheticClickRecipient(pid: snapshot.app.pid, windowId: snapshot.windowId)
+    let hit = hitTestSyntheticClickRecipient(at: point, targetPID: snapshot.app.pid) {
+        WindowCapture.candidates(pid: snapshot.app.pid)
+    }
+    let targetOnScreen = hit == .focused(target)
+        ? true
+        : WindowCapture.isOnScreen(windowId: snapshot.windowId, pid: snapshot.app.pid)
+    return SyntheticMouseClickDelivery.topmostObservation(hit: hit, target: target, targetOnScreen: targetOnScreen)
+}
+
 private func focusedSyntheticClickRecipient(
     targetPID: pid_t,
     targetCandidates: () -> [WindowCandidate]
@@ -1386,20 +1397,13 @@ private func pointerRecipient(
 }
 
 private func containingWindow(_ element: AXUIElement) -> AXUIElement? {
-    var current = element
-    for _ in 0..<64 {
-        if stringAttribute(current, kAXRoleAttribute as String) == kAXWindowRole as String {
-            return current
-        }
-        if let window = copyElement(current, kAXWindowAttribute as String) {
-            return window
-        }
-        guard let parent = copyElement(current, kAXParentAttribute as String) else {
-            return nil
-        }
-        current = parent
-    }
-    return nil
+    guard let ownerPID = pidAttribute(element) else { return nil }
+    return AccessibilityWindowIdentity.containingWindow(
+        of: element,
+        isWindow: { stringAttribute($0, kAXRoleAttribute as String) == kAXWindowRole as String && pidAttribute($0) == ownerPID },
+        window: { copyElement($0, kAXWindowAttribute as String) },
+        parent: { copyElement($0, kAXParentAttribute as String) }
+    )
 }
 
 private func syntheticClickRecipient(
@@ -2637,6 +2641,21 @@ private struct WindowCapture {
         }
     }
 
+    /// Candidate filtering and failed enumeration cannot prove that a clicked window closed.
+    static func isOnScreen(windowId: CGWindowID, pid: pid_t) -> Bool? {
+        guard let infos = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else {
+            return nil
+        }
+        for info in infos {
+            guard let number = info[kCGWindowNumber as String] as? NSNumber else { return nil }
+            if number.uint32Value == windowId {
+                guard let owner = info[kCGWindowOwnerPID as String] as? pid_t else { return nil }
+                return owner == pid
+            }
+        }
+        return false
+    }
+
     static func candidates(pid: pid_t) -> [WindowCandidate] {
         guard let infos = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else {
             return []
@@ -2793,13 +2812,19 @@ private enum Input {
         }
         let flags = eventFlags(modifiers)
         let target = syntheticClickRecipient(pid: targetWindow.app.pid, windowId: targetWindow.windowId)
+        // Some windows never expose system-wide focus; foreground clicks still require a matching topmost window.
+        let refusedFocus = currentSyntheticClickRecipient(snapshot: targetWindow, point: point) != .focused(target)
+        let observe = refusedFocus
+            ? { topmostSyntheticClickRecipient(snapshot: targetWindow, point: point) }
+            : { currentSyntheticClickRecipient(snapshot: targetWindow, point: point) }
+        if refusedFocus, observe() != .focused(target) {
+            throw ProviderError.coded("window_not_focused", "cannot identify the requested window at the click point although --restore-window was requested; nothing was sent; uncover the target window and run get-app-state again")
+        }
         try withRecipientErrors {
             try SyntheticMouseClickDelivery.deliver(
                 clickCount: count,
                 target: target,
-                currentObservation: {
-                    currentSyntheticClickRecipient(snapshot: targetWindow, point: point)
-                },
+                currentObservation: observe,
                 makeEvent: { step in
                     let type: CGEventType
                     switch step {

@@ -57,6 +57,14 @@ public enum SyntheticMouseClickDelivery {
         }
     }
 
+    /// Missing hit tests never identify a live window; a closed target may be dismissed by the final press.
+    public static func topmostObservation(hit: RecipientObservation, target: Recipient, targetOnScreen: Bool?) -> RecipientObservation {
+        guard hit != .focused(target) else { return hit }
+        guard let targetOnScreen else { return .unavailable }
+        if !targetOnScreen { return .dismissed }
+        return hit == .dismissed ? .unavailable : hit
+    }
+
     public static func uniqueWindowCandidate<Candidate>(
         from candidates: [Candidate],
         matching predicate: (Candidate) -> Bool

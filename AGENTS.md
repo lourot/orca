@@ -208,6 +208,8 @@ Use plain `kill <pid>` on a survivor, never `kill -9` — the latter skips the f
 ORCA_DEV_USER_DATA_PATH="$HOME/Library/Application Support/orca" pnpm dev
 ```
 
+For macOS computer-use changes, preserve validated window identity and per-press target checks; see [computer-use behavior](docs/site/content/docs/cli/computer-use.mdx).
+
 # Agent Sessions
 
 Native Codex account login seeds shared skills first. Repair only empty or marked built-in-only skills folders, retain one original, and preserve account-local custom skills and unrelated links.

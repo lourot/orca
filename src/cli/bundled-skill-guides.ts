@@ -1065,6 +1065,8 @@ const ORCA_COMPUTER_USE_MARKDOWN = [
   "- Drags in Chromium or Electron apps, and apps that read the hardware pointer (games, OpenGL/Metal views, Java/Tk), which ignore background pointer events.",
   "- The window is minimized or hidden. Accessibility actions still work there; pointer and keyboard events do not.",
   "",
+  "With `--restore-window`, a macOS click may use the topmost window at the point when keyboard focus is unavailable; the window must still match the requested target. Foreground scrolls, drags and keyboard input keep their focus requirements. Inspect the returned state to verify a click took effect.",
+  "",
   "Popup menus and web `<select>` controls: set the option with `set-value` on the popup element. Background clicks on them are refused because they open the menu off screen or wedge the app's input.",
   "",
   "On Linux and Windows, clicks, scrolling, drags and keyboard input still bring the target window forward.",
