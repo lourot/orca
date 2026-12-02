@@ -6,6 +6,7 @@ import {
 } from './browser-window-close-installation'
 import { installBrowserWindowPrompt } from './browser-window-prompt-installation'
 import { installNativeChatVisualGuestTheme } from './native-chat-visual-guest-theme'
+import { installBrowserVisualZoom } from './browser-visual-zoom'
 
 // Raw require keeps the sandboxed preload standalone in the CJS build.
 const electron: {
@@ -18,6 +19,7 @@ installNativeChatVisualGuestTheme(ipcRenderer, electron.webFrame)
 
 // Subframe window.close() is already inert; preserve the frame's own implementation.
 if (process.isMainFrame) {
+  installBrowserVisualZoom(ipcRenderer)
   contextBridge.executeInMainWorld({
     func: installBrowserWindowCloseGuard,
     args: [() => ipcRenderer.sendToHost(PRELOAD_BROWSER_GUEST_WINDOW_CLOSE_CHANNEL)]

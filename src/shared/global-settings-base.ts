@@ -58,6 +58,8 @@ export type GlobalSettingsBase = ClaudeAgentViewSettings &
     expandProjectOnAutomationStart?: boolean
     /** Experimental: name new-workspace terminal session forks. Off keeps automatic naming. */
     experimentalForkWorkspaceName?: boolean
+    /** Opt-in visual magnification for locally rendered browser pages; absent or false disables it. */
+    experimentalBrowserVisualZoom?: boolean
     /** Backlog.md project last chosen in Tasks; null opens the first supported project. */
     defaultBacklogProject: string | null
     /** Presentation only; no name or an empty name selects the fork default. */

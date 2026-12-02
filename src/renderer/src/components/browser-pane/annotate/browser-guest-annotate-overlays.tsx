@@ -201,9 +201,13 @@ export function BrowserGuestAnnotateOverlays({
               const cRect = containerRef.current?.getBoundingClientRect()
               const offsetX = (webviewRect?.left ?? 0) - (cRect?.left ?? 0)
               const offsetY = (webviewRect?.top ?? 0) - (cRect?.top ?? 0)
+              const scale =
+                webviewRect && grab.payload.page.viewportWidth > 0
+                  ? webviewRect.width / grab.payload.page.viewportWidth
+                  : 1
               return {
-                left: offsetX + rect.x + rect.width / 2,
-                top: offsetY + rect.y + rect.height / 2
+                left: offsetX + (rect.x + rect.width / 2) * scale,
+                top: offsetY + (rect.y + rect.height / 2) * scale
               }
             })()}
           />

@@ -83,5 +83,8 @@ export function initializeMainProcessAccountServices(): void {
       markSeeded: () => store.updateSettings({ tabSwitchKeybindingSeed: 'done' })
     }
   })
-  browserManager.setSettingsResolver(() => ({ keybindings: state.keybindings?.getOverrides() }))
+  browserManager.setSettingsResolver(() => ({
+    keybindings: state.keybindings?.getOverrides(),
+    browserVisualZoomEnabled: store.getSettings().experimentalBrowserVisualZoom === true
+  }))
 }

@@ -46,6 +46,7 @@ import type { ClientHostedBrowserPagePaneProps } from './describe-page/browser-p
 import { BROWSER_DEVTOOLS_DOCK_SPLIT_CLASS_NAME } from './host-guest/browser-page-viewport'
 import { BrowserDevToolsDock } from './devtools-dock/BrowserDevToolsDock'
 import { useBrowserDevToolsDockPageFlex } from './devtools-dock/browser-devtools-docked-pages'
+import { installBrowserVisualZoomSurface } from './host-guest/browser-visual-zoom'
 
 export function ClientHostedBrowserPagePane({
   browserTab,
@@ -199,6 +200,9 @@ export function ClientHostedBrowserPagePane({
       nextRevision: attachment.nextMetadataRevision
     })
     webviewRef.current = webview
+    if (webview.parentElement instanceof HTMLDivElement) {
+      installBrowserVisualZoomSurface(webview, webview.parentElement)
+    }
     setAttachmentError(null)
     // Reconcile restored failures once; failed navigations this session may never commit a URL.
     activeLoadFailureRef.current = resolveActiveBrowserLoadFailure(

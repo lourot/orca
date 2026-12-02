@@ -1,5 +1,6 @@
 import { useCallback, type MutableRefObject } from 'react'
 import { deliverMarkupToClipboard } from './markup-clipboard-delivery'
+import { resetBrowserVisualZoom } from '../host-guest/browser-visual-zoom'
 import {
   useMarkupMode,
   type MarkupCaptureContext,
@@ -15,6 +16,8 @@ export function useBrowserPageMarkupCapture(
       if (!webview) {
         return null
       }
+      // Native capturePage does not include the host surface's visual magnification.
+      resetBrowserVisualZoom(webview)
       const rect = webview.getBoundingClientRect()
       if (rect.width <= 0 || rect.height <= 0) {
         return null

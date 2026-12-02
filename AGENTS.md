@@ -54,6 +54,8 @@ The Browser sidebar page (under Messages) lists open browser tabs across workspa
 
 Browser rows use their displayed workspace's color strip; folded parents use the newest item and expanded children keep their own. Resolve tab workspace colors by execution host as well as workspace ID.
 
+Browser visual zoom magnifies the persistent native webview without reflowing or reparenting it. Keep it separate from saved page zoom, fence viewport reports to the current document, and preserve reset and annotation geometry; see [visual zoom](docs/site/content/docs/browser/overview.mdx#visual-zoom).
+
 When changing Codex status bar chips, preserve reported zero balances and reserve approximation markers for local estimates. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
 
 Saved provider account names are presentation-only and owned by the account's host. Keep the selected default separate from the current Claude profile login; see [Claude account switching](docs/site/content/docs/agents/claude-code.mdx#account-hot-swap).

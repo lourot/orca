@@ -7,6 +7,25 @@ vi.mock('../../cdp/input/agent-input-injection', () => ({
 
 import { setupGuestMouseWheelZoomForwarding } from './browser-guest-wheel-zoom'
 
+const visualWheelCases: {
+  enabled: boolean
+  active: boolean
+  modifiers: NonNullable<Electron.MouseWheelInputEvent['modifiers']>
+  guestOwnsWheel: boolean
+}[] = [
+  { enabled: false, active: false, modifiers: ['control'], guestOwnsWheel: false },
+  { enabled: true, active: false, modifiers: ['control'], guestOwnsWheel: true },
+  { enabled: true, active: true, modifiers: [], guestOwnsWheel: true }
+]
+if (process.platform === 'darwin') {
+  visualWheelCases.push({
+    enabled: true,
+    active: false,
+    modifiers: ['meta'],
+    guestOwnsWheel: false
+  })
+}
+
 describe('guest before-mouse-event forwarding', () => {
   const rendererSend = vi.fn()
   const guestOn = vi.fn()
@@ -18,14 +37,17 @@ describe('guest before-mouse-event forwarding', () => {
 
   function trigger(
     active: boolean,
-    mouse: Partial<Electron.MouseWheelInputEvent>
+    mouse: Partial<Electron.MouseWheelInputEvent>,
+    visualZoom = { enabled: false, active: false }
   ): ReturnType<typeof vi.fn> {
     setupGuestMouseWheelZoomForwarding({
       browserTabId: 'tab-1',
       guest: { on: guestOn } as unknown as Electron.WebContents,
       resolveRenderer: () => ({ send: rendererSend }) as unknown as Electron.WebContents,
       isViewportPresetActive: () => active,
-      canViewportScroll: () => active
+      canViewportScroll: () => active,
+      isVisualZoomEnabled: () => visualZoom.enabled,
+      isVisualZoomActive: () => visualZoom.active
     })
     const handler = guestOn.mock.calls.at(-1)![1] as (
       event: Electron.Event,
@@ -95,4 +117,21 @@ describe('guest before-mouse-event forwarding', () => {
     expect(preventDefault).not.toHaveBeenCalled()
     expect(rendererSend).not.toHaveBeenCalled()
   })
+
+  it.each(visualWheelCases)(
+    'routes wheel input with visual zoom $enabled/$active and modifiers $modifiers',
+    (row) => {
+      const preventDefault = trigger(true, { modifiers: row.modifiers, deltaY: 120 }, row)
+      if (row.guestOwnsWheel) {
+        expect(preventDefault).not.toHaveBeenCalled()
+        expect(rendererSend).not.toHaveBeenCalled()
+      } else {
+        expect(preventDefault).toHaveBeenCalled()
+        expect(rendererSend).toHaveBeenCalledWith('ui:zoomBrowserPage', {
+          browserPageId: 'tab-1',
+          direction: 'out'
+        })
+      }
+    }
+  )
 })

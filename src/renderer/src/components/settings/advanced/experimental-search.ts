@@ -22,6 +22,22 @@ export function getForkWorkspaceNameSearchEntry(): SettingsSearchEntry {
   }
 }
 
+/** Shared copy for the visual-zoom switch and Settings search. */
+export function getBrowserVisualZoomSearchEntry(): SettingsSearchEntry {
+  return {
+    title: translate('settings.experimental.browserVisualZoom.title', 'Browser visual zoom'),
+    description: translate(
+      'settings.experimental.browserVisualZoom.description',
+      'Magnify locally rendered browser pages without changing their layout. Pinch to zoom and scroll to pan. Server-streamed pages are unchanged.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('settings.experimental.browserVisualZoom.pinch', 'pinch'),
+      ...translateSearchKeyword('settings.experimental.browserVisualZoom.trackpad', 'trackpad'),
+      ...translateSearchKeyword('settings.experimental.browserVisualZoom.magnify', 'magnify')
+    ]
+  }
+}
+
 export const getExperimentalPaneSearchEntries = createLocalizedCatalog(
   (): SettingsSearchEntry[] => [
     {
@@ -196,6 +212,7 @@ export const getExperimentalPaneSearchEntries = createLocalizedCatalog(
     },
     getNewWorktreeCardStyleSearchEntry(),
     getForkWorkspaceNameSearchEntry(),
+    getBrowserVisualZoomSearchEntry(),
     getEphemeralVmsSearchEntry(),
     getBrowserExtensionsExperimentalSearchEntry(),
     // Index WSL toggles only on Windows desktops that expose them.

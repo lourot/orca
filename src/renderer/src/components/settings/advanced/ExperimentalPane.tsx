@@ -4,7 +4,11 @@ import { Switch } from '../../ui/switch'
 import { useAppStore } from '../../../store/index'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { matchesSettingsSearch } from '../search/settings-search'
-import { getExperimentalSearchEntry, getForkWorkspaceNameSearchEntry } from './experimental-search'
+import {
+  getBrowserVisualZoomSearchEntry,
+  getExperimentalSearchEntry,
+  getForkWorkspaceNameSearchEntry
+} from './experimental-search'
 import { HiddenExperimentalGroup } from './HiddenExperimentalGroup'
 import {
   NumberField,
@@ -38,6 +42,7 @@ export function ExperimentalPane({
   hiddenExperimentalUnlocked = false
 }: ExperimentalPaneProps): React.JSX.Element {
   const searchQuery = useAppStore((s) => s.settingsSearchQuery)
+  const browserVisualZoomEntry = getBrowserVisualZoomSearchEntry()
   const showPet = matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().pet])
   const showAgentDashboard = matchesSettingsSearch(searchQuery, [
     getExperimentalSearchEntry().agentDashboard
@@ -62,6 +67,18 @@ export function ExperimentalPane({
 
   return (
     <div className="space-y-4">
+      <SearchableSetting {...browserVisualZoomEntry} id="experimental-browser-visual-zoom">
+        <SettingsSwitchRow
+          label={browserVisualZoomEntry.title}
+          description={browserVisualZoomEntry.description}
+          checked={settings.experimentalBrowserVisualZoom === true}
+          onChange={() =>
+            updateSettings({
+              experimentalBrowserVisualZoom: settings.experimentalBrowserVisualZoom !== true
+            })
+          }
+        />
+      </SearchableSetting>
       {showAgentDashboard ? (
         <AgentDashboardExperimentalSetting settings={settings} updateSettings={updateSettings} />
       ) : null}

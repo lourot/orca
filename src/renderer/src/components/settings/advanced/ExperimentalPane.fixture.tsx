@@ -12,3 +12,20 @@ export const orchestrationPanelSuspended = defineFixture({
   store: { settings },
   render: () => <ExperimentalPane settings={settings} updateSettings={() => {}} />
 })
+
+export const visualZoomDisabled = defineFixture({
+  width: 760,
+  store: { settings, settingsSearchQuery: 'Browser visual zoom' },
+  render: () => <ExperimentalPane settings={settings} updateSettings={() => {}} />
+})
+
+export const visualZoomEnabled = defineFixture({
+  width: 760,
+  store: { settings, settingsSearchQuery: 'Browser visual zoom' },
+  render: () => (
+    <ExperimentalPane
+      settings={{ ...settings, experimentalBrowserVisualZoom: true }}
+      updateSettings={() => {}}
+    />
+  )
+})

@@ -9,7 +9,10 @@ import {
 } from '../../../shared/browser/client-hosting/browser-client-page-metadata-protocol'
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
-import type { BrowserViewportOverride } from '../../../shared/browser-workspace-types'
+import type {
+  BrowserViewportOverride,
+  BrowserViewportScrollState
+} from '../../../shared/browser-workspace-types'
 import { isValidBrowserGrabRect } from '../../../shared/browser-annotation-viewport-report'
 import {
   isBrowserSiteColorScheme,
@@ -215,12 +218,7 @@ export function registerBrowserGuestViewHandlers(): void {
       event,
       args: {
         browserPageId?: unknown
-        state?: {
-          scrollLeft?: unknown
-          scrollTop?: unknown
-          maxScrollLeft?: unknown
-          maxScrollTop?: unknown
-        }
+        state?: Partial<Record<keyof BrowserViewportScrollState, unknown>>
       }
     ) => {
       if (!isTrustedBrowserRenderer(event.sender) || typeof args?.browserPageId !== 'string') {
@@ -234,7 +232,8 @@ export function registerBrowserGuestViewHandlers(): void {
         scrollLeft: Number(state.scrollLeft),
         scrollTop: Number(state.scrollTop),
         maxScrollLeft: Number(state.maxScrollLeft),
-        maxScrollTop: Number(state.maxScrollTop)
+        maxScrollTop: Number(state.maxScrollTop),
+        visualZoomActive: state.visualZoomActive === true
       })
     }
   )

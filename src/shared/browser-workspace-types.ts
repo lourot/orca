@@ -60,6 +60,7 @@ export type BrowserViewportScrollState = {
   scrollTop: number
   maxScrollLeft: number
   maxScrollTop: number
+  visualZoomActive?: boolean
 }
 
 /** Persist workspace document identity only; mount/reload mints fresh grants/orca-preview URLs, which must never be stored or published. url stays blank for the document page. */

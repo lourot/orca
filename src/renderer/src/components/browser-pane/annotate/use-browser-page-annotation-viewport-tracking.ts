@@ -1,6 +1,7 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react'
 import type { BrowserOverlayViewport } from '../describe-page/browser-annotation-geometry'
 import { subscribeBrowserPageViewportScroll } from '../host-guest/browser-page-viewport'
+import { BROWSER_VISUAL_ZOOM_CHANGED_EVENT } from '../../../../../shared/browser-visual-zoom'
 
 export function useBrowserPageAnnotationViewportTracking({
   isActive,
@@ -18,7 +19,7 @@ export function useBrowserPageAnnotationViewportTracking({
   setBrowserOverlayViewport: Dispatch<SetStateAction<BrowserOverlayViewport>>
 }): void {
   useEffect(() => {
-    if (!isActive || (!pendingAnnotation && annotationCount === 0)) {
+    if (!isActive) {
       return
     }
     let frame: number | null = null
@@ -31,13 +32,20 @@ export function useBrowserPageAnnotationViewportTracking({
         setBrowserOverlayViewport((current) => ({ ...current, version: current.version + 1 }))
       })
     }
+    const trackAnnotations = pendingAnnotation || annotationCount > 0
     const observer =
-      typeof ResizeObserver === 'undefined' || !container ? null : new ResizeObserver(bump)
+      !trackAnnotations || typeof ResizeObserver === 'undefined' || !container
+        ? null
+        : new ResizeObserver(bump)
     if (observer && container) {
       observer.observe(container)
     }
-    const unsubscribe = subscribeBrowserPageViewportScroll(scroller, bump)
+    const unsubscribe = trackAnnotations
+      ? subscribeBrowserPageViewportScroll(scroller, bump)
+      : () => {}
+    container?.addEventListener(BROWSER_VISUAL_ZOOM_CHANGED_EVENT, bump)
     return () => {
+      container?.removeEventListener(BROWSER_VISUAL_ZOOM_CHANGED_EVENT, bump)
       observer?.disconnect()
       unsubscribe()
       if (frame !== null) {

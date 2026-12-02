@@ -76,6 +76,9 @@ export abstract class BrowserManagerBindings extends BrowserManagerGrab {
         resolveRenderer: (tabId) =>
           resolveRendererWebContents(this.rendererWebContentsIdByTabId, tabId),
         isViewportPresetActive: () => this.isViewportPresetActive(browserTabId, guest.id),
+        isVisualZoomEnabled: () => this.settingsResolver?.().browserVisualZoomEnabled === true,
+        isVisualZoomActive: () =>
+          this.viewportScrollStateByTabId.get(browserTabId)?.visualZoomActive === true,
         canViewportScroll: (mouse) => this.canViewportScroll(browserTabId, mouse),
         onViewportWheelConsumed: (deltaX, deltaY) =>
           this.recordViewportScrollDelta(browserTabId, deltaX, deltaY)

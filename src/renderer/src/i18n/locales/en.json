@@ -568,6 +568,13 @@
   },
   "settings": {
     "experimental": {
+      "browserVisualZoom": {
+        "title": "Browser visual zoom",
+        "description": "Magnify locally rendered browser pages without changing their layout. Pinch to zoom and scroll to pan. Server-streamed pages are unchanged.",
+        "pinch": "pinch",
+        "trackpad": "trackpad",
+        "magnify": "magnify"
+      },
       "forkWorkspaceName": {
         "title": "Name session forks",
         "description": "Choose a workspace name and use it to name the Git branch when forking a terminal agent session.",

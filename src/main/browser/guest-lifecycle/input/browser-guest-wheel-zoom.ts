@@ -72,6 +72,8 @@ export function setupGuestMouseWheelZoomForwarding(args: {
   isViewportPresetActive?: () => boolean
   canViewportScroll?: (mouse: Electron.MouseWheelInputEvent) => boolean
   onViewportWheelConsumed?: (deltaX: number, deltaY: number) => void
+  isVisualZoomEnabled?: () => boolean
+  isVisualZoomActive?: () => boolean
 }): () => void {
   const {
     browserTabId,
@@ -79,11 +81,22 @@ export function setupGuestMouseWheelZoomForwarding(args: {
     resolveRenderer,
     isViewportPresetActive,
     canViewportScroll,
-    onViewportWheelConsumed
+    onViewportWheelConsumed,
+    isVisualZoomEnabled,
+    isVisualZoomActive
   } = args
   const handler = (event: Electron.Event, mouse: Electron.MouseInputEvent): void => {
     // Why here: presses ride this per-guest listener and its cleanup rather than a second one.
     if (forwardGuestMousePress(guest, browserTabId, resolveRenderer, mouse)) {
+      return
+    }
+    // The guest preload owns pinch and panning while visual magnification is enabled.
+    if (
+      mouse.type === 'mouseWheel' &&
+      isVisualZoomEnabled?.() &&
+      (hasModifier(mouse, CONTROL_MODIFIERS) || isVisualZoomActive?.()) &&
+      !hasModifier(mouse, MAC_COMMAND_MODIFIERS)
+    ) {
       return
     }
     const direction = resolveGuestMouseWheelZoomDirection(mouse)

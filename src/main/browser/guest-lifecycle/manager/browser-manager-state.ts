@@ -137,6 +137,7 @@ export abstract class BrowserManagerState extends BrowserManagerViewportScrollSt
     | (() => {
         keybindings?: KeybindingOverrides
         mobileEmulatorEnabled?: boolean
+        browserVisualZoomEnabled?: boolean
       })
     | null = null
   protected readonly webContentsIdByTabId = new Map<string, number>()
@@ -222,6 +223,7 @@ export abstract class BrowserManagerState extends BrowserManagerViewportScrollSt
     resolver: () => {
       keybindings?: KeybindingOverrides
       mobileEmulatorEnabled?: boolean
+      browserVisualZoomEnabled?: boolean
     }
   ): void {
     this.settingsResolver = resolver

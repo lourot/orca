@@ -57,6 +57,14 @@ Local HTML files opened in the worktree browser can use **Share as artifact** in
 
 Set a custom viewport size on a browser tab to test responsive layouts without resizing the whole pane. Orca uses Chrome DevTools Protocol device emulation under the hood, so the page sees the emulated dimensions in `window.innerWidth` and media queries.
 
+## Visual zoom
+
+Enable **Settings > Experimental > Browser visual zoom** to magnify locally rendered browser pages without reflowing their layout. It is off by default. Pinch or use Ctrl+scroll to magnify up to 300%, then scroll to pan; at a magnified edge, scrolling continues inside the page. Keyboard zoom-in and zoom-out keep changing ordinary page zoom. Cmd/Ctrl+0 resets visual magnification and restores the configured default page zoom.
+
+Magnification belongs to one page and resets on navigation or when the experiment is disabled. It also works for locally rendered pages browsing through remote workspaces. Server-streamed pages and mobile clients keep their existing behavior.
+
+Ctrl+scroll inside embedded frames follows the frame's own gesture handling. Starting screenshot markup returns to normal visual magnification so the captured image and drawing coordinates stay aligned.
+
 ## Automation
 
 The browser is also scriptable by agents via the [Orca CLI](/docs/cli/overview) — `orca snapshot`, `orca click`, `orca fill`, and so on. Same browser you interact with, same tabs.

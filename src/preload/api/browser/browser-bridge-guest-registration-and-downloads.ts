@@ -126,6 +126,7 @@ export const browserGuestRegistrationAndDownloadsApi = {
       scrollTop: number
       maxScrollLeft: number
       maxScrollTop: number
+      visualZoomActive?: boolean
     }
   }): void => ipcRenderer.send('browser:reportViewportScrollState', args),
   setAnnotationViewportBridge: (args): Promise<boolean> =>
