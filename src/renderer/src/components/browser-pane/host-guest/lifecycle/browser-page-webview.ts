@@ -4,6 +4,7 @@ import { ORCA_BROWSER_PAGE_GUEST_WEB_PREFERENCES_ATTRIBUTE } from '../../../../.
 import { registerPersistentWebview, webviewRegistry } from '../webview-registry'
 import { replacePersistentWebview } from '../browser-webview-disposal'
 import { handleGuestWindowCloseMessage } from './browser-page-window-close'
+import { installBrowserVisualZoomSurface } from './browser-visual-zoom'
 
 export function setBrowserPageWebviewInputLock(
   webview: Electron.WebviewTag,
@@ -76,6 +77,7 @@ export function ensureBrowserPageWebview({
     handleGuestWindowCloseMessage(browserTabId, guest, event)
   })
   registerPersistentWebview(browserTabId, webview)
+  installBrowserVisualZoomSurface(webview, activeContainer)
   activeContainer.appendChild(webview)
   created = true
 

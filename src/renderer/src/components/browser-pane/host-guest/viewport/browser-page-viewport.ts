@@ -29,6 +29,7 @@ export type BrowserPageViewportScrollState = {
   scrollTop: number
   maxScrollLeft: number
   maxScrollTop: number
+  visualZoomActive?: boolean
 }
 
 const browserPageViewports = new Map<string, BrowserPageViewport>()
@@ -255,7 +256,8 @@ export function readBrowserPageViewportScrollState(
     scrollLeft: Math.max(0, scroller.scrollLeft),
     scrollTop: Math.max(0, scroller.scrollTop),
     maxScrollLeft: Math.max(0, scroller.scrollWidth - scroller.clientWidth),
-    maxScrollTop: Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+    maxScrollTop: Math.max(0, scroller.scrollHeight - scroller.clientHeight),
+    visualZoomActive: browserPageViewports.get(browserPageId)?.content.style.overflow === 'hidden'
   }
 }
 

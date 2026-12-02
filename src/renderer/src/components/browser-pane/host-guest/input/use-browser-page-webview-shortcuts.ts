@@ -8,10 +8,11 @@ import type { BrowserChromeShortcutScope } from '../../describe-page/browser-pag
 import { isEditableKeyboardTarget } from './browser-keyboard'
 import {
   addBrowserPageZoomEventListener,
-  publishBrowserPageSiteDisplay
-} from '../viewport/browser-page-zoom'
-import type { BrowserPageZoomCommand } from '../../../../../../shared/browser/site-settings/browser-page-zoom'
-import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+  publishBrowserPageSiteDisplay,
+  type BrowserPageZoomCommand
+} from './browser-page-zoom'
+import { addAppKeyListener, removeAppKeyListener } from '@/lib/app-keyboard-router'
+import { resetBrowserVisualZoom } from './browser-visual-zoom'
 
 /** Handle chrome chords in the renderer and guest chords through main’s IPC; focused guests own a separate WebContents. */
 export function useBrowserPageWebviewShortcuts({
@@ -143,6 +144,9 @@ export function useBrowserPageWebviewShortcuts({
       if (browserPageId !== browserTabId || !isActiveRef.current) {
         return
       }
+      if (direction === 'reset') {
+        resetBrowserVisualZoom(webviewRef.current)
+      }
       void window.api.browser.zoomPage({ browserPageId, direction }).then((display) => {
         publishBrowserPageSiteDisplay({ browserPageId, display })
         if (display?.site) {
@@ -156,5 +160,5 @@ export function useBrowserPageWebviewShortcuts({
       removeGuestListener()
       removeLocalListener()
     }
-  }, [browserTabId, isActive, isActiveRef, showBrowserZoomFeedback])
+  }, [browserTabId, isActive, isActiveRef, showBrowserZoomFeedback, webviewRef])
 }

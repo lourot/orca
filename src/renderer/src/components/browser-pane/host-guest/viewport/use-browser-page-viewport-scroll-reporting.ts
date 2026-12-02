@@ -1,5 +1,9 @@
 import { useEffect } from 'react'
-import { readBrowserPageViewportScrollState } from './browser-page-viewport'
+import { BROWSER_VISUAL_ZOOM_CHANGED_EVENT } from '../../../../../shared/browser-visual-zoom'
+import {
+  getBrowserPageViewportScrollState,
+  type BrowserPageViewportScrollState
+} from './browser-page-viewport'
 
 export function useBrowserPageViewportScrollReporting(
   browserPageId: string,
@@ -35,6 +39,7 @@ export function useBrowserPageViewportScrollReporting(
       }
     }
     scroller.addEventListener('scroll', report, { passive: true })
+    scroller.addEventListener(BROWSER_VISUAL_ZOOM_CHANGED_EVENT, report)
     const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(report)
     resizeObserver?.observe(scroller)
     // A new box size changes the scroll range without resizing the scroller.
@@ -43,6 +48,7 @@ export function useBrowserPageViewportScrollReporting(
     }
     return () => {
       scroller.removeEventListener('scroll', report)
+      scroller.removeEventListener(BROWSER_VISUAL_ZOOM_CHANGED_EVENT, report)
       resizeObserver?.disconnect()
       if (reportFrame !== null && typeof cancelAnimationFrame !== 'undefined') {
         cancelAnimationFrame(reportFrame)
