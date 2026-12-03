@@ -214,7 +214,7 @@ For macOS computer-use changes, preserve validated window identity and per-press
 
 # Agent Sessions
 
-Dictation's Send when ready applies to one polished utterance in a recognized agent terminal. Resolve its owner from the captured pane and verify the agent on that host; cached hints and main-window focus cannot establish availability. Keep its original host/pane/PTY pinned across navigation, preserve Undo and user-input cancellation, and require acknowledged guarded paste before a single guarded Enter. Raw fallbacks never submit; see the Voice section in `docs/site/content/docs/settings.mdx`.
+Dictation's Send when ready applies to one polished utterance in a recognized agent terminal. Resolve its owner from the captured pane and verify the agent on that host; cached hints and main-window focus cannot establish availability. Keep its original host/pane/PTY pinned across navigation, preserve Undo and edit cancellation, and require acknowledged guarded paste before a single guarded Enter. Passive terminal focus/hover reports never cancel a send. Raw fallbacks never submit; see the Voice section in `docs/site/content/docs/settings.mdx`.
 
 Native Codex account login seeds shared skills first. Repair only empty or marked built-in-only skills folders, retain one original, and preserve account-local custom skills and unrelated links.
 

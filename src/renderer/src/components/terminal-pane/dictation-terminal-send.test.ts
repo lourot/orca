@@ -25,7 +25,10 @@ let armed = true
 let submitted = false
 let inputs: { text?: string; enter?: true; terminal: string; requireAgentStatus: string }[]
 const container = document.createElement('div')
-const terminal = { modes: { bracketedPasteMode: true } }
+const terminal = {
+  modes: { bracketedPasteMode: true },
+  onData: () => ({ dispose: () => undefined })
+}
 if (!isTerminalLeafId(LEAF_ID)) {
   throw new Error('Invalid fixture leaf')
 }

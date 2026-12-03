@@ -25,10 +25,13 @@ import { planTerminalPasteWithYield } from './terminal-paste-coordinator'
 import { executeTerminalPastePlan } from './terminal-paste-executor'
 import { recordTerminalUserInputForLeaf } from './terminal-input-activity'
 import { parseRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
-import { subscribeToTerminalUserInput } from './terminal-user-input-signal'
+import { subscribeToTerminalInputData } from './terminal-user-input-signal'
+import { isPassiveTerminalInputReport } from './terminal-passive-input-report'
 
 type DictationPane = Pick<ManagedPane, 'id' | 'leafId' | 'container'> & {
-  terminal: { modes: Pick<ManagedPane['terminal']['modes'], 'bracketedPasteMode'> }
+  terminal: Pick<ManagedPane['terminal'], 'onData'> & {
+    modes: Pick<ManagedPane['terminal']['modes'], 'bracketedPasteMode'>
+  }
 }
 type DictationTransport = Pick<PtyTransport, 'getPtyId' | 'isConnected' | 'getConnectionId'> &
   Partial<
@@ -158,8 +161,13 @@ export async function captureTerminalDictationSend({
       pane.container.contains(element),
     isCurrent,
     watchUserInput: (listener) => {
-      const subscription = subscribeToTerminalUserInput(pane.terminal, listener)
-      return () => subscription?.dispose()
+      const subscription = subscribeToTerminalInputData(pane.terminal, (data, wasUserInput) => {
+        // xterm marks mouse hover as user input even though it does not edit the draft.
+        if (wasUserInput && !isPassiveTerminalInputReport(data)) {
+          listener()
+        }
+      })
+      return () => subscription.dispose()
     },
     deliver: async (text, agentText, control) => {
       let pasted = false

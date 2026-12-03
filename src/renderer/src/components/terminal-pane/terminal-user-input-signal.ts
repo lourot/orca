@@ -32,7 +32,7 @@ export function subscribeToTerminalUserInput(
 
 /** Preserve xterm's input provenance across deferred PTY forwarding. */
 export function subscribeToTerminalInputData(
-  terminal: Terminal,
+  terminal: Pick<Terminal, 'onData'>,
   listener: (data: string, wasUserInput: boolean) => void
 ): { dispose: () => void } {
   let pendingUserInput = false

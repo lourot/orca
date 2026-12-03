@@ -8,7 +8,7 @@ import {
   getAllWorktreeIds,
   switchToWorktree
 } from './helpers/store'
-import { focusActiveTerminalInput, getTerminalContent } from './helpers/terminal'
+import { focusActiveTerminalInput } from './helpers/terminal'
 import { buildFakeAgentCommandOverride } from './helpers/fake-agent-command-override'
 import { RuntimeClient } from '../../src/cli/runtime-client'
 
@@ -16,7 +16,7 @@ test.use({
   orcaAppExtraArgs: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']
 })
 
-test('sends polished dictation once to its original agent after switching workspaces', async ({
+test('sends polished dictation once after pointer, tab and workspace navigation', async ({
   electronApp,
   orcaPage
 }, testInfo) => {
@@ -33,10 +33,18 @@ const report = process.env.ORCA_DICTATION_REPORT
 let input = '', inside = false, draft = '', submissions = []
 process.stdin.setRawMode(true)
 process.stdin.resume()
+const esc = String.fromCharCode(27)
+process.stdout.write(esc + '[?1003h' + esc + '[?1006h' + esc + '[?1004h')
 process.stdout.write('\\x1b[?2004h\\x1b]0;Codex Ready\\x07OpenAI Codex\\r\\n> ')
 process.stdin.on('data', chunk => {
   input += chunk.toString()
   while (input.length) {
+    if (input.startsWith(esc + '[I') || input.startsWith(esc + '[O')) { input = input.slice(3); continue }
+    if (input.startsWith(esc + '[<')) {
+      const end = input.slice(3).search(/[mM]/)
+      if (end < 0) break
+      input = input.slice(end + 4); continue
+    }
     if ('\\x1b[200~'.startsWith(input) || '\\x1b[201~'.startsWith(input)) break
     if (input.startsWith('\\x1b[200~')) { inside = true; input = input.slice(6); continue }
     if (input.startsWith('\\x1b[201~')) { inside = false; input = input.slice(6); continue }
@@ -63,7 +71,20 @@ process.stdin.on('data', chunk => {
   let client: RuntimeClient | null = null
   try {
     await waitForSessionReady(orcaPage)
+    await orcaPage.setViewportSize({ width: 1280, height: 800 })
     const worktreeId = await waitForActiveWorktree(orcaPage)
+    const otherTabId = await orcaPage.evaluate(() => {
+      const state = window.__store?.getState()
+      if (!state?.activeWorktreeId) {
+        throw new Error('Active workspace missing')
+      }
+      return state.unifiedTabsByWorktree[state.activeWorktreeId]?.find(
+        (tab) => tab.contentType === 'terminal' && tab.entityId === state.activeTabId
+      )?.id
+    })
+    if (!otherTabId) {
+      throw new Error('Initial terminal tab missing')
+    }
     const other = (await getAllWorktreeIds(orcaPage)).find((id) => id !== worktreeId)
     if (!other) {
       throw new Error('Secondary workspace missing')
@@ -99,17 +120,27 @@ process.stdin.on('data', chunk => {
             const layout = state.terminalLayoutsByTabId[tabId]
             const leafId = layout?.activeLeafId
             const pane = window.__paneManagers?.get(tabId)?.getActivePane()
+            let promptReady = false
+            const buffer = pane?.terminal.buffer.active
+            if (buffer) {
+              for (let row = Math.max(0, buffer.length - 80); row < buffer.length; row++) {
+                if (buffer.getLine(row)?.translateToString(true).includes('OpenAI Codex')) {
+                  promptReady = true
+                  break
+                }
+              }
+            }
             return {
               tabId: state.activeTabId,
               ptyId: leafId ? layout.ptyIdsByLeafId?.[leafId] : null,
-              attached: Boolean(pane && pane.leafId === leafId)
+              attached: Boolean(pane && pane.leafId === leafId),
+              promptReady
             }
           },
           { tabId, worktreeId }
         )
       )
-      .toEqual({ tabId, ptyId, attached: true })
-    await expect.poll(() => getTerminalContent(orcaPage)).toContain('OpenAI Codex')
+      .toEqual({ tabId, ptyId, attached: true, promptReady: true })
     const runtimeClient = client
     const terminalHandle = handle
     await expect
@@ -191,6 +222,20 @@ process.stdin.on('data', chunk => {
     await send.click()
     await expect(orcaPage.getByRole('button', { name: 'Undo send' })).toBeVisible()
     await orcaPage.screenshot({ path: testInfo.outputPath('polishing-armed.png') })
+    await expect
+      .poll(() =>
+        orcaPage.evaluate(() => {
+          const tab = window.__store?.getState().activeTabId
+          return tab
+            ? window.__paneManagers?.get(tab)?.getActivePane()?.terminal.modes.mouseTrackingMode
+            : null
+        })
+      )
+      .toBe('any')
+    await orcaPage.locator('.xterm-screen').filter({ visible: true }).hover()
+    await expect(orcaPage.getByRole('button', { name: 'Undo send' })).toBeVisible()
+    await orcaPage.locator(`[data-tab-id="${otherTabId}"]`).filter({ visible: true }).click()
+    await expect(orcaPage.getByRole('button', { name: 'Undo send' })).toBeVisible()
     await switchToWorktree(orcaPage, other)
     await electronApp.evaluate(({ ipcMain }) => {
       ipcMain.emit('e2e:releasePolish')
