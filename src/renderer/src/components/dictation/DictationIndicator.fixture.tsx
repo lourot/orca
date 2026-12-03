@@ -6,22 +6,20 @@ import type { DictationFailureKind } from './dictation-toasts'
 import type { SpeechModelUpdateTarget } from './speech-model-update-target'
 import type { SpeechModelManifest, SpeechModelState } from '../../../../shared/speech/speech-types'
 import type { DictationQueuedSendKind } from './use-dictation-queued-send'
-import type { DictationCleanupNotice } from './use-dictation-cleanup'
+import type { DictationSendPhase } from './use-dictation-send-after-polish'
 
 function PaneWithPill({
   captureLive = true,
   failure = null,
   queued = null,
   setup = null,
-  cleaning = false,
-  notice = null
+  sendPhase
 }: {
   captureLive?: boolean
   failure?: DictationFailureKind | null
   queued?: DictationQueuedSendKind | null
   setup?: SpeechModelUpdateTarget | null
-  cleaning?: boolean
-  notice?: DictationCleanupNotice['kind'] | null
+  sendPhase?: DictationSendPhase
 }) {
   const [pane, setPane] = useState<HTMLElement | null>(null)
   const anchor = useMemo(
@@ -43,6 +41,10 @@ function PaneWithPill({
           }}
           setup={setup}
           onSetupClose={() => {}}
+          sendPhase={sendPhase}
+          onArmSend={() => {}}
+          onUndoSend={() => {}}
+          onSkipPolish={() => {}}
         />
       ) : null}
     </div>
@@ -50,21 +52,21 @@ function PaneWithPill({
 }
 
 export const listening = defineFixture({
-  width: 520,
+  width: 720,
   store: { dictationState: 'listening' },
   setup: () => publishDictationMeter({ level: 0.5, isSpeaking: true, isClipping: false }),
   render: () => <PaneWithPill />
 })
 
 export const startingBeforeMic = defineFixture({
-  width: 520,
+  width: 720,
   store: { dictationState: 'starting' },
   setup: resetDictationMeter,
   render: () => <PaneWithPill captureLive={false} />
 })
 
 export const liveText = defineFixture({
-  width: 520,
+  width: 720,
   store: {
     dictationState: 'listening',
     liveText: {
@@ -78,7 +80,7 @@ export const liveText = defineFixture({
 })
 
 export const committedText = defineFixture({
-  width: 520,
+  width: 720,
   store: {
     dictationState: 'listening',
     liveText: {
@@ -92,7 +94,7 @@ export const committedText = defineFixture({
 })
 
 export const pendingSpeech = defineFixture({
-  width: 520,
+  width: 720,
   store: {
     dictationState: 'listening',
     liveText: {
@@ -106,7 +108,7 @@ export const pendingSpeech = defineFixture({
 })
 
 export const pendingFirstWords = defineFixture({
-  width: 520,
+  width: 720,
   store: {
     dictationState: 'listening',
     liveText: { committed: '', tentative: '', speechPending: true }
@@ -116,27 +118,27 @@ export const pendingFirstWords = defineFixture({
 })
 
 export const tooLoud = defineFixture({
-  width: 520,
+  width: 720,
   store: { dictationState: 'listening' },
   setup: () => publishDictationMeter({ level: 1, isSpeaking: true, isClipping: true }),
   render: () => <PaneWithPill />
 })
 
 export const finishing = defineFixture({
-  width: 520,
+  width: 720,
   store: { dictationState: 'stopping' },
   setup: resetDictationMeter,
   render: () => <PaneWithPill />
 })
 
 export const transcribeFailed = defineFixture({
-  width: 520,
+  width: 720,
   store: { dictationState: 'error' },
   render: () => <PaneWithPill failure="transcribe" />
 })
 
 export const modelFailed = defineFixture({
-  width: 520,
+  width: 720,
   store: { dictationState: 'error' },
   render: () => <PaneWithPill failure="settings" />
 })
@@ -168,18 +170,37 @@ export const cleanupTimedOut = defineFixture({
 })
 
 export const queuedChatSend = defineFixture({
-  width: 520,
+  width: 720,
   store: { dictationState: 'stopping' },
   setup: resetDictationMeter,
   render: () => <PaneWithPill queued="chat" />
 })
 
 export const queuedTerminalEnter = defineFixture({
-  width: 520,
+  width: 720,
   store: { dictationState: 'stopping' },
   setup: resetDictationMeter,
   render: () => <PaneWithPill queued="terminal" />
 })
+
+function polishing(sendPhase: DictationSendPhase) {
+  return defineFixture({
+    width: 720,
+    store: {
+      dictationState: 'polishing',
+      liveText: { committed: 'so I want to open the car', tentative: '', speechPending: false }
+    },
+    setup: resetDictationMeter,
+    render: () => <PaneWithPill sendPhase={sendPhase} />
+  })
+}
+
+export const polishingWithoutSend = polishing('unavailable')
+export const polishingPasteAndWait = polishing('ready')
+export const polishingSendWhenReady = polishing('armed')
+export const polishingPasting = polishing('pasting')
+export const polishingUndoDuringPaste = polishing('pasting-only')
+export const polishingSending = polishing('sending')
 
 function speechModel(id: string, label: string): SpeechModelManifest {
   return {
@@ -215,42 +236,42 @@ function withParakeet(state: Omit<SpeechModelState, 'id'>) {
 }
 
 export const setupNotice = defineFixture({
-  width: 520,
+  width: 720,
   store: withParakeet({ status: 'not-downloaded', needsUpdate: true }),
   setup: () => mockSpeechDownloads(),
   render: () => <PaneWithPill setup={updateTarget} />
 })
 
 export const setupRetiredNotice = defineFixture({
-  width: 520,
+  width: 720,
   store: withParakeet({ status: 'not-downloaded' }),
   setup: () => mockSpeechDownloads(),
   render: () => <PaneWithPill setup={retiredTarget} />
 })
 
 export const setupDownloading = defineFixture({
-  width: 520,
+  width: 720,
   store: withParakeet({ status: 'downloading', progress: 0.42 }),
   setup: () => mockSpeechDownloads(),
   render: () => <PaneWithPill setup={updateTarget} />
 })
 
 export const setupDone = defineFixture({
-  width: 520,
+  width: 720,
   store: withParakeet({ status: 'ready' }),
   setup: () => mockSpeechDownloads(),
   render: () => <PaneWithPill setup={updateTarget} />
 })
 
 export const setupDoneRetired = defineFixture({
-  width: 520,
+  width: 720,
   store: withParakeet({ status: 'ready' }),
   setup: () => mockSpeechDownloads(),
   render: () => <PaneWithPill setup={retiredTarget} />
 })
 
 export const setupFailed = defineFixture({
-  width: 520,
+  width: 720,
   store: withParakeet({ status: 'not-downloaded', needsUpdate: true }),
   setup: () => mockSpeechDownloads(() => Promise.reject(new Error('network'))),
   render: () => <PaneWithPill setup={updateTarget} />,
