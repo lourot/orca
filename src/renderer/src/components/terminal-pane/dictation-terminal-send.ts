@@ -1,11 +1,10 @@
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager'
-import {
-  getActiveAgentRuntimeProbeDescriptor,
-  getActiveAgentNoteTarget,
-  findActiveRuntimeTerminal
-} from '@/lib/active-agent-note-target'
+import { findActiveRuntimeTerminal } from '@/lib/active-agent-note-target'
 import { getTerminalAgentSendReadiness } from '@/lib/active-agent-terminal-send-readiness'
 import { getShortcutPlatform } from '@/lib/shortcut-platform'
+import { findAgentPaneWorktreeId } from '@/store/slices/agent-status/agent-status-pane-key-tab-binding'
+import { makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
+import { runtimeTargetForOwnerEnvironment } from '@/runtime/runtime-client-target'
 import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
 import { getRuntimeEnvironmentRevision } from '@/runtime/runtime-environment-revision'
 import { useAppStore } from '@/store'
@@ -17,7 +16,10 @@ import { terminalDictationText } from '../dictation/dictation-agent-disclaimer'
 import type { PtyTransport } from './pty-transport-types'
 import { isTerminalPanePasteTargetCurrent } from './terminal-paste-target-state'
 import { resolveTerminalInputHostPlatform } from './terminal-input-host-platform'
-import { resolveTerminalPasteRuntime } from './terminal-paste-runtime'
+import {
+  resolveTerminalPasteRuntime,
+  resolveTerminalPasteRuntimeEnvironmentId
+} from './terminal-paste-runtime'
 import { resolveProtectedMultilinePasteOptionsForPane } from './terminal-agent-paste-bracketing'
 import { planTerminalPasteWithYield } from './terminal-paste-coordinator'
 import { executeTerminalPastePlan } from './terminal-paste-executor'
@@ -52,16 +54,15 @@ export async function captureTerminalDictationSend({
   getPaneTransports: () => ReadonlyMap<number, DictationTransport>
 }): Promise<DictationTerminalSendTarget | null> {
   const state = useAppStore.getState()
-  const worktreeId = state.activeWorktreeId
   const pane = getManager()
     ?.getPanes()
     .find((candidate) => candidate.id === paneId)
-  if (!pane || !worktreeId) {
+  if (!pane) {
     return null
   }
-  const hint = getActiveAgentNoteTarget(state, worktreeId)
-  const descriptor = getActiveAgentRuntimeProbeDescriptor(state, worktreeId)
-  if (!hint || !descriptor || hint.tabId !== tabId || hint.leafId !== pane.leafId) {
+  // A floating pane can own dictation while the main window points at another workspace.
+  const worktreeId = findAgentPaneWorktreeId(state, makePaneKey(tabId, pane.leafId))
+  if (!worktreeId) {
     return null
   }
   const transport = getPaneTransports().get(paneId)
@@ -69,7 +70,9 @@ export async function captureTerminalDictationSend({
   if (!ptyId || !transport) {
     return null
   }
-  const { runtimeTarget } = descriptor
+  const runtimeTarget = runtimeTargetForOwnerEnvironment(
+    resolveTerminalPasteRuntimeEnvironmentId(state, worktreeId, transport)
+  )
   const pairingRevision =
     runtimeTarget.kind === 'environment'
       ? getRuntimeEnvironmentRevision(runtimeTarget.environmentId)
@@ -85,9 +88,15 @@ export async function captureTerminalDictationSend({
       transport,
       ptyId
     })
-  const terminal = await findActiveRuntimeTerminal(runtimeTarget, worktreeId, hint, 3000, {
-    expectedEnvironmentPairingRevision: pairingRevision
-  })
+  const terminal = await findActiveRuntimeTerminal(
+    runtimeTarget,
+    worktreeId,
+    { tabId, leafId: pane.leafId },
+    3000,
+    {
+      expectedEnvironmentPairingRevision: pairingRevision
+    }
+  )
   if (!terminal || !isCurrent()) {
     return null
   }

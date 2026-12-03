@@ -99,6 +99,53 @@ afterEach(() => {
 })
 
 describe('dictation terminal delivery', () => {
+  it.each([
+    [
+      'another main-window workspace',
+      () => {
+        appState.activeWorktreeId = 'other-workspace'
+        appState.activeTabId = 'other-tab'
+        appState.tabsByWorktree['other-workspace'] = [{ id: 'other-tab' }]
+      }
+    ],
+    [
+      'stale cached agent status',
+      () => {
+        appState.runtimePaneTitlesByTabId['tab-1'] = { 0: 'Custom terminal title' }
+        appState.agentStatusByPaneKey[makePaneKey('tab-1', LEAF_ID)] = {
+          state: 'done',
+          agentType: 'codex',
+          restoredUnconfirmed: true,
+          updatedAt: Date.now() - 600_000,
+          stateStartedAt: Date.now() - 600_000,
+          prompt: '',
+          paneKey: makePaneKey('tab-1', LEAF_ID),
+          stateHistory: []
+        }
+      }
+    ]
+  ] as const)('captures the original agent with %s', async (_condition, prepare) => {
+    prepare()
+    const target = await captureTerminalDictationSend({
+      tabId: 'tab-1',
+      paneId: 1,
+      getManager: () => manager,
+      getPaneTransports: () => transports
+    })
+    expect(target).not.toBeNull()
+    if (!target) {
+      throw new Error('Expected captured original agent')
+    }
+    const delivery = target.deliver('Ready words', undefined, control)
+    await vi.runAllTimersAsync()
+    expect(await delivery).toBe('sent')
+    expect(inputs.map((input) => (input.enter ? 'ENTER' : input.text))).toEqual([
+      '\x1b[200~',
+      'Ready words',
+      '\x1b[201~',
+      'ENTER'
+    ])
+  })
   it('sends the whole wrapped prompt once to the captured pane after switching away', async () => {
     const target = await capture()
     appState.activeWorktreeId = 'other-workspace'
