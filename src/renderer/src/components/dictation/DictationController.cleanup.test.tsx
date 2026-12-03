@@ -36,6 +36,7 @@ const mocks = vi.hoisted(() => {
     target,
     state,
     insertText: vi.fn<(text: string, insertionTarget: unknown) => void>(),
+    copyUndeliveredDictation: vi.fn<(text: string) => void>(),
     indicatorProps
   }
 })
@@ -57,7 +58,8 @@ vi.mock('@/hooks/use-audio-capture', () => ({
 }))
 vi.mock('./dictation-insertion-target', () => ({
   captureInsertionTarget: () => mocks.target,
-  insertText: mocks.insertText
+  insertText: mocks.insertText,
+  copyUndeliveredDictation: mocks.copyUndeliveredDictation
 }))
 vi.mock('./use-hold-dictation-gesture', () => ({ useHoldDictationGesture: () => undefined }))
 vi.mock('./DictationIndicator', () => ({
@@ -123,6 +125,7 @@ async function waitForIdle(): Promise<void> {
 beforeEach(() => {
   mocks.state.dictationState = 'idle'
   mocks.insertText.mockReset()
+  mocks.copyUndeliveredDictation.mockReset()
   mocks.indicatorProps.onSkipPolish = undefined
   cleanupTranscript = vi.fn(async () => ({ ok: true as const, text: 'Cleaned text.' }))
   cancelCleanup = vi.fn(async () => undefined)
@@ -167,6 +170,24 @@ afterEach(async () => {
 })
 
 describe('DictationController transcript cleanup', () => {
+  it('keeps a new recording active when an errored recording finishes polishing late', async () => {
+    const oldPolish = Promise.withResolvers<DictationCleanupResult>()
+    cleanupTranscript.mockImplementationOnce(() => oldPolish.promise)
+    await mount(true)
+    await dictate(['Old words'], [])
+    await vi.waitFor(() => expect(mocks.state.dictationState).toBe('polishing'))
+    await act(async () => emitError({ sessionId: '1', error: 'worker disconnected' }))
+    await waitForIdle()
+    await act(async () => pressDictationKey())
+    await vi.waitFor(() => expect(mocks.state.dictationState).toBe('listening'))
+    emitFinal({ sessionId: '3', text: 'New words' })
+    await act(async () => oldPolish.resolve({ ok: true, text: 'Cleaned old words' }))
+    expect(mocks.state.dictationState).toBe('listening')
+    expect(mocks.copyUndeliveredDictation.mock.calls).toEqual([['Cleaned old words']])
+    await act(async () => pressDictationKey())
+    await waitForIdle()
+    expect(mocks.insertText.mock.calls).toEqual([['Cleaned text.', mocks.target, undefined]])
+  })
   it('inserts the cleaned text once, after finals from both listening and stop', async () => {
     await mount(true)
     await dictate(['so I want'], ['open or car'])

@@ -27,15 +27,21 @@ type ExecuteTerminalPastePlanArgs = {
   yieldToEventLoop?: () => Promise<void>
   operationTimeoutMs?: number
   now?: () => number
+  /** Runs before releasing the paste transaction, so submission cannot split another paste. */
+  afterPaste?: () => Promise<void>
 }
 
 export async function executeTerminalPastePlan(
   plan: TerminalPastePlan,
   args: ExecuteTerminalPastePlanArgs
 ): Promise<TerminalPasteExecutionResult> {
-  return await runTerminalPtyInputTransaction(plan.target.ptyId, () =>
-    executeTerminalPastePlanNow(plan, args)
-  )
+  return await runTerminalPtyInputTransaction(plan.target.ptyId, async () => {
+    const outcome = await executeTerminalPastePlanNow(plan, args)
+    if (outcome.status === 'pasted') {
+      await args.afterPaste?.()
+    }
+    return outcome
+  })
 }
 
 async function executeTerminalPastePlanNow(

@@ -13,7 +13,12 @@ export type DictationTranscriptBuffer = {
   finish: (
     sessionId: string,
     target: DictationInsertionTarget | null,
-    onPolishing: () => void
+    onPolishing: () => void,
+    deliverPolished?: (
+      text: string,
+      agentText: string | undefined,
+      polished: boolean
+    ) => Promise<boolean>
   ) => Promise<void>
   /** Inserts the buffered transcript unpolished, e.g. when speech fails mid-dictation. */
   insertRaw: (target: DictationInsertionTarget | null) => void
@@ -52,19 +57,27 @@ export function useDictationTranscriptBuffer(): DictationTranscriptBuffer {
         pendingRef.current += formatFinalTranscriptSegment(text, pendingRef.current)
         return true
       },
-      finish: async (sessionId, target, onPolishing) => {
+      finish: async (sessionId, target, onPolishing, deliverPolished) => {
         const transcript = take()
         if (!transcript || !target) {
           return
         }
         onPolishing()
         const skip = new AbortController()
+        const markForAgents = markForAgentsRef.current
         skipRef.current = skip
         try {
           const result = await polishDictationTranscript(sessionId, transcript, skip.signal)
-          deliver(result.text, target, result.polished)
+          const agentText = markForAgents
+            ? (wrapDictationForAgent(result.text, target, result.polished) ?? undefined)
+            : undefined
+          if (!(await deliverPolished?.(result.text, agentText, result.polished))) {
+            insertText(result.text, target, agentText)
+          }
         } finally {
-          skipRef.current = null
+          if (skipRef.current === skip) {
+            skipRef.current = null
+          }
         }
       },
       insertRaw: (target) => {

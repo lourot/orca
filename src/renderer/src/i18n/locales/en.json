@@ -24347,7 +24347,12 @@
   "dictation": {
     "indicator": {
       "polishing": "Polishing…",
-      "skipPolish": "Skip"
+      "skipPolish": "Skip",
+      "sending": "Sending…",
+      "pasting": "Pasting…",
+      "willSend": "Polishing… Will send when ready",
+      "undoSend": "Undo send",
+      "sendWhenReady": "Send when ready"
     },
     "polish": {
       "timeout": "Transcript cleanup took too long. Inserted the raw text.",
@@ -24355,7 +24360,12 @@
     },
     "insert": {
       "copiedToClipboard": "Could not insert the dictated text, so it was copied to the clipboard.",
-      "lost": "Could not insert the dictated text or copy it to the clipboard."
+      "lost": "Could not insert the dictated text or copy it to the clipboard.",
+      "unconfirmedCopied": "Could not confirm dictation delivery. The text was copied to the clipboard. Check the original terminal before sending again.",
+      "unconfirmedLost": "Could not confirm dictation delivery or copy the text. Check the original terminal before sending again."
+    },
+    "send": {
+      "failed": "Dictation could not be confirmed as sent. Check the original terminal before sending again."
     }
   },
   "generalNotes": {

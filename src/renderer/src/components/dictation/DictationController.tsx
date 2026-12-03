@@ -5,17 +5,22 @@ import { toast } from 'sonner'
 import { DictationIndicator } from './DictationIndicator'
 import {
   captureInsertionTarget,
+  copyUndeliveredDictation,
   insertText,
   type DictationInsertionTarget
 } from './dictation-insertion-target'
 import { formatFinalTranscriptSegment } from '../../../../shared/dictation-transcript-spacing'
 import { recordStoppedSession, waitForStoppedSession } from './dictation-stopped-sessions'
 import { translate } from '@/i18n/i18n'
-import { showDictationStartErrorToast } from './dictation-start-error-toast'
+import {
+  showDictationModelMissingToast,
+  showDictationStartErrorToast
+} from './dictation-start-error-toast'
 import { useHoldDictationGesture } from './use-hold-dictation-gesture'
-import { DICTATION_CONTROL_EVENT, type DictationControlAction } from './dictation-control-events'
+import { useDictationControls } from './use-dictation-controls'
 import { publishDictationMeter } from './dictation-meter-store'
 import { useDictationTranscriptBuffer } from './use-dictation-transcript-buffer'
+import { useDictationSendAfterPolish } from './use-dictation-send-after-polish'
 
 export function DictationController() {
   const dictationState = useAppStore((s) => s.dictationState)
@@ -46,6 +51,13 @@ export function DictationController() {
   const intentionalTargetCancellationRef = useRef(false)
   const insertedFinalTranscriptRef = useRef('')
   const transcriptBuffer = useDictationTranscriptBuffer()
+  const {
+    phase: sendPhase,
+    reset: resetSend,
+    arm: armSend,
+    disarm: disarmSend,
+    deliver: deliverPolished
+  } = useDictationSendAfterPolish(dictationState === 'polishing')
   // Push-to-talk restarts per utterance; report a missing preferred microphone once per preference.
   const micFallbackNotifiedForRef = useRef<string | null>(null)
   const stopDictationRef = useRef<(() => void) | null>(null)
@@ -66,6 +78,9 @@ export function DictationController() {
       }
       // Main stop completion can precede renderer final-text IPC; wait for this session’s stopped event before accepting the next run.
       await waitForStoppedSession(sessionId, stoppedSessionIdsRef, stoppedResolversRef)
+      if (activeSessionIdRef.current !== sessionId) {
+        return
+      }
       const sessionErrored = erroredSessionIdsRef.current.delete(sessionId)
       if (!sessionErrored && !finalTranscriptReceivedRef.current && getCapturedChunkCount() > 0) {
         toast.message(
@@ -75,10 +90,25 @@ export function DictationController() {
           )
         )
       }
-      await transcriptBuffer.finish(sessionId, insertionTargetRef.current, () => {
-        dictationStateRef.current = 'polishing'
-        setDictationState('polishing')
-      })
+      await transcriptBuffer.finish(
+        sessionId,
+        insertionTargetRef.current,
+        () => {
+          dictationStateRef.current = 'polishing'
+          setDictationState('polishing')
+        },
+        async (text, agentText, polished) => {
+          if (activeSessionIdRef.current !== sessionId) {
+            copyUndeliveredDictation(agentText ?? text)
+            return true
+          }
+          return await deliverPolished(text, agentText, polished)
+        }
+      )
+      if (activeSessionIdRef.current !== sessionId) {
+        return
+      }
+      resetSend(null)
       insertionTargetRef.current = null
       finalTranscriptReceivedRef.current = false
       insertedFinalTranscriptRef.current = ''
@@ -91,7 +121,15 @@ export function DictationController() {
       setDictationState('idle')
       setPartialTranscript('')
     },
-    [setDictationState, setPartialTranscript, stopCapture, getCapturedChunkCount, transcriptBuffer]
+    [
+      setDictationState,
+      setPartialTranscript,
+      stopCapture,
+      getCapturedChunkCount,
+      transcriptBuffer,
+      deliverPolished,
+      resetSend
+    ]
   )
 
   const startDictation = useCallback(async () => {
@@ -101,20 +139,7 @@ export function DictationController() {
 
     const modelId = settings?.voice?.sttModel
     if (!modelId) {
-      toast('No speech model selected. Download one in Settings > Voice.', {
-        // Held keys and repeated presses replace this toast instead of stacking it.
-        id: 'dictation-no-model',
-        action: {
-          label: translate(
-            'auto.components.dictation.DictationController.bb7f599ee7',
-            'Open Settings'
-          ),
-          onClick: () => {
-            useAppStore.getState().openSettingsTarget({ pane: 'voice', repoId: null })
-            useAppStore.getState().openSettingsPage()
-          }
-        }
-      })
+      showDictationModelMissingToast()
       return
     }
 
@@ -128,6 +153,7 @@ export function DictationController() {
     dictationRunRef.current = runId
     activeSessionIdRef.current = sessionId
     insertionTargetRef.current = captureInsertionTarget()
+    resetSend(settings.voice.transcriptCleanupEnabled === true ? insertionTargetRef.current : null)
     stopRequestedDuringStartRef.current = false
     finalTranscriptReceivedRef.current = false
     erroredSessionIdsRef.current.clear()
@@ -154,6 +180,7 @@ export function DictationController() {
           if (dictationRunRef.current !== runId) {
             return
           }
+          resetSend(null)
           toast.message(
             translate(
               'auto.components.dictation.DictationController.micDisconnected',
@@ -229,6 +256,7 @@ export function DictationController() {
       }
       discardBufferedAudio()
       const message = String(err)
+      resetSend(null)
       insertionTargetRef.current = null
       intentionalTargetCancellationRef.current = false
       stopRequestedDuringStartRef.current = false
@@ -260,7 +288,8 @@ export function DictationController() {
     drainStoppedSession,
     setPartialTranscript,
     recordFeatureInteraction,
-    transcriptBuffer
+    transcriptBuffer,
+    resetSend
   ])
 
   const stopDictation = useCallback(async () => {
@@ -286,56 +315,13 @@ export function DictationController() {
   // Capture opens before stopDictation exists; bridge through a ref to avoid cyclic callback dependencies.
   stopDictationRef.current = () => void stopDictation()
 
-  // Toggle mode uses intercepted main IPC so the chord cannot reach xterm or system shortcuts.
-  useEffect(() => {
-    const mode = settings?.voice?.dictationMode ?? 'toggle'
-    if (mode !== 'toggle') {
-      return
-    }
-
-    const handleKeyDown = (): void => {
-      if (!settings?.voice?.enabled || dictationStateRef.current === 'stopping') {
-        return
-      }
-      if (dictationStateRef.current === 'listening' || dictationStateRef.current === 'starting') {
-        void stopDictation()
-      } else {
-        void startDictation()
-      }
-    }
-
-    const cleanup = window.api.ui.onDictationKeyDown(handleKeyDown)
-    return cleanup
-  }, [settings?.voice?.dictationMode, settings?.voice?.enabled, startDictation, stopDictation])
-
-  useEffect(() => {
-    const canDictate = (): boolean => Boolean(settings?.voice?.enabled)
-    const handleControl = (event: Event): void => {
-      if (!canDictate() || dictationStateRef.current === 'stopping') {
-        return
-      }
-      const action = (event as CustomEvent<DictationControlAction>).detail
-      if (action === 'start') {
-        if (dictationStateRef.current === 'idle') {
-          void startDictation()
-        }
-        return
-      }
-      if (action === 'stop') {
-        if (dictationStateRef.current === 'listening' || dictationStateRef.current === 'starting') {
-          void stopDictation()
-        }
-        return
-      }
-      if (dictationStateRef.current === 'listening' || dictationStateRef.current === 'starting') {
-        void stopDictation()
-      } else {
-        void startDictation()
-      }
-    }
-    document.addEventListener(DICTATION_CONTROL_EVENT, handleControl)
-    return () => document.removeEventListener(DICTATION_CONTROL_EVENT, handleControl)
-  }, [settings?.voice?.enabled, startDictation, stopDictation])
+  useDictationControls({
+    enabled: settings?.voice?.enabled === true,
+    mode: settings?.voice?.dictationMode ?? 'toggle',
+    state: dictationStateRef,
+    start: startDictation,
+    stop: stopDictation
+  })
 
   useHoldDictationGesture({
     dictationStateRef,
@@ -389,6 +375,7 @@ export function DictationController() {
         return
       }
       const sessionId = data.sessionId
+      resetSend(null)
       erroredSessionIdsRef.current.add(sessionId)
       dictationRunRef.current += 1
       activeSessionIdRef.current = null
@@ -424,7 +411,21 @@ export function DictationController() {
       cleanupStopped()
       cleanupError()
     }
-  }, [setPartialTranscript, setDictationState, stopCapture, discardBufferedAudio, transcriptBuffer])
+  }, [
+    setPartialTranscript,
+    setDictationState,
+    stopCapture,
+    discardBufferedAudio,
+    transcriptBuffer,
+    resetSend
+  ])
 
-  return <DictationIndicator onSkipPolish={transcriptBuffer.skip} />
+  return (
+    <DictationIndicator
+      sendPhase={sendPhase}
+      onArmSend={armSend}
+      onUndoSend={disarmSend}
+      onSkipPolish={transcriptBuffer.skip}
+    />
+  )
 }

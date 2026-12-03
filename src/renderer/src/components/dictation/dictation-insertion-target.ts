@@ -139,22 +139,32 @@ export function insertText(
   }
 }
 
-/** Keeps dictated words that no target could take, e.g. after focus moved away during polishing. */
-function copyUndeliveredDictation(text: string): void {
+/** Preserves words when delivery failed or its acknowledgement is uncertain. */
+export function copyUndeliveredDictation(text: string, uncertain = false): void {
   void window.api.ui.writeClipboardText(text).then(
     () =>
       toast.message(
-        translate(
-          'dictation.insert.copiedToClipboard',
-          'Could not insert the dictated text, so it was copied to the clipboard.'
-        )
+        uncertain
+          ? translate(
+              'dictation.insert.unconfirmedCopied',
+              'Could not confirm dictation delivery. The text was copied to the clipboard. Check the original terminal before sending again.'
+            )
+          : translate(
+              'dictation.insert.copiedToClipboard',
+              'Could not insert the dictated text, so it was copied to the clipboard.'
+            )
       ),
     () =>
       toast.error(
-        translate(
-          'dictation.insert.lost',
-          'Could not insert the dictated text or copy it to the clipboard.'
-        )
+        uncertain
+          ? translate(
+              'dictation.insert.unconfirmedLost',
+              'Could not confirm dictation delivery or copy the text. Check the original terminal before sending again.'
+            )
+          : translate(
+              'dictation.insert.lost',
+              'Could not insert the dictated text or copy it to the clipboard.'
+            )
       )
   )
 }

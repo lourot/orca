@@ -214,6 +214,8 @@ For macOS computer-use changes, preserve validated window identity and per-press
 
 # Agent Sessions
 
+Dictation's Send when ready applies to one polished utterance in a recognized agent terminal. Keep its original host/pane/PTY pinned across navigation, preserve Undo and user-input cancellation, and require acknowledged guarded paste before a single guarded Enter. Raw fallbacks never submit; see the Voice section in `docs/site/content/docs/settings.mdx`.
+
 Native Codex account login seeds shared skills first. Repair only empty or marked built-in-only skills folders, retain one original, and preserve account-local custom skills and unrelated links.
 
 Codex non-blocking questions keep terminal agents waiting for input while work continues. Preserve question tracking, host-routed skip inference and terminal-backed Chat card deduplication; see [Codex questions](docs/site/content/docs/agents/codex.mdx).

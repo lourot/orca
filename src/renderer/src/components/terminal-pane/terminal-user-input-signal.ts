@@ -11,7 +11,7 @@ type TerminalWithCoreUserInput = {
 
 /** Subscribe only to real input; return null if core API is unavailable so callers retain historical onData tracking. */
 export function subscribeToTerminalUserInput(
-  terminal: Terminal,
+  terminal: object,
   listener: () => void
 ): { dispose: () => void } | null {
   const coreService = (terminal as unknown as TerminalWithCoreUserInput)._core?.coreService

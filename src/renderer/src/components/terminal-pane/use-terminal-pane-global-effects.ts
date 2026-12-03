@@ -8,8 +8,7 @@ import {
   type PasteTerminalTextDetail
 } from '@/constants/terminal'
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
-import { terminalDictationText } from '../dictation/dictation-agent-disclaimer'
-import { readDictationTerminalInsert } from '../dictation/dictation-control-events'
+import { useTerminalPaneDictation } from './use-terminal-pane-dictation'
 import type { PtyTransport } from './pty-transport-types'
 import type { IDisposable } from '@xterm/xterm'
 import { handleFocusTerminalPaneDetail } from './focus-terminal-pane-event'
@@ -282,40 +281,5 @@ export function useTerminalPaneGlobalEffects({
     return () => window.removeEventListener(PASTE_TERMINAL_TEXT_EVENT, onPasteText)
   }, [tabId, managerRef, paneTransportsRef])
 
-  useEffect(() => {
-    if (typeof document === 'undefined') {
-      return
-    }
-    const onDictationInsert = (event: Event): void => {
-      const insert = readDictationTerminalInsert(event)
-      if (!insert) {
-        return
-      }
-      const { text, agentText, tabId: targetTabId, paneId: requestedPaneId } = insert
-      // Why: polished text lands after the user may have switched tabs, so a targeted insert must
-      // still reach its tab; untargeted events go to the active tab only, or every mounted tab inserts.
-      if (targetTabId ? targetTabId !== tabId : !isActiveRef.current) {
-        return
-      }
-      const delivered = handleTerminalProgrammaticTextPaste({
-        detail: {
-          tabId,
-          text,
-          ...(typeof requestedPaneId === 'number' ? { paneId: requestedPaneId } : {})
-        },
-        tabId,
-        getManager: () => managerRef.current,
-        getPaneTransports: () => paneTransportsRef.current,
-        focusAfterPaste: isActiveRef.current,
-        textForPane: (bracketedPasteMode) =>
-          terminalDictationText(text, agentText, bracketedPasteMode)
-      })
-      // Cancelling tells the dispatcher a pane took the text, so it skips its clipboard fallback.
-      if (delivered) {
-        event.preventDefault()
-      }
-    }
-    document.addEventListener('dictation:insertText', onDictationInsert)
-    return () => document.removeEventListener('dictation:insertText', onDictationInsert)
-  }, [isActiveRef, managerRef, paneTransportsRef, tabId])
+  useTerminalPaneDictation({ tabId, managerRef, paneTransportsRef, isActiveRef })
 }

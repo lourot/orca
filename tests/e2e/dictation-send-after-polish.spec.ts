@@ -1,0 +1,194 @@
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { test, expect } from './helpers/orca-app'
+import {
+  waitForActiveWorktree,
+  waitForSessionReady,
+  getAllWorktreeIds,
+  switchToWorktree
+} from './helpers/store'
+import { focusActiveTerminalInput } from './helpers/terminal'
+import { buildFakeAgentCommandOverride } from './helpers/fake-agent-command-override'
+import { RuntimeClient } from '../../src/cli/runtime-client'
+
+test.use({
+  orcaAppExtraArgs: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']
+})
+
+test('sends polished dictation once to its original agent after switching workspaces', async ({
+  electronApp,
+  orcaPage
+}, testInfo) => {
+  test.setTimeout(120_000)
+  const fixture = mkdtempSync(path.join(tmpdir(), 'orca-dictation-send-'))
+  const reportPath = path.join(fixture, 'received.json')
+  const scriptPath = path.join(fixture, 'codex.cjs')
+  const executablePath = path.join(fixture, process.platform === 'win32' ? 'codex.cmd' : 'codex')
+  writeFileSync(
+    scriptPath,
+    `
+const fs = require('node:fs')
+const report = process.env.ORCA_DICTATION_REPORT
+let input = '', inside = false, draft = '', submissions = []
+process.stdin.setRawMode(true)
+process.stdin.resume()
+process.stdout.write('\\x1b[?2004h\\x1b]0;Codex Ready\\x07OpenAI Codex\\r\\n> ')
+process.stdin.on('data', chunk => {
+  input += chunk.toString()
+  while (input.length) {
+    if ('\\x1b[200~'.startsWith(input) || '\\x1b[201~'.startsWith(input)) break
+    if (input.startsWith('\\x1b[200~')) { inside = true; input = input.slice(6); continue }
+    if (input.startsWith('\\x1b[201~')) { inside = false; input = input.slice(6); continue }
+    const char = input[0]; input = input.slice(1)
+    if (char === '\\r' && !inside) {
+      submissions.push(draft); draft = ''
+      fs.writeFileSync(report, JSON.stringify(submissions))
+      process.stdout.write('\\r\\nSubmitted\\r\\n> ')
+    } else { draft += char }
+  }
+})
+`
+  )
+  writeFileSync(
+    executablePath,
+    process.platform === 'win32'
+      ? `@echo off\r\n"${process.execPath}" "${scriptPath}" %*\r\n`
+      : `#!/usr/bin/env sh\n"${process.execPath}" "${scriptPath}" "$@"\n`
+  )
+  if (process.platform !== 'win32') {
+    chmodSync(executablePath, 0o755)
+  }
+  let handle: string | null = null
+  let client: RuntimeClient | null = null
+  try {
+    await waitForSessionReady(orcaPage)
+    const worktreeId = await waitForActiveWorktree(orcaPage)
+    const other = (await getAllWorktreeIds(orcaPage)).find((id) => id !== worktreeId)
+    if (!other) {
+      throw new Error('Secondary workspace missing')
+    }
+    const userData = await electronApp.evaluate(({ app }) => app.getPath('userData'))
+    client = new RuntimeClient(userData, 30_000, null, null)
+    const created = await client.call<{ terminal: { handle: string; tabId: string } }>(
+      'terminal.create',
+      {
+        worktree: `id:${worktreeId}`,
+        command: buildFakeAgentCommandOverride(executablePath),
+        launchAgent: 'codex',
+        env: { ORCA_DICTATION_REPORT: reportPath },
+        title: 'Codex Ready'
+      }
+    )
+    handle = created.result.terminal.handle
+    await orcaPage.evaluate(
+      (tabId) => window.__store?.getState().setActiveTab(tabId),
+      created.result.terminal.tabId
+    )
+    const runtimeClient = client
+    const terminalHandle = handle
+    await expect
+      .poll(async () => {
+        const result = await runtimeClient.call<{ agentStatus: { isRunningAgent: boolean } }>(
+          'terminal.agentStatus',
+          { terminal: terminalHandle }
+        )
+        return result.result.agentStatus.isRunningAgent
+      })
+      .toBe(true)
+
+    await electronApp.evaluate(({ ipcMain }) => {
+      for (const name of [
+        'speech:startDictation',
+        'speech:stopDictation',
+        'speech:feedAudio',
+        'speech:cleanupTranscript'
+      ]) {
+        ipcMain.removeHandler(name)
+      }
+      ipcMain.handle('speech:startDictation', () => undefined)
+      ipcMain.handle('speech:feedAudio', () => undefined)
+      ipcMain.handle('speech:stopDictation', (event, sessionId: string) => {
+        event.sender.send('speech:final', { sessionId, text: 'raw dictated words' })
+        event.sender.send('speech:stopped', { sessionId })
+      })
+      ipcMain.handle(
+        'speech:cleanupTranscript',
+        () =>
+          new Promise((resolve) => {
+            ipcMain.once('e2e:releasePolish', () =>
+              resolve({ ok: true, text: 'Complete polished message' })
+            )
+          })
+      )
+    })
+    await orcaPage.evaluate(async () => {
+      const state = window.__store?.getState()
+      if (!state?.settings?.voice) {
+        throw new Error('Voice settings missing')
+      }
+      await state.updateSettings({
+        voice: {
+          ...state.settings.voice,
+          enabled: true,
+          sttModel: 'whisper-tiny',
+          dictationMode: 'toggle',
+          transcriptCleanupEnabled: true,
+          markDictatedTextForAgents: false
+        }
+      })
+    })
+    await focusActiveTerminalInput(orcaPage)
+    // Voice enabling lazy-loads the controller; start is idempotent until it has mounted.
+    await expect
+      .poll(() =>
+        orcaPage.evaluate(() => {
+          const state = window.__store?.getState().dictationState
+          if (state === 'idle') {
+            document.dispatchEvent(new CustomEvent('dictation:control', { detail: 'start' }))
+          }
+          return state
+        })
+      )
+      .toBe('listening')
+    await expect(orcaPage.getByRole('button', { name: 'Stop dictation' })).toBeVisible()
+    await orcaPage.evaluate(() =>
+      document.dispatchEvent(new CustomEvent('dictation:control', { detail: 'stop' }))
+    )
+    const send = orcaPage.getByRole('button', { name: 'Send when ready' })
+    await expect(send).toBeVisible({ timeout: 15_000 })
+    await orcaPage.screenshot({ path: testInfo.outputPath('polishing-default.png') })
+    await focusActiveTerminalInput(orcaPage)
+    await orcaPage.keyboard.press('Enter')
+    await expect(orcaPage.getByRole('button', { name: 'Undo send' })).toBeVisible()
+    await orcaPage.getByRole('button', { name: 'Undo send' }).click()
+    await expect(send).toBeVisible()
+    await send.click()
+    await expect(orcaPage.getByRole('button', { name: 'Undo send' })).toBeVisible()
+    await orcaPage.screenshot({ path: testInfo.outputPath('polishing-armed.png') })
+    await switchToWorktree(orcaPage, other)
+    await electronApp.evaluate(({ ipcMain }) => {
+      ipcMain.emit('e2e:releasePolish')
+    })
+    await expect
+      .poll(() => {
+        try {
+          return JSON.parse(readFileSync(reportPath, 'utf8'))
+        } catch {
+          return []
+        }
+      })
+      .toEqual(['Complete polished message'])
+    await expect(orcaPage.getByTestId('dictation-indicator')).toHaveCount(0)
+    expect(await orcaPage.evaluate(() => window.__store?.getState().activeWorktreeId)).toBe(other)
+    await switchToWorktree(orcaPage, worktreeId)
+    await expect
+      .poll(() => JSON.parse(readFileSync(reportPath, 'utf8')))
+      .toEqual(['Complete polished message'])
+  } finally {
+    if (client && handle) {
+      await client.call('terminal.close', { terminal: handle }).catch(() => undefined)
+    }
+    rmSync(fixture, { recursive: true, force: true })
+  }
+})
