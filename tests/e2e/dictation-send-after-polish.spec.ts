@@ -8,7 +8,7 @@ import {
   getAllWorktreeIds,
   switchToWorktree
 } from './helpers/store'
-import { focusActiveTerminalInput } from './helpers/terminal'
+import { focusActiveTerminalInput, getTerminalContent } from './helpers/terminal'
 import { buildFakeAgentCommandOverride } from './helpers/fake-agent-command-override'
 import { RuntimeClient } from '../../src/cli/runtime-client'
 
@@ -70,21 +70,46 @@ process.stdin.on('data', chunk => {
     }
     const userData = await electronApp.evaluate(({ app }) => app.getPath('userData'))
     client = new RuntimeClient(userData, 30_000, null, null)
-    const created = await client.call<{ terminal: { handle: string; tabId: string } }>(
-      'terminal.create',
-      {
-        worktree: `id:${worktreeId}`,
-        command: buildFakeAgentCommandOverride(executablePath),
-        launchAgent: 'codex',
-        env: { ORCA_DICTATION_REPORT: reportPath },
-        title: 'Codex Ready'
-      }
-    )
+    const created = await client.call<{
+      terminal: { handle: string; tabId: string; ptyId: string | null }
+    }>('terminal.create', {
+      worktree: `id:${worktreeId}`,
+      command: buildFakeAgentCommandOverride(executablePath),
+      launchAgent: 'codex',
+      env: { ORCA_DICTATION_REPORT: reportPath },
+      title: 'Codex Ready'
+    })
     handle = created.result.terminal.handle
-    await orcaPage.evaluate(
-      (tabId) => window.__store?.getState().setActiveTab(tabId),
-      created.result.terminal.tabId
-    )
+    const { tabId, ptyId } = created.result.terminal
+    if (!ptyId) {
+      throw new Error('Fake agent PTY missing')
+    }
+    await expect
+      .poll(() =>
+        orcaPage.evaluate(
+          ({ tabId, worktreeId }) => {
+            const store = window.__store
+            if (!store) {
+              return null
+            }
+            store.getState().setActiveWorktree(worktreeId)
+            store.getState().setActiveTab(tabId)
+            store.getState().setActiveTabType('terminal', worktreeId)
+            const state = store.getState()
+            const layout = state.terminalLayoutsByTabId[tabId]
+            const leafId = layout?.activeLeafId
+            const pane = window.__paneManagers?.get(tabId)?.getActivePane()
+            return {
+              tabId: state.activeTabId,
+              ptyId: leafId ? layout.ptyIdsByLeafId?.[leafId] : null,
+              attached: Boolean(pane && pane.leafId === leafId)
+            }
+          },
+          { tabId, worktreeId }
+        )
+      )
+      .toEqual({ tabId, ptyId, attached: true })
+    await expect.poll(() => getTerminalContent(orcaPage)).toContain('OpenAI Codex')
     const runtimeClient = client
     const terminalHandle = handle
     await expect
