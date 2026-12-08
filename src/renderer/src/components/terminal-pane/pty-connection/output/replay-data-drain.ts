@@ -223,7 +223,7 @@ export function bindReplayDataDrain(session: ConnectPanePtySession): void {
 
   session.scheduleReplayDataDrain = (): void => {
     if (session.disposed) {
-      // A disposed coordinator skips the drain, so this payload would keep requeuing itself.
+      // Disposed coordinators skip the drain, so pending data must not requeue.
       session.pendingReplayData = null
       return
     }

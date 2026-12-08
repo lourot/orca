@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { createTerminalStructuralReplayCoordinator } from '@/lib/pane-manager/terminal-replay/terminal-structural-replay-coordinator'
+import { createTerminalStructuralReplayCoordinator } from '@/lib/pane-manager/terminal-structural-replay-coordinator'
 import type { ConnectPanePtySession } from '../connect-pane-pty-session'
 import {
   bindBeginReattachLiveDataDeferral,
