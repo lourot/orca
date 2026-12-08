@@ -63,7 +63,8 @@ export function useRuntimeFileListForWorktree({
   worktreeId,
   query,
   hostFilterWhenCapped = false,
-  recentPaths
+  recentPaths,
+  excludePattern
 }: {
   enabled: boolean
   worktreeId: string | null
@@ -71,6 +72,8 @@ export function useRuntimeFileListForWorktree({
   recentPaths?: readonly string[]
   /** When a local listing hits its cap, re-list with `query` applied as the Explorer name filter on the host. */
   hostFilterWhenCapped?: boolean
+  /** Comma-separated rg globs the host leaves out before its result cap. */
+  excludePattern?: string
 }): RuntimeFileListState {
   // Why: folder workspaces live in the known-worktree catalog, not worktreesByRepo.
   const worktree = useFileListWorktree(worktreeId)
@@ -113,7 +116,8 @@ export function useRuntimeFileListForWorktree({
   const includeIgnored = useAppStore((state) => state.settings?.showGitIgnoredFiles ?? true)
   const followSymlinks = useAppStore((state) => state.settings?.followSymlinkedDirectories ?? false)
   const recentKey = JSON.stringify(recentPaths ?? [])
-  const listingKey = `${worktreePath ?? ''}\n${operationOwnerKey}\n${excludeRequest.key}\n${includeIgnored}\n${followSymlinks}\n${activeTargetStatus ?? ''}`
+  const normalizedExcludePattern = excludePattern?.trim() ?? ''
+  const listingKey = `${worktreePath ?? ''}\n${operationOwnerKey}\n${excludeRequest.key}\n${includeIgnored}\n${followSymlinks}\n${activeTargetStatus ?? ''}\n${normalizedExcludePattern}`
   // Why: a capped listing can omit matches, so only then pay for a host scan per query.
   const hostNameFilter =
     hostFilterWhenCapped &&
@@ -185,6 +189,7 @@ export function useRuntimeFileListForWorktree({
         requestToken,
         maxResults: QUICK_OPEN_LISTING_MAX_RESULTS,
         ...(nameFilter ? { nameFilter } : {}),
+        ...(normalizedExcludePattern ? { excludePattern: normalizedExcludePattern } : {}),
         signal: requestAbortController.signal
       }).then((files) => ({
         // A full caller-capped page may have more paths; surface possible truncation instead of silently calling it complete (#12547).
@@ -201,6 +206,7 @@ export function useRuntimeFileListForWorktree({
               query: remoteQuery,
               limit: 32,
               excludePaths,
+              ...(normalizedExcludePattern ? { excludePattern: normalizedExcludePattern } : {}),
               ...(connectionId ? { requestToken } : {}),
               signal: requestAbortController.signal
             })
@@ -287,6 +293,7 @@ export function useRuntimeFileListForWorktree({
     requestKey,
     hostNameFilter,
     listingKey,
+    normalizedExcludePattern,
     runtimeEnvironmentId,
     target.canList,
     worktreeId,

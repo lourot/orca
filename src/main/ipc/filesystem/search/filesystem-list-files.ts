@@ -13,9 +13,11 @@ import { resolveAuthorizedPath } from '../access/filesystem-auth'
 import { resolveBundledRipgrepWslRouting } from '../../../ripgrep/bundled-ripgrep-wsl-routing'
 import { getLocalGitOptionsForRegisteredWorktree } from '../../worktrees/local-worktree-runtime-options'
 import {
-  buildExcludePathPrefixes,
-  buildRgArgsForQuickOpen
-} from '../../../../shared/quick-open/quick-open-filter'
+  buildExcludePathPrefixesForRoots,
+  buildRgArgsForQuickOpen,
+  normalizeQuickOpenRgLine,
+  type QuickOpenListingOptions
+} from '../../../shared/quick-open/quick-open-filter'
 import {
   limitQuickOpenFilesBySerializedBytes,
   serializedQuickOpenPathBytes
@@ -52,8 +54,8 @@ export async function listQuickOpenFiles(
   maxResults?: number,
   maxSerializedBytes?: number,
   /** Applied before `maxResults`, so the cap counts matches rather than scanned files. */
-  nameFilterTokens?: readonly string[],
-  options: { includeIgnored?: boolean; followSymlinks?: boolean; candidatePaths?: string[] } = {}
+  pathFilter?: (relativePath: string) => boolean,
+  options: QuickOpenListingOptions = {}
 ): Promise<string[]> {
   listingCancellation.throwIfFileListingCancelled(signal)
   const authorizedRootPath = await resolveAuthorizedPath(rootPath, store)
@@ -64,12 +66,10 @@ export async function listQuickOpenFiles(
   )
 
   // Exclude nested linked worktrees so listing the main repo root cannot traverse every checkout.
-  const excludePathPrefixes = [
-    ...new Set([
-      ...buildExcludePathPrefixes(rootPath, excludePaths),
-      ...buildExcludePathPrefixes(authorizedRootPath, excludePaths)
-    ])
-  ]
+  const excludePathPrefixes = buildExcludePathPrefixesForRoots(
+    [rootPath, authorizedRootPath],
+    excludePaths
+  )
   const includePath = quickOpenListingPathFilter(excludePathPrefixes, options.candidatePaths)
   const nameMatcher = createListingNameMatcher(nameFilterTokens)
 
@@ -84,6 +84,7 @@ export async function listQuickOpenFiles(
     searchRoot: '.',
     followSymlinks: options.followSymlinks,
     excludePathPrefixes,
+    excludePattern: options.excludePattern,
     // Normalize Windows output to forward slashes.
     forceSlashSeparator: sep === '\\'
   })

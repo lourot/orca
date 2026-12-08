@@ -38,7 +38,9 @@ Type in the Files search field to find matching file names. To search file conte
 
 Right-click a folder and choose **Find in Folder** to open Search with that folder already scoped. You can also select a folder in the file explorer and press `Cmd-Shift-F` on macOS or `Ctrl-Shift-F` on Windows and Linux.
 
-The Explorer's name filter also searches the full local file list when a very large workspace reaches its listing cap, so files beyond the initial listing can still match. Matching is debounced briefly while you type; smaller workspaces keep the instant filter behavior.
+## Exclude files from search
+
+Search has **Names** and **Contents** modes. Click **…** under the search field to open **files to exclude** and enter comma-separated globs, for example `node_modules, dist/**, *.min.js`. A pattern without `/` matches at any depth. Both modes share the same exclude value. **Files to include**, which **Find in Folder** fills in, applies only to Contents.
 
 ## Next steps
 

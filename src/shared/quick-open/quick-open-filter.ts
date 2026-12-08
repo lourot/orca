@@ -1,9 +1,7 @@
 /** Pure listing policy shared by main/SSH relay to keep pruning, exclusions and limits aligned; callers own I/O and path translation
  * (docs/design/share-quick-open-file-listing.md). */
-import {
-  isWindowsAbsolutePathLike,
-  relativePathInsideRoot
-} from '../file-access/cross-platform-path'
+import { isWindowsAbsolutePathLike, relativePathInsideRoot } from '../cross-platform-path'
+import { splitSearchGlobPatterns } from '../file-search/text-search-glob-patterns'
 
 // Blocklist (not allowlist) keeps novel dotfiles discoverable; entries here are tool-generated
 // caches/state, never hand-edited. Do NOT add user-authored dotdirs (.config, .ssh, .github) — users open files there.
@@ -63,6 +61,14 @@ export function shouldIncludeQuickOpenPath(path: string): boolean {
     start = end + 1
   }
   return true
+}
+
+/** Prefixes for every spelling of the root (registered and resolved), deduplicated. */
+export function buildExcludePathPrefixesForRoots(
+  rootPaths: readonly string[],
+  excludePaths?: unknown
+): string[] {
+  return [...new Set(rootPaths.flatMap((root) => buildExcludePathPrefixes(root, excludePaths)))]
 }
 
 /** Normalize absolute excludes to root-relative slash prefixes; ignore malformed/outside/equal-root inputs so stale paths cannot fail listing. */
@@ -144,12 +150,23 @@ export function buildHiddenDirExcludeGlobs(): string[] {
   return out
 }
 
+/** Caller options for a Quick Open listing. */
+export type QuickOpenListingOptions = {
+  includeIgnored?: boolean
+  followSymlinks?: boolean
+  candidatePaths?: string[]
+  /** User glob exclusions; rg prunes them, so they never count toward a result cap. */
+  excludePattern?: string
+}
+
 export type RgArgsOptions = {
   /** Symlink traversal is opt-in; opening discovered paths still requires authorization. */
   followSymlinks?: boolean
   searchRoot: string
   /** Root-relative, `/`-separated prefixes (from buildExcludePathPrefixes). */
   excludePathPrefixes: readonly string[]
+  /** User "files to exclude" globs, comma-separated; same rg semantics as Contents search. */
+  excludePattern?: string
   /** On Windows rg emits `\\`-separated paths; pass true to force `/` output. */
   forceSlashSeparator: boolean
 }
@@ -173,6 +190,9 @@ export function buildRgArgsForQuickOpen(opts: RgArgsOptions): RgArgs {
     // Leading `/` anchors at the cwd root; a bare `wt` would also prune `src/wt` (gitignore rules).
     excludeGlobs.push('--glob', `!/${escapeGlobPath(prefix)}`)
     excludeGlobs.push('--glob', `!/${escapeGlobPath(prefix)}/**`)
+  }
+  for (const pattern of splitSearchGlobPatterns(opts.excludePattern ?? '', 'rg')) {
+    excludeGlobs.push('--glob', `!${pattern}`)
   }
 
   const primary = [

@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { listQuickOpenFiles } from './filesystem-list-files'
+import { QUICK_OPEN_EXCLUDE_PATTERN_MAX_CODE_UNITS } from '../../../shared/quick-open-listing-limits'
 import {
   isFileNameFilterQueryTooLarge,
   splitFileNameFilterTokens
@@ -30,6 +31,8 @@ export function registerFilesystemSearchHandlers(
         followSymlinks?: boolean
         /** Local only: keep paths containing every whitespace-separated word, like the Explorer filter. */
         nameFilter?: string
+        /** Comma-separated rg globs to leave out, like Contents search's "files to exclude". */
+        excludePattern?: string
       }
     ): Promise<string[]> => {
       const controller = listFilesCancellations.begin(event, args.requestToken)
@@ -39,6 +42,12 @@ export function registerFilesystemSearchHandlers(
           return []
         }
         if (args.nameFilter !== undefined && isFileNameFilterQueryTooLarge(args.nameFilter)) {
+          return []
+        }
+        if (
+          args.excludePattern !== undefined &&
+          args.excludePattern.length > QUICK_OPEN_EXCLUDE_PATTERN_MAX_CODE_UNITS
+        ) {
           return []
         }
         const nameFilterTokens = args.nameFilter ? splitFileNameFilterTokens(args.nameFilter) : []

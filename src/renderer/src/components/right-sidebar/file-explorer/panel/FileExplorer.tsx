@@ -124,9 +124,20 @@ function FileExplorerFiles(): React.JSX.Element {
     [expanded, visibleFilesWorktreePath, displayRootPath, worktreePath]
   )
   const tree = useFileExplorerTree(worktreePath, effectiveExpanded, activeWorktreeId)
-  const searchControlRef = useRef<FileExplorerSearchControl>(null)
-  const clearSearch = useCallback(() => searchControlRef.current?.clear(), [])
-  const hasNameFilter = searchActive
+  const {
+    nameFilterQuery,
+    setNameFilterQuery,
+    nameFilterCollapsedPaths,
+    setNameFilterCollapsedPaths,
+    hasNameFilter,
+    nameFilterFiles,
+    nameFilterSource,
+    handleClearNameFilter
+  } = useFileExplorerNameFilter({
+    isFilesViewActive,
+    activeWorktreeId,
+    excludePattern: searchPanel.filtersProps.excludePattern
+  })
 
   const { rowProjection, ignoredByRelativePath, showGitIgnoredFiles, toggleGitIgnoredFiles } =
     useFileExplorerVisibleRowProjection(
@@ -302,9 +313,12 @@ function FileExplorerFiles(): React.JSX.Element {
                 <FileSearchScopeSelect {...searchPanel.scopeProps} />
               </div>
             </div>
-            <div hidden={explorerView !== 'search'}>
-              <SearchFilters key={activeWorktreeId} {...searchPanel.filtersProps} />
-            </div>
+            {/* Why: one instance so its open state and the shared exclude value carry across modes. */}
+            <SearchFilters
+              key={activeWorktreeId}
+              {...searchPanel.filtersProps}
+              showInclude={explorerView === 'search'}
+            />
           </div>
         </FileExplorerQueryStrip>
         {/* Layer Files/Contents in one body slot to retain heavy virtualized panes at full height. */}

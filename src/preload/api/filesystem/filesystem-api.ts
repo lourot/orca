@@ -231,6 +231,7 @@ export type FilesystemApi = {
       allowLegacyIncludeIgnored?: boolean
       followSymlinks?: boolean
       nameFilter?: string
+      excludePattern?: string
     }) => Promise<string[]>
     cancelListFiles: (args: { requestToken: string }) => Promise<void>
     cancelSearch: (args: { requestToken: string }) => Promise<void>

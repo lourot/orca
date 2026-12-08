@@ -146,6 +146,7 @@ export class RuntimeFileSearch {
       includeIgnored?: boolean
       followSymlinks?: boolean
       allowLegacyIncludeIgnored?: boolean
+      excludePattern?: string
     } = {}
   ): Promise<RuntimeFileListResult> {
     const target = await this.host.resolveRuntimeFileTarget(worktreeSelector)
@@ -200,6 +201,7 @@ export class RuntimeFileSearch {
       includeIgnored?: boolean
       followSymlinks?: boolean
       excludePaths?: string[]
+      excludePattern?: string
       maxContentBytes?: number
       maxResults?: number
       signal?: AbortSignal

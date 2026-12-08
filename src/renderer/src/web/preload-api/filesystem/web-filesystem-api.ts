@@ -131,13 +131,14 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
         throw error
       }
     },
-    listFiles: async ({ rootPath, excludePaths }) => {
+    listFiles: async ({ rootPath, excludePaths, excludePattern }) => {
       const file = await resolveRuntimeFilePath(rootPath)
       const result = await callRuntimeResult<{ files: { relativePath: string }[] }>(
         'files.listAll',
         {
           worktree: toRuntimeWorktreeSelector(file.worktree.id),
-          excludePaths
+          excludePaths,
+          ...(excludePattern ? { excludePattern } : {})
         }
       )
       return result.files.map((entry) => entry.relativePath)

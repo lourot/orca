@@ -63,7 +63,8 @@ export const FILE_METHODS = [
         {
           includeIgnored: params.includeIgnored,
           followSymlinks: params.followSymlinks,
-          ...(params.allowLegacyIncludeIgnored ? { allowLegacyIncludeIgnored: true } : {})
+          ...(params.allowLegacyIncludeIgnored ? { allowLegacyIncludeIgnored: true } : {}),
+          ...(params.excludePattern ? { excludePattern: params.excludePattern } : {})
         }
       )
       const maxContentBytes = remoteFileContentBudget(clientKind, requestId)
@@ -238,6 +239,7 @@ export const FILE_METHODS = [
         ...(params.includeIgnored === undefined ? {} : { includeIgnored: params.includeIgnored }),
         ...(params.followSymlinks === undefined ? {} : { followSymlinks: params.followSymlinks }),
         ...(params.maxResults === undefined ? {} : { maxResults: params.maxResults }),
+        ...(params.excludePattern ? { excludePattern: params.excludePattern } : {}),
         ...(signal === undefined ? {} : { signal }),
         ...(maxContentBytes === undefined ? {} : { maxContentBytes })
       })

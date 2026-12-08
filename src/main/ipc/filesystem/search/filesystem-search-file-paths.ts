@@ -4,7 +4,7 @@ import { sep } from 'node:path'
 import type { RuntimeStore } from '../../../runtime/construction/runtime-store-contract'
 import { fileListingCancellationError } from '../../../../shared/file-listing/file-listing-cancellation'
 import {
-  buildExcludePathPrefixes,
+  buildExcludePathPrefixesForRoots,
   buildRgArgsForQuickOpen,
   normalizeQuickOpenRgLine,
   shouldExcludeQuickOpenRelPath,
@@ -51,6 +51,7 @@ export async function searchQuickOpenFilePaths(
     query: string
     limit: number
     excludePaths?: string[]
+    excludePattern?: string
     signal?: AbortSignal
   }
 ): Promise<QuickOpenFilePathSearchResult> {
@@ -69,16 +70,15 @@ export async function searchQuickOpenFilePaths(
     { followSymlinks: args.followSymlinks }
   )
 
-  const excludePathPrefixes = [
-    ...new Set([
-      ...buildExcludePathPrefixes(rootPath, args.excludePaths),
-      ...buildExcludePathPrefixes(authorizedRootPath, args.excludePaths)
-    ])
-  ]
+  const excludePathPrefixes = buildExcludePathPrefixesForRoots(
+    [rootPath, authorizedRootPath],
+    args.excludePaths
+  )
   const { primary, ignoredPass } = buildRgArgsForQuickOpen({
     searchRoot: '.',
     followSymlinks: args.followSymlinks,
     excludePathPrefixes,
+    excludePattern: args.excludePattern,
     forceSlashSeparator: sep === '\\'
   })
   // Fresh ranker per attempt so a retry cannot double-count paths from the aborted scan.

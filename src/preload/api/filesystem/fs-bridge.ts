@@ -229,6 +229,7 @@ export const fsApi = {
     allowLegacyIncludeIgnored?: boolean
     followSymlinks?: boolean
     nameFilter?: string
+    excludePattern?: string
   }): Promise<string[]> => ipcRenderer.invoke('fs:listFiles', args),
   cancelListFiles: (args: { requestToken: string }): Promise<void> =>
     ipcRenderer.invoke('fs:cancelListFiles', args),

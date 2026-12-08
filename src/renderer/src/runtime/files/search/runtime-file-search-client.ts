@@ -28,6 +28,8 @@ import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
 
 const QUICK_OPEN_REMOTE_UPDATE_REQUIRED_MESSAGE =
   'Quick Open search requires a newer paired Orca host. Update the remote host and reconnect.'
+const EXCLUDE_PATTERN_UPDATE_REQUIRED_MESSAGE =
+  'Excluding files from name search requires a newer paired Orca host. Update the remote host and reconnect.'
 
 export async function searchRuntimeFiles(
   context: RuntimeFileOperationArgs,
@@ -85,6 +87,8 @@ export async function listRuntimeFiles(
     maxResults?: number
     /** Local hosts only; SSH and runtime hosts list unfiltered. */
     nameFilter?: string
+    /** Comma-separated rg globs the host leaves out before counting `maxResults`. */
+    excludePattern?: string
     signal?: AbortSignal
   }
 ): Promise<string[]> {
@@ -100,11 +104,17 @@ export async function listRuntimeFiles(
       excludePaths: args.excludePaths,
       requestToken: args.requestToken,
       ...(args.maxResults === undefined ? {} : { maxResults: args.maxResults }),
-      ...(args.nameFilter && !context.connectionId ? { nameFilter: args.nameFilter } : {})
+      ...(args.nameFilter && !context.connectionId ? { nameFilter: args.nameFilter } : {}),
+      ...(args.excludePattern ? { excludePattern: args.excludePattern } : {})
     })
   }
   let includeIgnored = args.includeIgnored
-  if (includeIgnored === false || args.followSymlinks || args.candidatePaths !== undefined) {
+  if (
+    includeIgnored === false ||
+    args.followSymlinks ||
+    args.candidatePaths !== undefined ||
+    args.excludePattern
+  ) {
     const capability = await callRuntimeRpc<RuntimeFileListResult>(
       target,
       'files.searchPaths',
@@ -148,6 +158,10 @@ export async function listRuntimeFiles(
         throw new Error('Update the remote host to use Quick Open listing options.')
       }
     }
+    // Why: an older host strips the unknown field and would list excluded files without notice.
+    if (args.excludePattern && (capability?.quickOpenSearchVersion ?? 0) < 4) {
+      throw new Error(EXCLUDE_PATTERN_UPDATE_REQUIRED_MESSAGE)
+    }
   }
   return callRuntimeRpc<string[]>(
     target,
@@ -158,6 +172,7 @@ export async function listRuntimeFiles(
       ...(includeIgnored === undefined ? {} : { includeIgnored }),
       ...(args.followSymlinks === undefined ? {} : { followSymlinks: args.followSymlinks }),
       excludePaths: args.excludePaths,
+      ...(args.excludePattern ? { excludePattern: args.excludePattern } : {}),
       // Optional on the host schema since #17954; an older host strips it and keeps its own default.
       ...(args.maxResults === undefined ? {} : { maxResults: args.maxResults })
     },
@@ -174,6 +189,7 @@ export async function searchRuntimeFilePaths(
     allowLegacyIncludeIgnored?: boolean
     followSymlinks?: boolean
     excludePaths?: string[]
+    excludePattern?: string
     requestToken?: string
     signal?: AbortSignal
   }
@@ -193,6 +209,7 @@ export async function searchRuntimeFilePaths(
       ...(args.includeIgnored === undefined ? {} : { includeIgnored: args.includeIgnored }),
       ...(args.followSymlinks === undefined ? {} : { followSymlinks: args.followSymlinks }),
       ...(args.allowLegacyIncludeIgnored ? { allowLegacyIncludeIgnored: true } : {}),
+      ...(args.excludePattern ? { excludePattern: args.excludePattern } : {}),
       searchQuery: args.query
     })
     return { files: files.slice(0, limit), truncated: files.length > limit }
@@ -225,6 +242,7 @@ export async function searchRuntimeFilePaths(
   if (
     args.includeIgnored !== false &&
     !args.followSymlinks &&
+    !args.excludePattern &&
     hasCachedLegacyQuickOpenInventory(target, worktreeSelector, context.worktreePath)
   ) {
     return searchLegacy()
@@ -239,6 +257,7 @@ export async function searchRuntimeFilePaths(
         query: args.query,
         limit,
         excludePaths: args.excludePaths,
+        ...(args.excludePattern ? { excludePattern: args.excludePattern } : {}),
         ...(args.includeIgnored === undefined ? {} : { includeIgnored: args.includeIgnored }),
         ...(args.followSymlinks === undefined ? {} : { followSymlinks: args.followSymlinks }),
         ...(args.allowLegacyIncludeIgnored ? { allowLegacyIncludeIgnored: true } : {}),
@@ -248,6 +267,9 @@ export async function searchRuntimeFilePaths(
     )
   } catch (error) {
     if (error instanceof RuntimeRpcCallError && error.code === 'method_not_found') {
+      if (args.excludePattern) {
+        throw new Error(EXCLUDE_PATTERN_UPDATE_REQUIRED_MESSAGE)
+      }
       if (
         (args.includeIgnored === false && !args.allowLegacyIncludeIgnored) ||
         args.followSymlinks
@@ -263,6 +285,9 @@ export async function searchRuntimeFilePaths(
     (result.quickOpenSearchVersion ?? 0) < 2
   ) {
     throw new Error('Update the remote host to use Quick Open listing options.')
+  }
+  if (args.excludePattern && (result.quickOpenSearchVersion ?? 0) < 4) {
+    throw new Error(EXCLUDE_PATTERN_UPDATE_REQUIRED_MESSAGE)
   }
   if (args.excludePaths?.length && (result.quickOpenSearchVersion ?? 0) < 1) {
     return searchLegacyOrRequireUpdate()
