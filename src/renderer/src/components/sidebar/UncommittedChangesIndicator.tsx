@@ -1,21 +1,23 @@
 import React from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
 
 /** The dot itself. Geometry matches `WorkspaceStatusDot` so both sit in a row
  *  without layout work.
  *
- *  Colour comes from the git decoration tokens because this *is* git status —
- *  see the "Git decoration colors" rule in docs/STYLEGUIDE.md.
+ *  Colour comes from git tokens (decoration yellow by default, graph-ref blue for the remote
+ *  dot) because this *is* git status — see the "Git decoration colors" rule in docs/STYLEGUIDE.md.
  */
-function UncommittedChangesDot({
+function GitStatusDot({
   label,
-  testAttribute
+  testAttribute,
+  colorClassName = 'bg-[color:var(--git-decoration-modified)]'
 }: {
   label: string
   testAttribute: string
+  colorClassName?: string
 }): React.JSX.Element {
   return (
     <Tooltip>
@@ -25,7 +27,7 @@ function UncommittedChangesDot({
           className="inline-flex size-3 shrink-0 items-center justify-center"
           aria-label={label}
         >
-          <span className="block size-2 rounded-full bg-[color:var(--git-decoration-modified)]" />
+          <span className={`block size-2 rounded-full ${colorClassName}`} />
         </span>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={6}>
@@ -43,16 +45,42 @@ export function ProjectUncommittedChangesIndicator({
 }: {
   hasUncommittedChanges: boolean
 }): React.JSX.Element | null {
+  const t = useTranslate()
   if (!hasUncommittedChanges) {
     return null
   }
   return (
-    <UncommittedChangesDot
-      label={translate(
+    <GitStatusDot
+      label={t(
         'sidebar.uncommittedChanges.projectIndicator',
         'Uncommitted changes in this project'
       )}
       testAttribute="data-project-uncommitted-changes"
+    />
+  )
+}
+
+/** Dot on a project header when one of its local worktrees is ahead of or behind its
+ *  remote-tracking branch. Same tint as the card's remote line; no per-workspace twin, since
+ *  that line already says which worktree.
+ */
+export function ProjectRemoteDivergenceIndicator({
+  hasRemoteDivergence
+}: {
+  hasRemoteDivergence: boolean
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  if (!hasRemoteDivergence) {
+    return null
+  }
+  return (
+    <GitStatusDot
+      label={t(
+        'sidebar.remoteDivergence.projectIndicator',
+        'Commits to pull or push in this project'
+      )}
+      testAttribute="data-project-remote-divergence"
+      colorClassName="bg-[color:color-mix(in_srgb,var(--git-graph-ref)_70%,var(--muted-foreground))]"
     />
   )
 }
@@ -67,6 +95,7 @@ export function WorktreeUncommittedChangesIndicator({
   worktreeId: string
   sweptDirty: boolean
 }): React.JSX.Element | null {
+  const t = useTranslate()
   // The active workspace's status is already polled for Source Control, so prefer it
   // over the up-to-30s-stale sweep verdict. null = not the active local workspace,
   // so fall back to the sweep. Boolean|null keeps Object.is from re-rendering the row
@@ -91,8 +120,8 @@ export function WorktreeUncommittedChangesIndicator({
     return null
   }
   return (
-    <UncommittedChangesDot
-      label={translate(
+    <GitStatusDot
+      label={t(
         'sidebar.uncommittedChanges.workspaceIndicator',
         'Uncommitted changes in this workspace'
       )}

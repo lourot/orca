@@ -39,6 +39,7 @@ type BuildArgs = {
   dirtyWorktreeIds: ReadonlySet<string>
   baseDivergenceByWorktreeId: ReadonlyMap<string, WorktreeBaseDivergence>
   upstreamStatusByWorktreeId: ReadonlyMap<string, GitUpstreamStatus>
+  upstreamDivergentRepoIds: ReadonlySet<string>
   newCardStyle: boolean
   newCardStyleV2: boolean
   session: WorktreeDragSession
@@ -94,6 +95,7 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
       workspaceStatuses: props.workspaceStatuses,
       projectGroups: args.projectGroups,
       dirtyRepoIds: args.dirtyRepoIds,
+      upstreamDivergentRepoIds: args.upstreamDivergentRepoIds,
       highlightedRevealRowKey: reveal.highlightedRevealRowKey,
       dragOverStatus: runtime.dragOverStatus,
       pinDragOver: runtime.pinDragOver,

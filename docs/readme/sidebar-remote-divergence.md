@@ -16,5 +16,9 @@ A sidebar workspace card can show a second indented line, with a cloud icon, bel
 - **When it is hidden.** No upstream, both counts zero, or the same ref and counts as the base line.
 - **After a rebase.** The counts stay raw. When the remote-only commits are patch-equivalent to
   local ones, the tooltip says that a force-push replaces them.
+- **Project dot.** A project header gets a blue dot, beside the yellow uncommitted-changes dot,
+  when any of its worktrees is ahead of or behind its remote-tracking branch, collapsed projects
+  included. It also lights when the card hides the remote line because the base line already shows
+  the same counts. Workspace rows get no blue dot: the remote line already says which one.
 - **Colour.** The git graph's ref blue (`--git-graph-ref`), mixed 70% with the muted foreground so
-  it weighs about the same as the yellow base line. Green and red mean line totals in Source Control.
+  it weighs about the same as the yellow base line. The project dot uses the same tint. Green and red mean line totals in Source Control.

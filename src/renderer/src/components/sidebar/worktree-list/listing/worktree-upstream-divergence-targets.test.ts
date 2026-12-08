@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host'
 import type { GitUpstreamStatus } from '../../../../../../shared/git/status/git-status-types'
 import {
+  aggregateUpstreamDivergentRepoIds,
   mergeUpstreamStatuses,
   selectUpstreamDivergenceTargets
 } from './worktree-upstream-divergence-targets'
@@ -66,5 +67,36 @@ describe('worktree upstream divergence targets', () => {
     expect(merged.get('pushed')).toBe(afterPush)
     expect(merged.get('untouched')).toBe(swept.get('untouched'))
     expect(merged.has('unswept')).toBe(false)
+  })
+})
+
+describe('aggregateUpstreamDivergentRepoIds', () => {
+  it('flags repos with a worktree ahead of or behind its upstream, never level or untracked ones', () => {
+    const upstream = (ahead: number, behind: number, hasUpstream = true): GitUpstreamStatus => ({
+      hasUpstream,
+      upstreamName: hasUpstream ? 'origin/feature' : undefined,
+      ahead,
+      behind
+    })
+    const repoIds = aggregateUpstreamDivergentRepoIds(
+      [
+        worktree('behind', { repoId: 'r-behind' }),
+        worktree('ahead', { repoId: 'r-ahead' }),
+        worktree('level', { repoId: 'r-level' }),
+        worktree('untracked', { repoId: 'r-untracked' }),
+        worktree('unswept', { repoId: 'r-unswept' }),
+        worktree('level-sibling', { repoId: 'r-mixed' }),
+        worktree('ahead-sibling', { repoId: 'r-mixed' })
+      ],
+      new Map([
+        ['behind', upstream(0, 2)],
+        ['ahead', upstream(1, 0)],
+        ['level', upstream(0, 0)],
+        ['untracked', upstream(3, 0, false)],
+        ['level-sibling', upstream(0, 0)],
+        ['ahead-sibling', upstream(4, 0)]
+      ])
+    )
+    expect([...repoIds].sort()).toEqual(['r-ahead', 'r-behind', 'r-mixed'])
   })
 })

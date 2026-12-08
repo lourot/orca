@@ -17,6 +17,10 @@ export type SectionHeaderRowContext = {
   collapsedGroups: Set<string>
   workspaceStatuses: readonly WorkspaceStatusDefinition[]
   projectGroups: readonly ProjectGroup[]
+  /** Repos with at least one local worktree holding uncommitted changes. */
+  dirtyRepoIds: ReadonlySet<string>
+  /** Repos with at least one local worktree ahead of or behind its remote-tracking branch. */
+  upstreamDivergentRepoIds: ReadonlySet<string>
   highlightedRevealRowKey: string | null
   dragOverStatus: WorkspaceStatus | null
   pinDragOver: boolean

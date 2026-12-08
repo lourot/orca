@@ -50,3 +50,18 @@ export function mergeUpstreamStatuses(args: {
   }
   return merged ?? args.swept
 }
+
+/** Repos with at least one worktree ahead of or behind its remote-tracking branch. */
+export function aggregateUpstreamDivergentRepoIds(
+  worktrees: readonly Pick<Worktree, 'id' | 'repoId'>[],
+  upstreamStatusByWorktreeId: ReadonlyMap<string, GitUpstreamStatus>
+): ReadonlySet<string> {
+  const repoIds = new Set<string>()
+  for (const worktree of worktrees) {
+    const status = upstreamStatusByWorktreeId.get(worktree.id)
+    if (status?.hasUpstream && (status.ahead > 0 || status.behind > 0)) {
+      repoIds.add(worktree.repoId)
+    }
+  }
+  return repoIds
+}
