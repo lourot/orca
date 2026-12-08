@@ -29,9 +29,6 @@ import {
 } from './tui-idle-hook-lane'
 import { selectFreshExplicitAgentStatusRow } from '../../workspaces/process-listing/runtime-hook-agent-row-selection'
 import { isClaudeDialogHoldingPane } from './claude-open-dialog-hold'
-import { isAntigravityConfirmedPermissionScreen } from './antigravity-mail-screen-guard'
-import { isPtyActivelyTyping, type PtyDeliveryHold } from './terminal-delivery-hold'
-import { isHeadlessScreenLagging } from './blocked-tail-screen-clear'
 
 export type TerminalWaitPermissionInputs = ReturnType<
   OrcaRuntimeWithResolveAuthoritativeTerminalWaitPermission['getTerminalWaitPermissionInputs']
@@ -204,46 +201,6 @@ export abstract class OrcaRuntimeWithResolveAuthoritativeTerminalWaitPermission 
       respawnedAt: this.agentPromptExplicitStatusFloorByPtyId.get(ptyId),
       readScreenLines: () => this.readLiveTerminalScreenLines(ptyId)
     })
-  }
-
-  protected isPtyAwaitingUserInput(ptyId: string): boolean {
-    if (this.hasOpenApprovalForPty(ptyId) || this.isClaudeDialogHoldingPty(ptyId)) {
-      return true
-    }
-    return (
-      this.isAntigravityMailGuardTarget(ptyId) &&
-      isAntigravityConfirmedPermissionScreen(this.readCurrentTrustedScreen(ptyId))
-    )
-  }
-
-  /** Single-pass delivery input hold: O(1) approval hold, Claude dialog, or fail-closed agy screen. */
-  protected readPtyDeliveryInputHold(ptyId: string): Exclude<PtyDeliveryHold, 'draft'> {
-    if (this.hasOpenApprovalForPty(ptyId) || this.isClaudeDialogHoldingPty(ptyId)) {
-      return 'prompt'
-    }
-    return this.readAntigravityDeliveryScreenHold(ptyId)
-  }
-
-  protected isPtyBlockedForMailDelivery(ptyId: string): boolean {
-    return this.readPtyDeliveryInputHold(ptyId) !== null
-  }
-
-  protected canResumeDeferredMailEnter(ptyId: string): boolean {
-    return (
-      !this.isPtyBlockedForMailDelivery(ptyId) && !isPtyActivelyTyping(this.terminalRunFacts, ptyId)
-    )
-  }
-
-  protected async preparePtyScreenBeforeEnter(
-    ptyId: string,
-    options?: { deferred?: boolean }
-  ): Promise<void> {
-    if (
-      !this.isPtyAwaitingUserInput(ptyId) &&
-      (options?.deferred === true || this.isAntigravityMailGuardTarget(ptyId))
-    ) {
-      await this.catchUpTrustedScreen(ptyId)
-    }
   }
 
   private resolveTuiIdleHookBlockedText(
