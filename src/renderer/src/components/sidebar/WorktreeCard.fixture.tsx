@@ -8,24 +8,39 @@ const worktree = makeWorktree('fixture-base-divergence', 'Feature work', {
   branch: 'feature/current-branch'
 })
 
-/** Shows count combinations and truncation in the actual sidebar card. */
+const upstream = (ahead: number, behind: number, branch = 'feature/current-branch') => ({
+  hasUpstream: true,
+  upstreamName: `origin/${branch}`,
+  ahead,
+  behind
+})
+
+/** Shows base and remote count combinations and truncation in the actual sidebar card. */
 function renderCards() {
   return (
     <div className="flex flex-col gap-2 bg-sidebar p-2 text-sidebar-foreground">
       {[
-        { baseRef: 'main', ahead: 2, behind: 1 },
-        { baseRef: 'main', ahead: 2, behind: 0 },
-        { baseRef: 'main', ahead: 0, behind: 1 },
-        { baseRef: 'feature/a-parent-branch-with-a-very-long-name', ahead: 123, behind: 45 },
-        { baseRef: 'main', ahead: 0, behind: 0 }
-      ].map((baseDivergence, index) => (
+        { base: { baseRef: 'main', ahead: 2, behind: 1 }, upstream: upstream(1, 0) },
+        { base: { baseRef: 'main', ahead: 2, behind: 0 }, upstream: upstream(0, 3) },
+        { base: { baseRef: 'main', ahead: 0, behind: 1 }, upstream: undefined },
+        {
+          base: {
+            baseRef: 'feature/a-parent-branch-with-a-very-long-name',
+            ahead: 123,
+            behind: 45
+          },
+          upstream: upstream(7, 12, 'feature/a-remote-branch-with-an-even-longer-name')
+        },
+        { base: { baseRef: 'main', ahead: 0, behind: 0 }, upstream: upstream(2, 0) }
+      ].map(({ base, upstream: upstreamStatus }, index) => (
         <WorktreeCard
-          key={`${baseDivergence.baseRef}-${baseDivergence.ahead}-${baseDivergence.behind}`}
+          key={`${base.baseRef}-${base.ahead}-${base.behind}`}
           worktree={{ ...worktree, id: `${worktree.id}-${index}` }}
           repo={repo}
           isActive={false}
           hideRepoBadge={index === 3}
-          baseDivergence={baseDivergence}
+          baseDivergence={base}
+          upstreamStatus={upstreamStatus}
         />
       ))}
     </div>

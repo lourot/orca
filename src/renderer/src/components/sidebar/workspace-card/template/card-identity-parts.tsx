@@ -1,3 +1,11 @@
+import {
+  WorktreeCardBaseDivergence,
+  WorktreeCardUpstreamDivergence
+} from '../metadata/worktree-card-meta-row'
+import { getVisibleUpstreamDivergence } from '../metadata/worktree-card-upstream-divergence'
+import { WorktreeUncommittedChangesIndicator } from '../../UncommittedChangesIndicator'
+import { WorkspaceStatusDot } from '../../WorkspaceStatusDot'
+import { WorktreeCardTagChips } from '../../WorktreeCardTagChips'
 import React from 'react'
 import { useWslHostDistro, WslHostMark } from '@/components/wsl-host-mark/WslHostMark'
 import { getWorktreeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -227,21 +235,45 @@ function CardTitlePrSlot({
 }
 
 export const CARD_IDENTITY_PARTS = {
-  Title: part(['dimWhenRead', 'tooltip'], (props, _children, card) => (
-    <CardTitle props={props} card={card} />
-  )),
-  TitleStatus: part([], () => <WorktreeCardTitleStatus />),
-  TitlePrSlot: part(['hasHoverDetails'], (props, _children, card) => (
-    <CardTitlePrSlot card={card} hasHoverDetails={props.hasHoverDetails === true} />
-  )),
-  RepoChip: part(['hasHoverDetails'], (props, _children, card) =>
-    card.repo ? (
-      <WorktreeCardRepoChip
-        repo={card.repo}
-        card={card}
-        hasHoverDetails={props.hasHoverDetails === true}
+  WorkspaceStatus: part([], (_props, _children, card) =>
+    card.showWorkspaceStatusDot ? <WorkspaceStatusDot worktree={card.worktree} /> : null
+  ),
+  UncommittedChanges: part([], (_props, _children, card) =>
+    card.hasUncommittedChanges !== undefined ? (
+      <WorktreeUncommittedChangesIndicator
+        worktreeId={card.worktree.id}
+        sweptDirty={card.hasUncommittedChanges}
       />
     ) : null
+  ),
+  BaseDivergence: part(['tooltip'], (props, _children, card) =>
+    card.baseDivergence ? (
+      <WorktreeCardBaseDivergence
+        divergence={card.baseDivergence}
+        tooltipEnabled={props.tooltip !== false}
+      />
+    ) : null
+  ),
+  UpstreamDivergence: part(['tooltip'], (props, _children, card) => {
+    const divergence = getVisibleUpstreamDivergence({
+      isFolder: card.isFolder,
+      upstreamStatus: card.upstreamStatus,
+      baseDivergence: card.baseDivergence
+    })
+    return divergence ? (
+      <WorktreeCardUpstreamDivergence
+        divergence={divergence}
+        tooltipEnabled={props.tooltip !== false}
+      />
+    ) : null
+  }),
+  Tags: part([], (_props, _children, card) => (
+    <WorktreeCardTagChips tags={card.worktree.tags ?? []} />
+  )),
+
+  Title: part(['dimWhenRead', 'tooltip'], (props, _children, card) => title(props, card)),
+  RepoChip: part([], (_props, _children, { repo }) =>
+    repo ? <WorktreeCardRepoChip repo={repo} /> : null
   ),
   SshControl: part(['iconOnly'], (props, _children, card) => sshControl(props, card)),
   RuntimeHostMark: part([], (_props, _children, card) => (

@@ -7,6 +7,7 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WorkspaceStatus, Worktree } from '../../../../../../shared/worktree/types'
 import type { WorktreeCardPrDisplay } from '../review/worktree-card-pr-display'
 import type { WorktreeBaseDivergence } from '../../worktree-list/listing/use-worktree-base-divergence'
+import type { GitUpstreamStatus } from '../../../../../../shared/git/status/git-status-types'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
@@ -77,6 +78,8 @@ export type WorktreeCardProps = {
   hasUncommittedChanges?: boolean
   // Undefined when this render site has no sweep data or the worktree was not probed.
   baseDivergence?: WorktreeBaseDivergence
+  // Undefined when this render site has no sweep data or the worktree was not probed.
+  upstreamStatus?: GitUpstreamStatus
 }
 
 type DefaultedWorktreeCardProp =

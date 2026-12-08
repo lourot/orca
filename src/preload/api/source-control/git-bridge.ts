@@ -115,6 +115,7 @@ export const gitApi = {
     worktreePath: string
     connectionId?: string
     pushTarget?: GitPushTarget
+    admissionTier?: 'interactive' | 'status' | 'background'
   }): Promise<GitUpstreamStatus> => ipcRenderer.invoke('git:upstreamStatus', args),
   fetch: (args: {
     worktreePath: string

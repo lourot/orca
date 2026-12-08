@@ -20,6 +20,7 @@ import {
   materializeWorktreePushTargetRemote
 } from '../../worktrees/worktree-remote'
 import type { FilesystemHandlerContext } from '../filesystem-handler-context'
+import type { GitAdmissionTier } from '../../../git/command-runner/git-exec-options'
 import { requireReachableGitRoute } from '../../../providers/execution-host-provider-dispatch'
 import { getConnectionExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { assertWslUncPathRunning } from '../../../wsl/filesystem/wsl-unc-access-gate'
@@ -34,7 +35,12 @@ export function registerGitRemoteSyncHandlers(
     'git:upstreamStatus',
     async (
       _event,
-      args: { worktreePath: string; connectionId?: string; pushTarget?: GitPushTarget }
+      args: {
+        worktreePath: string
+        connectionId?: string
+        pushTarget?: GitPushTarget
+        admissionTier?: GitAdmissionTier
+      }
     ): Promise<GitUpstreamStatus> => {
       requireReachableGitRoute(getConnectionExecutionHostId(args.connectionId))
       // Background poll: its Git or UNC read would boot a stopped WSL distro (E9).
@@ -46,7 +52,10 @@ export function registerGitRemoteSyncHandlers(
         worktreePath
       )
       await assertWslUncPathRunning(worktreePath, gitOptions.wslDistro)
-      return getUpstreamStatus(worktreePath, args.pushTarget, gitOptions)
+      return getUpstreamStatus(worktreePath, args.pushTarget, {
+        ...gitOptions,
+        ...(args.admissionTier ? { admissionTier: args.admissionTier } : {})
+      })
     }
   )
 

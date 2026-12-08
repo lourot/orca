@@ -48,7 +48,8 @@ const WorktreeCard = React.memo(function WorktreeCard({
   statusPrDisplay = null,
   showWorkspaceStatusDot = false,
   hasUncommittedChanges,
-  baseDivergence
+  baseDivergence,
+  upstreamStatus
 }: WorktreeCardProps): React.JSX.Element {
   const card = useWorktreeCardController({
     worktree,
@@ -92,7 +93,8 @@ const WorktreeCard = React.memo(function WorktreeCard({
     statusPrDisplay,
     showWorkspaceStatusDot,
     hasUncommittedChanges,
-    baseDivergence
+    baseDivergence,
+    upstreamStatus
   })
 
   return <WorktreeCardSurface card={card} />

@@ -24,6 +24,7 @@ import type { WorktreeItemRow } from '../listing/renderable-rows'
 import { forwardOptionPressToCardSurface, getWorktreeOptionId } from './option-dom'
 import type { WorktreeRowDragState } from '../drag/row-state'
 import type { WorktreeBaseDivergence } from '../listing/use-worktree-base-divergence'
+import type { GitUpstreamStatus } from '../../../../../../shared/git/status/git-status-types'
 import { ProjectTreeGuides } from './project-tree-guides'
 
 export type WorktreeItemRowContext = {
@@ -33,6 +34,7 @@ export type WorktreeItemRowContext = {
   dirtyWorktreeIds: ReadonlySet<string>
   /** Commits ahead of/behind the base ref, as of the last local sweep. */
   baseDivergenceByWorktreeId: ReadonlyMap<string, WorktreeBaseDivergence>
+  upstreamStatusByWorktreeId: ReadonlyMap<string, GitUpstreamStatus>
   groupKeyByRowKey: ReadonlyMap<string, string>
   groupIndexByRowKey: ReadonlyMap<string, number>
   agentSendTargetWorktreeId: string | null
@@ -169,6 +171,7 @@ export function renderWorktreeItemRow(
         showWorkspaceStatusDot
         hasUncommittedChanges={ctx.dirtyWorktreeIds.has(itemRow.worktree.id)}
         baseDivergence={ctx.baseDivergenceByWorktreeId.get(itemRow.worktree.id)}
+        upstreamStatus={ctx.upstreamStatusByWorktreeId.get(itemRow.worktree.id)}
         isLineageDropTarget={Boolean(isLineageDropTarget)}
         contentIndent={cardContentIndent}
         flushSurface

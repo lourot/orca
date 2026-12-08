@@ -34,6 +34,8 @@ The worktree reintegration action targets the local branch used for the sidebar'
 
 Sidebar base divergence has its own indented metadata line with a corner arrow. Keep the counts visible when the base branch name truncates, and avoid an empty metadata row above it.
 
+The remote ahead/behind line sits below it with a cloud icon, compares with the last-fetched tracking ref and never fetches. Keep host scoping and the newer-store-status rule; see [remote divergence](docs/readme/sidebar-remote-divergence.md).
+
 The sidebar's palette toggle qualifies repository projects (or folder-workspace groups) from unarchived workspace color tags before other filters. Keep host copies independent, retain uncolored siblings, and apply this transient scope to navigation/reveal without muting notifications or filtering the board.
 
 Annotation and review-note pickers keep attached agents selectable when `done` or `working` status expires. Preserve the host's guarded checks before paste and Enter; picker eligibility alone does not prove delivery.

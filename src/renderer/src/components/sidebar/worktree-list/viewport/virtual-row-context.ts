@@ -20,6 +20,7 @@ import type { RepoHeaderProjectActions } from '../rows/repo-header-project-actio
 
 import type { ProjectHeaderHostContext } from '../rows/project-header-host-context'
 import type { WorktreeBaseDivergence } from '../listing/use-worktree-base-divergence'
+import type { GitUpstreamStatus } from '../../../../../../shared/git/status/git-status-types'
 
 type BuildArgs = {
   props: VirtualizedWorktreeViewportProps
@@ -37,6 +38,7 @@ type BuildArgs = {
   dirtyRepoIds: ReadonlySet<string>
   dirtyWorktreeIds: ReadonlySet<string>
   baseDivergenceByWorktreeId: ReadonlyMap<string, WorktreeBaseDivergence>
+  upstreamStatusByWorktreeId: ReadonlyMap<string, GitUpstreamStatus>
   newCardStyle: boolean
   newCardStyleV2: boolean
   session: WorktreeDragSession
@@ -116,6 +118,7 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
       groupBy: props.groupBy,
       dirtyWorktreeIds: args.dirtyWorktreeIds,
       baseDivergenceByWorktreeId: args.baseDivergenceByWorktreeId,
+      upstreamStatusByWorktreeId: args.upstreamStatusByWorktreeId,
       groupKeyByRowKey: session.groupKeyByRowKey,
       groupIndexByRowKey: session.groupIndexByRowKey,
       agentSendTargetWorktreeId: props.agentSendTargetWorktreeId,
