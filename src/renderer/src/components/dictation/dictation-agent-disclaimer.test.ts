@@ -35,7 +35,7 @@ describe('wrapDictationForAgent', () => {
             return 'plain'
           }
           expect(out).toMatch(/^<dictated-text note="[^"]+">\nfix the bug\n<\/dictated-text>$/)
-          return out.includes('not cleaned up') ? 'raw note' : 'polished note'
+          return out.includes('cleaned up') ? 'polished note' : 'raw note'
         })
       ])
     )

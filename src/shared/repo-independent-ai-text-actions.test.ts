@@ -43,7 +43,7 @@ describe('repo-independent AI text actions', () => {
 
   it.each([
     ['conversationName', 'Settings -> Chat -> Chat names'],
-    ['dictationCleanup', 'Settings -> Voice -> Transcript cleanup']
+    ['dictationCleanup', 'Settings -> Voice -> Cleanup']
   ] as const)('%s agent errors point to %s', (operation, settingsPath) => {
     const settings = getDefaultSettings('/tmp')
     settings.sourceControlAi = {

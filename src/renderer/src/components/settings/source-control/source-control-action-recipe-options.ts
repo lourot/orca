@@ -33,7 +33,7 @@ export const getActionDescriptions = createLocalizedCatalog((): Record<AiActionI
   ),
   dictationCleanup: translate(
     'settings.voice.cleanup.recipeDescription',
-    'Fix recognition errors in the dictated text before it is inserted.'
+    'Clean up dictated text before it lands.'
   ),
   commitMessage: translate(
     'auto.components.settings.source.control.action.recipe.options.commitMessage',

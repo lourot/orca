@@ -6,7 +6,8 @@ export const DICTATION_AGENT_INPUT_ATTRIBUTE = 'data-dictation-agent-input'
 const SPELLING_HINT =
   'names, identifiers and technical terms may be misspelled. Interpret by sound and check spellings against the repository.'
 
-function isAgentFacingTarget(target: DictationInsertionTarget): boolean {
+/** Whether dictated text bound for `target` reaches an agent: a terminal, chat prompt or composer. */
+export function isAgentFacingTarget(target: DictationInsertionTarget): boolean {
   if (target.kind === 'terminal' || target.kind === 'composer') {
     return true
   }
@@ -31,7 +32,7 @@ export function wrapDictationForAgent(
   }
   const origin = polished
     ? 'Transcribed from speech, then cleaned up by an AI that cannot see the repository'
-    : 'Raw speech-to-text output, not cleaned up'
+    : 'Transcribed from speech by an AI that cannot see the repository'
   return `<dictated-text note="${origin}; ${SPELLING_HINT}">\n${text}\n</dictated-text>`
 }
 

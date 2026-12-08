@@ -38,10 +38,10 @@ export const getOpenaiTranscriptionSearchEntry = createLocalizedCatalog(
 
 export const getTranscriptCleanupSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   targetSectionId: 'transcript-cleanup',
-  title: translate('settings.voice.cleanup.title', 'Transcript cleanup'),
+  title: translate('settings.voice.cleanup.title', 'AI cleanup'),
   description: translate(
     'settings.voice.cleanup.description',
-    'After you stop dictating, an agent fixes recognition errors before the text is inserted. Takes a few seconds; the raw text is inserted if it fails.'
+    'After you stop dictating, an agent fixes recognition errors before the text lands. Takes a few seconds; the text is inserted as heard if it fails.'
   ),
   keywords: [
     ...translateSearchKeyword('auto.components.settings.voice.pane.search.089d31a45b', 'dictation'),

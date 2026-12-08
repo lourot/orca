@@ -39,10 +39,7 @@ export async function polishDictationTranscript(
       void window.api.speech.cancelCleanup(sessionId).catch(() => undefined)
       if (outcome === 'timeout') {
         toast.message(
-          translate(
-            'dictation.polish.timeout',
-            'Transcript cleanup took too long. Inserted the raw text.'
-          )
+          translate('dictation.polish.timeout', 'Cleanup took too long. Inserted as heard.')
         )
       }
       return raw
@@ -52,11 +49,9 @@ export async function polishDictationTranscript(
     }
     if (!outcome.canceled) {
       toast.error(
-        translate(
-          'dictation.polish.failed',
-          'Transcript cleanup failed: {{value0}} Inserted the raw text.',
-          { value0: outcome.error }
-        )
+        translate('dictation.polish.failed', 'Cleanup failed: {{value0}} Inserted as heard.', {
+          value0: outcome.error
+        })
       )
     }
     return raw

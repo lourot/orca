@@ -1,15 +1,21 @@
 import { useMemo, useRef } from 'react'
-import { insertText, type DictationInsertionTarget } from './dictation-insertion-target'
-import { formatFinalTranscriptSegment } from './dictation-final-segments'
+import type { DictationInsertionTarget } from './dictation-insertion-target'
+import { appendDictationText } from '../../../../shared/dictation-transcript-spacing'
 import { polishDictationTranscript } from './dictation-transcript-polish'
 import { wrapDictationForAgent } from './dictation-agent-disclaimer'
 
+/** Lands text in the session's target; `agentText` is the same words wrapped for an agent. */
+export type DictationBufferInsert = (text: string, agentText: string | undefined) => void
+
+/** `hold` lands the whole transcript once at stop, so an agent gets one marked block; `polish` also cleans it up. */
+export type DictationBufferMode = 'off' | 'hold' | 'polish'
+
 export type DictationTranscriptBuffer = {
   /** Starts a session; settings are read once so toggling them mid-dictation cannot split a transcript. */
-  reset: (cleanupEnabled: boolean, markForAgents: boolean) => void
-  /** Buffers a final segment when cleanup is on; false means the caller inserts it now. */
+  reset: (mode: DictationBufferMode, markForAgents: boolean, insert?: DictationBufferInsert) => void
+  /** Buffers a final segment unless the mode is `off`; false means the caller inserts it now. */
   buffer: (text: string) => boolean
-  /** Polishes the buffered transcript and inserts it once into the target. */
+  /** Inserts the buffered transcript once into the target, polished first in `polish` mode. */
   finish: (
     sessionId: string,
     target: DictationInsertionTarget | null,
@@ -26,10 +32,11 @@ export type DictationTranscriptBuffer = {
   skip: () => void
 }
 
-/** Holds the final segments of a dictation until it ends, when transcript cleanup is enabled. */
+/** Holds the final segments of a dictation until it ends, unless its mode is `off`. */
 export function useDictationTranscriptBuffer(): DictationTranscriptBuffer {
-  const enabledRef = useRef(false)
+  const modeRef = useRef<DictationBufferMode>('off')
   const markForAgentsRef = useRef(false)
+  const insertRef = useRef<DictationBufferInsert | null>(null)
   const pendingRef = useRef('')
   const skipRef = useRef<AbortController | null>(null)
   return useMemo(() => {
@@ -42,19 +49,20 @@ export function useDictationTranscriptBuffer(): DictationTranscriptBuffer {
       const agentText = markForAgentsRef.current
         ? wrapDictationForAgent(text, target, polished)
         : null
-      insertText(text, target, agentText ?? undefined)
+      insertRef.current?.(text, agentText ?? undefined)
     }
     return {
-      reset: (cleanupEnabled, markForAgents) => {
-        enabledRef.current = cleanupEnabled
+      reset: (mode, markForAgents, insert) => {
+        modeRef.current = mode
         markForAgentsRef.current = markForAgents
+        insertRef.current = insert ?? null
         pendingRef.current = ''
       },
       buffer: (text) => {
-        if (!enabledRef.current) {
+        if (modeRef.current === 'off') {
           return false
         }
-        pendingRef.current += formatFinalTranscriptSegment(text, pendingRef.current)
+        pendingRef.current = appendDictationText(pendingRef.current, text)
         return true
       },
       finish: async (sessionId, target, onPolishing, deliverPolished) => {
@@ -62,9 +70,14 @@ export function useDictationTranscriptBuffer(): DictationTranscriptBuffer {
         if (!transcript || !target) {
           return
         }
+        if (modeRef.current === 'hold') {
+          deliver(transcript, target, false)
+          return
+        }
         onPolishing()
         const skip = new AbortController()
         const markForAgents = markForAgentsRef.current
+        const insert = insertRef.current
         skipRef.current = skip
         try {
           const result = await polishDictationTranscript(sessionId, transcript, skip.signal)
@@ -72,7 +85,7 @@ export function useDictationTranscriptBuffer(): DictationTranscriptBuffer {
             ? (wrapDictationForAgent(result.text, target, result.polished) ?? undefined)
             : undefined
           if (!(await deliverPolished?.(result.text, agentText, result.polished))) {
-            insertText(result.text, target, agentText)
+            insert?.(result.text, agentText)
           }
         } finally {
           if (skipRef.current === skip) {
