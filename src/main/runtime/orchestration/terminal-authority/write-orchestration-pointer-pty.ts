@@ -26,7 +26,7 @@ import type { OrchestrationMailboxPointerSubmitTarget } from '../mailbox/termina
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
 import { startedMainTerminalSurfaces } from '../../terminal/surface/main-terminal-surfaces'
 import { mainPaneVerdict } from '../../terminal/surface/main-pane-verdict'
-import { readTerminalTailPreview } from '../../terminal/output/tail/terminal-tail-state'
+import { selectPaneProviderSession } from '../../terminal/query/terminal-summary-provider-session'
 
 export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRuntimeWithRefreshFloatingWorkspacePtyLiveness {
   protected abstract issueHandle(
@@ -126,6 +126,22 @@ export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRu
     return agentIdentity ? { agentIdentity } : {}
   }
 
+  /** Adds the pane agent's own conversation when it is current and on this host. */
+  protected withPaneProviderSession(
+    summary: RuntimeTerminalSummary,
+    paneKey: string | null
+  ): RuntimeTerminalSummary {
+    const providerSession = paneKey
+      ? selectPaneProviderSession({
+          summary,
+          rows: this.getAgentProviderSessionRowsForPaneFn?.(paneKey) ?? [],
+          observed: this.readObservedAgentStatusPaneIdentityFn(paneKey),
+          currentProcessIncarnation: () => this.getTerminalProcessIncarnation(summary.handle)
+        })
+      : null
+    return providerSession ? { ...summary, providerSession } : summary
+  }
+
   /** A user's pane name from the saved layout: every client's pane rename lands there. */
   protected getSavedPaneTitle(worktreeId: string, tabId: string, leafId: string): string | null {
     const layout = this.getWorkspaceSessionForWorktree(worktreeId)?.terminalLayoutsByTabId?.[tabId]
@@ -160,8 +176,9 @@ export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRu
     const mainPane = ORCA_LAYOUT_OWNER_IS_MAIN
       ? (startedMainTerminalSurfaces(this)?.paneOf(leaf.tabId, leaf.leafId) ?? null)
       : null
-    return {
-      handle,
+    const paneKey = isTerminalLeafId(leaf.leafId) ? makePaneKey(leaf.tabId, leaf.leafId) : null
+    const summary: RuntimeTerminalSummary = {
+      handle: this.issueHandle(leaf),
       ptyId: leaf.ptyId,
       incarnationId: slept !== undefined ? null : (pty?.incarnationId ?? null),
       orphaned: false,
@@ -192,7 +209,7 @@ export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRu
         pty?.launchAgent ?? pty?.launchCommandAgent,
         pty?.foregroundAgent,
         title,
-        isTerminalLeafId(leaf.leafId) ? makePaneKey(leaf.tabId, leaf.leafId) : null
+        paneKey
       ),
       ...(ORCA_LAYOUT_OWNER_IS_MAIN && mainPane
         ? {
@@ -205,5 +222,6 @@ export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRu
           }
         : {})
     }
+    return this.withPaneProviderSession(summary, paneKey)
   }
 }

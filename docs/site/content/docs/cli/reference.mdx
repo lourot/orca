@@ -263,6 +263,8 @@ close returns a failing `unverifiable` result rather than claiming the processes
 
 `terminal list` reports each terminal's `executionHostId` when Orca can verify it, plus a result-level `hostScope` with covered and omitted host IDs. Treat a missing host identity or scope as **unverifiable**, not local. A missing terminal is evidence that it exited only when its execution host is listed in `hostScope.hostIds`.
 
+`terminal list` and `terminal show` report `providerSession` (`agent`, `key`, `id`, and when known `cwd` and `transcriptPath`) for a running agent pane on the host you queried. It is the agent's own conversation id, such as a Claude Code `session_id` or an OpenCode session, not an Orca session id, so a script can message that agent natively. It is absent when Orca does not know the conversation, when the pane exited or restarted since the agent reported it, or when the agent runs on an SSH or remote host.
+
 By default, `terminal read` returns the accumulated output stream with terminal escapes stripped. Programs that redraw lines can therefore appear as stacked fragments. Use `--screen` when you need the currently rendered frame; the response's `source` identifies `stream`, `screen`, or `screen-unavailable`. Screen reads have no history to page, so `--screen` and `--cursor` are mutually exclusive.
 
 For long output, use cursor reads. Save `nextCursor` from one stream read, then pass it back with `--cursor` to fetch only new output.

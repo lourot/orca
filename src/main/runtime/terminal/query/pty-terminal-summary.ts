@@ -88,7 +88,7 @@ export abstract class OrcaRuntimeWithBuildPtyTerminalSummary extends OrcaRuntime
     ) {
       throw new Error('terminal_surface_ownership_unavailable')
     }
-    return {
+    const summary: RuntimeTerminalSummary = {
       handle: this.issuePtyHandle(pty),
       ptyId: pty.ptyId,
       incarnationId: pty.incarnationId,
@@ -118,6 +118,7 @@ export abstract class OrcaRuntimeWithBuildPtyTerminalSummary extends OrcaRuntime
         recorded.paneKey
       )
     }
+    return this.withPaneProviderSession(summary, recorded.paneKey)
   }
 
   /** The terminal's manual name: its saved tab's, or the rename's while no saved tab holds it. */

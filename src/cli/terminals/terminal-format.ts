@@ -11,6 +11,7 @@ import type {
   RuntimeTerminalClose,
   RuntimeTerminalFocus,
   RuntimeTerminalListResult,
+  RuntimeTerminalProviderSession,
   RuntimeTerminalVisualLayout,
   RuntimeTerminalVisualLayoutNode,
   RuntimeTerminalVisualPaneNode,
@@ -35,7 +36,7 @@ export function formatTerminalList(
   const body = result.terminals
     .map(
       (terminal) =>
-        `${terminal.handle}  ${terminal.paneTitle ?? terminal.title ?? '(untitled)'}  ${terminal.connected ? 'connected' : 'disconnected'}${terminal.orphaned ? '  orphaned' : ''}  host=${terminal.executionHostId ?? 'unverifiable'}  ${terminal.worktreePath}\n${terminal.preview ? `preview: ${terminal.preview}` : 'preview: <empty>'}`
+        `${terminal.handle}  ${terminal.paneTitle ?? terminal.title ?? '(untitled)'}  ${terminal.connected ? 'connected' : 'disconnected'}${terminal.orphaned ? '  orphaned' : ''}  host=${terminal.executionHostId ?? 'unverifiable'}  ${terminal.worktreePath}\n${terminal.providerSession ? `providerSession: ${formatProviderSession(terminal.providerSession)}\n` : ''}${terminal.preview ? `preview: ${terminal.preview}` : 'preview: <empty>'}`
     )
     .join('\n\n')
   const visualLayout = formatTerminalVisualLayouts(result.visualLayouts)
@@ -114,8 +115,15 @@ export function formatTerminalShow(result: { terminal: RuntimeTerminalShow }): s
     `connected: ${terminal.connected}`,
     `writable: ${terminal.writable}`,
     `agentWait: ${formatAgentWait(terminal.agentWait)}`,
+    ...(terminal.providerSession
+      ? [`providerSession: ${formatProviderSession(terminal.providerSession)}`]
+      : []),
     `preview: ${terminal.preview || '<empty>'}`
   ].join('\n')
+}
+
+function formatProviderSession(session: RuntimeTerminalProviderSession): string {
+  return `${session.agent} ${session.key}=${session.id}`
 }
 
 function formatAgentWait(agentWait: RuntimeTerminalShow['agentWait']): string {

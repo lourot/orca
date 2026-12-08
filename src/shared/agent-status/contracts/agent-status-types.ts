@@ -129,7 +129,8 @@ export type AgentStatusEntry = {
    *  these instead of `subagents`. Absent from older hosts. */
   children?: AgentChildWorkView[]
   /** Provider-owned conversation/session id captured from hook payloads.
-   *  Used only for exact CLI resume; Orca terminal ids are not agent-session ids. */
+   *  Used for exact CLI resume and, via `terminal list/show`, to message the agent natively;
+   *  Orca terminal ids are not agent-session ids. */
   providerSession?: AgentProviderSessionMetadata
   /** The execution host's Orca id for this terminal agent's conversation; null while that host
    *  has not named it yet; absent from older hosts. */
