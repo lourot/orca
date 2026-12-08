@@ -29,9 +29,14 @@ const lineage: WorktreeLineage = {
   worktreeInstanceId: 'child-instance',
   parentWorktreeId: other.id,
   parentWorktreeInstanceId: 'other-instance',
-  origin: 'manual',
-  capture: { source: 'manual-action', confidence: 'explicit' },
+  origin: 'cli',
+  capture: { source: 'terminal-context', confidence: 'inferred' },
   createdAt: 1
+}
+const explicitLineage: WorktreeLineage = {
+  ...lineage,
+  origin: 'manual',
+  capture: { source: 'manual-action', confidence: 'explicit' }
 }
 
 function plan(rows: Worktree[], parents: ReadonlyMap<string, Worktree>) {
@@ -96,8 +101,16 @@ describe('project workspace parents', () => {
   })
 
   it.each([
-    { name: 'short local base wins over Orca', base: 'parent', expected: 'parent' },
-    { name: 'qualified local base wins over Orca', base: 'refs/heads/parent', expected: 'parent' },
+    {
+      name: 'short local base wins over an inferred Orca parent',
+      base: 'parent',
+      expected: 'parent'
+    },
+    {
+      name: 'qualified local base wins over an inferred Orca parent',
+      base: 'refs/heads/parent',
+      expected: 'parent'
+    },
     { name: 'missing base uses Orca', base: 'missing', expected: 'other' },
     { name: 'remote shorthand stays distinct', base: 'origin/parent', expected: 'other' },
     {
@@ -116,6 +129,29 @@ describe('project workspace parents', () => {
       defaultHostId: 'local'
     })
     expect([...parents].map(([id, value]) => [id, value.id])).toEqual([['|child', expected]])
+  })
+
+  it.each(['parent', 'refs/heads/parent'])(
+    'an explicit Orca parent wins over the followed local base %s',
+    (base) => {
+      const parents = buildProjectWorktreeParents({
+        worktrees: [{ ...child, baseRef: base }, other, parent],
+        repos: [repo],
+        lineageById: { child: explicitLineage },
+        defaultHostId: 'local'
+      })
+      expect([...parents].map(([id, value]) => [id, value.id])).toEqual([['|child', 'other']])
+    }
+  )
+
+  it('falls back to the followed local base when the explicit parent is in another project section', () => {
+    const parents = buildProjectWorktreeParents({
+      worktrees: [child, { ...other, repoId: 'elsewhere' }, parent],
+      repos: [repo, { ...repo, id: 'elsewhere' }],
+      lineageById: { child: explicitLineage },
+      defaultHostId: 'local'
+    })
+    expect(parents.get('|child')?.id).toBe(parent.id)
   })
 
   it.each(['project', 'default', 'commit-pin'] as const)(

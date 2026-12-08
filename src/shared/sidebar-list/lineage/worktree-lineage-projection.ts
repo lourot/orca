@@ -172,6 +172,17 @@ export function getWorktreeLineageAncestors(
   return ancestors
 }
 
+/** The lineage record the sidebar trusts for a row: the projection when it matches this instance, else the row's inline copy. */
+export function getSidebarWorktreeLineage(
+  worktree: Worktree,
+  lineageById: Readonly<Record<string, WorktreeLineage>>
+): WorktreeLineage | null | undefined {
+  const projected = getProjectedWorktreeLineage(worktree, lineageById)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: resolved rows may carry an inline lineage the Worktree type omits; it is only read, never trusted over a matching projection.
+  const inline = (worktree as WorktreeWithInlineLineage).lineage
+  return projected?.worktreeInstanceId === worktree.instanceId ? projected : inline
+}
+
 /** Child host identity → parent host identity, resolved once over every visible store's complete rows. */
 export type SidebarLineageParentIdentities = ReadonlyMap<string, string>
 

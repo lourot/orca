@@ -8,7 +8,10 @@ import {
 } from '../../../../shared/execution-host'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import { getCyclicLineageChildKeys } from '../../../../shared/resolved-worktree-lineage'
-import { getSidebarLineageParentsByIdentity } from '../../../../shared/sidebar-list/worktree-lineage-projection'
+import {
+  getSidebarLineageParentsByIdentity,
+  getSidebarWorktreeLineage
+} from '../../../../shared/sidebar-list/worktree-lineage-projection'
 import { createHostScopedRepoOf } from '../../../../shared/sidebar-list/sidebar-feed-index'
 import {
   buildProjectGroupingIndex,
@@ -22,7 +25,7 @@ export function projectBaseRefKey(hostId: ExecutionHostId, repoId: string): stri
   return `${hostId}\0${repoId}`
 }
 
-/** Display parents only: followed local branches win over the recorded Orca relationship. */
+/** Display parents only: an explicit Orca parent wins, then the followed local branch, then an inferred Orca parent. */
 export function buildProjectWorktreeParents(args: {
   worktrees: readonly Worktree[]
   repos: readonly Repo[]
@@ -82,14 +85,21 @@ export function buildProjectWorktreeParents(args: {
         : undefined
     const gitParent = owners?.length === 1 ? owners[0] : undefined
     const identity = getWorktreeHostIdentity(row)
-    const candidate = gitParent && gitParent !== row ? gitParent : orcaParents.get(identity)
-    if (
+    const orcaParent = orcaParents.get(identity)
+    const displayable = (candidate: Worktree | undefined) =>
       candidate &&
       candidate !== row &&
       hostOf(candidate) === host &&
       sectionOf(candidate) === sectionOf(row)
-    ) {
-      parents.set(identity, candidate)
+        ? candidate
+        : undefined
+    const explicitOrcaParent =
+      getSidebarWorktreeLineage(row, args.lineageById)?.capture.confidence === 'explicit'
+        ? displayable(orcaParent)
+        : undefined
+    const displayParent = explicitOrcaParent ?? displayable(gitParent) ?? displayable(orcaParent)
+    if (displayParent) {
+      parents.set(identity, displayParent)
     }
   }
   const cycles = getCyclicLineageChildKeys(
