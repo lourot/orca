@@ -45,6 +45,7 @@ function logEntry(): AgentMessageLogEntry {
     text: 'Please review',
     outcome: 'accepted',
     refusedReason: null,
+    transport: 'terminal',
     targetHandle: 'term_1',
     worktreeId: null,
     worktreePath: null,

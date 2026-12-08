@@ -265,6 +265,15 @@ close returns a failing `unverifiable` result rather than claiming the processes
 
 `terminal list` and `terminal show` report `providerSession` (`agent`, `key`, `id`, and when known `cwd` and `transcriptPath`) for a running agent pane on the host you queried. It is the agent's own conversation id, such as a Claude Code `session_id` or an OpenCode session, not an Orca session id, so a script can message that agent natively. It is absent when Orca does not know the conversation, when the pane exited or restarted since the agent reported it, or when the agent runs on an SSH or remote host.
 
+Every `terminal send` with text is listed on the Messages page. A script that reaches a pane's agent through its own interface instead adds the message there itself, naming the recipient pane:
+
+```bash
+orca message-log record --terminal <handle> --text-file /tmp/msg.txt --transport claude-inbox --json
+orca message-log record --terminal <handle> --text-file /tmp/msg.txt --transport terminal --outcome refused --reason "gave up: draft" --json
+```
+
+`--transport` is `claude-inbox`, `opencode-api` or `terminal`; `--outcome refused` marks a message that was never delivered. Nothing is sent to the terminal.
+
 By default, `terminal read` returns the accumulated output stream with terminal escapes stripped. Programs that redraw lines can therefore appear as stacked fragments. Use `--screen` when you need the currently rendered frame; the response's `source` identifies `stream`, `screen`, or `screen-unavailable`. Screen reads have no history to page, so `--screen` and `--cursor` are mutually exclusive.
 
 For long output, use cursor reads. Save `nextCursor` from one stream read, then pass it back with `--cursor` to fetch only new output.

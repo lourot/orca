@@ -54,6 +54,7 @@ export const CLI_COMMAND_NAMES = [
   'keypress',
   'jira',
   'linear',
+  'message-log',
   'mouse',
   'network',
   'open',

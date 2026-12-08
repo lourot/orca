@@ -190,7 +190,7 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
     ),
     description: translate(
       'auto.components.settings.appearance.search.messagesDescription',
-      'Show the Messages button, the log of text sent to terminals with orca terminal send, at the top of the left sidebar.'
+      'Show the Messages button, the log of messages sent to agents in terminals, at the top of the left sidebar.'
     ),
     keywords: [
       ...translateSearchKeyword(

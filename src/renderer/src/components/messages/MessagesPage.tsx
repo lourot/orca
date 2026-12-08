@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronRight, Loader2, MessagesSquare, RefreshCw } from 'lucide-react'
 import type {
   AgentMessageLogEntry,
-  AgentMessageLogListResult
+  AgentMessageLogListResult,
+  AgentMessageLogTransport
 } from '../../../../shared/agent-message-log-contract'
 import {
   AGENT_MESSAGE_LOG_LIST_MAX,
@@ -21,7 +22,7 @@ import { acknowledgeAgentMessages } from './recent-agent-messages'
 
 const LOCAL_RUNTIME = { kind: 'local' } as const
 
-/** Log of messages sent to agents with `orca terminal send`, newest first. */
+/** Log of messages sent to agents' terminals, newest first. */
 export default function MessagesPage(): React.JSX.Element {
   const closePage = useAppStore((state) => state.closeMessagesPage)
   const [entries, setEntries] = useState<AgentMessageLogEntry[]>([])
@@ -103,7 +104,7 @@ export default function MessagesPage(): React.JSX.Element {
       <p className="shrink-0 px-3 pb-3 text-xs text-muted-foreground md:px-5">
         {translate(
           'auto.components.messages.MessagesPage.retentionNotice',
-          'Text sent to terminals with `orca terminal send` in the last {{days}} days. Older messages are deleted.',
+          'Text sent to terminals with `orca terminal send`, or delivered to their agents and recorded with `orca message-log record`, in the last {{days}} days. Older messages are deleted.',
           { days: AGENT_MESSAGE_LOG_RETENTION_DAYS }
         )}
         {entries.length >= AGENT_MESSAGE_LOG_LIST_MAX
@@ -136,7 +137,7 @@ export default function MessagesPage(): React.JSX.Element {
           <p className="max-w-sm text-xs leading-5 text-muted-foreground">
             {translate(
               'auto.components.messages.MessagesPage.empty',
-              'No messages yet. They appear here when an agent or script runs `orca terminal send`.'
+              'No messages yet. They appear here when an agent or script runs `orca terminal send` or `orca message-log record`.'
             )}
           </p>
           <Button type="button" variant="outline" size="xs" onClick={() => void load()}>
@@ -233,6 +234,7 @@ function MessageRow({
                   handle: entry.targetHandle
                 }
               )}
+              {entry.transport !== 'terminal' ? ` · ${transportLabel(entry.transport)}` : null}
               {entry.refusedReason ? ` · ${entry.refusedReason}` : null}
             </p>
           </div>
@@ -240,6 +242,12 @@ function MessageRow({
       </Collapsible>
     </li>
   )
+}
+
+function transportLabel(transport: Exclude<AgentMessageLogTransport, 'terminal'>): string {
+  return transport === 'claude-inbox'
+    ? translate('auto.components.messages.MessagesPage.viaClaudeInbox', 'via the Claude Code inbox')
+    : translate('auto.components.messages.MessagesPage.viaOpencodeApi', 'via the OpenCode API')
 }
 
 function lastPathSegment(path: string | null): string | null {

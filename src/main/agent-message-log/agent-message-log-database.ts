@@ -8,6 +8,7 @@ import {
 import {
   AGENT_MESSAGE_LOG_RETENTION_MS,
   type AgentMessageLogCursor,
+  AGENT_MESSAGE_LOG_TRANSPORTS,
   type AgentMessageLogEntry,
   type AgentMessageLogOutcome
 } from '../../shared/agent-message-log-contract'
@@ -27,7 +28,8 @@ CREATE TABLE IF NOT EXISTS messages(
   worktree_path TEXT,
   branch TEXT,
   terminal_title TEXT,
-  agent TEXT
+  agent TEXT,
+  transport TEXT
 );
 CREATE INDEX IF NOT EXISTS messages_sent_at ON messages(sent_at);
 `
@@ -37,7 +39,7 @@ const OUTCOMES: readonly AgentMessageLogOutcome[] = ['accepted', 'refused', 'err
 
 export type AgentMessageLogInsert = Omit<AgentMessageLogEntry, 'id'>
 
-/** Messages sent with `orca terminal send`, pruned to the retention window on open and on insert. */
+/** Messages sent to agents' terminals, pruned to the retention window on open and on insert. */
 export class AgentMessageLogDatabase {
   private db: SyncDatabase | null
   private recovered = false
@@ -50,11 +52,13 @@ export class AgentMessageLogDatabase {
     this.prune()
   }
 
-  insert(entry: AgentMessageLogInsert): void {
-    this.run((db) => {
+  /** False when the row could not be written. */
+  insert(entry: AgentMessageLogInsert): boolean {
+    const inserted = this.run((db) => {
       db.prepare(
         `INSERT INTO messages(sent_at, text, outcome, refused_reason, target_handle, worktree_id,
-           worktree_path, branch, terminal_title, agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           worktree_path, branch, terminal_title, agent, transport)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
         entry.sentAt,
         entry.text,
@@ -65,10 +69,13 @@ export class AgentMessageLogDatabase {
         entry.worktreePath,
         entry.branch,
         entry.terminalTitle,
-        entry.agent
+        entry.agent,
+        entry.transport
       )
-    }, undefined)
+      return true
+    }, false)
     this.prune()
+    return inserted
   }
 
   /** Newest first. */
@@ -155,10 +162,19 @@ function openDatabase(path: string): SyncDatabase {
   const db = openVersionedCacheDatabase(path, {
     version: SCHEMA_VERSION,
     sql: SCHEMA_SQL,
+    afterSchema: addTransportColumn,
     directoryMode: PRIVATE_DIRECTORY_MODE
   })
   hardenSqliteDatabaseFiles(path)
   return db
+}
+
+// Added in place rather than by a version bump, which would delete the whole log.
+function addTransportColumn(db: SyncDatabase): void {
+  const columns = db.prepare('PRAGMA table_info(messages)').all()
+  if (!columns.some((column) => column.name === 'transport')) {
+    db.exec('ALTER TABLE messages ADD COLUMN transport TEXT')
+  }
 }
 
 function parseRow(row: Record<string, unknown>): AgentMessageLogEntry | null {
@@ -181,6 +197,8 @@ function parseRow(row: Record<string, unknown>): AgentMessageLogEntry | null {
     text,
     outcome: parsedOutcome,
     refusedReason: stringOrNull(row.refused_reason),
+    // Rows written before the column existed all came from `orca terminal send`.
+    transport: AGENT_MESSAGE_LOG_TRANSPORTS.find((value) => value === row.transport) ?? 'terminal',
     targetHandle: target_handle,
     worktreeId: stringOrNull(row.worktree_id),
     worktreePath: stringOrNull(row.worktree_path),

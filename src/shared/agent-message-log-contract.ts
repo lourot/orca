@@ -9,13 +9,19 @@ export type AgentMessageLogSettings = {
 
 export type AgentMessageLogOutcome = 'accepted' | 'refused' | 'error'
 
-/** One `orca terminal send` from the CLI, with its target as it was when sent. */
+/** `terminal`: typed with `orca terminal send`; the others are deliveries recorded with
+ *  `orca message-log record` because they bypass the terminal. */
+export const AGENT_MESSAGE_LOG_TRANSPORTS = ['terminal', 'claude-inbox', 'opencode-api'] as const
+export type AgentMessageLogTransport = (typeof AGENT_MESSAGE_LOG_TRANSPORTS)[number]
+
+/** One message to an agent's terminal, with its target as it was when sent. */
 export type AgentMessageLogEntry = {
   id: number
   sentAt: number
   text: string
   outcome: AgentMessageLogOutcome
   refusedReason: string | null
+  transport: AgentMessageLogTransport
   targetHandle: string
   // Null when the target terminal could not be resolved at send time.
   worktreeId: string | null

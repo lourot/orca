@@ -36,10 +36,7 @@ export function beginTerminalSendMessageLog(
   const text = params.text
   const targetHandle = params.terminal
   // Resolved in parallel with the send so logging adds no latency; the target may close meanwhile.
-  const target = ctx.runtime
-    .listTerminals(undefined, 1, { handles: [targetHandle], includeVisualLayouts: false })
-    .then((listed) => listed.terminals[0] ?? null)
-    .catch(() => null)
+  const target = findMessageLogTarget(ctx.runtime, targetHandle)
   return (result) => {
     void target.then((summary) => {
       try {
@@ -47,8 +44,9 @@ export function beginTerminalSendMessageLog(
           sentAt,
           text,
           targetHandle,
+          transport: 'terminal',
           ...outcomeOf(result),
-          ...targetFields(summary)
+          ...messageLogTargetFields(summary)
         })
       } catch (error) {
         console.warn('[agent-message-log] failed to record a terminal send', error)
@@ -74,7 +72,19 @@ function outcomeOf(result: unknown): {
   }
 }
 
-function targetFields(summary: RuntimeTerminalSummary | null) {
+/** The message's target terminal, or null when it is gone or the lookup fails. */
+export function findMessageLogTarget(
+  runtime: TerminalSendLogContext['runtime'],
+  handle: string
+): Promise<RuntimeTerminalSummary | null> {
+  return runtime
+    .listTerminals(undefined, 1, { handles: [handle], includeVisualLayouts: false })
+    .then((listed) => listed.terminals[0] ?? null)
+    .catch(() => null)
+}
+
+/** Display fields of the message's target terminal, as it is now. */
+export function messageLogTargetFields(summary: RuntimeTerminalSummary | null) {
   return {
     worktreeId: summary?.worktreeId ?? null,
     worktreePath: summary?.worktreePath ?? null,

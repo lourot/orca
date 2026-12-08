@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AGENT_MESSAGE_LOG_RETENTION_MS } from '../../shared/agent-message-log-contract'
+import SyncDatabase from '../sqlite/sync-database'
 import { AgentMessageLogDatabase, type AgentMessageLogInsert } from './agent-message-log-database'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -19,7 +20,8 @@ function entry(text: string, sentAt: number): AgentMessageLogInsert {
     worktreePath: null,
     branch: null,
     terminalTitle: null,
-    agent: null
+    agent: null,
+    transport: 'terminal'
   }
 }
 
@@ -81,5 +83,32 @@ describe('AgentMessageLogDatabase', () => {
     const reopened = new AgentMessageLogDatabase(path, () => now)
     expect(reopened.list(10).map((row) => row.text)).toEqual(['kept'])
     reopened.close()
+  })
+
+  it('keeps rows of a log written before the transport column, reading them as typed sends', () => {
+    const path = tempDbPath()
+    const now = 100 * DAY
+    const legacy = new SyncDatabase(path)
+    legacy.exec(`
+      CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      INSERT INTO meta(key, value) VALUES ('schema_version', '1');
+      CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT, sent_at INTEGER NOT NULL,
+        text TEXT NOT NULL, outcome TEXT NOT NULL, refused_reason TEXT, target_handle TEXT NOT NULL,
+        worktree_id TEXT, worktree_path TEXT, branch TEXT, terminal_title TEXT, agent TEXT);
+    `)
+    legacy
+      .prepare(
+        `INSERT INTO messages(sent_at, text, outcome, target_handle) VALUES (?, 'typed', 'accepted', 'term_1')`
+      )
+      .run(now - DAY)
+    legacy.close()
+
+    const db = new AgentMessageLogDatabase(path, () => now)
+    expect(db.insert({ ...entry('via inbox', now), transport: 'claude-inbox' })).toBe(true)
+    expect(db.list(10).map((row) => [row.text, row.transport])).toEqual([
+      ['via inbox', 'claude-inbox'],
+      ['typed', 'terminal']
+    ])
+    db.close()
   })
 })
