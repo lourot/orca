@@ -68,6 +68,8 @@ Automation list session shortcuts use the newest accessible retained session and
 
 Automation list Next run sorting is soonest-first across Orca and external rows. Keep paused and unscheduled rows last and use host-qualified row keys to break ties.
 
+Automation scheduler ticks coalesce to the newest pending observation. Preserve its timestamp, stop-generation fence and independent dispatch lanes; see the missed-run behavior in `docs/site/content/docs/cli/automations.mdx`.
+
 When changing automation duplication, read [duplication behavior](docs/readme/automation-duplication.md).
 Keep the owner-qualified create path, saved schedule/timezone and enabled state;
 never copy run history or reuse the source's creation key.

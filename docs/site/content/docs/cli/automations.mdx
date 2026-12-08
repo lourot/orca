@@ -88,6 +88,8 @@ When you create an automation in the desktop UI, **Create on** chooses its host 
 
 ## Missed-run grace
 
+If a scheduler pass outlasts its next tick, Orca evaluates one follow-up pass using the newest waiting tick's time. Intermediate ticks coalesce under the existing missed-run grace and skip rules. Stopping or restarting the scheduler discards work queued by its previous generation; separate automations retain independent dispatch lanes.
+
 ```bash
 orca automations edit <automationId> --missed-run-grace-minutes 30 --json
 ```
