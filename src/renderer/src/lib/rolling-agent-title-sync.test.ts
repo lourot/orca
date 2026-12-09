@@ -63,6 +63,8 @@ function makeHarness(
     activeRuntimeEnvironmentId?: string
     structured?: boolean
     tab?: Partial<TerminalTab>
+    /** Prompts of the pane's earlier states, oldest first, as after a renderer reload. */
+    history?: string[]
     generate?: (index: number) => Promise<RollingAgentTitleResult>
   } = {}
 ) {
@@ -84,7 +86,11 @@ function makeHarness(
     paneKey: PANE_KEY,
     tabId: args.structured ? structuredSession.id : 'tab-1',
     worktreeId: WORKTREE_ID,
-    stateHistory: []
+    stateHistory: (args.history ?? []).map((prompt, index) => ({
+      state: 'done' as const,
+      prompt,
+      startedAt: index
+    }))
   }
 
   let settings: GlobalSettings = {
@@ -220,12 +226,51 @@ describe('startRollingAgentTitleSync', () => {
     await flush()
     expect(harness.generateTitle).toHaveBeenCalledWith({
       worktreePath: '/repo/wt',
-      worktreeId: WORKTREE_ID,
-      repoId: 'repo-1',
-      prompt: 'Make the sidebar label follow the conversation',
-      assistantMessage: 'Added the resolver tier.'
+      openingRequest: 'Make the sidebar label follow the conversation',
+      turns: [
+        {
+          prompt: 'Make the sidebar label follow the conversation',
+          assistantMessage: 'Added the resolver tier.'
+        }
+      ]
     })
     expect(harness.writes).toEqual([{ tabId: 'tab-1', title: 'Rolling 1' }])
+  })
+
+  it("sends the session's own name and the latest turns with their replies", async () => {
+    const harness = makeHarness({
+      tab: { aiVaultTitle: { agent: 'claude', sessionId: 's-1', title: 'Quit flow audit' } }
+    })
+    harness.start()
+    for (const [index, prompt] of ['One', 'Two', 'Three', 'Four', 'Five'].entries()) {
+      harness.completeTurn(index + 2, prompt)
+      await flush()
+      harness.advance(ROLLING_TITLE_MIN_INTERVAL_MS)
+    }
+    const last = harness.generateTitle.mock.lastCall?.[0]
+    expect({ opening: last?.openingRequest, turns: last?.turns }).toEqual({
+      opening: 'Quit flow audit',
+      turns: ['Two', 'Three', 'Four', 'Five'].map((prompt) => ({
+        prompt,
+        assistantMessage: 'Added the resolver tier.'
+      }))
+    })
+  })
+
+  it("fills the window from the pane's earlier prompts when no turn was recorded yet", async () => {
+    const harness = makeHarness({ history: ['Older A', 'Older A', 'Older B'] })
+    harness.start()
+    harness.completeTurn(2, 'Current')
+    await flush()
+    const call = harness.generateTitle.mock.lastCall?.[0]
+    expect({ opening: call?.openingRequest, turns: call?.turns }).toEqual({
+      opening: 'Older A',
+      turns: [
+        { prompt: 'Older A' },
+        { prompt: 'Older B' },
+        { prompt: 'Current', assistantMessage: 'Added the resolver tier.' }
+      ]
+    })
   })
 
   it('generates a rolling label for a native Codex session tab', async () => {
@@ -252,9 +297,7 @@ describe('startRollingAgentTitleSync', () => {
     harness.advance(1)
     harness.fireTimers()
     await flush()
-    expect(harness.generateTitle).toHaveBeenLastCalledWith(
-      expect.objectContaining({ prompt: 'Talk about birds' })
-    )
+    expect(harness.generateTitle.mock.lastCall?.[0].turns.at(-1)?.prompt).toBe('Talk about birds')
 
     harness.advance(ROLLING_TITLE_MIN_INTERVAL_MS)
     harness.completeTurn(4)
@@ -282,7 +325,7 @@ describe('startRollingAgentTitleSync', () => {
     harness.advance(ROLLING_TITLE_MIN_INTERVAL_MS)
     harness.fireTimers()
     await flush()
-    expect(harness.generateTitle.mock.calls.map(([call]) => call.prompt)).toEqual([
+    expect(harness.generateTitle.mock.calls.map(([call]) => call.turns.at(-1)?.prompt)).toEqual([
       'hello',
       'Birds three'
     ])
@@ -306,7 +349,7 @@ describe('startRollingAgentTitleSync', () => {
     harness.advance(ROLLING_TITLE_MIN_INTERVAL_MS)
     release({ success: true, title: 'Rolling 1' })
     await flush()
-    expect(harness.generateTitle.mock.calls.map(([call]) => call.prompt)).toEqual([
+    expect(harness.generateTitle.mock.calls.map(([call]) => call.turns.at(-1)?.prompt)).toEqual([
       'hello',
       'Birds'
     ])

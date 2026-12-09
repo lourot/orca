@@ -12,16 +12,14 @@ type RollingTitleHandler = (
 const {
   handlers,
   resolveTextGenerationParams,
-  generateBranchNameFromContext,
+  generateConversationNameFromContext,
   resolveGenerationTarget,
-  getSshGitProvider,
   resolveModelDiscoveryLocalPath
 } = vi.hoisted(() => ({
   handlers: new Map<string, RollingTitleHandler>(),
   resolveTextGenerationParams: vi.fn(),
-  generateBranchNameFromContext: vi.fn(),
+  generateConversationNameFromContext: vi.fn(),
   resolveGenerationTarget: vi.fn(),
-  getSshGitProvider: vi.fn(),
   resolveModelDiscoveryLocalPath: vi.fn()
 }))
 vi.mock('electron', () => ({
@@ -31,32 +29,22 @@ vi.mock('electron', () => ({
 }))
 vi.mock('../../text-generation/commit-message-text-generation', () => ({
   resolveTextGenerationParams,
-  generateBranchNameFromContext
+  generateConversationNameFromContext
 }))
-vi.mock('../../agent-hooks/first-work-generation-target', () => ({ resolveGenerationTarget }))
-vi.mock('../../providers/ssh-git-dispatch', () => ({
-  getSshGitProvider,
-  SSH_GIT_PROVIDER_UNAVAILABLE_MESSAGE: 'SSH provider unavailable.'
+vi.mock('../../agent-hooks/first-work/first-work-generation-target', () => ({
+  resolveGenerationTarget
 }))
-vi.mock('./filesystem-source-control-ai-targets', () => ({
-  getRepoForSourceControlAi: () => Promise.resolve(null),
-  resolveModelDiscoveryLocalPath
-}))
+vi.mock('./filesystem-source-control-ai-targets', () => ({ resolveModelDiscoveryLocalPath }))
 
 import { registerFilesystemAgentRollingTitleHandlers } from './filesystem-agent-rolling-title-handlers'
 import type { FilesystemHandlerContext } from './filesystem-handler-context'
 
 const LOCAL_TARGET = { kind: 'local' as const, cwd: '/resolved/wt' }
 
-function invoke(args: {
-  worktreePath?: string
-  prompt?: string
-  assistantMessage?: string
-  connectionId?: string
-}): Promise<RollingAgentTitleResult> {
+function invoke(args: Partial<RollingAgentTitleArgs>): Promise<RollingAgentTitleResult> {
   return handlers.get('agentStatus:generateRollingTitle')!(null, {
     worktreePath: '/repo/wt',
-    prompt: 'Make the sidebar label follow the conversation',
+    turns: [{ prompt: 'Make the sidebar label follow the conversation' }],
     ...args
   })
 }
@@ -65,80 +53,100 @@ beforeEach(() => {
   handlers.clear()
   for (const mock of [
     resolveTextGenerationParams,
-    generateBranchNameFromContext,
+    generateConversationNameFromContext,
     resolveGenerationTarget,
-    getSshGitProvider,
     resolveModelDiscoveryLocalPath
   ]) {
     mock.mockReset()
   }
-  resolveTextGenerationParams.mockReturnValue({ ok: true, params: { agentId: 'claude' } })
+  resolveTextGenerationParams.mockReturnValue({
+    ok: true,
+    params: {
+      agentId: 'opencode',
+      agentArgs: '--model provider/flash',
+      customPrompt: 'Prefer nouns',
+      commandInputTemplate: '{basePrompt}'
+    }
+  })
   resolveModelDiscoveryLocalPath.mockResolvedValue('/resolved/wt')
   resolveGenerationTarget.mockResolvedValue(LOCAL_TARGET)
-  generateBranchNameFromContext.mockResolvedValue({ success: true, slug: 'wire-resolver-tier' })
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: getRepoForSourceControlAi is mocked out, so the handler only ever calls store.getSettings().
+  generateConversationNameFromContext.mockResolvedValue({
+    success: true,
+    name: 'Wire resolver tier'
+  })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler only ever calls store.getSettings().
   const context = { store: { getSettings: () => ({}) } } as unknown as FilesystemHandlerContext
   registerFilesystemAgentRollingTitleHandlers(context)
 })
 
 describe('agentStatus:generateRollingTitle', () => {
-  it('humanizes the generated slug and summarizes the turn from the resolved local path', async () => {
-    const result = await invoke({ assistantMessage: 'Added the resolver tier.' })
+  it('names the conversation with the Chat name action and its full recipe', async () => {
+    const result = await invoke({
+      openingRequest: 'Audit the quit flow',
+      turns: [
+        { prompt: 'Check macOS 26', assistantMessage: 'Found two issues.' },
+        { prompt: 'Fix both' }
+      ]
+    })
     expect(result).toEqual({ success: true, title: 'Wire resolver tier' })
-    expect(generateBranchNameFromContext).toHaveBeenCalledWith(
+    expect(generateConversationNameFromContext).toHaveBeenCalledWith(
       {
-        firstPrompt: 'Make the sidebar label follow the conversation',
-        assistantMessage: 'Added the resolver tier.'
+        firstPrompt: 'Audit the quit flow',
+        recentTurns: 'User: Check macOS 26\nAssistant: Found two issues.\n\nUser: Fix both'
       },
-      { agentId: 'claude' },
+      {
+        agentId: 'opencode',
+        agentArgs: '--model provider/flash',
+        customPrompt: 'Prefer nouns',
+        commandInputTemplate: '{basePrompt}'
+      },
       LOCAL_TARGET
     )
-    expect(resolveGenerationTarget).toHaveBeenCalledWith('/resolved/wt', 'claude', null, {
+    expect(resolveTextGenerationParams.mock.calls[0].slice(2)).toEqual(['conversationName', null])
+    expect(resolveGenerationTarget).toHaveBeenCalledWith('/resolved/wt', 'opencode', {
       getAgentEnvResolvers: expect.any(Function)
     })
   })
 
-  it("surfaces the resolver's own error and never spawns an agent", async () => {
-    resolveTextGenerationParams.mockReturnValue({ ok: false, error: 'No branch-name agent set.' })
-    expect(await invoke({})).toEqual({ success: false, error: 'No branch-name agent set.' })
-    expect(generateBranchNameFromContext).not.toHaveBeenCalled()
+  it('keeps the previous title when the model answers with a sentence', async () => {
+    generateConversationNameFromContext.mockResolvedValue({
+      success: true,
+      name: 'I cannot tell which repos you touched from this'
+    })
+    expect(await invoke({})).toEqual({ success: false, error: 'Generated text is not a title.' })
   })
 
-  it('routes an SSH connection to its provider target and fails when the provider is gone', async () => {
-    const provider = { executeCommitMessagePlan: vi.fn() }
-    getSshGitProvider.mockReturnValue(provider)
-    const routed = await invoke({ connectionId: 'ssh-1' })
-    const routedProvider = resolveGenerationTarget.mock.calls[0]?.[2]
+  it("surfaces the resolver's own error and never spawns an agent", async () => {
+    resolveTextGenerationParams.mockReturnValue({ ok: false, error: 'No chat-name agent set.' })
+    expect(await invoke({})).toEqual({ success: false, error: 'No chat-name agent set.' })
+    expect(generateConversationNameFromContext).not.toHaveBeenCalled()
+  })
 
-    getSshGitProvider.mockReturnValue(undefined)
-    const unavailable = await invoke({ connectionId: 'ssh-1' })
-
+  it('refuses an SSH workspace without reading a local path or spawning an agent', async () => {
+    const result = await invoke({ connectionId: 'ssh-1' })
     expect({
-      routed,
-      routedProvider,
-      unavailable,
-      localPathReads: resolveModelDiscoveryLocalPath.mock.calls.length
+      result,
+      localPathReads: resolveModelDiscoveryLocalPath.mock.calls.length,
+      spawned: generateConversationNameFromContext.mock.calls.length
     }).toEqual({
-      routed: { success: true, title: 'Wire resolver tier' },
-      routedProvider: provider,
-      unavailable: { success: false, error: 'SSH provider unavailable.' },
-      // An SSH host resolves its own path; the local authorization path must stay untouched.
-      localPathReads: 0
+      result: { success: false, error: 'Rolling titles are not available for SSH workspaces.' },
+      localPathReads: 0,
+      spawned: 0
     })
   })
 
   it('reports failures without inventing a title', async () => {
-    generateBranchNameFromContext.mockResolvedValue({ success: false, error: 'claude exited 1' })
+    generateConversationNameFromContext.mockResolvedValue({
+      success: false,
+      error: 'claude exited 1'
+    })
     const generationFailed = await invoke({})
-    generateBranchNameFromContext.mockResolvedValue({ success: true, slug: '' })
-    const emptySlug = await invoke({})
     resolveGenerationTarget.mockResolvedValue(null)
     const noTarget = await invoke({})
-    const blankPrompt = await invoke({ prompt: '   ' })
+    const blankPrompt = await invoke({ turns: [{ prompt: '   ' }] })
 
-    expect({ generationFailed, emptySlug, noTarget, blankPrompt }).toEqual({
+    expect({ generationFailed, noTarget, blankPrompt }).toEqual({
       generationFailed: { success: false, error: 'claude exited 1' },
-      emptySlug: { success: false, error: 'Generated an empty title.' },
       noTarget: { success: false, error: 'Could not prepare the title generation environment.' },
       blankPrompt: { success: false, error: 'No prompt to summarize.' }
     })

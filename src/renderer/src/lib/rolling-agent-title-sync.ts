@@ -1,16 +1,20 @@
-import type { AgentStatusEntry } from '../../../shared/agent-status-types'
-import type {
-  RollingAgentTitleArgs,
-  RollingAgentTitleResult
+import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
+import {
+  ROLLING_TITLE_MAX_TURNS,
+  rollingTitleTurn,
+  rollingTitleTurnWindow,
+  type RollingAgentTitleArgs,
+  type RollingAgentTitleResult,
+  type RollingAgentTitleTurn
 } from '../../../shared/rolling-agent-title'
 import type { Tab } from '../../../shared/tab-types'
 import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host'
-import { resolveOwner } from '@/lib/resolve-owner'
-import { getTerminalTabOwnerWorktreeId } from '@/store/slices/terminal-tab-owner-index'
+import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
+import { getTerminalTabOwnerWorktreeId } from '@/store/terminals/terminal-tab-owner-index'
 import { getTabIdFromPaneKey } from '@/store/terminals/terminal-pty-identities'
 import type { AppState } from '@/store/types'
-import { getAgentRowPrimaryText } from '../../../shared/agent-row-primary-text'
+import { getAgentRowPrimaryText } from '../../../shared/agent-status/presentation/agent-row-primary-text'
 
 /** One generation per tab per window; a turn inside it is titled when the window ends. */
 export const ROLLING_TITLE_MIN_INTERVAL_MS = 2 * 60_000
@@ -71,17 +75,25 @@ function collectCompletedTurns(
   return candidates
 }
 
+/** Prompts of the pane's earlier states, oldest first, as row text (dispatch preambles folded). */
+function historyPrompts(entry: AgentStatusEntry): string[] {
+  return entry.stateHistory.map((history) =>
+    getAgentRowPrimaryText({ prompt: history.prompt, orchestration: entry.orchestration })
+  )
+}
+
 function findRollingTitleTab(
   state: RollingAgentTitleSyncState,
   tabId: string
-): { worktreeId: string; hasManualTitle: boolean } | null {
+): { worktreeId: string; hasManualTitle: boolean; sessionTitle?: string } | null {
   const worktreeId = getTerminalTabOwnerWorktreeId(state.tabsByWorktree, tabId)
   if (worktreeId) {
     const tab = state.tabsByWorktree[worktreeId]?.find((candidate) => candidate.id === tabId)
     if (tab) {
       return {
         worktreeId,
-        hasManualTitle: Boolean(tab.customTitle?.trim() || tab.quickCommandLabel?.trim())
+        hasManualTitle: Boolean(tab.customTitle?.trim() || tab.quickCommandLabel?.trim()),
+        sessionTitle: tab.aiVaultTitle?.title
       }
     }
   }
@@ -93,7 +105,8 @@ function findRollingTitleTab(
     if (tab) {
       return {
         worktreeId: unifiedWorktreeId,
-        hasManualTitle: Boolean(tab.customLabel?.trim() || tab.quickCommandLabel?.trim())
+        hasManualTitle: Boolean(tab.customLabel?.trim() || tab.quickCommandLabel?.trim()),
+        sessionTitle: tab.aiVaultTitle?.title
       }
     }
   }
@@ -102,9 +115,9 @@ function findRollingTitleTab(
 }
 
 /**
- * Regenerates an agent tab's title from each finished turn, so the sidebar row
- * and the tab strip say what the session is doing now rather than what it was
- * first asked. Dependencies are injected so this unit-tests without React.
+ * Regenerates an agent tab's title from its opening request and recent turns, so
+ * the sidebar row and the tab strip say what the session is doing now rather than
+ * what it was first asked. Dependencies are injected so this unit-tests without React.
  */
 export function startRollingAgentTitleSync(
   dependencies: RollingAgentTitleSyncDependencies
@@ -117,7 +130,36 @@ export function startRollingAgentTitleSync(
   // ends titled by its last turn. Latest wins; one timer per tab.
   const pendingByTabId = new Map<string, TurnCandidate>()
   const cancelTimerByTabId = new Map<string, () => void>()
+  // Why: status entries keep only the latest reply, so earlier replies survive only here.
+  const turnsByTabId = new Map<string, RollingAgentTitleTurn[]>()
+  const openingByTabId = new Map<string, string>()
   let stopped = false
+
+  const recordTurn = (candidate: TurnCandidate): void => {
+    const turn = rollingTitleTurn(
+      getAgentRowPrimaryText(candidate.entry),
+      candidate.entry.lastCompletedAssistantMessage
+    )
+    if (!turn) {
+      return
+    }
+    if (!openingByTabId.has(candidate.tabId)) {
+      const oldest = rollingTitleTurn(historyPrompts(candidate.entry).find((p) => p.trim()))
+      openingByTabId.set(candidate.tabId, oldest?.prompt ?? turn.prompt)
+    }
+    const turns = [...(turnsByTabId.get(candidate.tabId) ?? []), turn]
+    turnsByTabId.set(candidate.tabId, turns.slice(-ROLLING_TITLE_MAX_TURNS))
+  }
+
+  const forgetTurns = (tabId?: string): void => {
+    if (tabId === undefined) {
+      turnsByTabId.clear()
+      openingByTabId.clear()
+      return
+    }
+    turnsByTabId.delete(tabId)
+    openingByTabId.delete(tabId)
+  }
 
   const isThrottled = (tabId: string): boolean => {
     const lastAttemptAt = lastAttemptAtByTabId.get(tabId)
@@ -188,7 +230,11 @@ export function startRollingAgentTitleSync(
   const runCandidate = async (candidate: TurnCandidate): Promise<void> => {
     const state = dependencies.getState()
     const tab = findRollingTitleTab(state, candidate.tabId)
-    if (!tab || tab.hasManualTitle) {
+    if (!tab) {
+      forgetTurns(candidate.tabId)
+      return
+    }
+    if (tab.hasManualTitle) {
       return
     }
     // Generation spawns its agent through this desktop's window.api, so only local workspaces qualify.
@@ -201,10 +247,14 @@ export function startRollingAgentTitleSync(
       return
     }
     const parsed = splitWorktreeIdForFilesystem(tab.worktreeId)
-    const prompt = getAgentRowPrimaryText(candidate.entry).trim()
-    if (!parsed?.worktreePath || !prompt) {
+    const turns = rollingTitleTurnWindow(
+      turnsByTabId.get(candidate.tabId) ?? [],
+      historyPrompts(candidate.entry)
+    )
+    if (!parsed?.worktreePath || turns.length === 0) {
       return
     }
+    const openingRequest = tab.sessionTitle?.trim() || openingByTabId.get(candidate.tabId)
     // Recorded BEFORE the await so a failure throttles too - otherwise a broken
     // agent config would re-spawn the CLI on every turn.
     lastAttemptAtByTabId.set(candidate.tabId, now())
@@ -212,12 +262,8 @@ export function startRollingAgentTitleSync(
     try {
       const result = await dependencies.generateTitle({
         worktreePath: parsed.worktreePath,
-        worktreeId: tab.worktreeId,
-        repoId: parsed.repoId,
-        prompt,
-        ...(candidate.entry.lastCompletedAssistantMessage
-          ? { assistantMessage: candidate.entry.lastCompletedAssistantMessage }
-          : {})
+        ...(openingRequest ? { openingRequest } : {}),
+        turns
       })
       if (stopped || !result.success) {
         return
@@ -247,11 +293,13 @@ export function startRollingAgentTitleSync(
     if (state.settings?.tabRollingAgentTitle !== true) {
       if (previous.settings?.tabRollingAgentTitle === true) {
         cancelAllDeferred()
+        forgetTurns()
         clearAllTitles()
       }
       return
     }
     for (const candidate of collectCompletedTurns(state, previous)) {
+      recordTurn(candidate)
       if (isThrottled(candidate.tabId)) {
         pendingByTabId.set(candidate.tabId, candidate)
         scheduleDeferred(candidate.tabId)
@@ -265,6 +313,7 @@ export function startRollingAgentTitleSync(
   return () => {
     stopped = true
     cancelAllDeferred()
+    forgetTurns()
     unsubscribe()
   }
 }

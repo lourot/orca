@@ -11,7 +11,7 @@ export function getRollingAgentTitleTitle(): string {
 export function getRollingAgentTitleDescription(): string {
   return translate(
     'auto.components.settings.rolling-agent-title-copy.description',
-    'Rename agent tabs and sidebar rows from the latest finished turn, using the Branch name model. Costs one model call per turn, at most one every two minutes. Manual renames always win.'
+    'Rename agent tabs and sidebar rows from the opening request and latest turns, using the Chat name model. Costs one model call per turn, at most one every two minutes. Manual renames always win.'
   )
 }
 

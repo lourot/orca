@@ -4,7 +4,11 @@ import { sliceAtCodeUnitLimit } from '../../../text/surrogate-safe-text-slice'
 import { renderSourceControlActionCommandTemplate } from '../recipes/source-control-ai-actions'
 import { CONVERSATION_NAME_PROMPT_OPENING } from '../../../text-generation/text-task-prompt-openings'
 
-export type ConversationNameContext = { firstPrompt: string }
+export type ConversationNameContext = {
+  firstPrompt: string
+  /** Bounded transcript of the latest turns; naming then follows where the chat is now. */
+  recentTurns?: string
+}
 
 const MAX_FIRST_PROMPT_LENGTH = 4000
 const MAX_GENERATED_NAME_LENGTH = 48
@@ -27,12 +31,24 @@ export function buildConversationNamePrompt(
   customPrompt = ''
 ): string {
   const firstPrompt = clampConversationNameFirstPrompt(context.firstPrompt)
+  const recentTurns = context.recentTurns
+    ? sliceAtCodeUnitLimit(context.recentTurns.trim(), MAX_FIRST_PROMPT_LENGTH)
+    : ''
   const basePrompt = `${CONVERSATION_NAME_PROMPT_OPENING}
 Write a short, specific title of at most ${MAX_GENERATED_NAME_LENGTH} characters.
 Output only the title, with no heading, quotes, or explanation.
 
 First request:
-${firstPrompt}`
+${firstPrompt}${
+    recentTurns
+      ? `
+
+Recent turns, newest last:
+${recentTurns}
+
+Name what the chat is about now: weigh the recent turns over the first request. Even when a turn is not a coding task, still output a title.`
+      : ''
+  }`
   const extra = customPrompt.trim()
   return conversationNameTaskPrompt(
     extra ? `${basePrompt}\n\nAdditional instructions:\n${extra}` : basePrompt
@@ -44,12 +60,13 @@ export function renderConversationNamePrompt(
   recipe: { commandInputTemplate?: string; customPrompt?: string }
 ): string {
   const firstPrompt = clampConversationNameFirstPrompt(context.firstPrompt)
+  const { recentTurns } = context
   return recipe.commandInputTemplate !== undefined
     ? renderSourceControlActionCommandTemplate(recipe.commandInputTemplate, {
-        basePrompt: buildConversationNamePrompt({ firstPrompt }),
+        basePrompt: buildConversationNamePrompt({ firstPrompt, recentTurns }),
         firstPrompt
       })
-    : buildConversationNamePrompt({ firstPrompt }, recipe.customPrompt ?? '')
+    : buildConversationNamePrompt({ firstPrompt, recentTurns }, recipe.customPrompt ?? '')
 }
 
 export function sanitizeGeneratedConversationName(raw: string): string | null {
