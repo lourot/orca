@@ -21,6 +21,13 @@ export function automationRunRecency(run: AutomationRun): number {
   return run.dispatchedAt ?? run.startedAt ?? run.createdAt
 }
 
+/** `busy`: a live pane of this automation still holds its agent mid-turn, or a run still in flight,
+ *  and no other pane is idle. A second session beside it is what reuse exists to prevent. */
+export type AutomationSessionReuse<Session> =
+  | { kind: 'reuse'; session: Session }
+  | { kind: 'busy' }
+  | { kind: 'none' }
+
 export function findReusableAutomationRun<Session>(args: {
   automationId: string
   agentId: TuiAgent
@@ -31,11 +38,12 @@ export function findReusableAutomationRun<Session>(args: {
   agentStatusForPane: (paneKey: string) => { state: string; agentType?: AgentType } | undefined
   /** The run's session while its pane still holds the run's own PTY; null otherwise. */
   liveSession: (run: ReusableAutomationRun) => Session | null
-}): Session | null {
+}): AutomationSessionReuse<Session> {
   const ownRuns = args.runs
     .filter((run) => run.id !== args.currentRunId && run.automationId === args.automationId)
     .sort((left, right) => automationRunRecency(right) - automationRunRecency(left))
   const seenPaneKeys = new Set<string>()
+  let busy = false
   for (const run of ownRuns) {
     // A pane belongs to its newest run: an older record of it is never a candidate.
     if (!run.terminalPaneKey || seenPaneKeys.has(run.terminalPaneKey)) {
@@ -43,7 +51,7 @@ export function findReusableAutomationRun<Session>(args: {
     }
     seenPaneKeys.add(run.terminalPaneKey)
     if (
-      !isReusableRun(run, args.worktreeId) ||
+      !holdsRunPane(run, args.worktreeId) ||
       (run.runContext &&
         (parseExecutionHostId(run.runContext.hostId)?.id !== args.target.hostId ||
           run.runContext.repoId !== args.target.repoId ||
@@ -52,35 +60,34 @@ export function findReusableAutomationRun<Session>(args: {
     ) {
       continue
     }
+    // No agent, or another one, means the pane no longer holds this automation's session.
     const status = args.agentStatusForPane(run.terminalPaneKey)
-    if (!status || !isIdleAgentOf(status, args.agentId)) {
+    if (!status || !isAgentOf(status, args.agentId)) {
       continue
     }
     const session = args.liveSession(run)
-    if (session) {
-      return session
+    if (!session) {
+      continue
     }
+    if (isFinishedRun(run) && status.state === 'done') {
+      return { kind: 'reuse', session }
+    }
+    busy = true
   }
-  return null
+  return busy ? { kind: 'busy' } : { kind: 'none' }
 }
 
-function isReusableRun(run: AutomationRun, worktreeId: string): run is ReusableAutomationRun {
+function holdsRunPane(run: AutomationRun, worktreeId: string): run is ReusableAutomationRun {
   return (
-    // Why the key: a run saved under the other drive-separator spelling is still this workspace's.
-    !!run.workspaceId &&
-    windowsDriveSeparatorKey(run.workspaceId) === windowsDriveSeparatorKey(worktreeId) &&
-    run.status === 'completed' &&
-    Boolean(run.terminalPaneKey) &&
-    Boolean(run.terminalPtyId)
+    run.workspaceId === worktreeId && Boolean(run.terminalPaneKey) && Boolean(run.terminalPtyId)
   )
 }
 
-function isIdleAgentOf(
-  status: { state: string; agentType?: AgentType },
-  agentId: TuiAgent
-): boolean {
-  if (status.state !== 'done') {
-    return false
-  }
+/** A failed run's pane is as reusable as a completed one's once its agent is idle again. */
+function isFinishedRun(run: AutomationRun): boolean {
+  return run.status === 'completed' || run.status === 'dispatch_failed'
+}
+
+function isAgentOf(status: { agentType?: AgentType }, agentId: TuiAgent): boolean {
   return !status.agentType || status.agentType === 'unknown' || status.agentType === agentId
 }

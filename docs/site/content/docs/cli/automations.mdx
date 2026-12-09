@@ -134,6 +134,8 @@ orca automations create \
   --disabled
 ```
 
+Reuse never opens a second session beside a live one. While the previous session's agent is still busy (mid-turn, waiting for input, or its run still in progress), the run is skipped and recorded as `skipped_run_active`. A session whose last run failed is reused once its agent is idle again. Only when that session is gone, closed or back at the shell, does the next run start a fresh one.
+
 Use `orca automations edit <automationId> --fresh-session --json` to switch the automation back to a fresh terminal per run.
 
 ## Skip runs while the previous session is open

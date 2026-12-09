@@ -254,7 +254,7 @@ async function sendToReusableSession(
   const { automation, text } = request
   request.gate.check()
   const worktreeId = requireWorkspaceId(automation)
-  const session = findReusableAutomationRun({
+  const reuse = findReusableAutomationRun({
     automationId: automation.id,
     agentId: automation.agentId,
     worktreeId,
@@ -282,12 +282,19 @@ async function sendToReusableSession(
         : null
     }
   })
+  // Reuse never opens a second session beside its own live, busy one.
+  if (reuse.kind === 'busy') {
+    throw new AutomationDispatchRefusedError(
+      automationRunFailure('skippedSessionOpen'),
+      'skipped_run_active'
+    )
+  }
   if (
-    !session ||
+    reuse.kind !== 'reuse' ||
     !(await deliverTerminalAgentLaunchPrompt({
       signal: request.gate.signal,
       runtime,
-      handle: session.handle,
+      handle: reuse.session.handle,
       agent: automation.agentId,
       freshLaunch: false,
       text,
@@ -300,10 +307,10 @@ async function sendToReusableSession(
   return {
     workspaceId: worktreeId,
     workspaceDisplayName,
-    terminalHandle: session.handle,
-    terminalSessionId: session.previous.terminalSessionId,
-    terminalPaneKey: session.previous.terminalPaneKey,
-    terminalPtyId: session.previous.terminalPtyId
+    terminalHandle: reuse.session.handle,
+    terminalSessionId: reuse.session.previous.terminalSessionId,
+    terminalPaneKey: reuse.session.previous.terminalPaneKey,
+    terminalPtyId: reuse.session.previous.terminalPtyId
   }
 }
 
