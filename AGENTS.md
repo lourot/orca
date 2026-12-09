@@ -74,6 +74,8 @@ Automation list Next run sorting is soonest-first across Orca and external rows.
 
 Automation scheduler ticks coalesce to the newest pending observation. Preserve its timestamp, stop-generation fence and independent dispatch lanes; see the missed-run behavior in `docs/site/content/docs/cli/automations.mdx`.
 
+Automation project expansion consumes a pending start only after a dispatched write is acknowledged. Older dispatching acknowledgements must leave a newer pending start intact.
+
 When changing automation duplication, read [duplication behavior](docs/readme/automation-duplication.md).
 Keep the owner-qualified create path, saved schedule/timezone and enabled state;
 never copy run history or reuse the source's creation key.

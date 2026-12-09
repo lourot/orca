@@ -212,6 +212,8 @@ After creating an automation, trigger it manually to check the prompt and target
 
 **Run now** in Orca and `orca automations run` intentionally bypass the precheck, so you can test the automation or override its scheduled condition.
 
+With **Expand the project when a run starts** enabled, the desktop sidebar opens the run's project after dispatch is saved, without changing your selected workspace. This applies to scheduled and manual runs, including fresh terminals and reused sessions.
+
 ```bash
 orca automations run <automationId> --json
 orca automations runs --id <automationId> --json
