@@ -17,6 +17,18 @@ notifications nor the workspace board.
 The bell badge retains its existing agent counts: needs-input agents take priority
 over working agents. It is not a count of the filtered workspace rows.
 
+## Reveal all agents
+
+The button between the bell and Workspace options opens projects, workspace
+branches and agent lists containing agents in any state, including sleeping agents.
+It highlights when agents are hidden by filters, collapsed rows or display settings.
+
+Clicking clears sidebar filters, enables inline agent rows and switches compact
+workspace cards to detailed cards when needed. It preserves the agent-row style
+and expansion choices for unrelated projects. Repeated clicks only expand; they
+never collapse rows, activate workspaces, wake agents or mark messages read.
+Archived workspaces remain archived. The action is available in project grouping.
+
 ## Implementation
 
 Membership reuses Activity's event builder for live-state freshness, execution-host

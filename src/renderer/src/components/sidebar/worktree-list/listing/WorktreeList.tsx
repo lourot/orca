@@ -44,6 +44,7 @@ import { useWorktreeStatusMutations } from '../drag/use-status-mutations'
 import { shouldFiltersHideAllRows } from './sidebar-empty-state-gate'
 import { useWorkspaceBoardStatuses } from '../../workspace-status/presentation/use-workspace-board-statuses'
 import { ProjectsCollapseAllButton } from '../controls/ProjectsCollapseAllButton'
+import { RevealAgentsButton } from '../controls/RevealAgentsButton'
 import { useProjectsCollapseShortcut } from '../controls/use-projects-collapse-shortcut'
 import { useProjectsCollapseAllAnnouncement } from '../controls/use-projects-collapse-all-announcement'
 import {
@@ -66,6 +67,7 @@ type WorktreeListProps = {
   onWorkspaceBoardDragPreviewCommit?: () => void
   onWorkspaceBoardDragPreviewCancel?: () => void
   projectsCollapseTarget?: HTMLElement | null
+  agentRevealTarget?: HTMLElement | null
 }
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
@@ -84,7 +86,8 @@ const WorktreeList = React.memo(function WorktreeList({
   onWorkspaceBoardDragPreviewStart = NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK,
   onWorkspaceBoardDragPreviewCommit = NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK,
   onWorkspaceBoardDragPreviewCancel = NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK,
-  projectsCollapseTarget
+  projectsCollapseTarget,
+  agentRevealTarget
 }: WorktreeListProps) {
   const allWorktrees = useAllWorktrees()
   const repoMap = useRepoMap()
@@ -184,17 +187,14 @@ const WorktreeList = React.memo(function WorktreeList({
       ]).size,
     [rowModel.occurrencePlan, visibleScope.visibleProjectGroupsForRows]
   )
-  const allProjectsCollapsed = areAllProjectsCollapsed(
-    projectCollapseKeys,
-    effectiveCollapsedGroups
-  )
+  const allCollapsed = areAllProjectsCollapsed(projectCollapseKeys, effectiveCollapsedGroups)
   const handleToggleAllProjects = useCallback(() => {
     void useAppStore.getState().recordFeatureInteraction('projects-collapse-all')
     // Direction follows what is displayed, which may differ from stored state while a picker forces sections open.
     setCollapsedGroups(
-      setAllProjectsCollapsed(readCollapsedGroups(), projectCollapseKeys, !allProjectsCollapsed)
+      setAllProjectsCollapsed(readCollapsedGroups(), projectCollapseKeys, !allCollapsed)
     )
-  }, [allProjectsCollapsed, projectCollapseKeys, readCollapsedGroups, setCollapsedGroups])
+  }, [allCollapsed, projectCollapseKeys, readCollapsedGroups, setCollapsedGroups])
   const selection = useSidebarWorktreeSelection({
     sectionRows: rowModel.sectionRows,
     pinnedDisplayPolicy,
@@ -286,16 +286,26 @@ const WorktreeList = React.memo(function WorktreeList({
     [announceProjectCollapse, toggleGroup]
   )
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
+  const agentReveal =
+    agentRevealTarget && groupBy === 'repo'
+      ? createPortal(<RevealAgentsButton visibleRows={rowModel.sectionRows} />, agentRevealTarget)
+      : null
   if (rowModel.rows.length === 0 || filtersHideAllRows) {
-    return <SidebarWorktreeListEmptyState hasFilters={hasFilters} onClearFilters={clearFilters} />
+    return (
+      <>
+        {agentReveal}
+        <SidebarWorktreeListEmptyState hasFilters={hasFilters} onClearFilters={clearFilters} />
+      </>
+    )
   }
 
   return (
     <>
+      {agentReveal}
       {projectsCollapseTarget && projectCollapseKeys.length > 0
         ? createPortal(
             <ProjectsCollapseAllButton
-              allCollapsed={allProjectsCollapsed}
+              allCollapsed={allCollapsed}
               onToggle={handleToggleAllProjects}
             />,
             projectsCollapseTarget

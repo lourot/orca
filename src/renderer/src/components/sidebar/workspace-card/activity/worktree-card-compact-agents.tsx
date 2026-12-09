@@ -1,6 +1,4 @@
-import type { AgentGroupSummary } from '@/store/slices/agent-status/projection/agent-row-display-model'
-import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
-import React, { useCallback, useState } from 'react'
+import React, { useCallback, useLayoutEffect, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { IconStack } from '@/components/IconStack'
@@ -18,8 +16,33 @@ import {
   summarizeAgents
 } from './worktree-card-agent-summary'
 import { useTranslate } from '@/i18n/use-translate'
+import { isBulkAgentExpansion } from './worktree-card-agents-expansion-state'
+import { revealCompactAgentCard } from '../../worktree-list/navigation/worktree-sidebar-reveal'
 
 import './worktree-card-compact-agent-row'
+
+/** Scroll for a manual expansion, preserving position on bulk reveal and remount. */
+export function useCompactAgentExpansionReveal(
+  worktreeId: string,
+  expanded: boolean,
+  compact: boolean,
+  onReveal: () => void
+): React.RefObject<HTMLDivElement | null> {
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const previousExpandedRef = useRef(expanded)
+  useLayoutEffect(() => {
+    const wasExpanded = previousExpandedRef.current
+    previousExpandedRef.current = expanded
+    if (!wasExpanded && expanded && compact && !isBulkAgentExpansion(worktreeId)) {
+      onReveal()
+      // Defer reveal one frame to avoid synchronous layout during the opening animation.
+      const handle = requestAnimationFrame(() => revealCompactAgentCard(rootRef.current))
+      return () => cancelAnimationFrame(handle)
+    }
+    return undefined
+  }, [compact, expanded, worktreeId, onReveal])
+  return rootRef
+}
 
 function stopActivationKeyPropagation(e: React.KeyboardEvent): void {
   // Keep nested button Enter/Space local instead of activating the surrounding workspace row.

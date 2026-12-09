@@ -64,11 +64,8 @@ export function computeRenderedSidebarWorktrees(
   )
 }
 
-export function computeRenderedSidebarRows(
-  state: AppState,
-  statuses: RuntimeStatuses,
-  visibleWorktrees: readonly Worktree[]
-): HostSectionRow[] {
+/** Plan sections before collapse so reveal actions can recover hidden ancestors. */
+export function planSidebarRowsFromState(state: AppState, visibleWorktrees: readonly Worktree[]) {
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
   const pinnedDisplayPolicy = getPinnedWorktreeDisplayPolicy(state.settings)
   const projection = getProjectHostSetupProjectionFromState(state)
@@ -84,18 +81,7 @@ export function computeRenderedSidebarRows(
   )
 
   const repoMap = getIndexedRepoMap(state.repos)
-  const worktreesByRepo = selectWorktreesByRepo(state)
-  const hiddenProjects = indexHiddenProjects(state.repos, defaultHostId)
-  const visibleRepos = filterReposForVisibleHosts(state.repos, visibleHostIdSet, defaultHostId)
-  // The mounted list's notice inputs: their rows decide which host sections exist.
-  const noticeInputs = {
-    repos: visibleRepos,
-    detectedWorktreesByRepo: selectDetectedWorktreesByRepo(state),
-    filterRepoIds: getExternalWorktreeNoticeFilterRepoIds(state.filterRepoIds, state.repos),
-    settings: state.settings,
-    visibilityDefaultsByHost: state.worktreeVisibilityDefaultsByHost
-  }
-  const plan = planSidebarRows({
+  return planSidebarRows({
     groupBy: state.groupBy,
     sortBy: state.sortBy,
     worktrees: [...visibleWorktrees],
@@ -147,9 +133,16 @@ export function computeRenderedSidebarRows(
     // Why no hostLabelById: it only feeds display-only host context labels, never row order.
     defaultHostId,
     pinnedDisplayPolicy,
-    filterRepoIds: state.filterRepoIds,
-    hiddenProjects
+    filterRepoIds: state.filterRepoIds
   })
+}
+
+export function computeRenderedSidebarRows(
+  state: AppState,
+  visibleWorktrees: readonly Worktree[]
+): HostSectionRow[] {
+  const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
+  const rows = planSidebarRowsFromState(state, visibleWorktrees).render(state.collapsedGroups)
 
   // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
   const hostScoped =

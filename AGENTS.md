@@ -28,6 +28,8 @@ Keep the workspace sidebar divider in its own strip inside the saved sidebar wid
 The sidebar bell filters the normal workspace tree. Preserve host-qualified activity membership,
 selected-result retention and temporary expansion; see [activity filtering](docs/readme/sidebar-activity-filter.md).
 
+The sidebar Reveal all agents action clears filters and opens agent-bearing paths in saved collapse state. Include sleeping agents, keep host ownership, and preserve unrelated expansion choices; see [activity filtering](docs/readme/sidebar-activity-filter.md).
+
 When changing Browse folder imports, preserve the host-qualified default-base review before completion; see [project base selection](docs/readme/project-base-selection.md).
 
 The worktree reintegration action targets the local branch used for the sidebar's ahead/behind counts. Preserve the checked-out target validation and child rebase rollback. See [worktree base behavior](docs/readme/worktree-base-retarget.md).

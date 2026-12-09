@@ -83,6 +83,7 @@ function Sidebar({
     null
   )
   const fetchAllWorktrees = useAppStore((s) => s.fetchAllWorktrees)
+  const [agentRevealTarget, setAgentRevealTarget] = React.useState<HTMLDivElement | null>(null)
   const activeModal = useAppStore((s) => s.activeModal)
   const statusBarVisible = useAppStore((s) => s.statusBarVisible)
   const leftSidebarStyle = useMemo(() => resolveLeftSidebarStyleVariables(settings), [settings])
@@ -262,6 +263,7 @@ function Sidebar({
               <SidebarHeader
                 onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
                 projectsCollapseTarget={setProjectsCollapseTarget}
+                agentRevealTarget={setAgentRevealTarget}
               />
               <SeveredTerminalDaemonBanner />
               <StalledTerminalDaemonBanner />
@@ -277,6 +279,7 @@ function Sidebar({
                 onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
                 onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
                 projectsCollapseTarget={projectsCollapseTarget}
+                agentRevealTarget={agentRevealTarget}
               />
               <WslMovedProjectsSection />
 
