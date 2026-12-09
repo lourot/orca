@@ -18,7 +18,8 @@ import {
   type JudgedRun,
   type IdleRunVerdict
 } from './automation-run-agent-evidence'
-import { readProvenTerminalExit } from '../../runtime/terminal/wait/terminal-wait-results'
+import { readProvenTerminalExit } from '../runtime/terminal/wait/terminal-wait-results'
+import { hostAwakeClock, type AwakeClock } from '../power/host-awake-clock'
 
 const TERMINAL_SNAPSHOT_LIMIT = 2_000
 
@@ -31,8 +32,23 @@ const AGENT_START_DEADLINE_MS = 2 * 60 * 1000
 /** How long the agent's own `done` must stand before it settles a run whose screen never reads
  *  idle (a lost stream or an unknown idle screen, #34064); past any blocked verdict a screen gives. */
 const HELD_DONE_SETTLE_MS = 30_000
-/** Bound re-arming per observation; startup reconciliation can attach again. */
+/** Bound re-arming per observation in awake time; startup reconciliation can attach again. */
 const OBSERVE_DEADLINE_MS = 6 * 60 * 60 * 1000
+
+/** One observation's clocks: a lid closed overnight neither expires a watch nor ages an agent's
+ *  start grace. */
+type ObservationClock = {
+  awakeElapsed: () => number
+  /** Wall time at the start plus awake time since, for rules that compare against wall stamps. */
+  sleepFreeNow: () => number
+}
+
+function startObservationClock(awakeNow: AwakeClock): ObservationClock {
+  const startedAt = Date.now()
+  const awakeStartedAt = awakeNow()
+  const awakeElapsed = (): number => awakeNow() - awakeStartedAt
+  return { awakeElapsed, sleepFreeNow: () => startedAt + awakeElapsed() }
+}
 
 export type AutomationRunTerminalHost = {
   getTerminalHandleForPaneKey(paneKey: string): string | null
@@ -72,11 +88,12 @@ function completedSnapshot(
 async function judgeIdleTail(
   tail: readonly string[],
   judged: JudgedRun,
-  runStartedAt: number
+  runStartedAt: number,
+  clock: ObservationClock
 ): Promise<AutomationRunCompletionObservation | null> {
   const verdict: IdleRunVerdict = judged.turn()?.interrupted
     ? { kind: 'failed', ...automationRunFailure('agentInterrupted') }
-    : judgeIdleRun(judged.evidence, judged.run, tail, runStartedAt, Date.now())
+    : judgeIdleRun(judged.evidence, judged.run, tail, runStartedAt, clock.sleepFreeNow())
   return verdict.kind === 'wait' ? null : observationOf(verdict, tail, judged)
 }
 
@@ -103,15 +120,15 @@ async function settleIdlePane(
   judged: JudgedRun,
   runStartedAt: number,
   signal: AbortSignal,
-  deadlineAt: number
+  clock: ObservationClock
 ): Promise<AutomationRunCompletionObservation | null> {
   const idleTail = (await readTail(runtime, handle)).join('\n')
-  while (Date.now() < deadlineAt) {
+  while (clock.awakeElapsed() < OBSERVE_DEADLINE_MS) {
     const tail = await readTail(runtime, handle)
     if (tail.join('\n') !== idleTail) {
       return null
     }
-    const observation = await judgeIdleTail(tail, judged, runStartedAt)
+    const observation = await judgeIdleTail(tail, judged, runStartedAt, clock)
     if (observation) {
       return observation
     }
@@ -171,9 +188,9 @@ async function waitForAgentStart(
   runtime: AutomationRunTerminalHost,
   handle: string,
   signal: AbortSignal,
-  deadlineAt: number
+  clock: ObservationClock
 ): Promise<boolean> {
-  while (Date.now() < deadlineAt) {
+  while (clock.awakeElapsed() < AGENT_START_DEADLINE_MS) {
     await sleep(AGENT_START_POLL_INTERVAL_MS, signal)
     if (!(await isTuiIdleSatisfiedNow(runtime, handle, signal))) {
       return true
@@ -237,18 +254,19 @@ async function buildUnobservedObservation(
 export function createRuntimeAutomationRunTerminalObserver(
   runtime: AutomationRunTerminalHost,
   /** Agent evidence discounts prior-run idleness; without it, require a busy-to-idle transition. */
-  evidence?: AutomationRunAgentEvidence
+  evidence?: AutomationRunAgentEvidence,
+  awakeNow: AwakeClock = hostAwakeClock
 ): AutomationRunTerminalObserver {
   return {
     resolveRunTerminal: (run) =>
       run.terminalPaneKey ? runtime.getTerminalHandleForPaneKey(run.terminalPaneKey) : null,
     observeCompletion: async (handle, { signal, run }) => {
-      const startedAt = Date.now()
-      const runStartedAt = run?.startedAt ?? run?.dispatchedAt ?? startedAt
+      const clock = startObservationClock(awakeNow)
+      const runStartedAt = run?.startedAt ?? run?.dispatchedAt ?? Date.now()
       const judged =
         evidence && run?.terminalPaneKey ? captureRunAgentTurn(evidence, run, runStartedAt) : null
       try {
-        return await observeTerminalRun(runtime, handle, signal, judged, startedAt, runStartedAt)
+        return await observeTerminalRun(runtime, handle, signal, judged, clock, runStartedAt)
       } finally {
         judged?.stop()
       }
@@ -261,17 +279,12 @@ async function observeTerminalRun(
   handle: string,
   signal: AbortSignal,
   judged: JudgedRun | null,
-  startedAt: number,
+  clock: ObservationClock,
   runStartedAt: number
 ): Promise<AutomationRunCompletionObservation> {
   // Without agent evidence, require a busy edge to exclude a previous run's idle state.
   if (!judged && (await isTuiIdleSatisfiedNow(runtime, handle, signal))) {
-    const started = await waitForAgentStart(
-      runtime,
-      handle,
-      signal,
-      startedAt + AGENT_START_DEADLINE_MS
-    )
+    const started = await waitForAgentStart(runtime, handle, signal, clock)
     if (!started) {
       return await buildUnobservedObservation(
         runtime,
@@ -280,8 +293,7 @@ async function observeTerminalRun(
       )
     }
   }
-  const deadlineAt = startedAt + OBSERVE_DEADLINE_MS
-  while (Date.now() < deadlineAt) {
+  while (clock.awakeElapsed() < OBSERVE_DEADLINE_MS) {
     try {
       const wait = await runtime.waitForTerminal(handle, {
         condition: 'tui-idle',
@@ -291,14 +303,7 @@ async function observeTerminalRun(
       if (!judged || !wait.satisfied) {
         return await buildObservation(runtime, handle, wait)
       }
-      const observation = await settleIdlePane(
-        runtime,
-        handle,
-        judged,
-        runStartedAt,
-        signal,
-        deadlineAt
-      )
+      const observation = await settleIdlePane(runtime, handle, judged, runStartedAt, signal, clock)
       if (observation) {
         return observation
       }

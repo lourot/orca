@@ -18,6 +18,7 @@ import { closeEarlierHookReviewRunTerminals } from './hook-review-blocked-run-te
 import { automationRunSetupSkip } from './automation-run-setup-skip'
 import { isRunSessionLive, isWorkspaceAgentOpen } from './automation-run-guards'
 import { keepsAutomationSessionOpen } from '../../shared/automations/history/automation-session-keep-open'
+import { isMacDarkWakeOnBattery } from '../power/macos-dark-wake'
 
 const MAX_REMEMBERED_LAUNCHES = 256
 
@@ -138,6 +139,7 @@ export function createRuntimeAutomationService(input: {
   const service = new AutomationService(store, {
     claudeUsage,
     codexUsage,
+    isDarkWake: isMacDarkWakeOnBattery,
     terminalObserver: {
       ...observer,
       resolveRunTerminal: (run) => {

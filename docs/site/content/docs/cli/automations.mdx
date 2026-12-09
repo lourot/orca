@@ -94,6 +94,8 @@ If a scheduler pass outlasts its next tick, Orca evaluates one follow-up pass us
 orca automations edit <automationId> --missed-run-grace-minutes 30 --json
 ```
 
+On macOS, a scheduled run never starts during a DarkWake on battery, the short Power Nap or maintenance wake of a sleeping Mac, because the Mac sleeps again within seconds and freezes the agent. The run waits for the next full wake, where the missed-run grace decides whether it still starts. On AC power, keep-awake can hold a DarkWake, so runs start as usual. Orca's 6-hour watch on a started run counts only time the computer is awake.
+
 ## Skip a run that came too soon
 
 A scheduled occurrence is skipped when the automation last started an agent less than the cooldown ago. Skipped occurrences do not restart the clock, and `0` disables it:

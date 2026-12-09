@@ -34,7 +34,7 @@ import {
 } from './dispatch-refusal'
 import {
   createAutomationRunGuards,
-  type AutomationSessionProbes
+  type AutomationRunGuardProbes
 } from './automation-run-guard-binding'
 import type { RunTerminalRetention } from './run-terminal-retention'
 import { createCoalescingKeyedRunner } from '../../shared/coalescing-keyed-runner'
@@ -99,7 +99,7 @@ export class AutomationService {
       terminalObserver?: AutomationRunTerminalObserver
       onAutomationsChanged?: PublishAutomationsChanged
       runTerminalRetention?: (service: AutomationService) => RunTerminalRetention
-    } & AutomationSessionProbes = {}
+    } & AutomationRunGuardProbes = {}
   ) {
     this.store = store
     this.tickMs = opts.tickMs ?? DEFAULT_TICK_MS
@@ -286,6 +286,9 @@ export class AutomationService {
       }
       if (this.availableLauncher()) {
         this.completionWatcher?.markTerminalSurfaceReady()
+      }
+      if (await this.guards.defersDueRuns(this.store.listAutomations(), now)) {
+        return
       }
       for (const automation of this.store.listAutomations()) {
         if (this.stopped || generation !== this.dispatchGeneration) {
