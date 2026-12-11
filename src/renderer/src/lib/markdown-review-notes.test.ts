@@ -214,16 +214,18 @@ describe('markdown review notes', () => {
     expect(formatted.split('\n').slice(0, 2)).toEqual(['File: src/main.cpp', 'Source: file'])
   })
 
-  it('formats exact selected text when available', () => {
+  it('formats the selected text beside its whole-line excerpt', () => {
     const formatted = formatMarkdownReviewNotes(
       [note({ selectedText: 'specific phrase', lineNumber: 2, body: 'reword this' })],
       'one\nspecific phrase in a longer line'
     )
 
-    expect(formatted).toContain('Excerpt:\n> specific phrase')
+    expect(formatted).toContain(
+      'Excerpt:\n> specific phrase in a longer line\nSelected:\n> specific phrase\nUser comment'
+    )
   })
 
-  it('formats large exact selected text without splitting it into arrays', () => {
+  it('formats large selected text bounded and without splitting it into arrays', () => {
     const selectedText = `alpha\r\nbeta\n${'gamma '.repeat(1000)}`
     const split = vi.spyOn(String.prototype, 'split')
 
@@ -232,7 +234,8 @@ describe('markdown review notes', () => {
       'one\nignored source'
     )
 
-    expect(formatted).toContain('Excerpt:\n> alpha\n> beta\n> gamma')
+    expect(formatted).toContain('Excerpt:\n> ignored source\nSelected:\n> alpha\n> beta\n> gamma')
+    expect(formatted).toContain('ga...\nUser comment')
     expect(split).not.toHaveBeenCalled()
   })
 

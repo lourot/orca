@@ -133,6 +133,23 @@ describe('formatDiffComment', () => {
     )
   })
 
+  it('names the selected text beside the excerpt only when it is part of the lines', () => {
+    const anchorExcerpt = '> Retry the upload twice and log every failure.'
+    const cases: [string | undefined, string[]][] = [
+      ['log every failure', ['Selected:', '> log every failure']],
+      ['Retry the upload twice\nand log every failure.', []],
+      [undefined, []]
+    ]
+    expect(
+      cases.map(([selectedText]) => {
+        const lines = formatDiffComment(
+          makeComment({ source: 'markdown', anchorExcerpt, selectedText })
+        ).split('\n')
+        return lines.slice(lines.indexOf(anchorExcerpt) + 1, -1)
+      })
+    ).toEqual(cases.map(([, expected]) => expected))
+  })
+
   it('escapes embedded quotes in the body', () => {
     const out = formatDiffComment(makeComment({ body: 'why "this" path?' }))
     expect(out).toContain('User comment: "why \\"this\\" path?"')

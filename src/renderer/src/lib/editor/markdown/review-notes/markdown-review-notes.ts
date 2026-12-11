@@ -1,6 +1,6 @@
-import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
-import { quoteMarkdownNoteExcerpt } from '../../../../../../shared/file-review/diff-comments-format'
-import { getDiffCommentLineLabel } from '../../../source-control/review/comments/diff-comment-compat'
+import type { DiffComment } from '../../../../../../shared/diff-comment-types'
+import { formatSelectedTextField } from '../../../../../../shared/diff-comments-format'
+import { getDiffCommentLineLabel } from '../../../diff-comment-compat'
 
 const MAX_EXCERPT_LINES = 8
 const MAX_CARD_QUOTE_LENGTH = 60
@@ -203,12 +203,11 @@ function escapeMarkdownReviewNoteBody(body: string): string {
 }
 
 function formatMarkdownReviewNoteDetails(note: EditorReviewNote, content: string): string {
-  const excerpt = note.selectedText
-    ? quoteMarkdownNoteExcerpt(getMarkdownReviewHighlightedText(content, note))
-    : getMarkdownReviewExcerpt(content, note)
+  const excerpt = getMarkdownReviewExcerpt(content, note)
   const parts = [
     getDiffCommentLineLabel(note),
     excerpt ? `Excerpt:\n${excerpt}` : null,
+    formatSelectedTextField(note.selectedText, excerpt || undefined),
     `User comment: "${escapeMarkdownReviewNoteBody(note.body)}"`
   ]
   return parts.filter((part): part is string => part !== null).join('\n')

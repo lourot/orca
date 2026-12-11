@@ -33,12 +33,47 @@ export function formatDiffComment(c: DiffComment): string {
   if (c.anchorExcerpt) {
     lines.push(`Excerpt:\n${c.anchorExcerpt}`)
   }
+  const selected = formatSelectedTextField(c.selectedText, c.anchorExcerpt)
+  if (selected) {
+    lines.push(selected)
+  }
   lines.push(`User comment: "${escaped}"`)
   return lines.join('\n')
 }
 
-export function quoteMarkdownNoteExcerpt(text: string): string {
+// Why: a rich-markdown selection can span a whole document, and the prompt is pasted into a terminal.
+const MAX_SELECTED_TEXT_CHARACTERS = 2000
+
+/**
+ * The `Selected:` field naming the exact text a note was left on, beside its whole-line `Excerpt:`.
+ * Null when there is no selection, or when it is the whole excerpt and would only repeat it.
+ */
+export function formatSelectedTextField(
+  selectedText: string | undefined,
+  quotedExcerpt: string | undefined
+): string | null {
+  const selected = selectedText?.trim()
+  if (!selected) {
+    return null
+  }
+  if (selected.length > MAX_SELECTED_TEXT_CHARACTERS) {
+    return `Selected:\n${quoteNoteText(`${selected.slice(0, MAX_SELECTED_TEXT_CHARACTERS)}...`)}`
+  }
+  if (
+    quotedExcerpt !== undefined &&
+    collapseWhitespace(quotedExcerpt.replace(/^> ?/gm, '')) === collapseWhitespace(selected)
+  ) {
+    return null
+  }
+  return `Selected:\n${quoteNoteText(selected)}`
+}
+
+function quoteNoteText(text: string): string {
   return `> ${text.replace(/\r\n|\r|\n/g, '\n> ')}`
+}
+
+function collapseWhitespace(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
 }
 
 export function formatDiffComments(comments: readonly DiffComment[]): string {

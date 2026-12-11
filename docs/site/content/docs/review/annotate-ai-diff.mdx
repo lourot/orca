@@ -67,6 +67,8 @@ The range is recorded when you create the note, so it keeps naming the diff you 
 
 Every note also carries an `Excerpt:` block quoting the lines it was anchored to, captured when you write it. A line number on its own means little in a generated or very large file, and a batched prompt has no file content to look it up in.
 
+A note left on selected text, in the editor, rich Markdown or Markdown Preview, adds a `Selected:` block with exactly that text after the excerpt, so the agent knows which part of the lines you meant. A selection that covers the whole excerpt adds nothing.
+
 ## Why batch?
 
 Sending comments one at a time causes the agent to swing back and forth. Batching keeps the feedback coherent: one round of thinking, one revision pass, and a much higher hit rate.

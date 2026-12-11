@@ -20,6 +20,7 @@ import {
   getMarkdownPreviewAnnotationQuote,
   getMarkdownPreviewBlockRange
 } from './markdown-preview-block-model'
+import { getMarkdownAnnotationSelectedText } from './markdown-preview-annotation-shortcut'
 import type {
   MarkdownPreviewBlockRange,
   MarkdownPreviewPositionNode
@@ -46,6 +47,7 @@ export function useMarkdownPreviewAnnotationRenderers({
     sourceRelativePath,
     activeAnnotationBlockKey,
     setActiveAnnotationBlockKey,
+    annotationSelectionRef,
     activeReviewCommentId,
     attentionReviewCommentId,
     addDiffComment,
@@ -80,13 +82,16 @@ export function useMarkdownPreviewAnnotationRenderers({
           startLine: range.startLine === range.endLine ? undefined : range.startLine,
           lineNumber: range.endLine
         }
+        const selection = annotationSelectionRef.current
+        // Why: only a real selection is saved; a block quote would reach the agent as a fake "Selected:".
+        const selectedText = selection?.blockKey === blockKey ? selection.selectedText : undefined
         const result = await addDiffComment(commentOwner, {
           worktreeId: sourceWorktree.id,
           filePath: sourceRelativePath,
           source: 'markdown',
           ...anchor,
           anchorExcerpt: captureReviewNoteExcerpt(renderedContent, anchor),
-          ...(annotationQuote ? { selectedText: annotationQuote } : {}),
+          ...(selectedText ? { selectedText } : {}),
           body,
           side: 'modified'
         })
@@ -109,9 +114,16 @@ export function useMarkdownPreviewAnnotationRenderers({
             className="markdown-annotation-add"
             aria-label={translate('auto.components.editor.MarkdownPreview.13f94d760c', 'Add note')}
             title={translate('auto.components.editor.MarkdownPreview.13f94d760c', 'Add note')}
+            // Keep the text selection so the click below can quote it.
+            onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
               event.preventDefault()
               event.stopPropagation()
+              const block = event.currentTarget.closest('[data-annotation-block-key]')
+              const selectedText = block
+                ? getMarkdownAnnotationSelectedText(block, window.getSelection())
+                : undefined
+              annotationSelectionRef.current = selectedText ? { blockKey, selectedText } : null
               setActiveAnnotationBlockKey((current) => (current === blockKey ? null : blockKey))
             }}
           >
@@ -218,6 +230,7 @@ export function useMarkdownPreviewAnnotationRenderers({
       activeReviewCommentId,
       attentionReviewCommentId,
       addDiffComment,
+      annotationSelectionRef,
       clearDeliveredDiffComments,
       copiedReviewNoteId,
       deleteDiffComment,
