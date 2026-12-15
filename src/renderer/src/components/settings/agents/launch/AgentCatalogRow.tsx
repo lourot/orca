@@ -74,6 +74,8 @@ export type AgentCatalogRowProps = {
   /** Update for the user's own CLI, shown while a newer release is out. */
   cliUpdate?: React.ReactNode
   launchChoiceEditor?: (permissionControlRef: React.Ref<HTMLDivElement>) => React.ReactNode
+  /** Model and effort for fresh automation sessions; absent where the host or agent has none. */
+  automationDefaultsEditor?: React.ReactNode
 }
 
 export type AgentCatalogRowViewProps = AgentCatalogRowProps & {
@@ -101,6 +103,7 @@ export function AgentCatalogRow({
   environmentNames,
   environmentEditor,
   launchChoiceEditor,
+  automationDefaultsEditor,
   permission,
   permissionChoice,
   launchArgs = argsOverride,
@@ -341,6 +344,7 @@ export function AgentCatalogRow({
                   />
                 )}
               </div>
+              {automationDefaultsEditor}
               {environmentEditor ?? (
                 <div className="mt-2">
                   <AgentDefaultEnvInput

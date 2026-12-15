@@ -178,6 +178,7 @@ export type RuntimeStore = {
     disabledTuiAgents?: GlobalSettings['disabledTuiAgents']
     agentCmdOverrides?: GlobalSettings['agentCmdOverrides']
     agentLaunchChoices?: GlobalSettings['agentLaunchChoices']
+    automationAgentLaunchChoices?: GlobalSettings['automationAgentLaunchChoices']
     agentDefaultArgs?: GlobalSettings['agentDefaultArgs']
     agentDefaultEnv?: GlobalSettings['agentDefaultEnv']
     agentPermissionDefault?: GlobalSettings['agentPermissionDefault']

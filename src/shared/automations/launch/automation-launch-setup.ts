@@ -17,6 +17,11 @@ import {
 } from '../../agent-launch/startup/automation-extra-agent-args'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 import { retireAutomationChoiceSources } from './automation-launch-source-edits'
+import {
+  automationDefaultLaunchChoices,
+  automationDefaultSessionValues
+} from './automation-launch-defaults'
+import type { AgentLaunchChoices } from '../../agent-launch/choices/agent-launch-choices'
 
 export function hasModernAutomationLaunchSetup(setup: AutomationLaunchSetup): boolean {
   return setup.launchPreferences !== undefined || setup.agentArgs !== undefined
@@ -122,9 +127,19 @@ export function automationWithLaunchSetup(automation: Automation): Automation {
   }
 }
 
-export function automationTerminalLaunchInputs(automation: Automation) {
+/** `defaults` is the launching host's automation default; it never reaches a reused session. */
+export function automationTerminalLaunchInputs(
+  automation: Pick<Automation, 'agentId'> &
+    AutomationLaunchSetup & { launchSetup?: AutomationLaunchSetup },
+  defaults?: AgentLaunchChoices
+) {
   const setup = automationCanonicalLaunchSetup(automation)
-  const { agentArgs, sessionOptions } = automationLaunchInputs(automation.agentId, setup)
+  const views = automationLaunchInputs(automation.agentId, setup)
+  const { agentArgs } = views
+  const fallback = automationDefaultLaunchChoices(automation, defaults)
+  const sessionOptions = fallback
+    ? { ...automationDefaultSessionValues(fallback), ...views.sessionOptions }
+    : views.sessionOptions
   return {
     ...(agentArgs !== undefined ? { agentArgs } : {}),
     ...(sessionOptions ? { sessionOptions } : {}),

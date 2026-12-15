@@ -74,10 +74,11 @@ export function AgentChoiceFields({
   optionIds,
   defaultLabels,
   layout = 'stacked',
-  liveCatalog,
-  usesSeedModels,
+  hideModel = false,
   onSelect
 }: Omit<AgentChoiceControlsProps, 'onChange'> & {
+  /** For callers that edit the model elsewhere; the options still follow `value.model`. */
+  hideModel?: boolean
   onSelect: (patch: AgentChoicePatch) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -143,7 +144,7 @@ export function AgentChoiceFields({
   const defaultLabel = t('settings.sourceControl.actionModel.effortDefault', 'Default')
   return (
     <div className={layout === 'contents' ? 'contents' : 'grid min-w-0 grid-cols-1 gap-2'}>
-      {catalog ? (
+      {catalog && !hideModel ? (
         <AgentChoiceMenu
           label={t('settings.sourceControl.actionModel.model', 'Model')}
           row={layout === 'rows'}

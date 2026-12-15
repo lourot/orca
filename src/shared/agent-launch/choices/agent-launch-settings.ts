@@ -3,6 +3,7 @@ import { resolveStartupShell } from '../startup/tui-agent-startup-shell'
 import { agentPermissionHostPlatform } from '../permissions/agent-permission-env'
 import { isTuiAgent } from '../catalog/tui-agent-config'
 import { agentLaunchChoiceUpdates } from './agent-launch-choice-updates'
+import { automationLaunchChoiceUpdates } from './automation-launch-choice-updates'
 import { projectAgentLaunchProfile } from './agent-launch-profile'
 import type { AgentLaunchChoices, AgentChoicePatch } from './agent-launch-choices'
 import { agentEnvironmentMutationUpdates, choiceUpdate } from './agent-launch-environment-updates'
@@ -49,6 +50,7 @@ export type AgentLaunchSettingsSource = Partial<
     | 'disabledTuiAgents'
     | 'agentCmdOverrides'
     | 'agentLaunchChoices'
+    | 'automationAgentLaunchChoices'
     | 'agentDefaultArgs'
     | 'agentDefaultEnv'
     | 'agentPermissionDefault'
@@ -71,6 +73,8 @@ export type AgentLaunchSettings = {
   nonAutoPermissionMode?: 'manual' | 'yolo' | 'mixed'
   /** Stored permission and user Arguments exclude Orca flags; agentDefaultArgs retains them for older clients. Absent on hosts storing permissions as text. */
   agentChoices?: { defaults: AgentLaunchChoices; userArgs: Partial<Record<TuiAgent, string>> }
+  /** Model and effort for fresh automation sessions that choose neither. Absent from older hosts. */
+  automationDefaults?: AgentLaunchChoices
   agentPermission?: {
     default: AgentPermissionChoice
     overrides: Partial<Record<TuiAgent, AgentPermissionChoice>>
@@ -105,6 +109,7 @@ export type AgentLaunchSettingsMutation =
   /** Only the user's own text; a permission flag Orca recognizes in it becomes the choice. */
   | { type: 'user-arguments'; agent: TuiAgent; value: string }
   | { type: 'launch-choices'; agent: TuiAgent; patch?: AgentChoicePatch; userArgs?: string }
+  | { type: 'automation-launch-choices'; agent: TuiAgent; patch: AgentChoicePatch }
   | { type: 'environment-set'; agent: TuiAgent; name: string; value: string }
   | { type: 'environment-remove'; agent: TuiAgent; name: string }
 
@@ -150,6 +155,9 @@ export function projectAgentLaunchSettings(
             userArgs: normalizeTuiAgentArgsRecord(settings.agentDefaultArgs)
           }
         }
+      : {}),
+    ...(settings.automationAgentLaunchChoices !== undefined
+      ? { automationDefaults: settings.automationAgentLaunchChoices }
       : {}),
     ...(hasTypedAgentPermission(settings)
       ? {
@@ -247,6 +255,12 @@ export function agentLaunchSettingsMutationUpdates(
     }
     case 'launch-choices':
       return agentLaunchChoiceUpdates(settings, mutation.agent, mutation)
+    case 'automation-launch-choices':
+      return automationLaunchChoiceUpdates(
+        settings.automationAgentLaunchChoices,
+        mutation.agent,
+        mutation.patch
+      )
     case 'arguments':
       if (settings.agentLaunchChoices !== undefined) {
         return agentLaunchChoiceUpdates(

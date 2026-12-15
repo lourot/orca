@@ -70,6 +70,8 @@ Automation run-ahead buttons use the cooldown window before `nextRunAt` and `las
 
 Automation list session shortcuts use the newest accessible retained session and its captured owner, independently of row selection. Keep workspace-only fallbacks out of shortcut eligibility; see [View run](docs/readme/automation-view-run.md).
 
+Automation model and effort defaults are per agent and per host. Apply them only to fresh sessions whose job picks neither model nor effort, and keep them out of interactive launches, reused sessions and the job record.
+
 Automation list Next run sorting is soonest-first across Orca and external rows. Keep paused and unscheduled rows last and use host-qualified row keys to break ties.
 
 Automation scheduler ticks coalesce to the newest pending observation. Preserve its timestamp, stop-generation fence and independent dispatch lanes; see the missed-run behavior in `docs/site/content/docs/cli/automations.mdx`.

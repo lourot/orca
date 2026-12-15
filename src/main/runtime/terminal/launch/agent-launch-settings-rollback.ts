@@ -40,6 +40,7 @@ export function agentLaunchSettingsRollbackUpdates(
   const fields = [
     'agentDefaultArgs',
     'agentLaunchChoices',
+    'automationAgentLaunchChoices',
     'agentPermissionOverrides',
     'agentDefaultEnv'
   ] as const

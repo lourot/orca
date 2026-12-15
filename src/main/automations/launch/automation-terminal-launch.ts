@@ -15,7 +15,10 @@ import { AutomationRunLaunchError, type AutomationLaunch } from './automation-la
 import { requireWorkspaceId, resolveLocalExistingWorkspace } from './automation-existing-workspace'
 import { buildAutomationWorktreeCreateArgs } from './automation-workspace-create'
 import type { AutomationRunTargetResult } from './run-target-resolution'
-import { AUTOMATION_WORKTREE_TAG } from '../../shared/worktree/worktree-tag-inheritance'
+import { tagExistingAutomationWorkspace } from './automation-workspace-tagging'
+import { runOwnHandle } from './automation-run-own-handle'
+
+export { runOwnHandle }
 
 const TERMINAL_ONLY_MESSAGE = 'An automation starts a terminal agent only.'
 
@@ -61,6 +64,7 @@ export async function launchAutomationTerminalAgent(
       return reused
     }
   }
+  const automationDefaults = runtime.requireStore().getSettings().automationAgentLaunchChoices
   const execution: AgentLaunchSurfaceExecution = {
     runtime,
     signal: gate.signal,
@@ -83,7 +87,8 @@ export async function launchAutomationTerminalAgent(
         const { startupPrompt: _prompt, ...create } = buildAutomationWorktreeCreateArgs({
           automation,
           run,
-          repo: target.repo
+          repo: target.repo,
+          automationDefaults
         })
         let startupTerminalCreation: RuntimeTerminalCreate | undefined
         let promptRodeLaunchCommand = false
@@ -148,7 +153,7 @@ export async function launchAutomationTerminalAgent(
             prompt: startupPrompt ?? '',
             title: run.title,
             suppressStartupUpdatePrompt: true,
-            ...automationTerminalLaunchInputs(automation),
+            ...automationTerminalLaunchInputs(automation, automationDefaults),
             // Run now is the user's act and may start a stopped WSL distro; a scheduled run never does.
             ...(run.trigger === 'scheduled' ? {} : { wslUserAct: true as const }),
             surfaceOwner: false,
@@ -187,7 +192,7 @@ export async function launchAutomationTerminalAgent(
     throw new Error(TERMINAL_ONLY_MESSAGE)
   }
   if (automation.workspaceMode !== 'new_per_run') {
-    void tagExistingAutomationWorkspace(runtime, workspace.id)
+    void tagExistingAutomationWorkspace(runtime, worktreeId)
   }
   return {
     ...runTargetOf(
@@ -221,20 +226,6 @@ function runTargetOf(
     terminalSessionId: terminal.tabId ?? null,
     terminalPaneKey: terminal.paneKey ?? null,
     terminalPtyId: terminal.ptyId ?? null
-  }
-}
-
-/** New-per-run workspaces get the tag at creation; this covers reused ones, and never fails the run. */
-async function tagExistingAutomationWorkspace(
-  runtime: OrcaRuntimeService,
-  workspaceId: string
-): Promise<void> {
-  try {
-    await runtime.updateManagedWorktreeMeta(`id:${workspaceId}`, {
-      tagChanges: { add: [AUTOMATION_WORKTREE_TAG] }
-    })
-  } catch (error) {
-    console.warn(`Could not tag automation workspace ${workspaceId}:`, error)
   }
 }
 
@@ -319,6 +310,9 @@ export type RunOwnHandleRuntime = Pick<
   'getTerminalHandleForPaneKey' | 'getTerminalPtyIdForHandle' | 'getPtyLivenessVerdict'
 >
 
-/** Reject reused pane handles whose PTY no longer belongs to this run, or has exited. */
-import { runOwnHandle } from '../terminal-retention/runtime-run-terminal-retention'
-export { runOwnHandle }
+function requireWorkspaceId(automation: Automation): string {
+  if (!automation.workspaceId) {
+    throw new Error('The target workspace is no longer available.')
+  }
+  return automation.workspaceId
+}

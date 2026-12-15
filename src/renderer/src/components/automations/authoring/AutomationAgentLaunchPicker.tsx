@@ -143,7 +143,9 @@ export function AutomationAgentLaunchPicker({
     draft,
     workspace,
     visibleAgents,
-    surface
+    surface,
+    // A paired runtime host launches with its own settings, which this client does not hold.
+    host?.kind === 'runtime' ? undefined : settings?.automationAgentLaunchChoices
   )
   const scope = useAgentPickerDraftScope(JSON.stringify([workspace, authority, draft.agentId]))
   const onPick = useCallback<ComponentProps<typeof AgentLaunchPicker>['onPick']>(

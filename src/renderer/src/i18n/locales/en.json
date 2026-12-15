@@ -1369,13 +1369,12 @@
       "modelListFallback": "Built-in list. Orca could not get a model list from this host.",
       "chatUnavailableOnWindows": "{{value0}} Chat isn't available on Windows yet, so {{value0}} opens in a terminal on this host. Chats on a macOS or Linux host still work.",
       "undetectedCommandHint": "If the {{agent}} CLI is installed outside PATH, enter the full path to its executable on this host.",
-      "agentActions": "{{agent}} actions",
-      "showAgentDetails": "Show {{agent}} details",
-      "hideAgentDetails": "Hide {{agent}} details",
-      "defaultAgentTitle": "Default agent",
-      "defaultAgentAuto": "Auto",
-      "newAgentsTitle": "New agents",
-      "defaultSurfaceServerDescription": "The default for agents {{host}} starts itself, such as from its CLI or orchestration workers. Agents you open from this computer follow This computer's choice."
+      "automationDefaults": {
+        "model": "Automation model",
+        "modelPlaceholder": "Agent default",
+        "modelLabel": "{{agent}} automation model",
+        "hint": "New automation sessions use this model and effort unless the automation picks its own. Reused sessions and interactive launches are unchanged."
+      }
     },
     "followSymlinkedDirectoriesKeywords": {
       "symlink": "symlink",

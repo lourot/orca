@@ -1,4 +1,5 @@
 import { automationTerminalLaunchInputs } from '../../shared/automations/launch/automation-launch-setup'
+import type { AgentLaunchChoices } from '../../shared/agent-launch/choices/agent-launch-choices'
 import { hostQualifiedRepoSelector } from '../runtime/workspaces/catalog/runtime-repo-selector'
 import { getRepoExecutionHostId } from '../../shared/execution-host'
 import type { Automation } from '../../shared/automations/automation-definition'
@@ -29,14 +30,17 @@ export function buildAutomationWorktreeCreateArgs({
   automation,
   run,
   repo,
+  automationDefaults,
   createdAt = Date.now()
 }: {
   automation: Automation
   run: HeadlessAutomationRunForWorkspace
   repo: Repo
+  /** The launching host's automation model and effort defaults. */
+  automationDefaults?: AgentLaunchChoices
   createdAt?: number
 }): RuntimeCreateManagedWorktreeArgs {
-  const setup = automationTerminalLaunchInputs(automation)
+  const setup = automationTerminalLaunchInputs(automation, automationDefaults)
   return {
     repoSelector: hostQualifiedRepoSelector(`id:${repo.id}`, getRepoExecutionHostId(repo)),
     name: buildHeadlessAutomationWorkspaceName(run.title, run.scheduledFor),

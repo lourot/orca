@@ -14,7 +14,15 @@ import { automationLaunchChoices } from '../../../../../shared/automations/launc
 import { mergeExtraAgentArgs } from '../../../../../shared/agent-launch/startup/automation-extra-agent-args'
 import type { AutomationDraft } from './AutomationEditorDialog'
 import { automationChatSupport } from './automation-launch-surface'
-import { keptSetupCatalog } from '../../../../../shared/agent-launch/picker/agent-launch-kept-setup-catalog'
+import {
+  automationDefaultArguments,
+  automationDefaultLaunchChoices
+} from '../../../../shared/automations/launch/automation-launch-defaults'
+import type {
+  AgentDedicatedChoices,
+  AgentLaunchChoices,
+  AgentModelOptionChoices
+} from '../../../../shared/agent-launch/choices/agent-launch-choices'
 
 type Projection = { signature: unknown[]; entry: AgentPickerEntry; draft: AgentPickerDraft }
 
@@ -24,7 +32,8 @@ export function useAutomationAgentPickerEntries(
   draft: AutomationDraft,
   workspace: ProspectiveWorkspace,
   visibleAgents: AgentCatalogEntry[],
-  surface: 'chat' | 'terminal'
+  surface: 'chat' | 'terminal',
+  automationDefaults?: AgentLaunchChoices
 ) {
   const projections = useMemo(() => new WeakMap<AgentPickerEntry, Projection>(), [])
   const entries = observed.map((entry): AgentPickerEntry => {
@@ -42,9 +51,25 @@ export function useAutomationAgentPickerEntries(
             shell: 'posix'
           })
         : undefined
-    const args = merged?.ok ? merged.agentArgs : entry.arguments
+    // Preview what a fresh run launches: the host's automation default unless the job picks its own.
+    const fallback = automationDefaultLaunchChoices(
+      own ? draft : { agentId: entry.agent },
+      automationDefaults
+    )
+    const shown = merged?.ok ? merged.agentArgs : entry.arguments
+    const args =
+      fallback && shown ? automationDefaultArguments(entry.agent, shown, fallback) : shown
     const preferences = own ? draft.launchPreferences : undefined
-    const signature = [label, chat, defaultSurface, args, own, preferences, own && draft.agentArgs]
+    const signature = [
+      label,
+      chat,
+      defaultSurface,
+      args,
+      own,
+      preferences,
+      own && draft.agentArgs,
+      fallback
+    ]
     const previous = projections.get(entry)
     if (previous && shallow(previous.signature, signature)) {
       return previous.entry
@@ -55,7 +80,13 @@ export function useAutomationAgentPickerEntries(
       label,
       surfaces: chat ? ['chat', 'terminal'] : ['terminal'],
       defaultSurface,
-      arguments: args
+      arguments: args,
+      ...(fallback
+        ? {
+            terminal: withAutomationDefault(entry.terminal, fallback),
+            structured: withAutomationDefault(entry.structured, fallback)
+          }
+        : {})
     }
     const projection: Projection = {
       signature,
@@ -84,4 +115,11 @@ export function useAutomationAgentPickerEntries(
     [projections]
   )
   return { entries, draftForEntry }
+}
+
+function withAutomationDefault(
+  choices: AgentDedicatedChoices,
+  fallback: AgentModelOptionChoices
+): AgentDedicatedChoices {
+  return { ...choices, model: fallback.model, options: { ...choices.options, ...fallback.options } }
 }

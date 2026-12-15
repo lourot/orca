@@ -186,6 +186,12 @@ Saved extras use the same quoting on every host, including Windows: wrap values 
 
 Extras accept only model and effort options, plus Claude's `--add-dir` and Copilot's `--context` (`default` or `long_context`), for Antigravity, Claude, Codex, CodeBuddy, Copilot, Cursor, Grok, OMP, and Pi. For Pi, use `--model` and `--thinking`; a default `--provider` stays and scopes the model. Permission, config, prompt, and session options are rejected. Extras require a fresh session for every run, so they can't be combined with `--reuse-session`. Use `orca automations edit <automationId> --extra-agent-args=` to clear them.
 
+## Default model and effort
+
+Under **Settings > Agents**, each agent with a model choice has an **Automation model** and an effort. The host that runs an automation applies its own value to every fresh session the automation starts, terminal or chat. Interactive launches keep their Arguments.
+
+Model and effort form a pair: if the automation picks its own model or effort (agent picker, `--extra-agent-args`, or its own Arguments), the default is skipped entirely. In a terminal, the default replaces only the model and effort flags in the agent's Arguments; options such as `--add-dir` stay. A reused live session keeps the model it is running; the default applies the next time the automation starts a fresh session.
+
 ## Review and enable
 
 List and inspect automations before enabling them:

@@ -14,7 +14,8 @@ import {
   AGENT_LAUNCH_NATIVE_CHAT_PERMISSIONS_CAPABILITY,
   AGENT_LAUNCH_PERMISSION_CHOICE_CAPABILITY,
   AGENT_LAUNCH_SETTINGS_CAPABILITY,
-  AGENT_LAUNCH_CHOICES_CAPABILITY
+  AGENT_LAUNCH_CHOICES_CAPABILITY,
+  AGENT_LAUNCH_AUTOMATION_DEFAULTS_CAPABILITY
 } from '../../../../shared/agent-launch/contracts/agent-launch-runtime-capability'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
@@ -182,6 +183,15 @@ export async function mutateHostAgentLaunchSettings(
     ))
   ) {
     throw new Error('agent_launch_choices_unsupported')
+  }
+  if (
+    mutation.type === 'automation-launch-choices' &&
+    !(await runtimeEnvironmentSupportsCapability(
+      owner.environmentId,
+      AGENT_LAUNCH_AUTOMATION_DEFAULTS_CAPABILITY
+    ))
+  ) {
+    throw new Error('agent_launch_automation_defaults_unsupported')
   }
   const result = await callRuntimeRpc<{ settings: AgentLaunchSettings }>(
     { kind: 'environment', environmentId: owner.environmentId },

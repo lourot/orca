@@ -39,6 +39,10 @@ export const AGENT_LAUNCH_TAB_CLOSED_CLIENT_CAPABILITY = 'agent.launch.tab-close
 
 export const AGENT_LAUNCH_CHOICES_CAPABILITY = 'settings.agent-launch.choices.v1' as const
 
+// Host stores per-agent automation model and effort defaults: accepts `automation-launch-choices`.
+export const AGENT_LAUNCH_AUTOMATION_DEFAULTS_CAPABILITY =
+  'settings.agent-launch.automation-defaults.v1' as const
+
 export const AGENT_LAUNCH_SETTINGS_CAPABILITY = 'settings.agent-launch.v1' as const
 
 // Host applies `chatOptions` to whichever surface it opens: seeded on a chat, flags on a terminal.
@@ -88,6 +92,7 @@ export const AGENT_LAUNCH_RUNTIME_CAPABILITIES = [
   AGENT_LAUNCH_CHAT_OPTIONS_RUNTIME_CAPABILITY,
   AGENT_LAUNCH_SETTINGS_CAPABILITY,
   AGENT_LAUNCH_CHOICES_CAPABILITY,
+  AGENT_LAUNCH_AUTOMATION_DEFAULTS_CAPABILITY,
   AGENT_LAUNCH_AUTO_PERMISSIONS_CAPABILITY,
   AGENT_LAUNCH_NATIVE_CHAT_PERMISSIONS_CAPABILITY,
   AGENT_LAUNCH_PERMISSION_CHOICE_CAPABILITY,

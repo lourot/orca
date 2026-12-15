@@ -1,9 +1,13 @@
-import { automationCanonicalLaunchSetup } from '../../../shared/automations/launch/automation-canonical-launch-setup'
-import { automationLaunchInputs } from '../../../shared/automations/launch/automation-launch-choices'
-import type { Automation } from '../../../shared/automations/automation-definition'
-import type { AutomationRun } from '../../../shared/automations/history/automation-run'
-import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
-import { launchAgentOnHost } from '../../runtime/rpc/methods/agent-launch/agent-launch'
+import { automationCanonicalLaunchSetup } from '../../shared/automations/launch/automation-canonical-launch-setup'
+import { automationLaunchInputs } from '../../shared/automations/launch/automation-launch-choices'
+import {
+  automationDefaultLaunchChoices,
+  automationDefaultSessionValues
+} from '../../shared/automations/launch/automation-launch-defaults'
+import type { Automation } from '../../shared/automations/automation-definition'
+import type { AutomationRun } from '../../shared/automations/history/automation-run'
+import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { launchAgentOnHost } from '../runtime/rpc/methods/agent-launch/agent-launch'
 import { reuseAutomationChat } from './automation-chat-session-reuse'
 import { AutomationLaunchWithdrawnError, type AutomationLaunchGate } from './automation-launch-gate'
 import { buildHeadlessAutomationWorkspaceName } from './automation-workspace-create'
@@ -71,6 +75,13 @@ async function launchChat(
     automation.agentId,
     automationCanonicalLaunchSetup(automation)
   )
+  const fallback = automationDefaultLaunchChoices(
+    automation,
+    runtime.requireStore().getSettings().automationAgentLaunchChoices
+  )
+  const chatOptions = fallback
+    ? { ...automationDefaultSessionValues(fallback), ...views.chatSessionOptions }
+    : views.chatSessionOptions
   const operationId = automationRunOperationId(run, 'fresh-launch')
   gate.check()
   try {
@@ -79,9 +90,7 @@ async function launchChat(
         agent: automation.agentId,
         operationId,
         surface: 'chat',
-        ...(views.chatSessionOptions !== undefined
-          ? { sessionOptions: {}, chatOptions: views.chatSessionOptions }
-          : {}),
+        ...(chatOptions !== undefined ? { sessionOptions: {}, chatOptions } : {}),
         presentation: 'background',
         prompt: { text: automation.prompt, delivery: 'submit' },
         target:
