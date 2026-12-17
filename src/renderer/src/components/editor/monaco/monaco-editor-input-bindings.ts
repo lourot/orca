@@ -18,6 +18,7 @@ import {
   type MonacoSelectionAnnotationTarget
 } from './markdown-source-tools/monaco/monaco-selection-annotation'
 import { handleMonacoLargeTextPaste, MONACO_PASTE_MAX_BYTES } from './monaco-large-text-paste'
+import { installMonacoInsertSnippet } from './monaco-snippet-insert'
 import type { EditorCommentPopoverState } from './markdown-source-tools/monaco/use-monaco-editor-annotations'
 import type { MonacoEditorPropsRef } from './monaco-editor-mount-params'
 
@@ -56,6 +57,7 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
     propsRef.current.onSave(value)
   })
   const cleanupFindShortcut = installMonacoEditorFindShortcut(editorInstance)
+  const cleanupInsertSnippet = installMonacoInsertSnippet(editorInstance, () => readOnlyRef.current)
   const cleanupAddReviewNoteShortcut = installEditorAddReviewNoteShortcut(editorDomNode, () => {
     // Preserve open drafts during same-tick chords before the composer guard mounts.
     if (commentPopoverRef.current) {
@@ -163,6 +165,7 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
     disposeInputBindings: () => {
       cleanupSaveShortcut()
       cleanupFindShortcut()
+      cleanupInsertSnippet()
       cleanupAddReviewNoteShortcut()
       pasteCaptureNode.removeEventListener('paste', onLargeTextPaste, { capture: true })
       searchInFilesAction.dispose()

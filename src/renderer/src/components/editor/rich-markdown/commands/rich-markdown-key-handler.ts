@@ -6,6 +6,7 @@ import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { useAppStore } from '@/store/index'
 import { isMarkdownPreviewFindShortcut } from '../../markdown-preview/search/markdown-preview-search'
 import { handleRichMarkdownAddReviewNoteShortcut } from '../review/rich-markdown-annotation-shortcut'
+import { handleRichMarkdownInsertSnippetShortcut } from './rich-markdown-snippet-shortcut'
 
 import { commitRow } from '../doc-links/rich-markdown-commands'
 import { runSlashCommand } from './rich-markdown-slash-commands'
@@ -88,6 +89,9 @@ export function createRichMarkdownKeyHandler(
       return true
     }
     if (handleRichMarkdownAddReviewNoteShortcut(ctx, event)) {
+      return true
+    }
+    if (handleRichMarkdownInsertSnippetShortcut(ctx, event)) {
       return true
     }
 

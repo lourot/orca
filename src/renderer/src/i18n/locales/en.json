@@ -792,6 +792,25 @@
     "docLink": {
       "missing": "No note named {{target}} in this workspace.",
       "ambiguous": "Several notes are named {{target}}; link one by its path."
+    },
+    "snippets": {
+      "problemNotText": "Not a text file",
+      "problemSkipped": "Skipped {{count}} entries without a body",
+      "problemUnreadable": "Could not read: {{detail}}",
+      "loading": "Loading snippets…",
+      "noFiles": "No snippet files configured. Add one in Settings > General > Editor > Snippet files.",
+      "noneForLanguage": "No snippets for {{language}}.",
+      "noMatches": "No matching snippets.",
+      "title": "Insert Snippet",
+      "description": "Search snippets by name or prefix.",
+      "search": "Search snippets…",
+      "preview": "Snippet preview",
+      "enterKey": "Enter",
+      "insert": "Insert",
+      "escKey": "Esc",
+      "close": "Close",
+      "problemNotObject": "Invalid snippet file: expected a JSON object",
+      "problemSyntax": "Invalid JSON ({{code}}) at character {{offset}}"
     }
   },
   "githubChecks": {
@@ -2074,6 +2093,18 @@
         "enable": "AI cleanup",
         "saveFailed": "Could not save AI cleanup.",
         "modelNote": "Runs on this computer. To choose the model, add --model <id> to the extra arguments; otherwise the agent’s default model is used."
+      }
+    },
+    "editor": {
+      "snippetFiles": {
+        "title": "Snippet files",
+        "description": "VS Code snippet files (.code-snippets or <language>.json) on this computer, one absolute path per line. Press {{shortcut}} in an editor to insert one.",
+        "descriptionUnbound": "VS Code snippet files (.code-snippets or <language>.json) on this computer, one absolute path per line. Bind Insert Snippet in Shortcuts to insert one.",
+        "searchDescription": "VS Code snippet files offered by Insert Snippet in the editor.",
+        "keywordSnippet": "snippet",
+        "keywordTemplate": "template",
+        "keywordVscode": "vscode",
+        "placeholder": "/Users/alice/notes/.vscode/notes.code-snippets"
       }
     }
   },
@@ -26817,7 +26848,8 @@
       "1524825c2c": "Toggle workspace board",
       "d286d1ab85": "Clear pane title",
       "editorReloadFromDisk": "Reload from Disk",
-      "editorCopyRelativePathWithLines": "Copy Relative Path with Lines"
+      "editorCopyRelativePathWithLines": "Copy Relative Path with Lines",
+      "editorInsertSnippet": "Insert snippet"
     },
     "group": {
       "global": "Global",

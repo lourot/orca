@@ -33,6 +33,15 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+Alt+Shift+C'])
   },
   {
+    id: 'editor.insertSnippet',
+    title: 'Insert Snippet',
+    group: 'Editors',
+    scope: 'editor',
+    searchKeywords: ['shortcut', 'editor', 'snippet', 'template', 'insert', 'markdown'],
+    // Why: free in Orca, Monaco and the rich Markdown editor on every platform; Linux IBus users may need to remap it.
+    defaultBindings: platformBindings(['Mod+Shift+U'])
+  },
+  {
     id: 'sidebar.projects.toggleCollapse',
     title: 'Collapse / Expand All Projects',
     group: 'Global',

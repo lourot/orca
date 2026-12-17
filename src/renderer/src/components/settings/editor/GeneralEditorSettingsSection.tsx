@@ -22,7 +22,7 @@ import { EditorWordWrapSetting } from './EditorWordWrapSetting'
 import { EditorFontFamilySetting } from './EditorFontFamilySetting'
 import { EditorFormatOnSaveSetting } from './EditorFormatOnSaveSetting'
 import { EditorInsertFinalNewlineSetting } from './EditorInsertFinalNewlineSetting'
-import { EditorEndOfLineSetting } from './EditorEndOfLineSetting'
+import { EditorSnippetFilesSetting } from './EditorSnippetFilesSetting'
 import { EditorTypographySettings } from './EditorTypographySettings'
 import {
   createAutoSaveDelayDraftState,
@@ -185,25 +185,7 @@ export function GeneralEditorSettingsSection({
             }
           />
         </SearchableSetting>
-        <SearchableSetting
-          id={GENERAL_SETTING_ANCHORS.inlineBlame}
-          title={t('settings.general.inlineBlameTitle', 'Inline git blame')}
-          description={t(
-            'settings.general.inlineBlameDescription',
-            'Show who last changed the cursor line, and when, at the end of the line.'
-          )}
-          keywords={['blame', 'git', 'author', 'annotation']}
-        >
-          <SettingsSwitchRow
-            label={t('settings.general.inlineBlameTitle', 'Inline git blame')}
-            description={t(
-              'settings.general.inlineBlameDescription',
-              'Show who last changed the cursor line, and when, at the end of the line.'
-            )}
-            checked={settings.editorInlineBlame}
-            onChange={() => updateSettings({ editorInlineBlame: !settings.editorInlineBlame })}
-          />
-        </SearchableSetting>
+        <EditorSnippetFilesSetting settings={settings} updateSettings={updateSettings} />
       </SettingsGroup>
       <SettingsGroup title={t('settings.general.editorGroups.diffs', 'Diffs')}>
         <SearchableSetting

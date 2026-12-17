@@ -88,6 +88,8 @@ The Workspace Board's fixed Sleeping lane is display-only. Reuse the sleep predi
 
 Size the board sheet from every rendered lane, including Sleeping, using the saved column width and the shared lane gap. Cap it at the viewport so small windows can still scroll.
 
+Editor Insert Snippet re-reads the user-named snippet files on every open. Monaco inserts through its own snippet controller; rich Markdown inserts the resolved text as Markdown. Keep the picker's requesting editor as the owner of focus and insertion; see [snippets](docs/site/content/docs/editing/monaco.mdx#snippets).
+
 All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role.
 
 Keep the [titlebar app name](.github/CONTRIBUTING.md#titlebar-app-name) a profile-level display setting, separate from app identity and updater behavior. Its contribution-date suffix is optional build metadata; omit it when Git history is unavailable.

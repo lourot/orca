@@ -202,6 +202,19 @@ export const getGeneralEditorSearchDescriptors = createLocalizedCatalog(() => [
       )
     ]
   }),
+  // Why the section id: snippet files are fork-owned and have no anchor of their own in the editor page.
+  generalSetting('general-editor-settings', {
+    title: translate('settings.editor.snippetFiles.title', 'Snippet files'),
+    description: translate(
+      'settings.editor.snippetFiles.searchDescription',
+      'VS Code snippet files offered by Insert Snippet in the editor.'
+    ),
+    keywords: [
+      ...translateSearchKeyword('settings.editor.snippetFiles.keywordSnippet', 'snippet'),
+      ...translateSearchKeyword('settings.editor.snippetFiles.keywordTemplate', 'template'),
+      ...translateSearchKeyword('settings.editor.snippetFiles.keywordVscode', 'vscode')
+    ]
+  }),
   generalSetting(GENERAL_SETTING_ANCHORS.reviewNotes, {
     title: translate('auto.components.settings.general.search.728a309ce1', 'Markdown review notes'),
     description: translate(

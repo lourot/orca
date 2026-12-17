@@ -43,6 +43,16 @@ Toggle **Changes view mode** in any editor tab to flip the file into an in-tab H
 
 File editors wrap long lines by default. Toggle **Word Wrap** from the editor tab's **⋯** menu, press `Alt+Z` (same as VS Code; remappable under [Settings → Shortcuts](/docs/settings)), or set the default under [Settings → General → Editor Word Wrap](/docs/settings). This setting is separate from **Diff Word Wrap**, which only affects diff editors.
 
+## Snippets
+
+List VS Code snippet files under [Settings → General → Editor → Snippet files](/docs/settings), one absolute path per line. Both `.code-snippets` files and `<language>.json` user snippet files work, with comments and trailing commas. The files live on this computer and are re-read each time the picker opens, so edits apply immediately, including while you edit a file on an SSH or remote host.
+
+Press `Cmd-Shift-U` (`Ctrl-Shift-U` on Windows and Linux; remappable as **Insert Snippet** under [Settings → Shortcuts](/docs/settings)) in an editor, or right-click in the code editor and choose **Insert Snippet**. Type to filter by prefix, name or description, then press Enter. Only snippets whose `scope` includes the file's language are offered; `<language>.json` files apply to that language and unscoped `.code-snippets` entries to all.
+
+In the code editor, the snippet behaves as in VS Code: tab stops, placeholders, choices and variables, inserted as one undo step. As in VS Code, while a word suggestion is open, Tab accepts it; press Escape first to reach the next tab stop. In [rich Markdown](/docs/editing/markdown), the body is inserted as Markdown, so headings, lists and `- [ ]` tasks become rich blocks. Rich text has no tab stops: placeholders insert their default text, choices their first option, and the cursor ends after the snippet. File, selection and date variables are filled in, transforms are ignored, and `${VAR:default}` falls back to the default.
+
+On Linux with IBus, `Ctrl-Shift-U` starts Unicode input; remap **Insert Snippet** there.
+
 ## Minimap
 
 A minimap is available in the file editor under [Settings → Appearance](/docs/settings). It's off by default; turn it on if you prefer the VS Code-style overview rail.

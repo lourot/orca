@@ -7,6 +7,8 @@ import type { RichMarkdownHtmlSuperscriptLinkContext } from '../citations/rich-m
 
 export type KeyHandlerContext = {
   isMac: boolean
+  /** The edited document's path, for snippet variables such as `$TM_FILENAME`. */
+  filePath: string
   editorRef: MutableRefObject<Editor | null>
   rootRef: MutableRefObject<HTMLDivElement | null>
   lastCommittedMarkdownRef: MutableRefObject<string>
