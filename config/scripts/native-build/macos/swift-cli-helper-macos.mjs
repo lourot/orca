@@ -41,6 +41,7 @@ export function buildSwiftCliHelper({ nativeDir, executable, argv, minimumMacOSV
 }
 
 const DEV_SWIFT_CLI_HELPERS = [
+  ['awake-macos', 'orca-awake', 'Amphetamine triggers are unavailable'],
   [
     'keyboard-layout-macos',
     'orca-keyboard-layout',

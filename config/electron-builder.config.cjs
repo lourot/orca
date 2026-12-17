@@ -771,6 +771,11 @@ module.exports = {
       )
       await signMacStandaloneHelper(menuBarApp, 'Orca Menu Bar app', context.packager)
       await signMacStandaloneHelper(
+        join(resourcesDir, '..', 'MacOS', 'orca-awake'),
+        'orca-awake',
+        context.packager
+      )
+      await signMacStandaloneHelper(
         join(resourcesDir, '..', 'MacOS', 'orca-notification-status'),
         'orca-notification-status',
         context.packager
@@ -940,6 +945,10 @@ module.exports = {
     ],
     // macOS 26 UNUserNotificationCenter aborts helpers launched from Resources; execute from Contents/MacOS (#7929).
     extraFiles: [
+      {
+        from: 'native/awake-macos/.build/release/orca-awake',
+        to: 'MacOS/orca-awake'
+      },
       {
         from: 'native/notification-status-macos/.build/release/orca-notification-status',
         to: 'MacOS/orca-notification-status'

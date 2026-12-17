@@ -64,6 +64,7 @@ for (const target of [process.stdout, process.stderr]) {
 const exitCodes = await Promise.all(
   [
     'build:computer-macos',
+    'build:awake-macos',
     'build:keyboard-layout-macos',
     'build:notification-status-macos',
     'build:process-footprint-macos',
