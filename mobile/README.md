@@ -25,8 +25,10 @@ Picking the same color again removes it. Editing needs a connected host that sup
 
 In Workspace options, **Colored projects** includes uncolored siblings. Choose swatches to narrow
 the list to those colors. **Live agent activity** hides idle workspaces. These filters apply only
-on the phone. The row stripe shows workspace color, the diamond shows workflow status and the
-separate activity indicator follows the agent.
+on the phone. The stripe shows workspace color. The dot before the title follows the desktop
+sidebar palette. Todo is rose, active In progress is amber, In review is sky blue and Done is
+emerald. Custom colors take priority. Idle dots are hollow and idle In progress is gray.
+The separate indicator in the tree gutter follows terminal and agent activity.
 
 ## Prerequisites
 

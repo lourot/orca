@@ -68,7 +68,13 @@ export function applyWorktreeRowDisplayState(
   }
   return base.map((w) => {
     const slept = sleptIds.has(getWorktreeRowIdentity(w))
-      ? { liveTerminalCount: 0, hasAttachedPty: false, status: 'inactive' as const }
+      ? {
+          liveTerminalCount: 0,
+          hasAttachedPty: false,
+          hasHostSidebarActivity: false,
+          sidebarStatus: undefined,
+          status: 'inactive' as const
+        }
       : null
     const active =
       optimisticActiveIdentity !== null

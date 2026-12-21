@@ -1725,6 +1725,7 @@
       "description": "Pick a workspace from the sidebar to open its terminal here."
     },
     "worktreeListRow": {
+      "noOpenTab": "No open tab",
       "cli": "Created via CLI",
       "terminals": "{{count}} terminals",
       "folder": "Folder",

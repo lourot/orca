@@ -3,33 +3,6 @@ import { StyleSheet, View } from 'react-native'
 import { colors, spacing } from '../theme/mobile-theme'
 import { WORKTREE_ROW_LAYOUT } from './worktree-list-row-layout'
 
-const statusTokens = new Map<string, keyof typeof colors>([
-  ['blue', 'accentBlue'],
-  ['sky', 'accentBlue'],
-  ['zinc', 'textSecondary'],
-  ['violet', 'statusPurple'],
-  ['amber', 'statusAmber'],
-  ['emerald', 'statusGreen'],
-  ['rose', 'statusRed'],
-  ['conductor-done', 'statusGreen'],
-  ['conductor-review', 'statusPurple'],
-  ['conductor-progress', 'statusAmber']
-])
-export function WorkflowMark({ color }: { color?: string }) {
-  const token = statusTokens.get(color ?? '') ?? 'textMuted'
-  return (
-    <View
-      style={{
-        width: 8,
-        height: 8,
-        borderRadius: 2,
-        transform: [{ rotate: '45deg' }],
-        backgroundColor: colors[token]
-      }}
-    />
-  )
-}
-
 export function WorkspaceTint({ tag }: { tag: string }) {
   return (
     <View

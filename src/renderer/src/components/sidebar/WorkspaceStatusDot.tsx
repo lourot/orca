@@ -5,9 +5,9 @@ import { translate } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/store'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { hasSleepableWorkspaceActivity } from './workspace-lineage-menu-actions'
-import { resolveWorkspaceStatusDotVisualSource } from './workspace-status-dot-palette'
-import { getWorkspaceStatus, getWorkspaceStatusVisualMeta } from './workspace-status'
+import { hasSleepableWorkspaceActivity } from './workspace-actions/context-menu/workspace-lineage-menu-actions'
+import { resolveWorkspaceStatusDotVisualSource } from '../../../../shared/workspace-status-dot-palette'
+import { getWorkspaceStatusVisualMeta } from './workspace-status/presentation/workspace-status'
 
 /**
  * Board status of a sidebar workspace row, as a small colored dot.

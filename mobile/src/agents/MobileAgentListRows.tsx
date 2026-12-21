@@ -4,47 +4,23 @@ import { mobileForkAccessibleName } from '../session/fork/mobile-fork-marked-nam
 import { Fragment, memo, useCallback, useState } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
-import { AgentSpinner, type AgentSpinnerStatus } from './presentation/AgentSpinner'
-import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
-import { MobileBotAvatar } from '../bots/MobileBotAvatar'
-import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
-import { SwipeRowActions } from '../components/list/SwipeRowActions'
-import { HOME_ROW_TEXT_INSET, homeListStylesSheet } from '../home/home-list-styles'
+import { AgentStateDot, agentStateColor } from '../components/AgentStateDot'
+import { MobileAgentIcon } from '../components/MobileAgentIcon'
+import { SwipeRowActions } from '../components/SwipeRowActions'
+import { HOME_ROW_TEXT_INSET, homeListStyles } from '../home/home-list-styles'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { triggerMediumImpact } from '../platform/haptics/haptics'
-import { spacing, type } from '../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import type { HostProfile } from '../host-catalog/host-profile'
-import { useHostDisplay } from '../host-descriptors/use-host-display'
-import {
-  agentStateLabel,
-  formatTimeAgo,
-  type AgentDotState
-} from '../worktree/agent-lineage/agent-row-display'
-import {
-  isDisclosureOpen,
-  toggleDisclosure
-} from '../worktree/agent-lineage/agent-child-disclosure'
-import { areStructurallyEqual } from '../worktree/catalog/structural-equality'
+import { triggerMediumImpact } from '../platform/haptics'
+import { colors, spacing } from '../theme/mobile-theme'
+import { themedStyleSheet } from '../theme/themed-styles'
+import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import type { HostProfile } from '../transport/hosts/host-profile'
+import { useHostDisplay } from '../transport/hosts/use-host-display'
+import { agentStateLabel, formatTimeAgo } from '../worktree/agent-row-display'
+import { isDisclosureOpen, toggleDisclosure } from '../worktree/agent-child-disclosure'
+import { areStructurallyEqual } from '../worktree/structural-equality'
 import type { AgentListSection } from './agent-list-model'
 import { agentStatusGroup, type AgentListRow } from './agent-list-rows'
 import { agentListPreview } from './agent-list-row-text'
-
-// The Home rollup glyph is the list's size; this maps a per-agent state onto its palette.
-const GLYPH_STATUS: Record<AgentDotState, AgentSpinnerStatus> = {
-  working: 'working',
-  monitoring: 'monitoring',
-  blocked: 'blocked',
-  waiting: 'waiting',
-  permission: 'permission',
-  failed: 'failed',
-  done: 'done',
-  interrupted: 'interrupted',
-  unconfirmed: 'unconfirmed',
-  idle: 'inactive',
-  unverifiable: 'inactive'
-}
 
 const WORKER_INDENT = 22
 const TOGGLE_HIT_SLOP = { top: 10, bottom: 10, left: 12, right: 12 } as const
@@ -162,9 +138,7 @@ const MobileAgentListRow = memo(function MobileAgentListRow(props: {
   staleStateEmpty?: boolean
 }) {
   const t = useMobileTranslation()
-  const colors = useMobileColors()
-  const homeListStyles = useThemedStyles(homeListStylesSheet)
-  const styles = useThemedStyles(stylesSheet)
+  const scheme = useMobileColorScheme()
   const { row } = props
   const { agent } = row.entry
   const desktop = useHostDisplay(props.host).title
@@ -286,16 +260,8 @@ const MobileAgentListRow = memo(function MobileAgentListRow(props: {
           onLongPress={longPress}
           delayLongPress={400}
         >
-          <View
-            style={[homeListStyles.status, row.stale && homeListStyles.rowDisabled]}
-            accessible={false}
-            aria-hidden
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <AgentSpinner
-              status={row.stale && props.staleStateEmpty ? null : GLYPH_STATUS[row.dotState]}
-            />
+          <View style={[homeListStyles.status, row.stale && homeListStyles.rowDisabled]}>
+            <AgentStateDot state={row.dotState} />
           </View>
           <View style={[styles.text, row.stale && homeListStyles.rowDisabled]}>
             <View style={styles.titleLine}>
@@ -308,13 +274,7 @@ const MobileAgentListRow = memo(function MobileAgentListRow(props: {
               <Text style={styles.preview} numberOfLines={1}>
                 {stateWord ? (
                   <Text
-                    style={
-                      row.dotState === 'failed'
-                        ? styles.stateFailed
-                        : needsYou
-                          ? styles.stateNeedsYou
-                          : undefined
-                    }
+                    style={[styles.stateWord, { color: agentStateColor(row.dotState, scheme) }]}
                   >
                     {stateWord}
                   </Text>

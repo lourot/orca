@@ -30,6 +30,8 @@ Keep the workspace sidebar divider in its own strip inside the saved sidebar wid
 
 Mobile Project grouping uses the desktop's host-qualified display parents when available. Keep these out of persisted lineage and mutations. Indent whole cards and carry ancestor guides across visible descendants.
 
+Mobile workflow dots use the shared sidebar palette, separate from board lane colors and agent activity. Preserve custom overrides and the hollow idle state.
+
 Mobile workspace colors come from the owner-qualified catalog and sidebar feed. Keep color filters local to the phone, confirm writes against fresh owner data and restrict mobile folder edits to the color-only method.
 
 The sidebar bell filters the normal workspace tree. Preserve host-qualified activity membership,

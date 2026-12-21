@@ -1,5 +1,5 @@
-import { DEFAULT_STATUS_VISUALS } from '../../../../shared/workspace-status-defaults'
-import type { WorkspaceStatusDefinition } from '../../../../shared/worktree/types'
+import { DEFAULT_STATUS_VISUALS } from './workspace-status-defaults'
+import type { WorkspaceStatusDefinition } from './worktree/types'
 
 /**
  * Sidebar-dot colour ramp, which answers "does this need me?" rather than
