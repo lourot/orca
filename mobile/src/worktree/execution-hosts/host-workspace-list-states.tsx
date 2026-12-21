@@ -18,9 +18,7 @@ export function HostWorkspaceListStates(
     search: string
     activeFilterCount: number
     bottomInset: number
-    /** A search's paused bots the Bot options hide, when nothing else matched. */
-    pausedBotMatches?: number
-    onShowPausedBots?: () => void
+    onClearVisualFilters?: () => void
     onClearSearch: () => void
     onReconnect: (() => void) | null
     onRetryPairing: (() => void) | null
@@ -118,6 +116,14 @@ export function HostWorkspaceListStates(
     ) : (
       <MobileStateView
         icon={FolderTree}
+        action={
+          props.onClearVisualFilters
+            ? {
+                label: t('hostScreen.visual.clear', 'Clear mobile filters'),
+                onPress: props.onClearVisualFilters
+              }
+            : null
+        }
         title={
           props.activeFilterCount > 0
             ? t('worktree.hostWorkspaceListStates.noFilterMatches', 'No workspaces match filters')

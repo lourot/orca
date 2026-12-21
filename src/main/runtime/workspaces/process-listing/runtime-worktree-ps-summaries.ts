@@ -1,4 +1,5 @@
-import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
+import { normalizeWorkspaceColorTag } from '../../../../shared/workspace-color-tag'
+import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../shared/sidebar-inputs-switch'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { DEFAULT_WORKSPACE_STATUS_ID } from '../../../../shared/workspace/status/workspace-statuses'
 import { folderLineageEdgeOf } from '../../../../shared/worktree/lineage/folder-lineage-parents'
@@ -155,6 +156,7 @@ export function buildRuntimeWorktreePsSummaries(args: {
         : {}),
       displayName: worktree.displayName,
       workspaceStatus: meta?.workspaceStatus ?? DEFAULT_WORKSPACE_STATUS_ID,
+      colorTag: normalizeWorkspaceColorTag(meta ? meta.colorTag : worktree.colorTag),
       ...(tags?.length ? { tags } : {}),
       sortOrder: meta?.sortOrder ?? 0,
       ...(meta?.manualOrder !== undefined ? { manualOrder: meta.manualOrder } : {}),
@@ -215,6 +217,7 @@ export function buildRuntimeWorktreePsSummaries(args: {
       childWorktreeIds: [],
       displayName: worktree.displayName,
       workspaceStatus: worktree.workspaceStatus ?? DEFAULT_WORKSPACE_STATUS_ID,
+      colorTag: normalizeWorkspaceColorTag(worktree.colorTag),
       ...(worktree.tags?.length ? { tags: worktree.tags } : {}),
       sortOrder: worktree.sortOrder ?? 0,
       ...(worktree.manualOrder !== undefined ? { manualOrder: worktree.manualOrder } : {}),

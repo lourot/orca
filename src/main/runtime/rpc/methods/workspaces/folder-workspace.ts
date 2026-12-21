@@ -1,3 +1,4 @@
+import { normalizeHexColor } from '../../../../../shared/hex-color'
 import { defineMethod } from '../../core'
 import { resolveRpcWorkspaceCreatorProvenance } from '../../callers/workspace-creator-context'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
@@ -6,7 +7,7 @@ import {
   FolderWorkspaceCreate,
   FolderWorkspaceDelete,
   FolderWorkspacePathStatus,
-  FolderWorkspaceSelector,
+  FolderWorkspaceSetColorTag,
   FolderWorkspaceUpdate
 } from '../../../../../shared/rpc-contract/workspaces/folder-workspace-params'
 
@@ -42,6 +43,22 @@ export const FOLDER_WORKSPACE_METHODS = [
         creatorProvenance: resolveRpcWorkspaceCreatorProvenance(context),
         ...(viewerSupported !== undefined ? { terminalImageViewerSupported: viewerSupported } : {})
       })
+    }
+  }),
+  defineMethod({
+    name: 'folderWorkspace.setColorTag',
+    permission: 'workspace',
+    params: FolderWorkspaceSetColorTag,
+    handler: async (params, { runtime }) => {
+      const folder = await runtime.updateFolderWorkspace(
+        params.folderWorkspaceId,
+        { colorTag: normalizeHexColor(params.colorTag) },
+        { requireUniqueId: true }
+      )
+      if (!folder) {
+        throw new Error('selector_not_found')
+      }
+      return { id: folder.id, colorTag: folder.colorTag ?? null }
     }
   }),
   defineMethod({

@@ -51,6 +51,7 @@ export const projectOrderChoices = (t: Translate) =>
   workspaceOptionChoices(
     viewOptions.WORKSPACE_PROJECT_ORDER_CHOICES,
     {
+      name: t('hostScreen.workspaceOptionControls.alphabetical', 'Alphabetical'),
       manual: t('hostScreen.workspaceOptionControls.manual', 'Manual'),
       recent: t('hostScreen.workspaceOptionControls.recent', 'Recent')
     },

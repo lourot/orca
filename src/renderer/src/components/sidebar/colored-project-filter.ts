@@ -10,22 +10,9 @@ import type { FolderWorkspace } from '../../../../shared/folder-workspace-types'
 import type { ProjectGroup } from '../../../../shared/project-group-types'
 import type { Repo } from '../../../../shared/repo-types'
 import { getFolderWorkspaceExecutionHostIdForRows } from '../../../../shared/sidebar-list/host-filtering'
-import { projectGroupIdFromRepoId } from '../../../../shared/folder-workspace-worktree'
-import { normalizeWorkspaceColorTag } from '../../../../shared/workspace-color-tag'
+import { projectGroupIdFromRepoId } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
+import { buildColoredProjectPredicate } from '../../../../shared/colored-project-predicate'
 import type { Worktree } from '../../../../shared/worktree/types'
-
-/** Qualify projects before other filters can remove their colored workspace. */
-function buildColoredProjectPredicate<T extends { isArchived: boolean; colorTag?: string | null }>(
-  rows: readonly T[],
-  projectKeyOf: (row: T) => string
-): (row: T) => boolean {
-  const projects = new Set(
-    rows
-      .filter((row) => !row.isArchived && normalizeWorkspaceColorTag(row.colorTag) !== null)
-      .map(projectKeyOf)
-  )
-  return (row) => projects.has(projectKeyOf(row))
-}
 
 /** Keep repository projects independent, including copies on different execution hosts. */
 export function buildColoredWorktreeProjectPredicate(

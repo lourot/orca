@@ -356,10 +356,49 @@ import {
   TerminalArtifactFile,
   TerminalArtifactFileChunk,
   TerminalArtifactFileWrite
-} from './filesystem/files-terminal-artifact-params'
-import { BindableAccounts, ValidateAccountBinding } from './github/github-account-binding-params'
-import { UploadGitHubAttachment } from './github/github-attachment-params'
-import { CreateIssue, Issue, IssueComment, UpdateIssue } from './github/github-issue-params'
+} from './files-terminal-artifact-params'
+import {
+  FolderWorkspaceCreate,
+  FolderWorkspaceDelete,
+  FolderWorkspacePathStatus,
+  FolderWorkspaceSetColorTag,
+  FolderWorkspaceUpdate
+} from './folder-workspace-params'
+import {
+  GitBranchCompare,
+  GitBranchDiff,
+  GitBulkPaths,
+  GitBulkStage,
+  GitCheckIgnored,
+  GitCheckout,
+  GitCommit,
+  GitCommitAction,
+  GitCommitCompare,
+  GitCommitDiff,
+  GitCreateBranch,
+  GitDiff,
+  GitDiscoverCommitMessageModels,
+  GitFilePath,
+  GitForkSync,
+  GitGenerateCommitMessage,
+  GitGeneratePullRequestFields,
+  GitHistory,
+  GitPush,
+  GitRebaseFromBase,
+  GitRefs,
+  GitRemoteCommitUrl,
+  GitRemoteFileUrl,
+  GitResolveConflict,
+  GitSequencer,
+  GitStatusParams,
+  GitSubmoduleStatus,
+  GitSwitchBranch,
+  GitTargetedRemote,
+  WorktreeSelector as WorktreeSelectorOfGitParams
+} from './git-params'
+import { BindableAccounts, ValidateAccountBinding } from './github-account-binding-params'
+import { UploadGitHubAttachment } from './github-attachment-params'
+import { CreateIssue, Issue, IssueComment, UpdateIssue } from './github-issue-params'
 import {
   ClearProjectItemField,
   GithubProjectListAccessibleParams,
@@ -1487,7 +1526,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'folderWorkspace.delete': FolderWorkspaceDelete,
   'folderWorkspace.getPathStatus': FolderWorkspacePathStatus,
   'folderWorkspace.list': null,
-  'folderWorkspace.show': FolderWorkspaceSelector,
+  'folderWorkspace.setColorTag': FolderWorkspaceSetColorTag,
   'folderWorkspace.update': FolderWorkspaceUpdate,
   'git.abortMerge': GitAbortOperation,
   'git.abortRebase': GitAbortOperation,

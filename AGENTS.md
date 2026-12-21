@@ -28,6 +28,8 @@ Sidebar workspace cards keep a barely visible gray idle background and faint bor
 
 Keep the workspace sidebar divider in its own strip inside the saved sidebar width. Do not overlap the native list scrollbar or extend the divider into the terminal, even with zero terminal padding.
 
+Mobile workspace colors come from the owner-qualified catalog and sidebar feed. Keep color filters local to the phone, confirm writes against fresh owner data and restrict mobile folder edits to the color-only method.
+
 The sidebar bell filters the normal workspace tree. Preserve host-qualified activity membership,
 selected-result retention and temporary expansion; see [activity filtering](docs/readme/sidebar-activity-filter.md).
 

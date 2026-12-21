@@ -67,7 +67,15 @@ export function useHostScreenState(
   const [serverWorkspaces, setServerWorkspaces] = useState<ServerWorkspaces>(NO_SERVER_WORKSPACES)
   const [serverNotice, setServerNotice] = useState<string | null>(null)
   const [showWorkspaceOptions, setShowWorkspaceOptions] = useState(false)
-  const [actionTarget, setActionTarget] = useState<Worktree | null>(null)
+  const [target, setTarget] = useState<{ owner: string | undefined; row: Worktree | null }>({
+    owner: hostId,
+    row: null
+  })
+  const actionTarget = target.owner === hostId ? target.row : null
+  const setActionTarget = useCallback(
+    (row: Worktree | null) => setTarget({ owner: hostId, row }),
+    [hostId]
+  )
   const [confirmDelete, setConfirmDelete] = useState<Worktree | null>(null)
   const [confirmRemoveHost, setConfirmRemoveHost] = useState(false)
   const [showNewWorktree, setShowNewWorktree] = useState(false)

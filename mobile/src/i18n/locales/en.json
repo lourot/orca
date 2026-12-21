@@ -969,6 +969,20 @@
     }
   },
   "hostScreen": {
+    "visual": {
+      "local": "On this phone",
+      "unavailable": "Color editing unavailable on this host",
+      "color": "Workspace color",
+      "clear": "Clear mobile filters",
+      "projects": "Colored projects",
+      "offline": "Agent activity requires a connection",
+      "activity": "Live agent activity",
+      "changed": "Color changed. Choose again.",
+      "failed": "Color was not saved. Try again.",
+      "unconfirmed": "Could not confirm the workspace color.",
+      "check": "Check again",
+      "remove": "Remove color"
+    },
     "hostListActionSheetActions": {
       "reconnect": "Reconnect",
       "connect": "Connect",
@@ -1047,6 +1061,7 @@
       "prOpen": "Open"
     },
     "workspaceOptionControls": {
+      "alphabetical": "Alphabetical",
       "none": "None",
       "status": "Status",
       "pr": "PR",

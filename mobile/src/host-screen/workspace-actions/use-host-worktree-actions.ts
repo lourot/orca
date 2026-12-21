@@ -1,3 +1,4 @@
+import { writeWorkspaceColor } from './workspace-color-mutation'
 import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../src/shared/sidebar-list/feed/sidebar-inputs-switch'
@@ -321,6 +322,8 @@ export function useHostWorktreeActions(args: {
     closeNewWorktreeModal,
     openWorktreeSession,
     putWorktreeToSleep,
+    setWorkspaceColor: (item: Worktree, colorTag: string | null) =>
+      writeWorkspaceColor(connState === 'connected' ? clientForRow(item) : null, item, colorTag),
     renameWorktree,
     workspaceRenameWrite,
     togglePin

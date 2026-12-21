@@ -57,6 +57,7 @@ type FeedRowFields = Pick<
       | 'lineage'
       | 'crossStoreParent'
       | 'workspaceLineage'
+      | 'colorTag'
       | 'workspaceStatus'
       | 'sortOrder'
       | 'manualOrder'
@@ -114,6 +115,7 @@ function readFeedRow(
     ...(row.removalError ? { removalError: row.removalError } : {}),
     isPinned: row.isPinned,
     isUnread: row.isUnread ?? false,
+    colorTag: row.colorTag,
     workspaceStatus: row.workspaceStatus,
     sortOrder: row.sortOrder ?? 0,
     ...(row.manualOrder !== undefined ? { manualOrder: row.manualOrder } : {}),
@@ -169,6 +171,7 @@ function folderWorkspaceOf(
     isPinned: worktree.isPinned,
     sortOrder: worktree.sortOrder,
     ...(worktree.manualOrder !== undefined ? { manualOrder: worktree.manualOrder } : {}),
+    colorTag: worktree.colorTag,
     workspaceStatus: worktree.workspaceStatus,
     lastActivityAt: worktree.lastActivityAt,
     ...(worktree.smartTier !== undefined

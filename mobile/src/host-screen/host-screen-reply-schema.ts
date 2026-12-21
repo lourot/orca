@@ -162,6 +162,9 @@ export const hostViewSettingsSchema = z
   })
   .transform((reply) => reply.ui)
 
+export const folderColorReply = z.object({ id: z.string(), colorTag: z.string().nullable() })
+export const gitColorReply = z.object({ worktree: z.object({ id: z.string() }) })
+
 // Most writes read acceptance alone; keep activation opaque for its second consumer.
 // headlessActivationNeedsHostRenderer is a total guard inside a fire-and-forget startup task: a throwing reader would cause an unhandled rejection and skip terminal loading.
 export const hostScreenUnreadReplySchema = z.unknown()

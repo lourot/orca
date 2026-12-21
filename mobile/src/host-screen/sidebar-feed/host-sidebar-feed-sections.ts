@@ -91,6 +91,8 @@ function drawnRow(
     workspaceKind,
     repo: repoName ?? live?.repo ?? '',
     branch: worktree.branch,
+    colorTag: worktree.colorTag === undefined ? live?.colorTag : worktree.colorTag,
+    workspaceStatus: worktree.workspaceStatus ?? live?.workspaceStatus,
     displayName: worktree.displayName,
     comment: worktree.comment,
     path: worktree.path,
@@ -223,7 +225,7 @@ export function buildHostFeedSections(sources: HostFeedListSources): Section[] {
           LOCAL_EXECUTION_HOST_ID
         )
         const { row: drawn, hostContext } = itemOf(
-          worktree,
+          { ...worktree, colorTag: row.folderWorkspace.colorTag },
           hostId,
           row.projectGroup.name,
           'folder-workspace'

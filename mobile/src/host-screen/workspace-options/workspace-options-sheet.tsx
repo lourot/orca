@@ -1,3 +1,4 @@
+import { VisualFilterControls } from './workspace-color-sheet'
 import { useMemo, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { useBackClaim } from '../../navigation/use-back-claim'
@@ -223,15 +224,26 @@ function WorkspaceOptionsContent({
     <>
       <SheetHeader
         title={title}
-        subtitle={pendingLine ?? undefined}
         leading={{
           label: t('hostScreen.workspaceOptionsSheet.reset', 'Reset'),
-          onPress: settings.clearFilters,
+          onPress: () => {
+            controller.clearVisualFilters()
+            if (controller.activeFilterCount > controller.visualFilterCount) {
+              settings.clearFilters()
+            }
+          },
           disabled: controller.activeFilterCount === 0
         }}
         trailing={done}
       />
 
+      <VisualFilterControls controller={controller} />
+      <SectionHeader
+        title={t(
+          'hostScreen.workspaceOptionsSheet.syncedAcrossDevices',
+          'Synced across your devices'
+        )}
+      />
       {sections.map(({ section, options }, index) => {
         const sectionLabel = sectionLabels[section]
         const bareRows: ReactNode[] = []

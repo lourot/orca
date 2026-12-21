@@ -1,6 +1,8 @@
 import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
 import {
+  folderColorReply,
+  gitColorReply,
   hostPlatformSchema,
   hostRepoCatalogSnapshotSchema,
   hostScreenUnreadReplySchema,
@@ -9,7 +11,7 @@ import {
   worktreeArchiveHookTrustSchema
 } from './host-screen-reply-schema'
 
-// Decorative reads skip refusals and retry on refresh; malformed accepted replies throw into the refresh/settings catches. Writes read no body.
+// Decorative reads skip refusals and retry on refresh; malformed accepted replies throw into the refresh/settings catches.
 
 // The host screen's repo poll: repeats of an unchanged catalog cost a snapshot id, not every icon.
 export const hostRepoCatalogSnapshotRead = bindDeferredRpcOperation(
@@ -83,6 +85,25 @@ export const worktreePinWrite = bindDeferredRpcOperation(
     acceptance: 'success-result-or-skip',
     barrier: 'after-caller-barrier',
     read: rpcResultVariant('pin-written', hostScreenUnreadReplySchema)
+  })
+)
+
+export const gitColorWrite = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'worktree.set-color',
+    method: 'worktree.set',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('git-color-written', gitColorReply)
+  })
+)
+export const folderColorWrite = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'folderWorkspace.set-color',
+    method: 'folderWorkspace.setColorTag',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('folder-color-written', folderColorReply)
   })
 )
 
