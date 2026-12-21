@@ -4,11 +4,13 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { X } from 'lucide-react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { useKeyboardOcclusion } from '../../platform/keyboard/keyboard-occlusion'
-import { useReducedMotionEnabled } from '../../platform/accessibility/use-reduced-motion'
-import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { edgeToEdgeKeyboardInset } from '../../platform/edge-to-edge-keyboard-inset'
+import { hostOs } from '../../platform/host-os'
+import { useKeyboardOcclusion } from '../../platform/keyboard-occlusion'
+import { useReducedMotionEnabled } from '../../platform/use-reduced-motion'
+import { colors, feedback, radii, spacing } from '../../theme/mobile-theme'
+import { themedStyleSheet } from '../../theme/themed-styles'
+import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
 import { BOTTOM_DRAWER_EASING } from '../bottom-drawer/bottom-drawer-constants'
 import { MobileSearchField } from '../controls/MobileSearchField'
 import { useMobileDictationClearance } from '../../dictation/mobile-dictation-host-context'
@@ -81,7 +83,7 @@ export function BottomSearchBar({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const keyboardHeight = useKeyboardOcclusion()
+  const keyboardHeight = edgeToEdgeKeyboardInset(useKeyboardOcclusion(), bottomInset, hostOs())
   const keyboardUp = keyboardHeight > 0
   const fadeId = inSheet ? `${FADE_ID}-sheet` : grouped ? `${FADE_ID}-grouped` : FADE_ID
   const fadeColor = inSheet ? colors.sheetSurface : grouped ? colors.groupedPage : colors.bgBase

@@ -35,6 +35,11 @@ the mobile UI. Restart the desktop after building: it caches both the bundle man
 and a missing-bundle result until restart. A missing bundle can appear on the phone as
 an unsupported or outdated desktop; changing the desktop version string does not fix it.
 
+Android reports keyboard height above the navigation bar. Bottom search bars and
+full-height drawers replace safe-area padding while typing, so they add the bottom
+inset back with `edgeToEdgeKeyboardInset`. The terminal keeps its padding and uses
+the reported height directly.
+
 ## Dev Profiles and Parallel Instances
 
 `pnpm dev` in a linked Git worktree uses its own profile, renderer port (from 15200), and CDP port (from 9333), so worktrees run side by side. The main checkout uses the shared `orca-dev` profile. The chosen profile and ports are printed on an `ORCA_DEV_INSTANCE` line and written to `out/dev-instance.json`.

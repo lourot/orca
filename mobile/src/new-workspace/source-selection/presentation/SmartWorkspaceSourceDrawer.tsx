@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
+  ScrollView,
   Text,
   View,
   type TextInputInstance
@@ -21,17 +22,21 @@ import {
   SMART_MODE_OPTIONS,
   type SmartModeAvailabilityInput,
   type SmartModeOption
-} from '../mobile-smart-source-modes'
-import type { MrStateFilter } from '../mobile-composer-source-types'
-import { lookupGitHubItemByOwnerRepo, type PasteRepoCandidate } from '../smart-source-paste-intent'
-import { useSmartWorkspaceSource } from '../use-smart-workspace-source'
-import type { MobileComposerSource } from '../use-mobile-composer-source'
-import { pressedStyle } from '../../../theme/mobile-theme'
-import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
-import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { BottomDrawer } from '../../../components/bottom-drawer/BottomDrawer'
-import { smartWorkspaceSourceDrawerStylesSheet } from './smart-workspace-source-drawer-styles'
-import { TextField } from '../../../components/composer-input/TextField'
+} from '../tasks/mobile-smart-source-modes'
+import type { MrStateFilter, SmartNameMode } from '../tasks/mobile-composer-source-types'
+import {
+  lookupGitHubItemByOwnerRepo,
+  type PasteRepoCandidate
+} from '../tasks/smart-source-paste-intent'
+import { useSmartWorkspaceSource } from '../tasks/use-smart-workspace-source'
+import type { MobileComposerSource } from '../tasks/use-mobile-composer-source'
+import { colors, pressedStyle } from '../theme/mobile-theme'
+import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { useResponsiveLayout } from '../layout/responsive-layout'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { BottomDrawer } from './bottom-drawer/BottomDrawer'
+import { smartWorkspaceSourceDrawerStyles as styles } from './smart-workspace-source-drawer-styles'
+import { TextField } from './composer-input/TextField'
 import { SmartSourceModeIcon } from './SmartSourceModeIcon'
 import { SmartWorkspaceSourceRow } from './SmartWorkspaceSourceRow'
 import { SheetHeader } from '../../../components/nav-bar/SheetHeader'
@@ -75,6 +80,7 @@ export function SmartWorkspaceSourceDrawer({
   const styles = useThemedStyles(smartWorkspaceSourceDrawerStylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
+  const { isLandscapePhone } = useResponsiveLayout()
   const availableModes = useMemo(() => resolveAvailableSmartModes(availability), [availability])
   const [mode, setMode] = useState<SmartNameMode>(() => resolveDefaultSmartMode(availability))
   const [mrStateFilter, setMrStateFilter] = useState<MrStateFilter>('opened')
@@ -196,6 +202,29 @@ export function SmartWorkspaceSourceDrawer({
 
   const modeTabs = SMART_MODE_OPTIONS.filter((option: SmartModeOption) =>
     availableModes.includes(option.id)
+  )
+
+  const tabs = (
+    <View style={[styles.tabRow, isLandscapePhone && styles.inlineTabs]}>
+      {modeTabs.map((option) => {
+        const selected = option.id === effectiveMode
+        const tint = selected ? colors.textPrimary : colors.textSecondary
+        return (
+          <Pressable
+            key={option.id}
+            style={({ pressed }) => [
+              styles.tab,
+              selected && styles.tabSelected,
+              pressed && pressedStyle
+            ]}
+            onPress={() => setMode(option.id)}
+          >
+            <SmartSourceModeIcon icon={option.icon} color={tint} />
+            <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{option.label}</Text>
+          </Pressable>
+        )
+      })}
+    </View>
   )
 
   return (
@@ -339,45 +368,32 @@ export function SmartWorkspaceSourceDrawer({
             </View>
           ) : null}
 
-          <View style={styles.tabRow}>
-            {modeTabs.map((option) => {
-              const selected = option.id === effectiveMode
-              const tint = selected ? colors.textPrimary : colors.textSecondary
-              return (
-                <Pressable
-                  key={option.id}
-                  style={({ pressed }) => [
-                    styles.tab,
-                    selected && styles.tabSelected,
-                    pressed && pressedStyle
-                  ]}
-                  onPress={() => setMode(option.id)}
-                >
-                  <SmartSourceModeIcon icon={option.icon} color={tint} />
-                  <Text style={[styles.tabText, selected && styles.tabTextSelected]}>
-                    {option.label(t)}
-                  </Text>
-                </Pressable>
-              )
-            })}
-          </View>
-
-          <TextField
-            inputRef={inputRef}
-            value={composer.name}
-            onChangeText={composer.setName}
-            placeholder={t(
-              'components.smartWorkspaceSourceDrawer.searchPlaceholder',
-              'Type a name or search a source'
+          <View style={isLandscapePhone ? styles.inlinePicker : styles.picker}>
+            {isLandscapePhone ? (
+              <ScrollView horizontal keyboardShouldPersistTaps="handled" style={styles.modeStrip}>
+                {tabs}
+              </ScrollView>
+            ) : (
+              tabs
             )}
-            autoCapitalize="none"
-            autoCorrect={false}
-            // Still request native auto-focus; the delayed ref focus is the reliable path.
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={onClose}
-            blurOnSubmit={false}
-          />
+            <TextField
+              style={isLandscapePhone ? styles.inlineField : undefined}
+              inputRef={inputRef}
+              value={composer.name}
+              onChangeText={composer.setName}
+              placeholder={t(
+                'components.smartWorkspaceSourceDrawer.searchPlaceholder',
+                'Type a name or search a source'
+              )}
+              autoCapitalize="none"
+              autoCorrect={false}
+              // Still request native auto-focus; the delayed ref focus is the reliable path.
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={onClose}
+              blurOnSubmit={false}
+            />
+          </View>
         </View>
       </View>
     </BottomDrawer>

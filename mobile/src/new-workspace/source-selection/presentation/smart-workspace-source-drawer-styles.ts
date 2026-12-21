@@ -47,6 +47,12 @@ export const smartWorkspaceSourceDrawerStylesSheet = themedStyleSheet((colors) =
     gap: spacing.sm,
     zIndex: 2
   },
+  picker: { gap: spacing.sm },
+  // Stacked tabs can push the field below the keyboard on a landscape phone.
+  inlinePicker: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  modeStrip: { flexGrow: 0, maxWidth: '50%' },
+  inlineTabs: { flexWrap: 'nowrap' },
+  inlineField: { flex: 1, minWidth: 0 },
   tabRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
