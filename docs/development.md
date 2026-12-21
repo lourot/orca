@@ -20,7 +20,20 @@ The server, its workers, and its packaged dependencies target Node 24. The compa
   sudo apt-get update && sudo apt-get install -y build-essential python3 xvfb libgtk-3-0 libnss3 libgbm1 libasound2t64
   ```
 
-Re-run `pnpm -C mobile install --frozen-lockfile` whenever `mobile/pnpm-lock.yaml` changes.
+### Mobile companion in dev
+
+The mobile companion downloads its UI from `out/mobile-web`. `pnpm dev` does not build
+that bundle. Before connecting a recent mobile app to a source checkout, run:
+
+```sh
+pnpm -C mobile install --frozen-lockfile
+pnpm build:mobile-web
+```
+
+Re-run the install whenever `mobile/pnpm-lock.yaml` changes, and rebuild after changing
+the mobile UI. Restart the desktop after building: it caches both the bundle manifest
+and a missing-bundle result until restart. A missing bundle can appear on the phone as
+an unsupported or outdated desktop; changing the desktop version string does not fix it.
 
 ## Dev Profiles and Parallel Instances
 
