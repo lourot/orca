@@ -2,23 +2,23 @@ import type { AgentLaunchChoices } from '../agent-launch/choices/agent-launch-ch
 import type { TelemetrySettings } from '../telemetry/telemetry-settings-types'
 import type { BrowserProfileScope } from '../browser/profiles/browser-profile-scope'
 import type { GlobalSettingsBase } from './global-settings-base'
-import type { ExecutionHostId } from '../execution-host/execution-host'
-import type { OrcaWorkspaceLayout } from '../worktree/paths/orca-workspace-layout'
-import type { GitHubProjectSettings } from '../github/projects/project-types'
-import type { VoiceSettings } from '../speech/speech-types'
-import type { AiVaultSearchSettings } from '../ai-vault/search/ai-vault-search-settings'
-import type { GitLabProjectSettings } from '../gitlab/gitlab-types'
-import type { TaskProvider } from '../work-items/task-providers'
-import type { AppIconId } from '../app-lifecycle/identity/app-icon'
-import type { SourceControlAiSettings } from '../source-control/ai/settings/source-control-ai-settings-types'
-import type { ClaudeAgentTeamsMode } from '../agent-launch/startup/claude-agent-teams-tmux-compat'
-import type { TerminalCustomTheme } from '../terminal-themes/terminal-custom-themes'
-import type { GlobalWindowsRuntimeDefault } from '../execution-host/project-runtime-preference'
-import type { PersistedNativeChatSessionOptions } from '../native-chat/input/native-chat-session-options'
-import type { AgentChatPermissionMode } from '../agent-launch/permissions/agent-chat-permission-mode'
-import type { ComputerAwakeMode } from '../app-lifecycle/computer-awake-mode'
-import type { CommitMessageAiSettings } from '../source-control/ai/generation/commit-message-ai-types'
-import type { HostSettingOverrides } from '../execution-host/host-setting-overrides'
+import type { ExecutionHostId } from './execution-host'
+import type { OrcaWorkspaceLayout } from './orca-workspace-layout'
+import type { GitHubProjectSettings } from './github/project-types'
+import type { VoiceSettings } from './speech-types'
+import type { AiVaultSearchSettings } from './ai-vault/search/ai-vault-search-settings'
+import type { GitLabProjectSettings } from './gitlab-types'
+import type { TaskProvider } from './work-items/task-providers'
+import type { AppIconId } from './app-icon'
+import type { SourceControlAiSettings } from './source-control/ai/settings/source-control-ai-settings-types'
+import type { ClaudeAgentTeamsMode } from './claude-agent-teams-tmux-compat'
+import type { TerminalCustomTheme } from './terminal-themes/terminal-custom-themes'
+import type { UiLanguage } from './ui-language'
+import type { GlobalWindowsRuntimeDefault } from './execution-host/project-runtime-preference'
+import type { PersistedNativeChatSessionOptions } from './native-chat/input/native-chat-session-options'
+import type { AgentChatPermissionMode } from './agent-launch/permissions/agent-chat-permission-mode'
+import type { CommitMessageAiSettings } from './source-control/ai/generation/commit-message-ai-types'
+import type { HostSettingOverrides } from './host-setting-overrides'
 import type {
   ClaudeManagedAccount,
   ClaudeManagedAccountRuntimeSelection,
@@ -420,10 +420,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   confirmClosePinnedTab: boolean
   /** Why: preview tabs reuse one slot per group, so browsing replaces the open file; off makes every open its own tab. Defaults on. */
   editorPreviewTabsEnabled: boolean
-  /** When true, Orca requests local awake assertions while hook-reported agents are working. */
-  keepComputerAwakeWhileAgentsRun: boolean
-  /** Optional for mixed-version compatibility; the legacy boolean maps true to Auto. */
-  computerAwakeMode?: ComputerAwakeMode
   /** macOS Option: auto uses keyboard layout (US → Meta, others compose); false composes; true sends Meta on both keys; left/right select one.
    * See docs/terminal-option-key-layout-aware-default.md. */
   terminalMacOptionAsAlt: 'auto' | 'true' | 'false' | 'left' | 'right'

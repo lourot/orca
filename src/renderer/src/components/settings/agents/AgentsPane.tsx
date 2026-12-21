@@ -6,6 +6,7 @@ import {
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { translateLocalExecutionHostLabel } from '../../../runtime/hosts/display/execution-host-label'
 import { AgentAwakeSetting } from './behavior/AgentAwakeSetting'
+import { KeepScreenOnSetting } from './behavior/KeepScreenOnSetting'
 import { AgentCacheTimerSection } from './behavior/AgentCacheTimerSection'
 import { AgentRuntimeSetting } from './runtime/AgentRuntimeSetting'
 import { CodexTerminalServerIsolationSetting } from './runtime/CodexTerminalServerIsolationSetting'
@@ -120,7 +121,10 @@ export function AgentsPane({
         <AgentGeneratedTabTitlesSetting settings={settings} updateSettings={updateSettings} />
         <RollingAgentTitleSetting settings={settings} updateSettings={updateSettings} />
         {!isPairedWebClientWindow() ? (
-          <AgentAwakeSetting settings={settings} updateSettings={updateSettings} />
+          <>
+            <AgentAwakeSetting settings={settings} updateSettings={updateSettings} />
+            <KeepScreenOnSetting settings={settings} updateSettings={updateSettings} />
+          </>
         ) : null}
       </SettingsGroup>
       <AgentCacheTimerSection settings={settings} updateSettings={updateSettings} />

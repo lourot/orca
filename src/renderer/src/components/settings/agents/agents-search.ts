@@ -11,6 +11,10 @@ import {
   getAgentAwakeTitle
 } from './behavior/agent-awake-copy'
 import {
+  getKeepScreenOnSearchEntry,
+  KEEP_SCREEN_ON_SEARCH_ENTRY_ID
+} from './behavior/keep-screen-on-copy'
+import {
   getAgentGeneratedTabTitlesDescription,
   getAgentGeneratedTabTitlesSearchKeywords,
   getAgentGeneratedTabTitlesTitle
@@ -246,7 +250,7 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
     description: getAgentAwakeDescription(),
     keywords: getAgentAwakeSearchKeywords()
   },
-  getDefaultAgentSearchEntry(),
+  getKeepScreenOnSearchEntry(),
   {
     targetSectionId: AGENT_PERMISSIONS_SECTION_ID,
     title: translate('auto.components.settings.agents.search.788559d398', 'Agent permissions'),
@@ -300,6 +304,7 @@ export function getAgentsPaneSearchEntries({
   const hiddenIds = new Set<string>()
   if (!includeAgentAwake) {
     hiddenIds.add(AGENT_AWAKE_SEARCH_ENTRY_ID)
+    hiddenIds.add(KEEP_SCREEN_ON_SEARCH_ENTRY_ID)
   }
   if (!includeDeleteAgentHistory) {
     hiddenIds.add(DELETE_AGENT_HISTORY_SEARCH_ENTRY_ID)

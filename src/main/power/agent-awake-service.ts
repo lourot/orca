@@ -1,24 +1,21 @@
-import { powerMonitor, powerSaveBlocker } from 'electron'
+import { powerMonitor } from 'electron'
 import {
   normalizeComputerAwakeMode,
   type ComputerAwakeMode,
   type ComputerAwakeStatus
-} from '../../shared/app-lifecycle/computer-awake-mode'
+} from '../../shared/computer-awake-mode'
+import {
+  ElectronAwakeBlocker,
+  type AwakeBlockerType,
+  type PowerSaveBlocker
+} from './electron-awake-blocker'
 import { LinuxLidSleepAssertion } from './linux-lid-sleep-assertion'
+import { isOwnSleepLockObeyed } from './linux-sleep-lock-support'
 import { MacosSystemSleepAssertion } from './macos-system-sleep-assertion'
 import { AgentAwakeStatusLease, type AgentAwakeStatus } from './agent-awake-status-lease'
 
-/** A pane working on a WSL host, stamped with this machine's receipt time, never the host's clock. */
-export type WslHostAwakeStatus = { paneKey: string; receivedAt: number }
-
-type PowerSaveBlocker = {
-  start: (type: 'prevent-app-suspension' | 'prevent-display-sleep') => number
-  stop: (id: number) => void
-  isStarted: (id: number) => boolean
-}
-
 type PlatformAwakeAssertion = {
-  start: (reason: string) => boolean | void
+  start: (reason: string, keepScreenOn: boolean) => boolean | void
   stop: (reason: string) => void
   dispose: () => void
 }
@@ -42,13 +39,10 @@ type AgentAwakeServiceOptions = {
 
 export class AgentAwakeService {
   private mode: ComputerAwakeMode = 'off'
-  private blockedByTeam = false
-  private blockerId: number | null = null
-  // Why separate from published active: a failing blocker must not be retried on every hook heartbeat.
-  private blockRequested = false
+  private keepScreenOn = false
   private readonly statusListeners = new Set<(status: ComputerAwakeStatus) => void>()
   private lastPublishedStatus: ComputerAwakeStatus | null = null
-  private readonly blocker: PowerSaveBlocker
+  private readonly blocker: ElectronAwakeBlocker
   private readonly linuxAssertion: PlatformAwakeAssertion
   private readonly logger: Logger
   private readonly macosAssertion: PlatformAwakeAssertion
@@ -61,29 +55,30 @@ export class AgentAwakeService {
   private readonly unsubscribeResume: (() => void) | null
 
   constructor(options: AgentAwakeServiceOptions = {}) {
-    this.blocker = options.blocker ?? powerSaveBlocker
     this.logger = options.logger ?? console
+    this.blocker = new ElectronAwakeBlocker(this.logger, options.blocker)
     this.now = options.now ?? Date.now
+    this.platform = options.platform ?? process.platform
     this.statusLease = new AgentAwakeStatusLease(this.now, () => this.refresh('stale-expiry'))
-    this.wslHostStatusLease = new AgentAwakeStatusLease(this.now, () =>
-      this.refresh('stale-expiry')
-    )
+    const refresh = (reason: string): void => this.refresh(reason)
     // Preventing Windows lid sleep requires changing the user’s global power plan.
     this.linuxAssertion =
       options.linuxAssertion ??
       new LinuxLidSleepAssertion({
         logger: this.logger,
         now: this.now,
-        onUnexpectedFailure: (reason) => this.refresh(reason)
+        onLockObeyed: refresh,
+        platform: this.platform,
+        onUnexpectedFailure: refresh
       })
     this.macosAssertion =
       options.macosAssertion ??
       new MacosSystemSleepAssertion({
         logger: this.logger,
         now: this.now,
-        onUnexpectedFailure: (reason) => this.refresh(reason)
+        platform: this.platform,
+        onUnexpectedFailure: refresh
       })
-    this.platform = options.platform ?? process.platform
     const resumeSource = options.powerMonitor === undefined ? powerMonitor : options.powerMonitor
     if (resumeSource) {
       const onResume = () => this.refresh('power-resume')
@@ -99,12 +94,40 @@ export class AgentAwakeService {
   }
 
   setMode(mode: ComputerAwakeMode): void {
-    const normalized = normalizeComputerAwakeMode(mode)
-    if (this.mode === normalized) {
-      return
+    this.applySettings({ mode })
+  }
+
+  /** Holds the display too while awake; off lets the screen turn off and lock. */
+  setKeepScreenOn(keepScreenOn: boolean): void {
+    this.applySettings({ keepScreenOn })
+  }
+
+  /** Applies committed mode and screen preference together in one refresh. */
+  applySettings(settings: { mode?: ComputerAwakeMode; keepScreenOn?: boolean }): void {
+    let changed = false
+    if (settings.mode !== undefined) {
+      const normalized = normalizeComputerAwakeMode(settings.mode)
+      if (this.mode !== normalized) {
+        this.mode = normalized
+        changed = true
+      }
     }
-    this.mode = normalized
-    this.refresh('settings-change')
+    if (settings.keepScreenOn !== undefined && this.keepScreenOn !== settings.keepScreenOn) {
+      this.keepScreenOn = settings.keepScreenOn
+      changed = true
+    }
+    if (changed) {
+      this.refresh('settings-change')
+    }
+  }
+
+  /** True where keeping this machine awake holds the screen on whatever the setting says. */
+  async needsScreenOn(): Promise<boolean> {
+    if (this.platform === 'linux') {
+      return !(await isOwnSleepLockObeyed())
+    }
+    // This build has no native Windows power request, so it can't tell Modern Standby from S3 and holds the display.
+    return this.platform === 'win32'
   }
 
   setBlockedByTeam(blocked: boolean): void {
@@ -184,7 +207,7 @@ export class AgentAwakeService {
     this.statusLease.dispose()
     this.wslHostStatusLease.dispose()
     this.unsubscribeResume?.()
-    this.stopBlocker('dispose')
+    this.blocker.stop({ reason: 'dispose', mode: this.mode })
     this.macosAssertion.dispose()
     this.linuxAssertion.dispose()
   }
@@ -199,24 +222,21 @@ export class AgentAwakeService {
   }
 
   private applyAwakeDecision(reason: string, runningStatusCount: number): void {
-    const mode = this.effectiveMode()
-    const shouldBlock = mode === 'on' || (mode === 'auto' && runningStatusCount > 0)
-    this.blockRequested = shouldBlock
-    let held = false
+    const shouldBlock = this.mode === 'on' || (this.mode === 'auto' && runningStatusCount > 0)
+    const blockerDetails = { reason, mode: this.mode, runningStatusCount }
     if (shouldBlock) {
       // First: a failing Linux assertion re-enters refresh, and this call's result must publish last.
-      this.startLinuxAssertion(reason)
-      const macosAssertionActive = this.startMacosAssertion(reason)
-      if (this.platform !== 'darwin' || !macosAssertionActive) {
-        held = this.startBlocker(reason, runningStatusCount)
+      const linuxHeld = this.runAssertion(this.linuxAssertion, 'start', 'Linux lid', reason)
+      const macosHeld = this.runAssertion(this.macosAssertion, 'start', 'macOS system', reason)
+      if ((this.platform === 'darwin' && macosHeld) || (this.platform === 'linux' && linuxHeld)) {
+        this.blocker.stop({ ...blockerDetails, reason: 'native-assertion-active' })
       } else {
-        this.stopBlocker('macos-assertion-active', runningStatusCount)
-        held = true
+        this.blocker.start(this.blockerType(), blockerDetails)
       }
     } else {
-      this.stopBlocker(reason, runningStatusCount)
-      this.stopMacosAssertion(reason)
-      this.stopLinuxAssertion(reason)
+      this.blocker.stop(blockerDetails)
+      this.runAssertion(this.macosAssertion, 'stop', 'macOS system', reason)
+      this.runAssertion(this.linuxAssertion, 'stop', 'Linux lid', reason)
     }
     this.publishStatus(held)
   }
@@ -239,41 +259,12 @@ export class AgentAwakeService {
     return this.statusLease.countEligible() + this.wslHostStatusLease.countEligible()
   }
 
-  private startBlocker(reason: string, runningStatusCount: number): boolean {
-    if (this.blockerId !== null) {
-      if (this.reconcileBlocker('start-reconcile')) {
-        return true
-      }
-    }
-    try {
-      const id = this.blocker.start('prevent-display-sleep')
-      this.blockerId = id
-      return this.reconcileBlocker('post-start')
-    } catch (err) {
-      this.logger.warn('[agent-awake] failed to start blocker', {
-        reason,
-        mode: this.mode,
-        runningStatusCount,
-        error: err
-      })
-      return false
-    }
-  }
-
-  private startMacosAssertion(reason: string): boolean {
-    return this.runAssertion(this.macosAssertion, 'start', 'macOS system', reason)
-  }
-
-  private startLinuxAssertion(reason: string): void {
-    this.runAssertion(this.linuxAssertion, 'start', 'Linux lid', reason)
-  }
-
-  private stopMacosAssertion(reason: string): void {
-    this.runAssertion(this.macosAssertion, 'stop', 'macOS system', reason)
-  }
-
-  private stopLinuxAssertion(reason: string): void {
-    this.runAssertion(this.linuxAssertion, 'stop', 'Linux lid', reason)
+  /** Electron's share when no native hold is enough alone. */
+  private blockerType(): AwakeBlockerType {
+    // Linux gets here only to hold the display; Windows has no native request here, so Electron holds the display.
+    return this.platform === 'darwin' && !this.keepScreenOn
+      ? 'prevent-app-suspension'
+      : 'prevent-display-sleep'
   }
 
   private runAssertion(
@@ -283,7 +274,7 @@ export class AgentAwakeService {
     reason: string
   ): boolean {
     try {
-      return assertion[action](reason) !== false
+      return assertion[action](reason, this.keepScreenOn) !== false
     } catch (err) {
       this.logger.warn(`[agent-awake] failed to ${action} ${label} sleep assertion`, {
         reason,
@@ -291,46 +282,6 @@ export class AgentAwakeService {
         error: err
       })
       return false
-    }
-  }
-
-  private stopBlocker(reason: string, runningStatusCount = 0): void {
-    if (this.blockerId === null) {
-      return
-    }
-    const id = this.blockerId
-    try {
-      this.blocker.stop(id)
-    } catch (err) {
-      this.logger.warn('[agent-awake] failed to stop blocker', {
-        reason,
-        mode: this.mode,
-        runningStatusCount,
-        blockerId: id,
-        error: err
-      })
-    }
-    this.reconcileBlocker('post-stop')
-  }
-
-  private reconcileBlocker(reason: string): boolean {
-    if (this.blockerId === null) {
-      return false
-    }
-    const id = this.blockerId
-    try {
-      const isStarted = this.blocker.isStarted(id)
-      if (!isStarted) {
-        this.blockerId = null
-      }
-      return isStarted
-    } catch (err) {
-      this.logger.warn('[agent-awake] failed to reconcile blocker', {
-        reason,
-        blockerId: id,
-        error: err
-      })
-      return true
     }
   }
 }

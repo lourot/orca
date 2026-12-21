@@ -3916,6 +3916,10 @@
         "sendingNotConfigured": "sending diagnostics is not configured for this build"
       }
     },
+    "keepScreenOn": {
+      "keywordLock": "lock",
+      "keywordScreen": "screen"
+    },
     "mcp": {
       "serverCount_one": "{{count}} server",
       "serverCount_other": "{{count}} servers"

@@ -2106,6 +2106,15 @@
         "keywordVscode": "vscode",
         "placeholder": "/Users/alice/notes/.vscode/notes.code-snippets"
       }
+    },
+    "keepScreenOn": {
+      "title": "Keep the screen on",
+      "descriptionRequired": "This computer can go to sleep when its screen turns off, so Orca keeps the screen on whenever it keeps the computer awake.",
+      "description": "The screen stays on while Orca keeps this computer awake. When this is off, the screen can turn off and lock.",
+      "menuRequired": "This computer needs it on to stay awake",
+      "menuDescription": "Don’t let the screen turn off",
+      "keywordScreen": "screen",
+      "keywordLock": "lock"
     }
   },
   "menu": {
