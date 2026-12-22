@@ -140,7 +140,7 @@ export function useWorkspaceIdentityState(input: WorkspaceIdentityStateInput) {
     Boolean(initialLinearBranchName)
   )
 
-  const [smartNameMode, setSmartNameMode] = useState<SmartNameMode>('smart')
+  const [smartNameMode, setSmartNameMode] = useState<SmartNameMode>('text')
 
   // Why: a pasted Jira URL is not a workspace name yet — block create until it resolves to an issue.
   const sourceIntentBlocksCreate = !linkedWorkItem && isBlockingJiraUrlIntent(smartNameMode, name)

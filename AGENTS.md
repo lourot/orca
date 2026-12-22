@@ -19,6 +19,10 @@
 
 # Design System
 
+Open Create From on Name for each new worktree. Keep the shared sidebar attachment picker on Smart.
+
+Use `openAppHttpLink` with the click event for [Backlog task](docs/readme/backlog-tasks.md) web links. Keep related tasks in place.
+
 On Android, use `edgeToEdgeKeyboardInset` when the keyboard replaces bottom safe-area padding.
 Keep the raw keyboard height where that padding remains, including terminal Live input.
 
