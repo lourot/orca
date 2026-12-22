@@ -7,6 +7,33 @@ import {
   type ProjectUncommittedProbeTarget
 } from './project-uncommitted-changes-targets'
 
+import type { GitBaseDivergence } from '../../../../../../shared/git/diff/git-diff-compare-types'
+
+/** A displayed parent can differ from the base used for desktop reintegration. */
+export async function mobileParentDivergence(
+  parent: Pick<Worktree, 'repoId' | 'branch'> | undefined,
+  repoId: string,
+  base: (GitBaseDivergence & { baseRef: string }) | null,
+  probe: (ref: string) => Promise<GitBaseDivergence | null>
+) {
+  if (!parent) {
+    return base
+  }
+  if (parent.repoId !== repoId || !parent.branch.startsWith('refs/heads/')) {
+    return null
+  }
+  const ref = parent.branch
+  // A short name containing a slash can resolve to a remote ref first.
+  if (
+    base &&
+    (base.baseRef === ref || (!base.baseRef.includes('/') && `refs/heads/${base.baseRef}` === ref))
+  ) {
+    return base
+  }
+  const counts = await probe(ref)
+  return counts && { ...counts, baseRef: ref }
+}
+
 export type WorktreeBaseDivergenceTarget = ProjectUncommittedProbeTarget & {
   /** Worktree pin, then repo pin; the repo default follows them. Empty: repo default only. */
   pinnedBaseRefs: string[]

@@ -1,9 +1,12 @@
-import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
-import type { RpcCompatibleReader } from '../../transport/rpc/rpc-operation-contract'
-import { settingsMember, settingsField } from '../../settings/mobile-settings-projection'
+import * as z from 'zod'
+import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/rpc-operation'
+import type { RpcCompatibleReader } from '../transport/rpc/rpc-operation-contract'
+import '../../../src/shared/source-control/listing/source-control-group-order'
+import { settingsMember, settingsField } from '../settings/mobile-settings-projection'
 
 type HostListSettings = {
   showPinnedWorktreesInGroups: boolean
+  worktreeTagColors?: Record<string, string>
   compactWorktreeCards: boolean
   newCardStyle: boolean
 }
@@ -21,6 +24,9 @@ const hostListSettingsReader: RpcCompatibleReader<
     variant: 'host-list-settings',
     value: {
       showPinnedWorktreesInGroups: isOn('showPinnedWorktreesInGroups'),
+      worktreeTagColors: z
+        .record(z.string(), z.string())
+        .safeParse(settingsField(settings, 'worktreeTagColors')).data,
       compactWorktreeCards: isOn('compactWorktreeCards'),
       newCardStyle: isOn('experimentalNewWorktreeCardStyle')
     },

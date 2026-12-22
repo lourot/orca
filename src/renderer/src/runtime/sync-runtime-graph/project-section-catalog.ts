@@ -1,6 +1,7 @@
 import {
   buildMobileProjectSectionCatalog,
   type MobileDisplayParent,
+  type MobileGitSignal,
   type MobileProjectSectionCatalog
 } from '../../../../shared/sidebar-list/catalog/mobile-project-sections-contract'
 import type { ProjectHostSetupProjection } from '../../../../shared/project/host-setup/project-host-setup-projection'
@@ -12,7 +13,35 @@ type CatalogSource = {
   projection: ProjectHostSetupProjection
   projectOrderBy: AppState['projectOrderBy']
   displayParents: MobileDisplayParent[] | undefined
+  localGitSignals: MobileGitSignal[]
   catalog: MobileProjectSectionCatalog
+}
+
+let localGitSignals: MobileGitSignal[] = []
+
+/** Publish count and target changes even when both dots stay the same. */
+export function updateMobileGitSignals(next: MobileGitSignal[]): boolean {
+  if (
+    next.length === localGitSignals.length &&
+    next.every((signal, index) => {
+      const old = localGitSignals[index]
+      return (
+        old?.worktreeId === signal.worktreeId &&
+        old.instanceId === signal.instanceId &&
+        old.repoId === signal.repoId &&
+        old.dirty === signal.dirty &&
+        old.ahead === signal.ahead &&
+        old.comparison?.kind === signal.comparison?.kind &&
+        old.comparison?.target === signal.comparison?.target &&
+        old.comparison?.ahead === signal.comparison?.ahead &&
+        old.comparison?.behind === signal.comparison?.behind
+      )
+    })
+  ) {
+    return false
+  }
+  localGitSignals = next
+  return true
 }
 
 let displayParents: MobileDisplayParent[] | undefined
@@ -56,6 +85,7 @@ export function getProjectSectionCatalogFromState(
   const cached = cachedCatalogSource
   if (
     cached &&
+    cached.localGitSignals === localGitSignals &&
     cached.displayParents === displayParents &&
     cached.repos === state.repos &&
     cached.projection === projection &&
@@ -68,7 +98,11 @@ export function getProjectSectionCatalogFromState(
   if (displayParents) {
     catalog.displayParents = displayParents
   }
+  if (localGitSignals.length) {
+    catalog.localGitSignals = localGitSignals
+  }
   cachedCatalogSource = {
+    localGitSignals,
     displayParents,
     repos: state.repos,
     projection,

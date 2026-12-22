@@ -55,6 +55,7 @@ export type MobileViewState = {
   // Older desktops mark only rows their own filter hides.
   sharesOtherClientFilter: boolean | null
   /** Desktop settings, not UI state: read with settings.get; Card layout writes the first. */
+  worktreeTagColors?: Record<string, string>
   compactWorktreeCards: boolean
   newCardStyle: boolean
 }
@@ -181,6 +182,7 @@ export function applyDesktopViewSettings(
     agentActivityDisplayMode: settings.agentActivityDisplayMode ?? current.agentActivityDisplayMode,
     // Each ui.get is the desktop's whole state, so the field's absence means it keeps the filter.
     sharesOtherClientFilter: settings.hideWorkspacesFromOtherDevices !== undefined,
+    worktreeTagColors: current.worktreeTagColors,
     compactWorktreeCards: current.compactWorktreeCards,
     newCardStyle: current.newCardStyle
   }

@@ -18,6 +18,21 @@ An explicit parent takes priority, followed by the checked-out local base branch
 lineage. Older hosts use the saved relationships. The chevron expands children without opening the
 parent. Tree placement does not change Git history or stored parent relationships.
 
+## Tags and Git dots
+
+**Workspace options > Show properties > Tags** shows the desktop's workspace tags.
+Tags wrap below the title and use the desktop's saved colors. Edit them on desktop.
+
+Yellow means uncommitted changes. Cyan means commits ahead of the tracking branch
+at the last fetch. Project headers summarize local worktrees even when collapsed.
+These dots use the desktop sidebar's last sweep, so they can lag changes. The phone
+does not run Git or fetch remotes for them. Older hosts omit the dots.
+
+The yellow line names the parent branch, falling back to the desktop Git base
+when there is no project parent. On the main worktree, the cyan line names the
+remote-tracking branch. ↓ counts commits behind and ↑ counts commits ahead.
+Zero counts are hidden. The dots keep their separate meanings.
+
 ## Workspace colors
 
 Long-press a workspace and choose **Workspace color**. Folder workspaces open the picker directly.

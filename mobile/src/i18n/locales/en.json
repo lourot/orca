@@ -1724,6 +1724,10 @@
       "title": "No workspace open",
       "description": "Pick a workspace from the sidebar to open its terminal here."
     },
+    "gitDots": {
+      "dirty": "Uncommitted changes",
+      "ahead": "Unpushed commits"
+    },
     "worktreeListRow": {
       "noOpenTab": "No open tab",
       "cli": "Created via CLI",

@@ -103,8 +103,8 @@ export function useHostViewSettings(args: {
           ? withPendingViewChanges(applyDesktopViewSettings(viewRef.current, ui), waiting)
           : viewRef.current
         if (hostSettings.accepted) {
-          const { compactWorktreeCards, newCardStyle } = hostSettings.value
-          next = { ...next, compactWorktreeCards, newCardStyle }
+          const { compactWorktreeCards, newCardStyle, worktreeTagColors } = hostSettings.value
+          next = { ...next, compactWorktreeCards, newCardStyle, worktreeTagColors }
         }
         if (next !== viewRef.current) {
           applyViewState(next)

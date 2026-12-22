@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  mobileParentDivergence,
   probeFirstResolvingBase,
   selectBaseDivergenceTargets
 } from './worktree-base-divergence-targets'
@@ -24,6 +25,26 @@ const probeFrom = (resolving: ReadonlySet<string>, probed: string[] = []) => {
     return resolving.has(baseRef) ? { ahead: 1, behind: 2 } : null
   }
 }
+
+describe('mobileParentDivergence', () => {
+  it('uses the checked-out local parent even when a short base resolves to a remote alias', async () => {
+    const parent = { repoId: 'repo', branch: 'refs/heads/team/main' }
+    const base = { baseRef: 'team/main', ahead: 9, behind: 0 }
+    const probe = probeFrom(new Set(['refs/heads/team/main']))
+    expect(await mobileParentDivergence(parent, 'repo', base, probe)).toEqual({
+      baseRef: 'refs/heads/team/main',
+      ahead: 1,
+      behind: 2
+    })
+    expect(await mobileParentDivergence(parent, 'other', base, probe)).toBeNull()
+    expect(await mobileParentDivergence(parent, 'repo', base, probeFrom(new Set()))).toBeNull()
+    expect(await mobileParentDivergence(undefined, 'repo', base, probe)).toEqual({
+      baseRef: 'team/main',
+      ahead: 9,
+      behind: 0
+    })
+  })
+})
 
 describe('worktree base divergence targets', () => {
   it('skips the primary, bare and remote worktrees and orders worktree pin before repo pin', () => {

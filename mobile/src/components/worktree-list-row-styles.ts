@@ -105,6 +105,9 @@ export const styles = themedStyleSheet(() => ({
     // Why: path takes only leftover space so badges truncate last.
     flex: 1
   },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+  tagChip: { maxWidth: '100%', paddingHorizontal: spacing.sm, paddingVertical: 2 },
+  tagText: { flexShrink: 1, fontSize: 12, color: colors.textPrimary },
   childBadge: {
     flexDirection: 'row',
     alignItems: 'center',

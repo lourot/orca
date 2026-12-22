@@ -1,4 +1,12 @@
-import { useMemo } from 'react'
+import type { MobileGitComparison } from '../../../../../../shared/mobile-project-sections-contract'
+import { formatSourceControlRefLabel } from '../../../right-sidebar/source-control/panel/branch-context-stats'
+import { scheduleRuntimeGraphSync } from '@/runtime/sync-runtime-graph/graph-sync-scheduler'
+import { updateMobileGitSignals } from '@/runtime/sync-runtime-graph/project-section-catalog'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  isRepoOnCatalogHost
+} from '../../../../../../shared/execution-host'
+import { useEffect, useMemo } from 'react'
 import type { Repo } from '../../../../../../shared/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { useProjectUncommittedChanges } from './use-project-uncommitted-changes'
@@ -26,12 +34,60 @@ export function useWorktreeSidebarRepoSignals(args: {
   // Why the full worktree list and not the rows: rows omit everything under a collapsed
   // project, which is precisely the case the dot exists for.
   const { dirtyRepoIds, dirtyWorktreeIds } = useProjectUncommittedChanges(args)
-  const baseDivergenceByWorktreeId = useWorktreeBaseDivergence(args)
+  const { baseDivergenceByWorktreeId, mobileBases } = useWorktreeBaseDivergence(args)
   const upstreamStatusByWorktreeId = useWorktreeUpstreamDivergence(args)
   const upstreamDivergentRepoIds = useMemo(
     () => aggregateUpstreamDivergentRepoIds(args.worktrees, upstreamStatusByWorktreeId),
     [args.worktrees, upstreamStatusByWorktreeId]
   )
+  useEffect(() => {
+    const signals = args.worktrees.flatMap((row) => {
+      const repo = args.repoMap.get(row.repoId)
+      if (
+        !repo ||
+        !isRepoOnCatalogHost(repo) ||
+        row.isArchived ||
+        row.isBare ||
+        (row.hostId && row.hostId !== LOCAL_EXECUTION_HOST_ID)
+      ) {
+        return []
+      }
+      const status = upstreamStatusByWorktreeId.get(row.id)
+      const ahead = !!status?.hasUpstream && status.ahead > 0
+      const dirty = dirtyWorktreeIds.has(row.id)
+      const base = mobileBases.get(row.id)
+      const counts = row.isMainWorktree ? status : base
+      const ref = row.isMainWorktree
+        ? status?.hasUpstream
+          ? status.upstreamName
+          : undefined
+        : base?.baseRef
+      const comparison: MobileGitComparison | undefined =
+        ref && counts && (counts.ahead > 0 || counts.behind > 0)
+          ? {
+              kind: row.isMainWorktree ? 'remote' : 'base',
+              target: formatSourceControlRefLabel(ref),
+              ahead: counts.ahead,
+              behind: counts.behind
+            }
+          : undefined
+      return dirty || ahead || comparison
+        ? [
+            {
+              worktreeId: row.id,
+              instanceId: row.instanceId,
+              repoId: row.repoId,
+              dirty,
+              ahead,
+              comparison
+            }
+          ]
+        : []
+    })
+    if (updateMobileGitSignals(signals)) {
+      scheduleRuntimeGraphSync()
+    }
+  }, [args.worktrees, args.repoMap, dirtyWorktreeIds, upstreamStatusByWorktreeId, mobileBases])
   useProjectActivityPolling()
   return {
     dirtyRepoIds,

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { projectWorktreeParentsFromState } from '../../project-worktree-parents-from-state'
+import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { useAppStore } from '@/store'
 import { getConnectionId } from '@/lib/connection-context'
 import { resolveOwner } from '@/lib/resolve-owner'
@@ -13,6 +15,7 @@ import type { Repo } from '../../../../../../shared/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { WORKTREE_REINTEGRATED_EVENT } from '../../use-worktree-reintegration'
 import {
+  mobileParentDivergence,
   probeFirstResolvingBase,
   selectBaseDivergenceTargets
 } from './worktree-base-divergence-targets'
@@ -28,10 +31,12 @@ export const WORKTREE_BASE_DIVERGENCE_SWEEP_INTERVAL_MS = 60_000
 export function useWorktreeBaseDivergence(args: {
   worktrees: readonly Worktree[]
   repoMap: ReadonlyMap<string, Repo>
-}): ReadonlyMap<string, WorktreeBaseDivergence> {
+}) {
   const { worktrees, repoMap } = args
   const [divergenceByWorktreeId, setDivergenceByWorktreeId] =
     useState<ReadonlyMap<string, WorktreeBaseDivergence>>(EMPTY_DIVERGENCE_MAP)
+
+  const [mobileBases, setMobileBases] = useState(EMPTY_DIVERGENCE_MAP)
 
   // Why refs: the sweep must read the latest rows without reinstalling the poller.
   const inputsRef = useRef({ worktrees, repoMap })
@@ -48,6 +53,8 @@ export function useWorktreeBaseDivergence(args: {
             worktree.id,
             worktree.path,
             worktree.repoId,
+            worktree.branch,
+            worktree.instanceId ?? '',
             worktree.baseRef ?? '',
             repo?.kind ?? '',
             repo?.connectionId ?? '',
@@ -61,6 +68,15 @@ export function useWorktreeBaseDivergence(args: {
 
   const sweep = useCallback(async (signal: AbortSignal): Promise<void> => {
     const state = useAppStore.getState()
+    const parents = projectWorktreeParentsFromState(state)
+    const parentById = new Map<string, Worktree>()
+    for (const row of inputsRef.current.worktrees) {
+      const parent = parents?.get(getWorktreeHostIdentity(row))
+      if (parent && (!row.hostId || row.hostId === LOCAL_EXECUTION_HOST_ID)) {
+        parentById.set(row.id, parent)
+      }
+    }
+    const mobile = new Map<string, WorktreeBaseDivergence>()
     const targets = selectBaseDivergenceTargets({
       worktrees: inputsRef.current.worktrees,
       repoMap: inputsRef.current.repoMap,
@@ -95,19 +111,19 @@ export function useWorktreeBaseDivergence(args: {
             probed.set(target.worktreeId, previous)
           }
         }
+        const probe = async (baseRef: string) => {
+          signal.throwIfAborted()
+          return window.api.git.baseDivergence({
+            worktreePath: target.worktreePath,
+            baseRef,
+            connectionId: getConnectionId(target.worktreeId) ?? undefined
+          })
+        }
         try {
           const divergence = await probeFirstResolvingBase({
             pinnedBaseRefs: target.pinnedBaseRefs,
             resolveDefaultBaseRef: () => resolveDefaultBaseRef(target.repoId),
-            probe: async (baseRef) => {
-              // Why throw, not null: null would walk on to the next base.
-              signal.throwIfAborted()
-              return window.api.git.baseDivergence({
-                worktreePath: target.worktreePath,
-                baseRef,
-                connectionId: getConnectionId(target.worktreeId) ?? undefined
-              })
-            }
+            probe
           })
           if (divergence) {
             probed.set(target.worktreeId, divergence)
@@ -115,12 +131,26 @@ export function useWorktreeBaseDivergence(args: {
         } catch {
           keepPrevious()
         }
+        try {
+          const comparison = await mobileParentDivergence(
+            parentById.get(target.worktreeId),
+            target.repoId,
+            probed.get(target.worktreeId) ?? null,
+            probe
+          )
+          if (comparison) {
+            mobile.set(target.worktreeId, comparison)
+          }
+        } catch {
+          // A failed parent lookup must not relabel the desktop base counts.
+        }
       })
     )
     if (signal.aborted) {
       return
     }
     setDivergenceByWorktreeId(probed)
+    setMobileBases(mobile)
   }, [])
 
   useEffect(() => {
@@ -137,5 +167,5 @@ export function useWorktreeBaseDivergence(args: {
     }
   }, [membershipKey, sweep])
 
-  return divergenceByWorktreeId
+  return { baseDivergenceByWorktreeId: divergenceByWorktreeId, mobileBases }
 }

@@ -64,18 +64,8 @@ const darkColors = {
   // --status-success, --status-warning, --destructive
   statusGreen: '#86efac',
   statusAmber: '#eab308',
-  // Amber as words: the fill colour is under 4.5:1 on white.
-  statusAmberText: '#eab308',
-  // Desktop's --agent-working and its emerald done dot; light steps each down to 3:1 or better on white.
-  agentWorking: '#eab308',
-  agentDone: '#10b981',
-  // Desktop's --agent-question: something waits on the owner (an item that needs you).
-  agentQuestion: '#f97316',
-  // Desktop's --agent-question-text and bg-agent-question/12: the Needs you tag's words and fill.
-  agentQuestionText: '#fdba74',
-  agentQuestionTint: 'rgba(249, 115, 22, 0.12)',
-  // Text on an agentQuestion fill (a count badge): 4.5:1 in both schemes, which white is not.
-  onAgentQuestion: '#0a0a0a',
+  gitBaseText: '#eab308',
+  gitAhead: '#38bdf8',
   statusRed: '#ff6568',
   // Desktop's --destructive-foreground: dark ink on the light-red dark fill.
   onStatusRed: '#450a0a',
@@ -163,13 +153,8 @@ const lightColors: MobilePalette = {
 
   statusGreen: '#147638',
   statusAmber: '#ca8a04',
-  statusAmberText: '#a16207',
-  agentWorking: '#a16207',
-  agentDone: '#147638',
-  agentQuestion: '#ea580c',
-  agentQuestionText: '#c2410c',
-  agentQuestionTint: 'rgba(234, 88, 12, 0.12)',
-  onAgentQuestion: '#0a0a0a',
+  gitBaseText: '#895503',
+  gitAhead: '#007acc',
   statusRed: '#e40014',
   onStatusRed: '#ffffff',
   mergeGreen: '#16a34a',

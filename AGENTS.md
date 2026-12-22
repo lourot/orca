@@ -32,6 +32,8 @@ Mobile Project grouping uses the desktop's host-qualified display parents when a
 
 Mobile workflow dots use the shared sidebar palette, separate from board lane colors and agent activity. Preserve custom overrides and the hollow idle state.
 
+Mobile tag chips follow the shared Tags card property. Git dots reuse local desktop sidebar sweeps, matching worktree owner and instance before project rollup. Only ahead counts light the phone's cyan dot. Keep the colored target and its counts together on mobile, including behind-only comparisons. Use the same-repo parent branch for yellow and the main worktree's upstream for cyan.
+
 Mobile workspace colors come from the owner-qualified catalog and sidebar feed. Keep color filters local to the phone, confirm writes against fresh owner data and restrict mobile folder edits to the color-only method.
 
 The sidebar bell filters the normal workspace tree. Preserve host-qualified activity membership,

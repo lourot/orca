@@ -32,7 +32,24 @@ export type MobileDisplayParent = {
   parentInstance?: string
 }
 
+export type MobileGitComparison = {
+  kind: 'base' | 'remote'
+  target: string
+  ahead: number
+  behind: number
+}
+
+export type MobileGitSignal = {
+  comparison?: MobileGitComparison
+  worktreeId: string
+  instanceId?: string
+  repoId: string
+  dirty: boolean
+  ahead: boolean
+}
+
 export type MobileProjectSectionCatalog = {
+  localGitSignals?: MobileGitSignal[]
   /** Host-qualified display edges. Null means the desktop deliberately shows a root. */
   displayParents?: MobileDisplayParent[]
   /** Every repo the sidebar holds, across hosts, in its header order. */

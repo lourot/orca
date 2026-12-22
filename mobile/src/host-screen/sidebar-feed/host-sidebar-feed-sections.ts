@@ -91,6 +91,7 @@ function drawnRow(
     workspaceKind,
     repo: repoName ?? live?.repo ?? '',
     branch: worktree.branch,
+    tags: worktree.tags ?? live?.tags,
     colorTag: worktree.colorTag === undefined ? live?.colorTag : worktree.colorTag,
     workspaceStatus: worktree.workspaceStatus ?? live?.workspaceStatus,
     displayName: worktree.displayName,
