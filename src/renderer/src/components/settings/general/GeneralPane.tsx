@@ -11,6 +11,7 @@ import {
   GeneralWorkspaceSettingsSection,
   useNestWorkspacesSetting
 } from './GeneralWorkspaceSettingsSection'
+import { useWorkspaceDirSetting } from './RemoteWorkspaceDirectorySetting'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { LOCAL_SETTINGS_HOST_SCOPE } from '../host-scope/settings-host-scope'
 import {
@@ -133,6 +134,7 @@ function GeneralRootSettings({
 }: GeneralPaneProps & { query: string; showNavigation: boolean }): React.JSX.Element {
   const t = useTranslate()
   const nestWorkspaces = useNestWorkspacesSetting(hostScope, settings, updateSettings)
+  const workspaceDir = useWorkspaceDirSetting(hostScope, settings, updateSettings)
   const tabsEntries = getGeneralNavigationSearchEntries()
   const runtimeEntries = getGeneralProjectRuntimeSearchEntries()
   const showRuntime = shouldShowProjectRuntimeSection(wslSupportedPlatform, query, runtimeEntries)
@@ -205,7 +207,9 @@ function GeneralRootSettings({
             <>
               <SettingsNavigationRow
                 title={getGeneralSubPageTitle('folder', t)}
-                description={settings.workspaceDir}
+                description={
+                  workspaceDir.setting.state === 'ready' ? workspaceDir.setting.value : undefined
+                }
                 value={
                   nestWorkspaces.setting.state !== 'ready'
                     ? undefined

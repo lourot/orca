@@ -2,12 +2,17 @@ import * as z from 'zod'
 import type { GlobalSettings } from './global-settings-types'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { HOST_OWNED_INTEGRATIONS, type HostOwnedIntegration } from './host-owned-integrations'
-import type { OrderedAccountProvider } from '../agent-accounts/provider-account-order'
 import {
   ProviderAccountOrderSchema,
   ProviderAccountOrderUpdateSchema
 } from './provider-account-order-schema'
 import { PausedAccountsSchema } from './paused-accounts'
+import type {
+  AutomaticAccountSwitchProvider,
+  AutomaticAccountSwitchFloors,
+  AutomaticAccountSwitchSettings
+} from './automatic-account-switch-types'
+export type * from './automatic-account-switch-types'
 import { DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES } from '../native-chat/settings/native-chat-idle-stop'
 import { NESTED_WORKER_MAX_DEPTH_DEFAULT } from '../orchestration/workers/nested-worker-depth'
 import {
@@ -19,26 +24,6 @@ import {
 /** Where a setting is saved: on the host the Settings picker names, or on the computer showing Settings. */
 export type SettingScope = 'host' | 'this-computer'
 
-export type AutomaticAccountSwitching = boolean
-export type AutomaticAccountSwitchProvider = OrderedAccountProvider | 'antigravity'
-export type AccountCooldowns = Partial<
-  Record<AutomaticAccountSwitchProvider, Record<string, number>>
->
-export type AutomaticAccountSwitchHandledCuts = Partial<
-  Record<AutomaticAccountSwitchProvider, string[]>
->
-export type AutomaticAccountSwitchFloors = Partial<Record<AutomaticAccountSwitchProvider, number>>
-export type AutomaticAccountSwitchSettings = {
-  automaticAccountSwitching?: AutomaticAccountSwitching
-  accountCooldowns?: AccountCooldowns
-  automaticAccountSwitchHandledCuts?: AutomaticAccountSwitchHandledCuts
-  // When a person last picked the host account or turned switching off; earlier quota stops never switch.
-  automaticAccountSwitchFloors?: AutomaticAccountSwitchFloors
-  // Read-only upgrade floor from pre-cooldown settings.json; never written.
-  automaticAccountSwitchHistory?: Partial<
-    Record<AutomaticAccountSwitchProvider, { through?: unknown }>
-  >
-}
 export const AUTOMATIC_ACCOUNT_SWITCH_PROVIDERS = ['claude', 'codex', 'antigravity'] as const
 export const DEFAULT_ACCOUNT_COOLDOWN_MS = 5 * 60 * 60 * 1000
 const MAX_HANDLED_SWITCH_CUTS = 64
@@ -148,6 +133,7 @@ export function nextAutomaticAccountSwitchState(
 const HostOwnedSettingsSchema = z.object({
   branchPrefix: z.enum(['git-username', 'custom', 'none']),
   branchPrefixCustom: z.string(),
+  workspaceDir: z.string(),
   nestWorkspaces: z.boolean(),
   refreshLocalBaseRefOnWorktreeCreate: z.boolean(),
   localBaseRefSuggestionDismissed: z.boolean(),
@@ -191,6 +177,7 @@ export type HostOwnedSettingKey = keyof HostOwnedSettings
 const HOST_OWNED_SETTING_FALLBACKS: HostOwnedSettings = {
   branchPrefix: 'git-username',
   branchPrefixCustom: '',
+  workspaceDir: '',
   nestWorkspaces: true,
   refreshLocalBaseRefOnWorktreeCreate: false,
   localBaseRefSuggestionDismissed: false,

@@ -40,6 +40,7 @@ import {
   buildRuntimeClientSettingsPatch,
   projectHostNotificationSettings,
   projectRuntimeClientSettingsUpdateReply,
+  runtimeClientSettingsUpdateMovesWorktreeRoots,
   type RuntimeClientSettings,
   type RuntimeClientSettingsUpdate,
   type RuntimeHostDisplayLabelOverrides
@@ -191,8 +192,8 @@ export class RuntimeClientSettingsController {
     )
     const settings = this.store.getSettings()
     await getClaudeAgentViewService().reconcile(settings)
-    // Nesting moves the worktree roots the base-directory watcher follows.
-    if (updates.worktreeVisibilityDefaults !== undefined || updates.nestWorkspaces !== undefined) {
+    // Nesting or workspaceDir changes move the worktree roots the base-directory watcher follows.
+    if (runtimeClientSettingsUpdateMovesWorktreeRoots(updates)) {
       this.notifyReposChanged?.()
     }
     const reconcile = settingsUpdateHookReconcile(beforeSettings, settings, updates)
