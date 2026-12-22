@@ -21,6 +21,7 @@ import type { AgentType } from '../../../../../shared/agent-status/contracts/age
 import type { AppState } from '@/store/types'
 import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
 import type { AgentMessageTarget } from './agent-message-target'
+import { eligibleStatusRowClaimsLaunchTab } from './launch-tab-stale-status-dedup'
 
 export type NotesSendAgentTargetState = RunningAgentTargetState &
   Pick<AppState, 'runtimePaneTitlesByTabId'>
@@ -60,7 +61,8 @@ function detectTitleHintPaneEvidence(
 export function deriveNotesSendAgentTargets(
   state: NotesSendAgentTargetState,
   worktreeId: string,
-  chatNames: StructuredChatTabNames
+  chatNames: StructuredChatTabNames,
+  now = Date.now()
 ): NotesSendAgentTarget[] {
   const targets: NotesSendAgentTarget[] = [
     ...deriveRunningAgentSendTargets(state, worktreeId),
@@ -82,7 +84,7 @@ export function deriveNotesSendAgentTargets(
 
     // Launch ownership permits fresh titles to override stale same-pane status; manual hints may only add missing rows.
     if (tab.launchAgent) {
-      mergeLaunchAgentTitleTarget(targets, titleHintTarget)
+      mergeLaunchAgentTitleTarget(targets, titleHintTarget, state, now)
     } else {
       mergeManualAgentTitleTarget(targets, titleHintTarget)
     }
@@ -183,7 +185,9 @@ function mergeManualAgentTitleTarget(
 
 function mergeLaunchAgentTitleTarget(
   targets: NotesSendAgentTarget[],
-  target: NotesSendAgentTarget
+  target: NotesSendAgentTarget,
+  state: NotesSendAgentTargetState,
+  now: number
 ): void {
   const samePaneIndex = targets.findIndex((existing) => existing.paneKey === target.paneKey)
   if (samePaneIndex !== -1) {
@@ -206,10 +210,13 @@ function mergeLaunchAgentTitleTarget(
 
   // Deduplicate fresh/permission rows by tab or an active split shell could create a bogus second target.
   if (
-    targets.some(
-      (existing) =>
+    targets.some((existing) => {
+      const entry = state.agentStatusByPaneKey[existing.paneKey]
+      return (
         existing.tabId === target.tabId &&
-        (existing.status === 'eligible' || refusesForAgentState(existing))
+        ((existing.status === 'eligible' &&
+          eligibleStatusRowClaimsLaunchTab(state, existing.paneKey, now)) ||
+          refusesForAgentState(existing))
     )
   ) {
     return

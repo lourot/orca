@@ -149,7 +149,9 @@ Quickly split tasks into isolated environments, so multiple agents can work side
 
 Click any element in Orca's browser to copy its HTML, styles, and selector, then paste it into your agent's chat.
 
-[Docs →](https://orca.dev/docs/browser/design-mode)
+Idle agents with attached terminals remain selectable after their activity status expires. Orca verifies the agent before sending and keeps your notes if delivery fails.
+
+[Docs →](https://www.onorca.dev/docs/browser/design-mode)
 
 </td>
 <td width="50%">
