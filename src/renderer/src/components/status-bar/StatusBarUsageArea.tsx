@@ -25,7 +25,6 @@ import { UsageOverflowChip } from './usage/usage-overflow-chip'
 import { getUsageChipDescription } from './usage/UsageErrorAlert'
 import {
   USAGE_ROW_LEVELS,
-  chooseUsageRowLayout,
   type UsageChipFacts,
   type UsageRowLayout
 } from './composition/status-bar-usage-collapse'
@@ -33,6 +32,11 @@ import { useUsageRowWidths } from './composition/use-usage-row-widths'
 import { UsageUnitLabel, usageChipShowsPercentage } from './usage/usage-unit-label'
 import type { useStatusBarController } from './composition/use-status-bar-controller'
 import { isOwnerNotSetUpPlaceholder } from './usage/owner-usage-rate-limits'
+import {
+  OpenCodeMonthlyCostMeasure,
+  OpenCodeMonthlyCostSegment
+} from './usage/OpenCodeMonthlyCostSegment'
+import { chooseUsageRowLayoutWithMonthlyCost } from './composition/usage-row-monthly-cost-fit'
 
 type StatusBarController = NonNullable<ReturnType<typeof useStatusBarController>>
 
@@ -80,7 +84,7 @@ export function StatusBarUsageArea({
     ]
   }))
   const usageLayout: UsageRowLayout = usageWidths
-    ? chooseUsageRowLayout(usageWidths, chipFacts)
+    ? chooseUsageRowLayoutWithMonthlyCost(usageWidths, chipFacts)
     : { level: 0, collapsed: [] }
   const usageMode = levelMode(usageLayout.level)
   const usageCompact = USAGE_ROW_LEVELS[usageLayout.level]?.compact ?? false
@@ -318,6 +322,13 @@ export function StatusBarUsageArea({
               display={usagePercentageDisplay}
             />
           </span>
+          {openCodeMonthlyCost ? (
+            <OpenCodeMonthlyCostMeasure
+              usage={openCodeMonthlyCost}
+              display={usagePercentageDisplay}
+              levelMode={levelMode}
+            />
+          ) : null}
         </div>
       ) : null}
     </div>

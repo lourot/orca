@@ -11,6 +11,14 @@ The shadcn-style wrappers in `src/renderer/src/components/ui/` follow a consiste
 - Use `class-variance-authority` (CVA) for variants when there are multiple.
 - Most wrap a Radix UI primitive. Exceptions are `command` (wraps `cmdk`), `sonner` (wraps `sonner`), and the visual-only wrappers (`badge`, `button-group`, `card`, `input`), which apply tokens and Tailwind utilities directly. Never reimplement headless behavior; extend the existing wrapper.
 
+## Progress (`progress.tsx`)
+
+The default variant keeps the primary track and indicator. Consumption meters
+use `usage` for a muted fill, `usage-warning` for the theme's warning colour,
+or `usage-urgent` for its destructive colour. Choose urgency from consumed
+capacity even when the displayed value is remaining capacity. Size the primitive
+at the call site; its variants own the track, fill and rounding.
+
 ## Buttons (`button.tsx`)
 
 Variants in priority order:
