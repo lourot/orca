@@ -9,6 +9,7 @@ import {
 } from './hydrate-shell-path'
 import { shellProbeDetached } from './shell-path-probe'
 import { bindShellProbeLifetime } from './shell-probe-lifetime'
+import { stripManagedAgentCredentials } from '../agent-credentials/agent-credential-launch-env'
 
 const START_MARKER = '__ORCA_LOGIN_SHELL_ENV_START__'
 const END_MARKER = '__ORCA_LOGIN_SHELL_ENV_END__'
@@ -205,6 +206,7 @@ export function captureLoginShellEnvironment(
     options.shellOverride !== undefined ? options.shellOverride : resolveProfileLoadingShell()
   const fallback = options.shellOverride === undefined ? resolveProfileLoadingFallbackShell() : null
   const env = processEnvironment(options.env)
+  stripManagedAgentCredentials(env)
   const fellBack: LoginShellEnvironmentCapture = { status: 'fallback', env }
   // process.env PATH already holds the profile's entries (hydrateShellPath); rerunning rc files on it doubles them.
   const fromLaunchPath = options.env === undefined && process.platform !== 'win32'
@@ -227,14 +229,12 @@ export function captureLoginShellEnvironment(
         spawnShellAndReadEnvironment(probeShell, probeEnv, options.timeoutMs))
     const capture = spawner(shell, probeEnv)
       .then(async (environment): Promise<LoginShellEnvironmentCapture> => {
-        const captured = environment ?? (fallback ? await spawner(fallback, probeEnv) : null)
-        if (!captured) {
-          return fellBack
+        const captured = environment ?? (fallback ? await spawner(fallback, env) : null)
+        if (captured) {
+          // A user rc file may still export them; only a launch's own repository binding may set them.
+          stripManagedAgentCredentials(captured)
         }
-        return {
-          status: 'captured',
-          env: fromLaunchPath ? keepOrcaPathEntries(captured, env) : captured
-        }
+        return captured ? { status: 'captured', env: captured } : fellBack
       })
       .catch(() => fellBack)
     entry.running = { capture, startedAt }

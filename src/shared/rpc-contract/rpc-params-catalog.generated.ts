@@ -145,6 +145,7 @@ import {
   AgentShowParams,
   AgentWaitParams
 } from './agent-conversation-params'
+import { AgentCredentialBindingRequestParams } from './agent-credential-params'
 import { AgentLaunch, AgentLaunchReplay } from './agent-launch/agent-launch-params'
 import { AgentLaunchSettingsMutation } from './agent-launch/agent-launch-settings-params'
 import {
@@ -1149,6 +1150,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentCliUpdate.check': AgentCliUpdateCheckParams,
   'agentCliUpdate.run': AgentCliUpdateRunParams,
   'agentCliUpdate.subscribe': null,
+  'agentCredentials.requestBinding': AgentCredentialBindingRequestParams,
+  'agentCredentials.show': null,
   'agentHooks.prepareCodexForWslPane': PrepareCodexForWslPaneParams,
   'agentMessageLog.latest': null,
   'agentMessageLog.list': null,

@@ -120,6 +120,7 @@ export const AGENT_PERMISSIONS_SECTION_ID = 'agents-permissions'
 const AGENT_WORKSPACE_TRUST_SEARCH_ENTRY_ID = 'agent-workspace-trust'
 const AGENT_RUNTIME_SEARCH_ENTRY_ID = 'agent-runtime'
 const CODEX_TERMINAL_SERVER_ISOLATION_SEARCH_ENTRY_ID = 'codex-terminal-server-isolation'
+const AGENT_CREDENTIALS_SEARCH_ENTRY_ID = 'agent-credentials'
 
 const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
   {
@@ -271,6 +272,20 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.agents.search.checks', 'checks')
     ]
   },
+  {
+    title: translate('components.AgentCredentialsSettings.title', 'Agent credentials'),
+    id: AGENT_CREDENTIALS_SEARCH_ENTRY_ID,
+    description: translate(
+      'components.AgentCredentialsSettings.description',
+      'Credential profiles Orca gives agents by project, such as gateway tokens.'
+    ),
+    keywords: searchKeywords([
+      { key: 'components.AgentCredentialsSettings.keywordMcp', fallback: 'mcp', englishOnly: true },
+      { key: 'components.AgentCredentialsSettings.keywordCredentials', fallback: 'credentials' },
+      { key: 'components.AgentCredentialsSettings.keywordToken', fallback: 'token' },
+      { key: 'components.AgentCredentialsSettings.keywordGateway', fallback: 'gateway' }
+    ])
+  },
   ...getAgentCacheTimerSearchEntries()
 ])
 
@@ -297,7 +312,9 @@ export function getAgentsPaneSearchEntries({
     hiddenIds.add(AGENT_RUNTIME_SEARCH_ENTRY_ID)
   }
   if (!includeAgentWorkspaceTrust) {
+    // Both edit desktop-owned files that a paired web client cannot reach.
     hiddenIds.add(AGENT_WORKSPACE_TRUST_SEARCH_ENTRY_ID)
+    hiddenIds.add(AGENT_CREDENTIALS_SEARCH_ENTRY_ID)
   }
   if (!includeCodexTerminalServerIsolation) {
     hiddenIds.add(CODEX_TERMINAL_SERVER_ISOLATION_SEARCH_ENTRY_ID)

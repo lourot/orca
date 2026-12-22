@@ -295,6 +295,10 @@ export function updateAutomationRun(
     terminalPtyId: Object.hasOwn(result, 'terminalPtyId')
       ? normalizeAutomationRunTerminalPtyId(result.terminalPtyId)
       : normalizeAutomationRunTerminalPtyId(current.terminalPtyId),
+    ...(typeof result.credentialStamp === 'string' &&
+    /^[\w:.-]{1,200}$/.test(result.credentialStamp)
+      ? { credentialStamp: result.credentialStamp }
+      : {}),
     outputSnapshot: Object.hasOwn(result, 'outputSnapshot')
       ? normalizeAutomationRunOutputSnapshot(result.outputSnapshot)
       : normalizeAutomationRunOutputSnapshot(current.outputSnapshot),

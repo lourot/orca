@@ -24286,6 +24286,56 @@
         "nameHint": "Orca uses this name for the workspace and its Git branch. Leave blank for an automatic name.",
         "nameRetry": "Try a different fork name, or clear the field to use automatic naming."
       }
+    },
+    "AgentCredentialsSettings": {
+      "addProfile": "Add profile",
+      "addVariable": "Add variable",
+      "agent": "Agent",
+      "approveAll": "Approve all",
+      "boundProjects": "Used by {{n}} projects. Choose a project’s profile in its project settings.",
+      "clear": "Clear",
+      "description": "Credential profiles Orca gives agents by project, such as gateway tokens.",
+      "descriptionLabel": "Description",
+      "keywordCredentials": "credentials",
+      "keywordGateway": "gateway",
+      "keywordMcp": "mcp",
+      "keywordToken": "token",
+      "longDescription": "Orca deletes these variables from every terminal and chat, then sets them only for local projects bound to a profile. With no variables, nothing changes. Changes apply to agent sessions started afterwards.",
+      "needsApproval": "These bindings were not signed on this machine (a restore, or an edit outside Orca). No agent gets credentials until you approve exactly what is listed here.",
+      "newProfile": "New profile name",
+      "notSet": "not set",
+      "profileDescription": "What this profile can reach",
+      "profileName": "Profile name",
+      "removeProfile": "Remove",
+      "removeVariable": "Remove variable",
+      "replace": "Replace",
+      "reset": "Reset stored credentials",
+      "save": "Save",
+      "saveVariables": "Save variables",
+      "set": "set",
+      "setValue": "Set",
+      "sharedService": "private server only",
+      "sharedServiceHint": "Each variable belongs to one agent. OpenCode shares one background server between clients, so its variables are set only on OpenCode launched from Orca with its own server, never in a plain terminal or chat.",
+      "title": "Agent credentials",
+      "unavailable": "Protected secret storage is unavailable on this machine, so no agent gets credentials.",
+      "unparseable": "The bindings file cannot be read. Approving starts again with no variables, profiles or project bindings.",
+      "unreadable": "Stored credentials cannot be read on this machine (for example after a restore). Reset them, then enter the values again.",
+      "variableName": "Variable name",
+      "variables": "Managed variables"
+    },
+    "RepositoryAgentCredentialsSection": {
+      "description": "The credential profile Orca gives agents started in this project.",
+      "keywordCredentials": "credentials",
+      "keywordGateway": "gateway",
+      "keywordMcp": "mcp",
+      "keywordToken": "token",
+      "newSessions": "Applies to agent sessions started after the change.",
+      "noAccess": "No credentials",
+      "none": "Agents started here get no credentials.",
+      "notAvailable": "Not available for folders and remote hosts: agents there get no credentials.",
+      "notReady": "Agent credentials need attention in Settings → Agent credentials; agents here get none until then.",
+      "sets": "Sets:",
+      "title": "Agent credentials"
     }
   },
   "dashboardPopout": {
@@ -31328,5 +31378,411 @@
     "saving": "Saving...",
     "send": "Send notes",
     "workspaceGone": "The workspace is gone."
+  },
+  "renderer": {
+    "lib": {
+      "filePreview": {
+        "remoteFileUnsupported": "Open in Orca Browser is only available for local files.",
+        "twinFileUnsupported": "This project is on more than one host, so Orca cannot tell which copy to open."
+      }
+    }
+  },
+  "nestedImport": {
+    "error": {
+      "notInScan": "Repository was not found in the nested repository scan result",
+      "notGitRepository": "Not a valid Git repository",
+      "importFailed": "Repository could not be imported"
+    }
+  },
+  "usage": {
+    "failure": {
+      "unavailable": "Usage is unavailable. Try Refresh to reconnect.",
+      "setting": "The tracking change could not be confirmed. Try changing it again.",
+      "refresh": "The previous Refresh could not be completed. Try Refresh again.",
+      "read": "Usage could not be loaded. Try Refresh again.",
+      "retry": "Refresh"
+    }
+  },
+  "crashReport": {
+    "freeze": {
+      "attachmentsOmitted": "The saved freeze report and diagnostic logs were not attached: {{value0}}",
+      "description": "Send the saved freeze report to help us understand what happened.",
+      "notSent": "Freeze report wasn't sent",
+      "notes": "Optional: what were you doing before Orca froze?",
+      "sent": "Freeze report sent.",
+      "sentWithoutAttachments": "Details sent without the saved freeze report or diagnostic logs",
+      "summary": "Orca stopped responding",
+      "title": "Report a freeze",
+      "uncheckAttachments": "Uncheck \"Include the saved freeze report and recent logs (redacted)\" and try again, or copy the details.",
+      "includeRedacted": "Include the saved freeze report and recent logs (redacted)"
+    },
+    "includeRecentLogsRedacted": "Include recent logs (redacted)",
+    "details": "Details",
+    "copyDetails": "Copy details",
+    "dontSend": "Don’t send",
+    "sending": "Sending…",
+    "sendReport": "Send report"
+  },
+  "tabBar": {
+    "createRow": {
+      "label": "New tab actions. Left and Right choose; the last one customizes this row.",
+      "shownLabel": "In the + menu",
+      "hiddenHint": "Hidden items still open from search and their shortcuts.",
+      "reset": "Reset Order",
+      "allShortcuts": "All Keyboard Shortcuts…",
+      "hiddenLabel": "Hidden",
+      "hiddenEmpty": "Drag items here to hide them",
+      "locked": "Always shown",
+      "hide": "Hide",
+      "show": "Show",
+      "customize": "Customize",
+      "featureOff": "Off",
+      "turnOn": "Turned off. Show it to turn it back on.",
+      "moreOptions": "More options"
+    }
+  },
+  "emulatorPane": {
+    "tabIntro": {
+      "hiddenFromMenu": "Mobile Emulator removed from the + menu",
+      "hiddenFromMenuHint": "Bring it back from the gear at the end of the icon row.",
+      "undoHide": "Undo",
+      "saveFailed": "Could not update the + menu."
+    }
+  },
+  "languages": {
+    "search": "Search languages",
+    "searchPlaceholder": "Search languages",
+    "pluginsDisabled": "Community translations need plugins turned on.",
+    "community": "Community translations",
+    "loadingPacks": "Looking for community translations…",
+    "catalogFailed": "Couldn’t load community translations.",
+    "noPacks": "No community translations yet.",
+    "refresh": "Check for new translations",
+    "noMatches": "No languages match “{{query}}”.",
+    "managePacks": "Browse in Plugins",
+    "builtIn": "Built in",
+    "coverage": "{{percent}}% translated",
+    "installing": "Installing…",
+    "changing": "Changing…",
+    "current": "Current",
+    "incomplete": "Incomplete",
+    "description": "Built-in languages and community translations. Untranslated text stays in English.",
+    "continue": "Continue",
+    "done": "Done",
+    "requestRecorded": "Language request recorded.",
+    "nowUsing": "Now using {{language}}",
+    "switchBack": "Switch back",
+    "changeFailed": "Could not change language. Try again.",
+    "installedUnavailable": "Installed, but this translation can’t load yet.",
+    "installedSwitchFailed": "Installed, but couldn’t switch language. Try again from Settings → Language.",
+    "suggestionClose": "Close",
+    "moreLanguages": "More languages…",
+    "retry": "Retry",
+    "request": "Request a language",
+    "byPublisher": "by {{publisher}}",
+    "deviceTag": "your device",
+    "get": "Get",
+    "didNotLoad": "Didn’t load",
+    "requestQuery": "Request “{{query}}”",
+    "requestPlaceholder": "e.g. Polski, Tiếng Việt",
+    "requestDescription": "Tell us which language to add. Anyone can also publish a community translation.",
+    "turnOnPlugins": "Turn on in Plugins",
+    "languageDidNotLoad": "{{language}} didn’t load.",
+    "yourLanguage": "Your language",
+    "offerSentence": "Orca is available in {{language}} as a community translation.",
+    "offerInstall": "Install <lang>{{language}}</lang>…",
+    "offerUse": "Use <lang>{{language}}</lang>",
+    "offerInstalling": "Installing <lang>{{language}}</lang>…",
+    "offerSwitching": "Switching to <lang>{{language}}</lang>…",
+    "pluginsDisabledCount_one": "{{count}} community translation needs plugins turned on.",
+    "pluginsDisabledCount_other": "{{count}} community translations need plugins turned on.",
+    "preparing": "Preparing…",
+    "offerConfirming": "Waiting for confirmation…",
+    "offerRetry": "Try again",
+    "suggestionTitle": "Orca in <lang>{{language}}</lang>",
+    "systemResolved": "{{system}} ({{language}})",
+    "suggestionInstall": "Install",
+    "suggestionUse": "Use",
+    "browseOnline": "Browse",
+    "browseOnlineLabel": "Browse community translations on orca.dev (opens in your browser)"
+  },
+  "agentCliUpdate": {
+    "updating": "Updating…",
+    "tryAgain": "Try again",
+    "update": "Update",
+    "versions": "{{installed}} → {{latest}}",
+    "modelRequiresClaude": "Requires Claude Code CLI {{version}}",
+    "modelRequiresCodex": "Requires Codex CLI {{version}}",
+    "modelRequires": "Requires {{product}} {{version}}",
+    "claudeProduct": "Claude Code",
+    "codexProduct": "Codex CLI",
+    "grokProduct": "Grok Build",
+    "opencodeProduct": "OpenCode",
+    "opencode2Product": "OpenCode 2",
+    "ompProduct": "OMP",
+    "copilotProduct": "GitHub Copilot CLI",
+    "copilotShortProduct": "Copilot CLI",
+    "kimiProduct": "Kimi Code",
+    "cursorProduct": "Cursor CLI",
+    "hermesProduct": "Hermes Agent",
+    "gooseProduct": "Goose CLI",
+    "auggieProduct": "Auggie",
+    "kiloProduct": "Kilo CLI",
+    "mimoCodeProduct": "MiMo Code",
+    "qwenCodeProduct": "Qwen Code",
+    "devinProduct": "Devin CLI",
+    "codebuddyProduct": "CodeBuddy Code",
+    "antigravityProduct": "Antigravity CLI",
+    "dshProduct": "DeepSeek Harness",
+    "commandCopied": "Command copied",
+    "commandNotCopied": "Could not copy the command",
+    "copyCommand": "Copy",
+    "manualHint": "Run in a terminal:",
+    "noOutput": "The command printed nothing.",
+    "updateAll": "Update all",
+    "thisComputer": "This computer",
+    "statusUpdating": "Updating CLIs",
+    "statusCount_one": "{{count}} CLI update",
+    "statusCount_other": "{{count}} CLI updates",
+    "failedButton": "Update failed",
+    "failedChip": "update failed",
+    "failedChipLabel": "Update failed: view error",
+    "failedChipTooltip": "Update failed. Click to see details.",
+    "failedTitle": "Couldn't update {{product}}",
+    "failedDescription": "Orca ran <code>{{command}}</code> on <strong>{{host}}</strong> to update your {{product}} from <strong>{{installedVersion}}</strong> to <strong>{{latestVersion}}</strong>, and it failed.",
+    "failedDescriptionNoCommand": "Orca couldn't update your {{product}} on <strong>{{host}}</strong>.",
+    "cardLabel": "Agent CLI updates",
+    "cardLater": "Later",
+    "toastUpdating_one": "Updating {{current}} of {{count}} CLI",
+    "toastUpdating_other": "Updating {{current}} of {{count}} CLIs",
+    "toastDone_one": "{{count}} CLI updated",
+    "toastDone_other": "{{count}} CLIs updated",
+    "hideList": "Hide list",
+    "showList": "Show list",
+    "toastUpdate": "Update {{total}}",
+    "toastRetry": "Retry {{failed}}",
+    "copied": "Copied",
+    "manualSection": "Manual",
+    "toastFailedCount_one": "{{count}} update failed",
+    "toastFailedCount_other": "{{count}} updates failed",
+    "toastClose": "Close",
+    "queued": "Queued",
+    "sectionHeading": "CLIs",
+    "failedStatus": "Failed",
+    "cliOnHost": "{{cli}} on {{host}}",
+    "unreadAfterUpdate": "Orca could not read the version of {{location}} after the update.",
+    "readsVersion": "Orca reads {{agent}} {{version}} from {{location}}.",
+    "readsBehindLatest": "Orca reads {{agent}} {{version}} from {{location}}; the latest release is {{latest}}.",
+    "openInstructions": "Open update instructions",
+    "open": "Open",
+    "updateInstructions": "Update instructions:"
+  },
+  "backgroundWorkerPaused": {
+    "title": "Some background work paused after crashing repeatedly",
+    "description": "Claude chat recovery is off until you retry. Copy, rewind and Space scans resume when you start them again.",
+    "retry": "Retry"
+  },
+  "perfNotices": {
+    "hiddenTabs": {
+      "title": "Save memory from inactive tabs",
+      "description_one": "You have {{count}} tab you haven't viewed in over {{hours}} hours. Turn on Memory Saver to free up its memory.",
+      "description_other": "You have {{count}} tabs you haven't viewed in over {{hours}} hours. Turn on Memory Saver to free up their memory.",
+      "descriptionOneHour_one": "You have {{count}} tab you haven't viewed in over an hour. Turn on Memory Saver to free up its memory.",
+      "descriptionOneHour_other": "You have {{count}} tabs you haven't viewed in over an hour. Turn on Memory Saver to free up their memory.",
+      "turnOnMemorySaver": "Turn on Memory Saver"
+    },
+    "disk": {
+      "title": "Your disk is almost full",
+      "description": "Find workspaces you no longer need in Settings > Workspace Cleanup.",
+      "reviewOld": "Review old workspaces"
+    },
+    "dontShowAgain": "Don't show again"
+  },
+  "ui": {
+    "monthCalendar": {
+      "previous": "Previous month",
+      "next": "Next month"
+    }
+  },
+  "appRail": {
+    "navigationLabel": "App navigation",
+    "toolsLabel": "App tools",
+    "workspaces": "Workspaces",
+    "more": "More",
+    "customize": "Customize",
+    "pageRegion": "Page",
+    "account": "Account",
+    "signIn": "Sign in",
+    "activity": "Activity",
+    "activityNew": "New activity",
+    "autoHide": "Auto-hide rail",
+    "keepOpen": "Keep rail open",
+    "hide": "Hide rail"
+  },
+  "chats": {
+    "delete": {
+      "updateHost": "Update {{host}} to delete chats",
+      "failed": "Couldn't delete the chat",
+      "undone": "This can't be undone.",
+      "title": "Delete this chat?",
+      "descriptionHost": "Removes this chat from {{host}}. This can't be undone.",
+      "action": "Delete",
+      "groupRoom": "A group room's chat can't be deleted",
+      "workerOwed": "An orchestration still waits on this chat",
+      "home": "A managed agent's Home Chat can't be deleted"
+    }
+  },
+  "activityBar": {
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "hide": "Hide",
+    "show": "Show {{name}}",
+    "dragStart": "Picked up {{name}}",
+    "dragOver": "{{name}} over {{target}}",
+    "dragEnd": "Dropped {{name}}",
+    "dragCancel": "Cancelled moving {{name}}",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "reset": "Reset tab order"
+  },
+  "mcpServers": {
+    "paste": {
+      "badCommand": "Put the values themselves in the mcp add command: Orca can’t fill in $VARIABLES or other shell expressions.",
+      "unsupported": "Orca can’t add this server as written: it uses SSE, its own OAuth client, or a value read from the environment.",
+      "badAddCommand": "Check the mcp add command: a name and a URL or command.",
+      "badJson": "Check the pasted JSON: it doesn’t parse.",
+      "none": "Orca found no server it can add. SSE servers, servers with their own OAuth client or tool filters, and values read from the environment (${VAR}) aren’t supported."
+    }
+  },
+  "activityInbox": {
+    "accessRequest": "{{name}} asked for access",
+    "accessContext": "Access request · {{source}}",
+    "caughtUp": "You’re all caught up",
+    "caughtUpDetail": "Agents waiting on you, bots with tasks for you and finished work show up here. Running agents stay on their workspace cards.",
+    "itemNeedsYou": "Needs you",
+    "itemNoLongerNeedsYou": "No longer needs you",
+    "accessContextExpires": "Access request · {{source}} · Expires in {{left}}",
+    "toDo": "To do",
+    "openInBotMacHint": "Open in bot (⌘-click)",
+    "openInBotOtherHint": "Open in bot (Ctrl-click)",
+    "openInBot": "Open in bot",
+    "showRead": "Show read activity",
+    "select": "Select",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "clear": "Clear",
+    "selectRows": "Select rows",
+    "selectMenu": "Select by",
+    "pickAll": "All",
+    "pickNone": "None",
+    "pickRead": "Read",
+    "pickUnread": "Unread",
+    "pickedCount": "{{count}} selected",
+    "unreads": "Unreads",
+    "rowUnread": "Unread",
+    "rowRead": "Read",
+    "noMatchingActivity": "No matching activity",
+    "clearFilters": "Clear filters",
+    "statusAll": "All",
+    "statusAttention": "Needs you",
+    "statusDone": "Done",
+    "statusFailed": "Failed",
+    "filterByStatus": "Filter by status",
+    "statusAllFull": "All statuses",
+    "search": "Search activity",
+    "searchPlaceholder": "Filter activity…",
+    "clearSearch": "Clear search",
+    "filterByStatusActive": "Filter: {{status}}",
+    "rowCount_one": "{{count}} item",
+    "rowCount_other": "{{count}} items"
+  },
+  "orchestration": {
+    "progressNote": {
+      "earlierSuffix": "(earlier note)",
+      "fromSuffix": "(note from {{clock}})"
+    }
+  },
+  "statusBar": {
+    "attention": {
+      "agents": "Agents",
+      "updates": "Updates",
+      "resume": "Resume",
+      "resumeAll": "Resume all",
+      "retry": "Retry",
+      "open": "Open",
+      "orca": "Orca",
+      "servers": "Servers",
+      "skills": "Skills",
+      "wslHosts": "WSL hosts",
+      "wslUpdatesDeferred_one": "{{count}} update deferred",
+      "wslUpdatesDeferred_other": "{{count}} updates deferred",
+      "wslUpdatesDeferredTooltip": "Open WSL hosts to see why and update",
+      "resumingProgress": "Resuming {{done}}/{{total}}",
+      "updatesCount_one": "{{count}} update",
+      "updatesCount_other": "{{count}} updates",
+      "ariaWithMore": "{{headline}}, more waiting",
+      "popoverLabel": "Agents and updates",
+      "actionFor": "{{action}}, {{name}}",
+      "toCheck_one": "{{count}} to check",
+      "toCheck_other": "{{count}} to check",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed",
+      "resumed_one": "{{count}} resumed",
+      "resumed_other": "{{count}} resumed",
+      "showAgents": "Show agents",
+      "updatesNeedAttention_one": "{{count}} update needs attention",
+      "updatesNeedAttention_other": "{{count}} updates need attention",
+      "updatesWithAttention": "{{updates}}, {{attention}}",
+      "needAttention_one": "{{count}} needs attention",
+      "needAttention_other": "{{count}} need attention",
+      "busy": "Busy",
+      "busyOn": "Busy: {{names}}"
+    }
+  },
+  "files": {
+    "changedFile": {
+      "openInOrcaBrowserToSide": "Open in Orca Browser to the Side",
+      "openMarkdownPreviewToSide": "Open Markdown Preview to the Side"
+    }
+  },
+  "workspaceCleanup": {
+    "removal": {
+      "gitUnconfirmed": "Couldn't check with Git, so cleanup didn't finish",
+      "replacementCheckoutKept": "A new checkout now uses this folder, so it was kept"
+    }
+  },
+  "hosts": {
+    "relayedWsl": {
+      "label": "{{distro}} on {{machine}}",
+      "needsUpdate": "Update Orca on {{distro}} to open its projects here"
+    }
+  },
+  "shell": {
+    "uncConfirm": {
+      "title": "Open file on network share \\\\{{host}}?",
+      "detail": "Windows may send your sign-in credentials to {{host}}. Only continue if you trust this server.",
+      "open": "Open",
+      "alwaysAllow": "Always allow {{host}}",
+      "cancel": "Cancel"
+    }
+  },
+  "agentsSidebarIntro": {
+    "migrated": {
+      "title": "Agents are easier to find",
+      "description": "Your Agents view is now a dedicated sidebar tab. Your activity and filters are preserved.",
+      "dismiss": "Got it"
+    }
+  },
+  "ownerApproval": {
+    "cancel": "Cancel"
+  },
+  "agentCredentials": {
+    "bindingRequest": {
+      "noProfile": "none",
+      "message": "An agent asks to change agent credentials",
+      "detail": "{{repo}}: {{from}} → {{to}}. Agents in this project get the new profile's values from their next launch.",
+      "confirm": "Change",
+      "touchIdReason": "change agent credentials for {{repo}}"
+    }
   }
 }

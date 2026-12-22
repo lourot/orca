@@ -17,9 +17,7 @@ import {
   getRepositoryGitWorktreeSearchMetadata
 } from './worktrees/repository-git-worktree-search-entries'
 import { getRepositoryFormatterSearchEntry } from './RepositoryFormatterSection'
-import { getRepositoryAgentTrustSearchEntry } from './RepositoryAgentTrustSection'
-import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfileSection'
-import { getRepositoryWorkspaceCleanupSearchEntry } from './workspace-cleanup/repository-workspace-cleanup-search'
+import { getRepositoryAgentSearchEntries } from './repository-agent-search-entries'
 
 type RepositoryPaneSearchOptions = {
   isLocalWindowsProject?: boolean
@@ -207,8 +205,7 @@ function getRepositorySearchParts(
         }
   const { removeProject, sidebarVisibility } = getRepositoryPresenceSearchEntries(repo, t)
   return {
-    agentTrust: getRepositoryAgentTrustSearchEntry(),
-    browserProfile: getRepositoryBrowserProfileSearchEntry(t),
+    agentSections: getRepositoryAgentSearchEntries(t),
     jira,
     displayName,
     icon,
@@ -231,8 +228,7 @@ export function getRepositoryPaneSearchEntries(
   const parts = getRepositorySearchParts(repo, options, t)
   const entries = [
     getRepositoryFormatterSearchEntry(t),
-    parts.agentTrust,
-    parts.browserProfile,
+    ...parts.agentSections,
     parts.jira,
     parts.displayName,
     parts.icon
@@ -270,13 +266,7 @@ export function getRepositoryPaneSearchMetadata(
 ) {
   const parts = getRepositorySearchParts(repo, options, t)
   const worktrees = isFolderRepo(repo) ? undefined : getRepositoryGitWorktreeSearchMetadata(repo, t)
-  const identity = [
-    parts.agentTrust,
-    parts.browserProfile,
-    parts.jira,
-    parts.displayName,
-    parts.icon
-  ]
+  const identity = [...parts.agentSections, parts.jira, parts.displayName, parts.icon]
   if (parts.github) {
     identity.push(parts.github)
   }

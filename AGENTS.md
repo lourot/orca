@@ -216,6 +216,8 @@ Native Codex account login seeds shared skills first. Repair only empty or marke
 
 Codex non-blocking questions keep terminal agents waiting for input while work continues. Preserve question tracking, host-routed skip inference and terminal-backed Chat card deduplication; see [Codex questions](docs/site/content/docs/agents/codex.mdx).
 
+Agent credential profiles fail closed: every launch deletes the managed variables and sets a profile's values only for local, signed, bound git-project worktrees. Keep editing window-only; the CLI may list bindings and request a binding change that applies only after owner confirmation in the window. Keep shared-service variables on private OpenCode launches; see [agent credential profiles](docs/readme/agent-credential-profiles.md).
+
 ## Resuming vs. Forking an Agent Session
 
 A wake, a cold restore and an Agent Session History resume all reuse the provider's session id; a session fork must mint a new one. Two panes resuming the same Claude id append to one transcript, because the dedupe guard is worktree-scoped. Before touching either argv builder in `src/shared/agent-session-resume.ts`, or adding a second forkable agent, read [`docs/reference/agent-session-fork-argv.md`](./docs/reference/agent-session-fork-argv.md).

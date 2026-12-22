@@ -2620,10 +2620,17 @@
     }
   },
   "components": {
-    "RepositoryBrowserProfileSection": {
-      "keywordCookies": "cookies",
-      "keywordProfile": "browser profile",
-      "keywordSignIn": "sign in"
+    "AgentCredentialsSettings": {
+      "keywordCredentials": "credentials",
+      "keywordGateway": "gateway",
+      "keywordMcp": "mcp",
+      "keywordToken": "token"
+    },
+    "RepositoryAgentCredentialsSection": {
+      "keywordCredentials": "credentials",
+      "keywordGateway": "gateway",
+      "keywordMcp": "mcp",
+      "keywordToken": "token"
     },
     "native-chat": {
       "agentMessage": {

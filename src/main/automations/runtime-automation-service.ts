@@ -10,6 +10,7 @@ import {
   isTuiAgent,
   TUI_AGENT_CONFIG
 } from '../../shared/agent-launch/catalog/tui-agent-config'
+import { launchAutomationTerminalAgent, runOwnHandle } from './automation-terminal-launch-scope'
 import {
   AGENT_HOOKS_REVIEW_BLOCKED_ERROR,
   createRuntimeAutomationRunTerminalObserver

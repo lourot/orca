@@ -28,7 +28,8 @@ import { probeOpenCodeLaunchCapabilities } from './model-launch/opencode-launch-
 import { reserveOpenCodeStartupPrompt } from './startup-prompts/opencode-startup-prompt-owner'
 import { installOpenCodeStartupPromptForLaunch } from './startup-prompts/opencode-startup-prompt-installer'
 import { needsOpenCodePrivateServer, withOpenCodeStandaloneServer } from './opencode-private-server'
-import { applyOpenCodeRootModelOverlay } from './model-launch/opencode-root-model-launch'
+import { applyOpenCodeRootModelOverlay } from './opencode-root-model-launch'
+import { hasSharedServiceAgentCredential } from '../agent-credentials/agent-credential-launch-env'
 
 export async function prepareOpenCodePtyLaunch(options: {
   command: string | undefined
@@ -149,9 +150,13 @@ export async function prepareOpenCodePtyLaunch(options: {
       cwd: options.cwd,
       promptBody: body
     })
-    // Only launches that would start the shared service may claim its port.
+    // Only launches that would start the shared service may claim its port. A managed credential
+    // always needs a private server: the shared one keeps whatever scope first started it.
     const standalone = withOpenCodeStandaloneServer(command, options.shell)
-    if (standalone !== command && needsOpenCodePrivateServer(probeEnv)) {
+    if (
+      standalone !== command &&
+      (hasSharedServiceAgentCredential() || needsOpenCodePrivateServer(probeEnv))
+    ) {
       command = standalone
     }
   }

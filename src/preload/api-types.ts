@@ -50,53 +50,34 @@ import type {
   DeveloperPermissionsApi,
   MacosTccPromptsApi,
   NotificationsApi
-} from './api/desktop-permissions/os-permission-api'
-import type { PetApi } from './api/pets/pet-api'
-import type { AppIconApi } from './api/window-ui/app-icon-api'
-import type { BrowserPasswordsApi } from './api/browser/browser-passwords-api'
-import type { PluginsApi } from './api/plugins/plugin-host-api'
-import type { PreflightApi } from './api/preflight/preflight-api'
-import type { BackgroundWorkerApi } from './api/diagnostics/background-worker-api'
-import type { PtyApi } from './api/terminal/pty-api'
-import type { ProjectGroupsApi, ProjectsApi, RepositoryApi } from './api/projects/repository-api'
-import type { RuntimeApi } from './api/runtime/runtime-api'
-import type { WslMoveApi } from './api/wsl/wsl-move-bridge'
-import type { WslDriveProjectApi } from './api/wsl/wsl-drive-project-bridge'
-import type { WslDriveUncConversionApi } from './api/wsl/wsl-drive-unc-conversion-bridge'
-import type { KeybindingsApi, SettingsApi } from './api/preferences/settings-api'
-import type { ShellApi } from './api/terminal/shell-api'
-import type { BotChangesApi } from './api/bot-changes-api'
-import type { GoogleSetupApi } from './api/google-setup-api'
-import type { SlackHandOffApi } from './api/slack-hand-off-api'
-import type { SharedBotHostsApi } from './api/shared-bot-hosts-api'
-import type { AvatarGenerationApi } from '../shared/avatar-generation/avatar-generation-contract'
-import type { SpeechApi } from './api/speech/speech-api'
-import type { SshApi } from './api/ssh/ssh-api'
-import type { PlainSshTerminalApi } from './api/terminal/plain-ssh-terminal-bridge'
-import type { LegacyRelayBridgeApi } from './api/mobile/legacy-relay-bridge-api'
-import type {
-  DiagnosticsApi,
-  MemoryApi,
-  StatsApi,
-  TelemetryApi
-} from './api/diagnostics/telemetry-api'
-import type { UiCommandEventApi } from './api/window-ui/ui-command-event-api'
-import type { StartupDraftUiApi } from './api/window-ui/ui-startup-draft-api'
-import type { UiWindowApi } from './api/window-ui/ui-window-api'
-import type { BotLinkEventApi } from './api/bot-link-event-api'
-import type { UpdaterApi } from './api/updater/updater-api'
-import type { WorkspaceCleanupApi, WorkspaceSpaceApi } from './api/workspaces/workspace-cleanup-api'
-import type {
-  LocalhostWorktreeLabelsApi,
-  WorkspacePortsApi
-} from './api/workspaces/workspace-port-api'
-import type { LinkPreviewApi } from './api/link-preview/link-preview-api'
-import type { WorkspaceSessionApi } from './api/workspaces/workspace-session-api'
-import type {
-  FolderWorkspacesApi,
-  SparsePresetsApi,
-  WorktreeApi
-} from './api/workspaces/worktree-api'
+} from './api/os-permission-api'
+import type { PetApi } from './api/pet-api'
+import type { AppIconApi } from './api/app-icon-api'
+import type { BrowserPasswordsApi } from './api/browser-passwords-api'
+import type { PluginsApi } from './api/plugin-host-api'
+import type { PreflightApi } from './api/preflight-api'
+import type { PtyApi } from './api/pty-api'
+import type { ProjectGroupsApi, ProjectsApi, RepositoryApi } from './api/repository-api'
+import type { AgentCredentialsApi } from './api/agent-credentials-api'
+import type { RuntimeApi } from './api/runtime-api'
+import type { WslMoveApi } from './api/wsl-move-bridge'
+import type { WslDriveProjectApi } from './api/wsl-drive-project-bridge'
+import type { WslDriveUncConversionApi } from './api/wsl-drive-unc-conversion-bridge'
+import type { KeybindingsApi, SettingsApi } from './api/settings-api'
+import type { ShellApi } from './api/shell-api'
+import type { SpeechApi } from './api/speech-api'
+import type { SshApi } from './api/ssh-api'
+import type { PlainSshTerminalApi } from './api/plain-ssh-terminal-bridge'
+import type { LegacyRelayBridgeApi } from './api/legacy-relay-bridge-api'
+import type { DiagnosticsApi, MemoryApi, StatsApi, TelemetryApi } from './api/telemetry-api'
+import type { UiCommandEventApi } from './api/ui-command-event-api'
+import type { UiWindowApi } from './api/ui-window-api'
+import type { UpdaterApi } from './api/updater-api'
+import type { WorkspaceCleanupApi, WorkspaceSpaceApi } from './api/workspace-cleanup-api'
+import type { LocalhostWorktreeLabelsApi, WorkspacePortsApi } from './api/workspace-port-api'
+import type { LinkPreviewApi } from './api/link-preview-api'
+import type { WorkspaceSessionApi } from './api/workspace-session-api'
+import type { FolderWorkspacesApi, SparsePresetsApi, WorktreeApi } from './api/worktree-api'
 
 // Flattens contracts that share one PreloadApi key: an intersection is not type-identical to the flat shape.
 type Merged<T> = { [K in keyof T]: T[K] }
@@ -163,6 +144,7 @@ export type PreloadApi = {
   appIcon: AppIconApi
   browser: BrowserApi & BrowserAnnotationAnchorApi
   browserPasswords: BrowserPasswordsApi
+  agentCredentials: AgentCredentialsApi
   emulator: EmulatorApi
   hooks: HooksApi
   ephemeralVm: EphemeralVmApi
