@@ -20,6 +20,8 @@ import { isEligibleTextQuery, useCombinedTextResults } from './use-combined-text
 import { getCombinedSearchAnnouncement } from './combined-search-announcement'
 import { useOpenSearchMatch } from './use-open-search-match'
 import type { NameMatch, NameMatchResults } from './name-match-results'
+import { useCrossWorktreeTextSearch } from './use-cross-worktree-text-search'
+import type { CrossWorktreeSearchBarProps } from './CrossWorktreeSearchBar'
 
 const EMPTY_COLLAPSED_FILES = new Set<string>()
 // Results computed under the previous options must not stay clickable while the rerun debounces.
@@ -61,6 +63,7 @@ export function useCombinedSearch({
   field: CombinedSearchFieldState
   filters: CombinedSearchFilters
   results: CombinedSearchResultsState
+  crossWorktreeBar: CrossWorktreeSearchBarProps
 } {
   const searchState = useAppStore((s) =>
     activeWorktreeId ? s.fileSearchStateByWorktree[activeWorktreeId] : null
@@ -90,21 +93,7 @@ export function useCombinedSearch({
     [activeWorktreeId, updateFileSearchState]
   )
 
-  const {
-    clearQuery,
-    editGeneration,
-    forcedShortQuery,
-    handleLeave,
-    handleQueryChange,
-    isCurrentOwner,
-    liveQueryRef,
-    onSearchText,
-    pendingQuery,
-    rerunAfterOptionWrite,
-    retireLatch,
-    settledGeneration,
-    textLatch
-  } = useCombinedSearchTextIntent({
+  const textIntent = useCombinedSearchTextIntent({
     activeWorktreeId,
     worktreePath,
     query,
@@ -116,6 +105,18 @@ export function useCombinedSearch({
     initial,
     updateActiveSearchState
   })
+  const {
+    clearQuery,
+    editGeneration,
+    forcedShortQuery,
+    handleLeave,
+    handleQueryChange,
+    isCurrentOwner,
+    liveQueryRef,
+    pendingQuery,
+    retireLatch,
+    textLatch
+  } = textIntent
 
   const {
     deferredResults,
@@ -125,16 +126,24 @@ export function useCombinedSearch({
     textRows,
     textError,
     textNotice,
-    textPending
-  } = useCombinedTextResults({
-    query,
-    forcedShortQuery,
-    textIntent: textLatch,
-    pendingQuery,
-    searchState,
-    collapsedFiles,
-    isCurrentOwner
-  })
+    textPending,
+    onSearchText,
+    rerunAfterOptionWrite,
+    settledGeneration,
+    openCrossWorktreeRow,
+    crossWorktreeBar
+  } = useCrossWorktreeTextSearch(
+    useCombinedTextResults({
+      query,
+      forcedShortQuery,
+      textIntent: textLatch,
+      pendingQuery,
+      searchState,
+      collapsedFiles,
+      isCurrentOwner
+    }),
+    { activeWorktreeId, worktreePath, query, seedRequestId, textIntent }
+  )
   const hasQuery = query.trim().length > 0
   // A seeded one-character query stays retryable; typed one-character text never offers a scan.
   const canSearchText = isEligibleTextQuery(query, forcedShortQuery)
@@ -206,6 +215,9 @@ export function useCombinedSearch({
 
   const openRow = useCallback(
     (row: CombinedSearchRow, permanent: boolean) => {
+      if (openCrossWorktreeRow(row)) {
+        return
+      }
       if (row.type === 'name') {
         onOpenName(row.match, permanent)
       } else if (row.type === 'show-all') {
@@ -225,6 +237,7 @@ export function useCombinedSearch({
       onOpenName,
       onSearchText,
       onShowAllNames,
+      openCrossWorktreeRow,
       openMatch,
       toggleFileSearchCollapsedFile
     ]
@@ -295,6 +308,7 @@ export function useCombinedSearch({
       announcement,
       announcementRevision: searchRevision,
       announcementWorktreeId: activeWorktreeId
-    }
+    },
+    crossWorktreeBar
   }
 }

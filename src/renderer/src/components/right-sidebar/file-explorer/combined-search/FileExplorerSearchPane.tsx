@@ -18,6 +18,8 @@ import {
   type NameMatchResults
 } from './name-match-results'
 import type { NameMatchRowActions } from './use-name-match-row-actions'
+import { withCrossWorktreeDraft } from './cross-worktree-search-session'
+import { CrossWorktreeSearchBar } from './CrossWorktreeSearchBar'
 
 export type FileExplorerSearchControl = { clear: () => void }
 
@@ -63,7 +65,7 @@ export const FileExplorerSearchPane = React.memo(function FileExplorerSearchPane
   rowActions: NameMatchRowActions
   tree: React.ReactNode
 }): React.JSX.Element {
-  const [initial] = useState(() => getInitialSearchDraft(activeWorktreeId))
+  const [initial] = useState(() => withCrossWorktreeDraft(getInitialSearchDraft(activeWorktreeId)))
   const [query, setQuery] = useState(initial.text)
   const hasQuery = query.trim().length > 0
 
@@ -178,6 +180,7 @@ export const FileExplorerSearchPane = React.memo(function FileExplorerSearchPane
             className="absolute inset-0 flex min-h-0 flex-col bg-sidebar"
             data-ignore-file-explorer-keys="true"
           >
+            <CrossWorktreeSearchBar {...search.crossWorktreeBar} />
             <CombinedSearchResults
               {...search.results}
               scopeLabel={scopeLabel}

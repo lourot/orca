@@ -18,6 +18,7 @@ import type { TreeNode } from '../tree/file-explorer-types'
 import type { NameMatchRowActions } from './use-name-match-row-actions'
 import type { NameMatch } from './name-match-results'
 import { formatFileOptionAriaLabel } from './combined-search-announcement'
+import { CrossWorktreeGroupHeading } from './CrossWorktreeGroupHeading'
 import {
   formatScopeHeadingPath,
   getCombinedSearchOptionId,
@@ -315,6 +316,8 @@ export const CombinedSearchRowView = React.memo(function CombinedSearchRowView({
           </span>
         </div>
       )
+    case 'scope':
+      return <CrossWorktreeGroupHeading label={row.label} detail={row.detail} />
     case 'file': {
       const fileName = basename(row.fileResult.relativePath)
       const parentDir = dirname(row.fileResult.relativePath)

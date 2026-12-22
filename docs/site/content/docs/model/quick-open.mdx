@@ -11,6 +11,14 @@ Once you have more than a handful of worktrees, navigation becomes the bottlenec
 
 File search scoped to the current worktree. Type a fragment; Orca ranks by recency plus match score and opens the file in a new editor tab. A multi-part query matches across path segments, and a result that names a location opens the file there. An abandoned search is canceled so stale results do not land in the list. Result rows lead with the **filename** and truncate the parent directory when space is tight (hover for the full path). Gitignored files are included in results — they're surfaced as a second pass after tracked matches, so the files you frequently quick-open (build outputs, env files) stay reachable without polluting the top of the list.
 
+## File contents search
+
+Type in the File Explorer search field, then choose **Search text** (`Cmd-Enter` on macOS, `Ctrl-Enter` on Windows and Linux) to search file contents with ripgrep. The scope menu above the results keeps the default search on the current workspace and also offers **All primary checkouts** and **All local worktrees**. Broad searches use Orca's registered local Git repositories and worktrees, so they do not scan unrelated folders under the workspace directory, folder projects or remote hosts. File name matches always stay in the current workspace.
+
+Broad results are grouped by repository and worktree. Selecting a result activates the owning worktree, expands and highlights it in the left sidebar, and then opens the file so the match is read from the checkout where it was found. The broad results stay in place while you move between worktrees. A Find in Folder or search-selection request returns the scope to the current workspace.
+
+When files change under a searched worktree after the search, or while the Explorer was hidden, a **Results may be outdated** notice offers **Refresh**. Broad searches watch at most 32 worktrees, those with matches first, and say how many they don't track.
+
 ## New-tab omnibox
 
 The tab strip **+** omnibox searches **open tabs**, files, URLs, and agents in one field (placeholder: _Search open tabs, files, URLs, agents…_). File rows use the same filename-first layout as Quick Open. Matching an already-open editor tab prefers that tab over a duplicate file result, so you jump to the open buffer instead of opening a second copy.

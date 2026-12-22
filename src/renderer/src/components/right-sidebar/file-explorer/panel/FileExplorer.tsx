@@ -24,7 +24,11 @@ import {
 import { FileExplorerBackgroundMenu } from './FileExplorerBackgroundMenu'
 import { FileExplorerFilesTreePane } from '../tree/FileExplorerFilesTreePane'
 import { FileExplorerToolbar } from './FileExplorerToolbar'
-import { folderRelativePathToIncludeGlob } from '../content-search/file-search-include-pattern'
+import { SearchFilters } from '../content-search/SearchFilters'
+import { SearchQueryRow } from '../content-search/SearchQueryRow'
+import { FileSearchScopeSelect } from '../../FileSearchScopeSelect'
+import { SearchResultsPane } from '../content-search/SearchResultsPane'
+import { useFileSearchPanel } from '../content-search/useFileSearchPanel'
 import {
   FileExplorerSearchPane,
   type FileExplorerSearchControl
@@ -278,42 +282,73 @@ function FileExplorerFiles(): React.JSX.Element {
             sparse={!!activeWorktree?.isSparse}
           />
         )}
-        <FileExplorerSearchPane
-          // Local worktrees share one owner key, so the draft is owned per worktree here.
-          key={activeWorktreeId ?? ''}
-          controlRef={searchControlRef}
-          activeWorktreeId={activeWorktreeId}
-          worktreePath={worktreePath}
-          displayRootPath={displayRootPath}
-          showDotfiles={showDotfiles}
-          showGitIgnoredFiles={showGitIgnoredFiles}
-          activeRepoSupportsGit={activeRepoSupportsGit}
-          scopeLabel={rootOptions?.find((option) => option.value === rootChoice)?.label}
-          rowActions={nameRowActions}
-          tree={
-            // Kept mounted under results so clearing the query restores its scroll and caches.
-            <FileExplorerFilesTreePane
-              displayRootPath={displayRootPath}
-              activeRepo={activeRepo}
-              worktreePath={worktreePath}
-              explorerView={treeView}
-              activeFileId={activeFileId}
-              tree={tree}
-              selection={selection}
-              paneState={paneState}
-              rowProjection={rowProjection}
-              ignoredByRelativePath={ignoredByRelativePath}
-              rowExpandedPaths={rowExpandedPaths}
-              visibleRowCount={visibleRowCount}
-              handleExplorerBackgroundContextMenuCapture={
-                handleExplorerBackgroundContextMenuCapture
-              }
-              handleExplorerBackgroundDoubleClick={handleExplorerBackgroundDoubleClick}
-              wslHostUnavailable={wslHostUnavailable}
-              stoppedWslHost={stoppedWslHost}
-            />
-          }
-        />
+        <FileExplorerQueryStrip view={explorerView} onSelectView={setRightSidebarExplorerView}>
+          {/* Keep query rows mounted to preserve input selection when switching modes. */}
+          <div className="relative min-h-8">
+            <div hidden={explorerView !== 'files'}>
+              <FileExplorerNameFilter
+                query={nameFilterQuery}
+                scopeLabel={rootOptions?.find((option) => option.value === rootChoice)?.label}
+                loading={nameFilterFiles.loading}
+                onQueryChange={setNameFilterQuery}
+                onClear={handleClearNameFilter}
+              />
+            </div>
+            <div hidden={explorerView !== 'search'}>
+              <SearchQueryRow {...searchPanel.queryRowProps} />
+            </div>
+            <div hidden={explorerView !== 'search'}>
+              <div className="flex pt-2">
+                <FileSearchScopeSelect {...searchPanel.scopeProps} />
+              </div>
+            </div>
+            <div hidden={explorerView !== 'search'}>
+              <SearchFilters key={activeWorktreeId} {...searchPanel.filtersProps} />
+            </div>
+          </div>
+        </FileExplorerQueryStrip>
+        {/* Layer Files/Contents in one body slot to retain heavy virtualized panes at full height. */}
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <FileExplorerFilesTreePane
+            displayRootPath={displayRootPath}
+            activeRepo={activeRepo}
+            worktreePath={worktreePath}
+            explorerView={explorerView}
+            activeFileId={activeFileId}
+            hasNameFilter={hasNameFilter}
+            nameFilterSource={nameFilterSource}
+            nameFilterFiles={nameFilterFiles}
+            handleExpandNameFilterDir={handleExpandNameFilterDir}
+            tree={tree}
+            selection={selection}
+            paneState={paneState}
+            rowProjection={rowProjection}
+            ignoredByRelativePath={ignoredByRelativePath}
+            rowExpandedPaths={rowExpandedPaths}
+            visibleRowCount={visibleRowCount}
+            handleExplorerBackgroundContextMenuCapture={handleExplorerBackgroundContextMenuCapture}
+            handleExplorerBackgroundDoubleClick={handleExplorerBackgroundDoubleClick}
+            wslHostUnavailable={wslHostUnavailable}
+            stoppedWslHost={stoppedWslHost}
+          />
+          <div
+            className={cn(
+              'absolute inset-0 flex min-h-0 flex-col',
+              explorerView !== 'search' && 'pointer-events-none invisible'
+            )}
+          >
+            {searchPanel.canSearch ? (
+              <SearchResultsPane {...searchPanel.resultsProps} />
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                {t(
+                  'auto.components.right.sidebar.Search.98c8435e36',
+                  'Select a workspace to search'
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {readOnly ? null : (

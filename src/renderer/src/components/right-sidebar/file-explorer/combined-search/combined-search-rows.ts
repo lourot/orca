@@ -246,6 +246,8 @@ export function getCombinedSearchRowKey(row: CombinedSearchRow): string {
       return 'text-pending'
     case 'empty':
       return `empty:${row.section}`
+    case 'scope':
+      return `scope:${row.id}`
     case 'file':
       return `file:${row.fileResult.filePath}`
     case 'match':

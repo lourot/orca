@@ -25649,7 +25649,19 @@
     "noResults": "No results. Try another search or adjust your filters.",
     "resultsOutdated": "Results may be outdated",
     "refresh": "Refresh",
-    "untrackedRoots": "(changes in {{value0}} workspaces aren't tracked)"
+    "untrackedRoots": "(changes in {{value0}} workspaces aren't tracked)",
+    "unavailableRoots": "({{value0}} worktrees unavailable)",
+    "scope": {
+      "label": "Text search scope",
+      "current": "Current workspace",
+      "allPrimary": "All primary checkouts",
+      "allWorktrees": "All local worktrees"
+    },
+    "unavailable": "Not available here",
+    "includePatternTooLong": "Include pattern is too long",
+    "excludePatternTooLong": "Exclude pattern is too long",
+    "textTooLong": "Search text is too long",
+    "textTimedOut": "Search timed out"
   },
   "workspaceDeletion": {
     "preferenceSaveFailed": "Could not save deletion preference",

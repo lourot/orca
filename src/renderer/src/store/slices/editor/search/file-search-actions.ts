@@ -14,9 +14,20 @@ export function createFileSearchActions(
   | 'consumeFileSearchFocusRequest'
   | 'toggleFileSearchCollapsedFile'
   | 'clearFileSearch'
+  | 'fileSearchWatchWorktreeIds'
+  | 'setFileSearchWatchWorktreeIds'
 > {
   return {
     fileSearchStateByWorktree: {},
+    fileSearchWatchWorktreeIds: [],
+    setFileSearchWatchWorktreeIds: (worktreeIds) =>
+      set((s) =>
+        // Why: a new array identity re-runs the watch-target selector and its watch IPC.
+        s.fileSearchWatchWorktreeIds.length === worktreeIds.length &&
+        s.fileSearchWatchWorktreeIds.every((id, index) => id === worktreeIds[index])
+          ? s
+          : { fileSearchWatchWorktreeIds: worktreeIds }
+      ),
     updateFileSearchState: (worktreeId, updates) =>
       set((s) => {
         const existing = s.fileSearchStateByWorktree[worktreeId]
@@ -31,6 +42,46 @@ export function createFileSearchActions(
           fileSearchStateByWorktree: {
             ...s.fileSearchStateByWorktree,
             [worktreeId]: next
+          }
+        }
+      }),
+    seedFileSearchQuery: (worktreeId, query) =>
+      set((s) => {
+        const current = s.fileSearchStateByWorktree[worktreeId] || defaultFileSearchState()
+        return {
+          fileSearchStateByWorktree: {
+            ...s.fileSearchStateByWorktree,
+            [worktreeId]: {
+              ...current,
+              query,
+              results: null,
+              resultOwner: null,
+              resultsStale: false,
+              loading: false,
+              error: null,
+              collapsedFiles: new Set(),
+              seedRequestId: (current.seedRequestId ?? 0) + 1
+            }
+          }
+        }
+      }),
+    seedFileSearchIncludePattern: (worktreeId, includePattern) =>
+      set((s) => {
+        const current = s.fileSearchStateByWorktree[worktreeId] || defaultFileSearchState()
+        return {
+          fileSearchStateByWorktree: {
+            ...s.fileSearchStateByWorktree,
+            [worktreeId]: {
+              ...current,
+              includePattern,
+              results: null,
+              resultOwner: null,
+              resultsStale: false,
+              loading: false,
+              error: null,
+              collapsedFiles: new Set(),
+              seedRequestId: (current.seedRequestId ?? 0) + 1
+            }
           }
         }
       }),

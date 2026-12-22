@@ -57,6 +57,7 @@ type UpdateSearchState = (updates: {
   loading?: boolean
   results?: SearchResult | null
   resultOwner?: FileSearchResultOwner | null
+  resultsStale?: boolean
 }) => void
 
 type ExecuteSearchOptions = {
@@ -211,11 +212,13 @@ export function useFileSearchRunner({
         }
         // Why: publish the pending state without the previous query's rows so none stay activatable.
         updateActiveSearchState({
-          query,
-          error: null,
-          loading: true,
-          results: null,
-          resultOwner: null
+          results: createEmptyRuntimeFileSearchResult(),
+          resultOwner: createFileSearchResultOwner(activeWorktreeId, runtimeEnvironmentId, {
+            rootPath: worktreePath,
+            executionHostId
+          }),
+          resultsStale: false,
+          loading: false
         })
         // Results outlive navigation; clicks must retain the route that produced them.
         const resultOwner = createFileSearchResultOwner(activeWorktreeId, runtimeEnvironmentId, {
@@ -224,22 +227,23 @@ export function useFileSearchRunner({
         })
         const controller = new AbortController()
         searchControllerRef.current = controller
-        const state = useAppStore.getState()
-        const activeSearchState = state.fileSearchStateByWorktree[activeWorktreeId]
-        const snapshot = takeFileSearchRequestSnapshot(query, activeSearchState, admittedRevision)
-        const canPublish = (): boolean =>
-          latestSearchIdRef.current === searchId &&
-          isFileSearchRequestSnapshotCurrent(snapshot, activeWorktreeId) &&
-          getExecutionHostIdForWorktree(useAppStore.getState(), activeWorktreeId) ===
-            executionHostId
-        await runWithFinally(
-          async () => {
-            try {
-              const connectionId = getConnectionId(activeWorktreeId) ?? undefined
-              const dispatchRejectedField = getRuntimeFileSearchRejectedField({
-                query,
-                includePattern: activeSearchState?.includePattern || undefined,
-                excludePattern: activeSearchState?.excludePattern || undefined
+        try {
+          const state = useAppStore.getState()
+          const connectionId = getConnectionId(activeWorktreeId) ?? undefined
+          const activeSearchState = state.fileSearchStateByWorktree[activeWorktreeId]
+          if (
+            getRuntimeFileSearchRejectedField({
+              query,
+              includePattern: activeSearchState?.includePattern || undefined,
+              excludePattern: activeSearchState?.excludePattern || undefined
+            })
+          ) {
+            if (latestSearchIdRef.current === searchId) {
+              updateActiveSearchState({
+                results: createEmptyRuntimeFileSearchResult(),
+                resultOwner,
+                resultsStale: false,
+                loading: false
               })
               if (dispatchRejectedField) {
                 if (canPublish()) {
@@ -306,7 +310,50 @@ export function useFileSearchRunner({
             }
             settle()
           }
-        )
+          const results = await searchRuntimeFiles(
+            {
+              target: runtimeTargetForOwnerEnvironment(runtimeEnvironmentId),
+              worktreeId: activeWorktreeId,
+              worktreePath,
+              connectionId
+            },
+            {
+              query,
+              rootPath: worktreePath,
+              caseSensitive: activeSearchState?.caseSensitive ?? false,
+              wholeWord: activeSearchState?.wholeWord ?? false,
+              useRegex: activeSearchState?.useRegex ?? false,
+              includePattern: activeSearchState?.includePattern || undefined,
+              excludePattern: activeSearchState?.excludePattern || undefined,
+              maxResults: SEARCH_MAX_RESULTS
+            },
+            controller.signal
+          )
+          if (latestSearchIdRef.current === searchId) {
+            updateActiveSearchState({ results, resultOwner, resultsStale: false })
+          }
+        } catch (err) {
+          if (controller.signal.aborted) {
+            return
+          }
+          console.error('Search failed:', err)
+          if (latestSearchIdRef.current === searchId) {
+            updateActiveSearchState({
+              results: null,
+              error:
+                readIpcErrorDetail(err) ??
+                translate('fileSearch.failed', 'Search failed. Try again.'),
+              resultOwner
+            })
+          }
+        } finally {
+          if (searchControllerRef.current === controller) {
+            searchControllerRef.current = null
+          }
+          if (latestSearchIdRef.current === searchId) {
+            updateActiveSearchState({ loading: false })
+          }
+        }
       }, SEARCH_DEBOUNCE_MS)
     },
     [
