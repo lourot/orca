@@ -1,15 +1,11 @@
-import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
-import type { RuntimeWorktreePsSummary } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
-import type { ProjectSectionRepo } from '../../../../src/shared/sidebar-list/sections/project-section-grouping'
-import type { WorkspaceRowFilters } from '../../../../src/shared/workspace-view/workspace-row-filters'
-import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
+import type { ExecutionHostId } from '../../../src/shared/execution-host'
+import type { RuntimeWorktreePsSummary } from '../../../src/shared/runtime-types'
+import type { ProjectOrderBy } from '../../../src/shared/ui-chrome-types'
 import type {
-  MobileBotChatLineFacts,
-  MobileBotChatPagingFacts,
-  MobileBotChatRowFacts,
-  MobileBotGroupRowFacts,
-  MobileBotRowFacts
-} from '../../bots/host-bot-row-facts'
+  ProjectSectionModel,
+  ProjectSectionRepo
+} from '../../../src/shared/project-section-grouping'
+import type { WorkspaceRowFilters } from '../../../src/shared/workspace-view/workspace-row-filters'
 
 /** Fields every host the phone pairs with sends; the rest are optional because older hosts omit them. */
 type AlwaysSentHostRowField =
@@ -57,6 +53,10 @@ export type WorktreeRowView = WorktreeHostContextView & {
   /** The collapse key the shared builder gave this row's children; set only on a feed-built list. */
   lineageGroupKey?: string
   isLastLineageChild?: boolean
+  /** The next visible row is its child, so a stem runs down from its status dot. */
+  hasVisibleLineageChild?: boolean
+  /** Ancestor depths whose later siblings keep a rail running past this row. */
+  continuingAncestors?: readonly number[]
   /** Set on a bot's home folder row, which the Bots section draws as the bot. */
   botFacts?: MobileBotRowFacts
   /** Set on a group's hidden home row, which the Bots section draws as the room. */
@@ -92,6 +92,17 @@ export type SectionRepo = ProjectSectionRepo & {
 }
 
 // Pending creations name only their project; null belongs under the list’s own header.
+export type ProjectSectionCatalog = {
+  displayParents?: readonly import('../../../src/shared/mobile-project-sections-contract').MobileDisplayParent[]
+  /** Catalog repos of the hosts the list shows; each without rows gets an empty section. */
+  repos: readonly SectionRepo[]
+  /** Null until the desktop's catalog answers; rows then group by repo, as the desktop's would. */
+  grouping: ProjectSectionModel | null
+  /** Manual header rank; undefined keeps first-row order. */
+  repoOrder: ReadonlyMap<string, number> | undefined
+  projectOrderBy: ProjectOrderBy
+}
+
 export type SectionPendingCreation = { key: string; repoName: string | null }
 
 /** One quiet line after a Bots list, keyed by the computer it is about. */

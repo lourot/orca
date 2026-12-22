@@ -1,3 +1,5 @@
+import type { MobileDisplayParent } from '../../../src/shared/mobile-project-sections-contract'
+import { composeWorktreeHostIdentity } from '../../../src/shared/worktree/host-qualified-identity'
 import {
   buildWorktreeOccurrencePlan,
   getExpandedWorktreeOccurrences,
@@ -131,14 +133,32 @@ export function getMobileWorkspaceLineageChildren<Row extends MobileLineageRow>(
   listed: readonly Row[],
   stores?: MobileLineageStores,
   filterRepoIds: readonly string[] = [],
-  /** A host's own folder record for a row that does not report its folder parent itself. */
-  folderRecordOf?: (row: Row) => WorkspaceLineageEdge | undefined
+  displayParents?: readonly MobileDisplayParent[]
 ): Map<string, Row[]> {
   const rows = getResolutionRows(listed)
+  const display = new Map(displayParents?.map((edge) => [edge.child, edge]))
   // The shared policy: worktree parent, then folder workspace, then another store. The phone trusts
   // an older host's edge without instance ids and keeps its loops, as it always has.
   const resolved = resolveLineageParentsByPolicy(rows, {
     sameStoreParentOf: (row) => {
+      const edge = display.get(composeWorktreeHostIdentity(row.hostId, row.id))
+      if (
+        edge &&
+        edge.childInstance === row.instanceId &&
+        row.worktree.workspaceKind !== 'folder-workspace'
+      ) {
+        const candidate = edge.parent
+          ? rows.get(
+              getWorktreeRowIdentity({ worktreeId: edge.parent, hostId: row.worktree.hostId })
+            )
+          : undefined
+        return candidate &&
+          candidate !== row &&
+          !candidate.isArchived &&
+          candidate.instanceId === edge.parentInstance
+          ? candidate
+          : undefined
+      }
       const parentId = row.worktree.parentWorktreeId
       const parent = parentId
         ? rows.get(getWorktreeRowIdentity({ worktreeId: parentId, hostId: row.worktree.hostId }))

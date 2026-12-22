@@ -23,6 +23,7 @@ import { useSharedNow } from '../../../hooks/use-now'
 import { worktreeAgentChildRows } from '../worktree-agent-child-rows'
 
 type Props = {
+  workspaceStatus?: import('../../../src/shared/worktree-status-rollup').WorktreeStatus | null
   agents: RuntimeWorktreeAgentRow[]
   unvisited: boolean
   statusLive?: boolean
@@ -45,6 +46,7 @@ const idleDisclosureKey = (paneKey: string) => `idle:${paneKey}`
 // Nest spawn lineage under its parent, matching desktop WorktreeCardAgents: children start collapsed.
 export function WorktreeAgentList({
   agents,
+  workspaceStatus,
   unvisited,
   statusLive = false,
   isReadOnly = false,
@@ -122,6 +124,7 @@ export function WorktreeAgentList({
       <Fragment key={parentKey}>
         <WorktreeAgentRow
           agent={node.row}
+          workspaceStatus={agents.length === 1 && !children.length ? workspaceStatus : undefined}
           depth={node.depth}
           now={now}
           unvisited={unvisited}

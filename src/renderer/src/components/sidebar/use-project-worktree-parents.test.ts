@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 
+import { getProjectSectionCatalogFromState } from '@/runtime/sync-runtime-graph/project-section-catalog'
+import { ProjectSectionCatalogSchema } from '../../../../shared/project-section-catalog-schema'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { repo, worktree } from './worktree-list-groups-test-fixtures'
@@ -46,13 +48,23 @@ describe('project default refresh', () => {
       projectGrouping: { projects: [], projectHostSetups: [] },
       defaultHostId: 'local' as const
     }
+    const readPhoneParent = () =>
+      ProjectSectionCatalogSchema.parse(
+        getProjectSectionCatalogFromState({
+          repos: args.repos,
+          projects: [],
+          projectHostSetups: [],
+          projectOrderBy: 'manual'
+        })
+      ).displayParents?.find((edge) => edge.child === 'local|child')?.parent
     const hook = renderHook(() => useProjectWorktreeParents(args))
     try {
       await waitFor(() => expect(hook.result.current?.get('|child')?.id).toBe('first'))
+      expect(readPhoneParent()).toBe('first')
       host.defaultBaseRef = 'second'
       await act(async () => host.refresh())
       await waitFor(() => expect(hook.result.current?.get('|child')?.id).toBe('second'))
-      expect(host.read).toHaveBeenCalledTimes(2)
+      expect(readPhoneParent()).toBe('second')
     } finally {
       hook.unmount()
     }

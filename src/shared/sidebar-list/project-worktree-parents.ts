@@ -1,24 +1,24 @@
-import type { Repo } from '../../../../shared/repo-types'
-import type { Worktree } from '../../../../shared/worktree/types'
-import type { WorktreeLineage } from '../../../../shared/worktree/lineage-types'
+import type { Repo } from '../repo-types'
+import type { Worktree } from '../worktree/types'
+import type { WorktreeLineage } from '../worktree/lineage-types'
 import {
   getRepoExecutionHostId,
   getWorktreeExecutionHostId,
   type ExecutionHostId
-} from '../../../../shared/execution-host'
-import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
-import { getCyclicLineageChildKeys } from '../../../../shared/resolved-worktree-lineage'
+} from '../execution-host'
+import { getWorktreeHostIdentity } from '../worktree/host-qualified-identity'
+import { getCyclicLineageChildKeys } from '../resolved-worktree-lineage'
 import {
   getSidebarLineageParentsByIdentity,
   getSidebarWorktreeLineage
-} from '../../../../shared/sidebar-list/worktree-lineage-projection'
-import { createHostScopedRepoOf } from '../../../../shared/sidebar-list/sidebar-feed-index'
+} from './worktree-lineage-projection'
+import { createHostScopedRepoOf } from './sidebar-feed-index'
 import {
   buildProjectGroupingIndex,
   getProjectGroupingForRepo,
   type ProjectSectionModel
-} from '../../../../shared/project-section-grouping'
-import { isFullGitCommitOid } from '../../../../shared/source-control-base-ref-resolution'
+} from '../project-section-grouping'
+import { isFullGitCommitOid } from '../source-control/decisions/source-control-base-ref-resolution'
 
 /** Default-base lookups and branch candidates share the execution host, never just a repo id. */
 export function projectBaseRefKey(hostId: ExecutionHostId, repoId: string): string {

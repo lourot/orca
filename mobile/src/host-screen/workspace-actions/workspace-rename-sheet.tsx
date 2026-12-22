@@ -10,6 +10,16 @@ export function workspaceRenameDraftKey(hostId: string, row: Worktree): string {
   return `workspace-rename:${hostId}:${getWorktreeRowIdentity(row)}`
 }
 
+// The row keeps its real name; a rename the desktop never took is shown under it.
+export function unsavedRename(
+  drafts: ReadonlyMap<string, string>,
+  hostId: string | undefined,
+  row: Worktree
+): string | undefined {
+  const draft = hostId ? drafts.get(workspaceRenameDraftKey(hostId, row)) : undefined
+  return draft?.trim() && draft !== row.displayName ? draft : undefined
+}
+
 // Swapped into the workspace menu's open drawer.
 export function WorkspaceRenameSheet({
   hostId,

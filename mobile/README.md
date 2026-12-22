@@ -11,6 +11,13 @@ Unless a command says otherwise, run mobile app commands from the `mobile/` dire
 
 The Node commands `pnpm rpc:diff` and `pnpm rpc:record` use a development dependency linked to `../src/packages/process-host`. Mobile's install supplies the link, and `tsx` runs its source with the `orca-source` condition, so these command wrappers do not require a desktop install or package build. Keep that source directory in sparse checkouts. The recording suites still need root dependencies when they exercise desktop modules. The React Native app does not import this host package.
 
+## Workspace tree
+
+In Project grouping, a desktop with the sidebar open shares its display parents with the phone.
+An explicit parent takes priority, followed by the checked-out local base branch and then inferred
+lineage. Older hosts use the saved relationships. The chevron expands children without opening the
+parent. Tree placement does not change Git history or stored parent relationships.
+
 ## Workspace colors
 
 Long-press a workspace and choose **Workspace color**. Folder workspaces open the picker directly.
@@ -18,7 +25,7 @@ Picking the same color again removes it. Editing needs a connected host that sup
 
 In Workspace options, **Colored projects** includes uncolored siblings. Choose swatches to narrow
 the list to those colors. **Live agent activity** hides idle workspaces. These filters apply only
-on the phone. The row stripe shows workspace color, the title dot shows workflow status and the
+on the phone. The row stripe shows workspace color, the diamond shows workflow status and the
 separate activity indicator follows the agent.
 
 ## Prerequisites

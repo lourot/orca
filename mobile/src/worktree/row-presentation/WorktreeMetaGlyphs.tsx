@@ -1,4 +1,5 @@
 import { CalendarClock, CircleDot, GitMerge, SquareTerminal, StickyNote } from 'lucide-react-native'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { Text, View } from 'react-native'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -15,8 +16,8 @@ export function prStateColor(state: string, colors: MobilePalette): string {
 
 // Match desktop metadata order; mobile glyphs show presence, with full details reserved for sheet.
 export function WorktreeMetaGlyphs({ presence }: { presence: WorktreeMetaGlyphPresence }) {
-  const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
+  useMobileColorScheme()
+  const t = useMobileTranslation()
   if (!Object.values(presence).some(Boolean)) {
     return null
   }
@@ -24,7 +25,13 @@ export function WorktreeMetaGlyphs({ presence }: { presence: WorktreeMetaGlyphPr
     <View style={styles.metaGlyphs}>
       {presence.notes && <StickyNote size={11} color={colors.textMuted} />}
       {presence.automation && <CalendarClock size={11} color={colors.textMuted} />}
-      {presence.cli && <SquareTerminal size={11} color={colors.textMuted} />}
+      {presence.cli && (
+        <SquareTerminal
+          accessibilityLabel={t('components.worktreeListRow.cli', 'Created via CLI')}
+          size={11}
+          color={colors.textMuted}
+        />
+      )}
       {presence.issue && <CircleDot size={11} color={colors.textMuted} />}
       {presence.jira && <TaskProviderLogo provider="jira" size={10} color={colors.textMuted} />}
       {presence.linear && <Text style={styles.linearGlyph}>L</Text>}

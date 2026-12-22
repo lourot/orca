@@ -15,6 +15,11 @@ import { triggerMediumImpact } from '../../platform/haptics/haptics'
 import { spacing } from '../../theme/mobile-theme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { normalizeWorkspaceColorTag } from '../../../../src/shared/workspace-color-tag'
+import { GitDots } from './GitDots'
+import * as accents from './worktree-row-accents'
+import { WorktreeRowGuides } from './worktree-row-guides'
+import { WORKTREE_ROW_LAYOUT } from './worktree-list-row-layout'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type {
   WorkspaceListItem,
@@ -112,7 +117,8 @@ function WorktreeListRowComponent({
     view.botFacts?.statusLine ??
     (isFolderWorkspace ? folderMeta : item.branch.replace(/^refs\/heads\//, ''))
   const lineageDepth = Math.max(0, view.lineageDepth ?? 0)
-  const indent = projectGroupRowIndent(item, view) + lineageDepth * 18
+  const indent = projectGroupRowIndent(item, view) + lineageDepth * WORKTREE_ROW_LAYOUT.lineageStep
+  const tag = normalizeWorkspaceColorTag(item.colorTag)
   const count = view.lineageChildCount ?? 0
   const shouldHideRepo = hideRepo && !view.showProjectName
   const showRepoChip = cardDetails.repoInTitle && !shouldHideRepo && !isFolderWorkspace
@@ -240,6 +246,8 @@ function WorktreeListRowComponent({
           onLongPress={openActions}
           delayLongPress={400}
         >
+          {tag && <accents.WorkspaceTint tag={tag} />}
+          <WorktreeRowGuides row={item} view={view} compact={Boolean(compact)} />
           <View style={styles.indicatorCol}>
             <AgentSpinner status={status} workingMode={item.workingMode} />
             {item.unread && (

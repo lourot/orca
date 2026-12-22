@@ -6,7 +6,10 @@ import { planSidebarRows } from '../../../../shared/sidebar-list/sidebar-row-pla
 import { selectVisibleSidebarWorktrees } from '../../../../shared/sidebar-list/visible-worktrees'
 import { NO_WORKSPACE_ROW_FILTERS } from '../../../../shared/workspace-view/workspace-row-filters'
 import { getWorktreeRevealCollapsedGroupKeys } from './worktree-list/navigation/worktree-reveal-group-keys'
-import { buildProjectWorktreeParents, projectBaseRefKey } from './project-worktree-parents'
+import {
+  buildProjectWorktreeParents,
+  projectBaseRefKey
+} from '../../../../shared/sidebar-list/project-worktree-parents'
 import { unambiguousLocalBranches } from './project-base-ref-catalog'
 import { repo, worktree } from './worktree-list-groups-test-fixtures'
 

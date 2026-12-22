@@ -1,37 +1,32 @@
 import { StyleSheet } from 'react-native'
-import { colors, feedback, radii, spacing, typography } from '../theme/mobile-theme'
+import { colors, radii, spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 import { WORKTREE_ROW_LAYOUT } from './worktree-list-row-layout'
 
 export const styles = themedStyleSheet(() => ({
+  treeRow: { marginHorizontal: spacing.sm, paddingVertical: spacing.xs },
   worktreeRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     minHeight: 44,
     paddingVertical: spacing.md,
-    paddingLeft: spacing.lg,
+    paddingLeft: spacing.md,
     paddingRight: spacing.lg,
-    // Reserve the active accent bar width so active/inactive rows align.
-    borderLeftWidth: WORKTREE_ROW_LAYOUT.accentWidth,
-    borderLeftColor: 'transparent'
+    borderWidth: WORKTREE_ROW_LAYOUT.accentWidth,
+    borderColor: colors.borderSubtle,
+    backgroundColor: colors.bgPanel,
+    borderRadius: radii.control,
+    overflow: 'hidden'
   },
   worktreeRowPressed: {
     backgroundColor: colors.bgRaised
   },
-  // The active row already wears bgPanel, so its press needs a wash that reads over it.
-  worktreeRowActivePressed: {
-    backgroundColor: colors.translucentFill
-  },
-  // Match desktop focused-worktree card with raised fill and left accent.
-  worktreeRowActive: {
-    backgroundColor: colors.bgPanel,
-    // Use desktop active-tab neutral accent, not blue.
-    borderLeftColor: colors.textSecondary
-  },
+  worktreeRowActivePressed: { backgroundColor: colors.translucentFill },
+  worktreeRowActive: { backgroundColor: colors.bgRaised, borderColor: colors.textSecondary },
   indicatorCol: {
     width: WORKTREE_ROW_LAYOUT.indicatorWidth,
     alignItems: 'center',
-    paddingTop: 6,
+    paddingTop: 4,
     marginRight: spacing.sm,
     gap: 4
   },
@@ -134,26 +129,9 @@ export const styles = themedStyleSheet(() => ({
   hostHealthText: {
     flexShrink: 0
   },
-  lineageToggle: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.xs,
-    backgroundColor: colors.bgRaised,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.control
-  },
-  lineageTogglePressed: {
-    opacity: feedback.pressedOpacity
-  },
-  lineageToggleText: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    fontWeight: '600'
-  },
-  terminalCount: {
+  lineageToggle: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
+  parentDetails: { paddingLeft: 20 + spacing.sm },
+  terminalCountText: {
     marginLeft: 'auto',
     fontSize: typography.metaSize,
     color: colors.textMuted

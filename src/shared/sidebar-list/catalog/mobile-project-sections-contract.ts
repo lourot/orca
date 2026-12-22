@@ -25,7 +25,16 @@ export type MobileProjectSectionRepo = Pick<Repo, 'id' | 'displayName' | 'path' 
     >
   > & { repoIcon?: RepoIcon }
 
+export type MobileDisplayParent = {
+  child: string
+  childInstance?: string
+  parent: string | null
+  parentInstance?: string
+}
+
 export type MobileProjectSectionCatalog = {
+  /** Host-qualified display edges. Null means the desktop deliberately shows a root. */
+  displayParents?: MobileDisplayParent[]
   /** Every repo the sidebar holds, across hosts, in its header order. */
   repos: MobileProjectSectionRepo[]
   projects: ProjectSectionProject[]

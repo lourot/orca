@@ -26,6 +26,7 @@ import type {
 } from '../../worktree/workspace-list/workspace-list-types'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../../src/shared/repository/appearance/repo-badge-color'
 import { getWorktreeCardDetails } from '../../../../src/shared/worktree/row-display/card-properties'
+import { withLineageGuides } from '../../worktree/workspace-list/workspace-lineage-guides'
 import { hostScreenStylesSheet as stylesSheet } from '../host-screen-styles'
 import { useRepoLookById } from '../catalog/host-repo-looks'
 import { HostSectionHeader } from './host-section-header'
@@ -142,8 +143,9 @@ export function HostWorkspaceList({
   const { groupBy, agentActivityDisplayMode } = state.view
   const { toggleCollapsed: saveCollapsed, toggleWorktreeLineage } = settings
   const reduced = useReduceMotion()
+  const guidedSections = useMemo(() => withLineageGuides(sections), [sections])
   const folds = useHostListFolds({
-    sections,
+    sections: guidedSections,
     collapsedGroups,
     toggleCollapsed: saveCollapsed,
     reduced
@@ -169,26 +171,33 @@ export function HostWorkspaceList({
   const renderSectionHeader = useCallback(
     ({ section }: { section: Section }) => {
       const collapseKey = section.collapseKey ?? section.key
+      // Opaque: in Project grouping headers stick over the rows scrolling under them.
       return (
-        bots.header(section, collapsedGroups, pendingCollapseKeys, toggleCollapsed) ?? (
-          <HostSectionHeader
-            title={section.title}
-            icon={section.icon}
-            isProjectGroup={section.isProjectGroup}
-            projectGroupDepth={section.projectGroupDepth}
-            pendingCreations={section.pendingCreations}
-            collapseKey={collapseKey}
-            collapsed={collapsedGroups.has(collapseKey)}
-            count={section.count ?? sectionCounts.get(section.key) ?? 0}
-            pending={pendingCollapseKeys.has(collapseKey)}
-            groupByRepo={groupBy === 'repo'}
-            repoLook={groupBy === 'repo' && section.repo ? repoLookById.get(section.repo.id) : null}
-            onToggle={toggleCollapsed}
-          />
-        )
+        <View style={{ backgroundColor: colors.bgBase }}>
+          {bots.header(section, collapsedGroups, pendingCollapseKeys, toggleCollapsed) ?? (
+            <HostSectionHeader
+              git={accents.projectGit(section, groupBy === 'repo')}
+              title={section.title}
+              icon={section.icon}
+              isProjectGroup={section.isProjectGroup}
+              projectGroupDepth={section.projectGroupDepth}
+              pendingCreations={section.pendingCreations}
+              collapseKey={collapseKey}
+              collapsed={collapsedGroups.has(collapseKey)}
+              count={section.count ?? sectionCounts.get(section.key) ?? 0}
+              pending={pendingCollapseKeys.has(collapseKey)}
+              groupByRepo={groupBy === 'repo'}
+              repoLook={
+                groupBy === 'repo' && section.repo ? repoLookById.get(section.repo.id) : null
+              }
+              onToggle={toggleCollapsed}
+            />
+          )}
+        </View>
       )
     },
     [
+      colors.bgBase,
       collapsedGroups,
       sectionCounts,
       pendingCollapseKeys,

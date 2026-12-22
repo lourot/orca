@@ -1,3 +1,10 @@
+import { scheduleRuntimeGraphSync } from '@/runtime/sync-runtime-graph/graph-sync-scheduler'
+import { updateMobileDisplayParents } from '@/runtime/sync-runtime-graph/project-section-catalog'
+import {
+  getWorktreeHostIdentity,
+  composeWorktreeHostIdentity
+} from '../../../../shared/worktree/host-qualified-identity'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
 import { useEffect, useMemo, useState } from 'react'
 import { getRepoExecutionHostId } from '../../../../shared/execution-host'
 import {
@@ -12,7 +19,10 @@ import {
   unambiguousLocalBranches
 } from './project-base-ref-catalog'
 import type { SidebarListModelArgs } from './worktree-list/listing/sidebar-list-model'
-import { buildProjectWorktreeParents, projectBaseRefKey } from './project-worktree-parents'
+import {
+  buildProjectWorktreeParents,
+  projectBaseRefKey
+} from '../../../../shared/sidebar-list/project-worktree-parents'
 
 /** Refresh host-scoped defaults and ref namespaces without per-workspace Git calls. */
 export function useProjectWorktreeParents(
@@ -84,7 +94,7 @@ export function useProjectWorktreeParents(
       disposers.forEach((dispose) => dispose())
     }
   }, [args.repos, enabled, membershipKey])
-  return useMemo(
+  const parents = useMemo(
     () =>
       enabled
         ? buildProjectWorktreeParents({
@@ -106,4 +116,26 @@ export function useProjectWorktreeParents(
       catalog
     ]
   )
+  useEffect(() => {
+    const next = parents
+      ? args.allWorktrees.flatMap((row) => {
+          if (row.isArchived || row.isBare) {
+            return []
+          }
+          const parent = parents.get(getWorktreeHostIdentity(row))
+          return [
+            {
+              child: composeWorktreeHostIdentity(row.hostId ?? LOCAL_EXECUTION_HOST_ID, row.id),
+              childInstance: row.instanceId,
+              parent: parent?.id ?? null,
+              parentInstance: parent?.instanceId
+            }
+          ]
+        })
+      : undefined
+    if (updateMobileDisplayParents(next)) {
+      scheduleRuntimeGraphSync()
+    }
+  }, [args.allWorktrees, parents])
+  return parents
 }

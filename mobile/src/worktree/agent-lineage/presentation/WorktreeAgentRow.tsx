@@ -32,6 +32,7 @@ type Props = {
   // Use workspace’s unvisited signal for agent bold/foreground too, matching desktop.
   unvisited: boolean
   childRow?: AgentChildRowModel
+  workspaceStatus?: import('../../../src/shared/worktree-status-rollup').WorktreeStatus | null
   isReadOnly?: boolean
   onPress?: (paneKey: string) => void
   onLongPress?: () => void
@@ -45,6 +46,7 @@ function WorktreeAgentRowComponent({
   now,
   unvisited,
   childRow,
+  workspaceStatus,
   isReadOnly,
   onPress,
   onLongPress,
@@ -56,15 +58,17 @@ function WorktreeAgentRowComponent({
   const dotState = childRow?.displayState ?? agentDotState(agent, now)
   // Visuals render only in transcript; row keeps surrounding prose and treats visual-only reply as empty.
   const reply = agent.lastAssistantMessage
-  const label = agentDisplayLabel(
-    reply
-      ? { ...agent, lastAssistantMessage: withoutNativeChatVisualDirectiveLines(reply) }
-      : agent,
-    now,
-    t
-  )
-  const forkedLead = agentDisplayForkedLead(agent, label)
-  const childText = childRow ? mobileAgentChildRowText(childRow, now, t) : null
+  const title =
+    agent.conversationName?.trim() || agent.taskTitle?.trim() || agent.displayName?.trim()
+  const label =
+    (agent.mainAgent?.stopping ? undefined : title) ||
+    agentDisplayLabel(
+      reply
+        ? { ...agent, lastAssistantMessage: withoutNativeChatVisualDirectiveLines(reply) }
+        : agent,
+      now
+    )
+  const childText = childRow ? mobileAgentChildRowText(childRow, now) : null
   const timeAt = childRow ? childRow.firstObservedAt : agentRowTimeAt(agent)
   // Like desktop, a silent row reports how long since its last update, not when its turn began.
   const ts =
@@ -76,7 +80,7 @@ function WorktreeAgentRowComponent({
 
   const content = (
     <View style={[styles.row, { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH }]}>
-      <AgentStateDot state={dotState} />
+      {(!workspaceStatus || workspaceStatus !== dotState) && <AgentStateDot state={dotState} />}
       {/* Use desktop-style agent identity logo instead of two-letter code. */}
       {!childRow && agent.agentType ? (
         <MobileAgentIcon agentId={agent.agentType} size={13} />

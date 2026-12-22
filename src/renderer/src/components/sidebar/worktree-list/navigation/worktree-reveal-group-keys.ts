@@ -19,7 +19,7 @@ import type {
 import { planSidebarRows } from '../../../../../../shared/sidebar-list/sidebar-row-plan'
 import type { SidebarLineageParentIdentities } from '../../../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
 import { createSidebarPRGroupReader } from '../grouping/pr-group-key'
-import { buildProjectWorktreeParents } from '../../project-worktree-parents'
+import { buildProjectWorktreeParents } from '../../../../../../shared/sidebar-list/project-worktree-parents'
 import { readProjectBaseRefCatalog } from '../../project-base-ref-catalog'
 
 export function getWorktreeRevealCollapsedGroupKeys(args: {

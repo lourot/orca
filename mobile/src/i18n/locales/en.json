@@ -1725,6 +1725,8 @@
       "description": "Pick a workspace from the sidebar to open its terminal here."
     },
     "worktreeListRow": {
+      "cli": "Created via CLI",
+      "terminals": "{{count}} terminals",
       "folder": "Folder",
       "remoteHost": "Remote host",
       "project": "Project {{repo}}",
