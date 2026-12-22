@@ -56,6 +56,8 @@ const LEGACY_GUIDE_OFFSET = LINEAGE_CHILDREN_INLINE_OFFSET - LEGACY_STATUS_LANE_
 const BRANCH_END_INSET = WORKTREE_CARD_SURFACE_LEFT_INSET
 // Why: a compact line has no branch icon, so its tick runs to its own status glyph; CSS trims it by the glyph's ink.
 const COMPACT_TICK_END = BRANCH_END_INSET + FLUSH_CARD_MIN_CONTENT_INSET + LEGACY_STATUS_LANE_CENTER
+// 8px card padding after the flush pullback, room for a 3px color strip before the status dot.
+const CLASSIC_CHILD_CONTENT_INDENT = 12
 
 export type LineageRowProjection = ReturnType<typeof buildLineageRowProjection>
 
@@ -68,7 +70,8 @@ export function buildLineageRowProjection(
   // `v2`: Minimal (v2) cards, which have no leading status lane and wider inner padding.
   { compactLine = false, v2 = false }: { compactLine?: boolean; v2?: boolean } = {}
 ) {
-  const rowGap = compactLine ? 0 : 6
+  // Fork: tighter than upstream's 6px so more of the tree fits.
+  const rowGap = compactLine ? 0 : 3
   const frames: LineageRowFrame[] = []
   const stack: number[] = []
   const isGrouped = groupBy !== 'none'
@@ -112,9 +115,11 @@ export function buildLineageRowProjection(
         const childInlineOffset = v2 ? 10 : LINEAGE_CHILDREN_INLINE_OFFSET
         left = ancestor.left + WORKTREE_CARD_SURFACE_LEFT_INSET + padding + childInlineOffset
         right = ancestor.right
+        // Why (fork): classic child cards otherwise sit their status dots against the color strip.
+        contentIndent = newCardStyle ? 0 : CLASSIC_CHILD_CONTENT_INDENT
         // Why: v1 already carries pb-1.5 + border below its toggle; v2 starts the tree line below the card.
-        const firstChildGap = !newCardStyle ? 6 : v2 ? 4 : 0
-        before = compactLine ? 0 : parent === index - 1 ? firstChildGap : 4
+        const firstChildGap = !newCardStyle ? 4 : v2 ? 4 : 0
+        before = compactLine ? 0 : parent === index - 1 ? firstChildGap : 3
       } else if (row.type === 'folder-workspace') {
         const geometry = getFolderWorkspaceRowGeometry({
           experimentalNewWorktreeCardStyle: newCardStyle,
@@ -158,7 +163,7 @@ export function buildLineageRowProjection(
     for (let index = 0; index < frames.length; index += 1) {
       const frame = frames[index]
       if (frame.end > index && !compactLine) {
-        frames[frame.end].closing += 7
+        frames[frame.end].closing += 4
       }
       const next = frames[index + 1]
       frame.after = next?.root === frame.root ? 0 : rowGap
@@ -299,9 +304,7 @@ export function useLineageRowProjection({
   rows,
   groupBy,
   newCardStyle,
-  newCardStyleV2 = false,
-  activeWorktreeId,
-  activeWorkspaceExecutionHostId
+  newCardStyleV2 = false
 }: {
   rows: RenderRow[]
   groupBy: WorktreeGroupBy
@@ -322,9 +325,6 @@ export function useLineageRowProjection({
     () => rows.findIndex((row) => row.type === 'header' || row.type === 'host-header'),
     [rows]
   )
-  const activeFamilyRoots = useMemo(
-    () => getActiveFamilyRoots(rows, projection, activeWorktreeId, activeWorkspaceExecutionHostId),
-    [activeWorktreeId, activeWorkspaceExecutionHostId, projection, rows]
-  )
-  return { projection, activeFamilyRoots, firstHeaderIndex }
+  // Why (fork): only the active card is highlighted; a family-wide band reads as one tall card.
+  return { projection, activeFamilyRoots: EMPTY_ACTIVE_FAMILY_ROOTS, firstHeaderIndex }
 }

@@ -17,8 +17,8 @@ import {
   readHiddenVmCheckouts,
   subscribeHiddenVmCheckouts,
   withoutHiddenVmCheckouts
-} from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import '../../../../../../shared/folder-workspaces/folder-workspace-execution-host'
+} from '@/lib/vm-create-hidden-checkouts'
+import { getFolderWorkspaceHostId } from '../../../../../../shared/folder-workspaces/folder-workspace-host-id'
 import {
   getLocalExecutionHostLabel,
   type ExecutionHostId
@@ -37,8 +37,10 @@ import {
 import {
   filterReposForVisibleHosts,
   getVisibleSidebarHostIdSet
-} from '../../../../../../shared/sidebar-list/hosts/host-filtering'
-import { mergeDraggedHostSectionOrder } from '../../../../../../shared/sidebar-list/hosts/host-section-order'
+} from '../../../../../../shared/sidebar-list/host-filtering'
+import { mergeDraggedHostSectionOrder } from '../../../../../../shared/sidebar-list/host-section-order'
+import type { HostSectionRow } from '../../../../../../shared/sidebar-list/host-section-rows'
+import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { sidebarWorkspaceRowFilters } from '../controls/sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { withWindowCreations } from './window-worktree-creations'
@@ -48,6 +50,8 @@ import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useOrderHeldWhileEngaged, useProjectRecencyHeldWhileEngaged } from './use-order-hold'
 import { useReusedArrayIdentity } from './use-reused-array-identity'
+import { useProjectWorktreeParents } from '../../use-project-worktree-parents'
+import { folderRecordKey, windowRecordOf, windowFolderRecordOf } from './sidebar-window-records'
 import { buildSidebarQuickFilter } from '../../sidebar-quick-filter'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
@@ -56,7 +60,9 @@ const PLANNED_UNCOLLAPSED: ReadonlySet<string> = new Set()
 
 /** Use the phone’s builder over main’s domains, adding desktop state and pending writes; cards read window records. */
 export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarListModel {
+  const { folderWorkspaces } = args
   const { filterState, sortBy, groupBy, repos, defaultHostId, settings } = args
+  const projectParents = useProjectWorktreeParents(args)
   useSidebarListSession()
   const feed = useDesktopSidebarFeed()
   const pending = useSyncExternalStore(subscribeSidebarPendingLayer, readSidebarPendingLayer)
@@ -155,6 +161,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
   const planned = useMemo(
     () =>
       planSidebarFeedRows(domains, index, catalog, view, rankedIds, {
+        projectParents,
         matchesQuickFilter: buildSidebarQuickFilter({
           filterState,
           repos: catalog.repos,
@@ -173,6 +180,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
       }),
     [
       domains,
+      projectParents,
       args.matchesActivity,
       filterState,
       index,
@@ -191,8 +199,14 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     [args.allWorktrees]
   )
   const folderByKey = useMemo(
-    () => indexFoldersByKey(args.folderWorkspaces, args.projectGroups),
-    [args.folderWorkspaces, args.projectGroups]
+    () =>
+      new Map(
+        folderWorkspaces.map((folder) => [
+          folderRecordKey(folder.id, getFolderWorkspaceHostId(folder, args.projectGroups)),
+          folder
+        ])
+      ),
+    [folderWorkspaces, args.projectGroups]
   )
   const visibleWorktrees = useReusedArrayIdentity(
     useMemo(

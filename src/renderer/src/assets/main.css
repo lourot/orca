@@ -2881,6 +2881,11 @@ html.native-shell .app-layout {
   transition: width 200ms ease;
 }
 
+:where([data-worktree-sidebar]) .worktree-sidebar-card-hover {
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 2%, var(--worktree-sidebar));
+  border-color: color-mix(in srgb, var(--worktree-sidebar-border) 20%, transparent);
+}
+
 /* Light sidebar-accent/40 disappears on the panel; lift nested hover without overpowering workspace cards. */
 .worktree-sidebar-card-hover:hover {
   background: color-mix(in srgb, var(--sidebar-foreground) 4%, transparent);
@@ -3020,29 +3025,27 @@ html.native-shell .app-layout {
   }
 }
 
-/* Lineage connectors: quiet enough to sit behind cards, strong enough to read the tree at a glance. */
+/* Lineage connectors: quiet enough to sit behind cards, strong enough to read the tree at a glance.
+   Fork: opaque border strokes under group opacity, so overlapping strokes never double up. */
 [data-worktree-lineage-guides] {
-  --worktree-lineage-guide-color: color-mix(
-    in srgb,
-    var(--worktree-sidebar-foreground) 22%,
-    transparent
-  );
+  opacity: 0.22;
 }
 
-[data-worktree-lineage-guide='rail'],
-[data-worktree-lineage-guide='stem'] {
-  background-color: var(--worktree-lineage-guide-color);
+[data-worktree-lineage-guide] {
+  border-color: var(--worktree-sidebar-foreground);
 }
 
-[data-worktree-lineage-guide='branch'] {
-  border-color: var(--worktree-lineage-guide-color);
+/* Fork: classic cards top-align their status dot under py-1 instead of pt-1.25, so the connector rises 2px to
+   center its stroke on the dot. */
+[data-worktree-lineage-row]:has([data-worktree-card-status-align='top']) {
+  --worktree-lineage-title-center: 14px;
 }
 
 /* Tall compact cards top-align the legacy 16px status button below the border, card padding and 2px lane padding.
    Connectors stop 7px below and 8px left of the lane glyph's ink, the gaps the workspace list leaves at its branch
    icon; the extents are the glyph's ink distance from its center. */
 [data-worktree-lineage-row][data-worktree-lineage-compact] {
-  --worktree-lineage-title-center: 16px;
+  --worktree-lineage-title-center: 14px;
   --worktree-lineage-glyph-left: 4px;
   --worktree-lineage-glyph-bottom: 4px;
   --worktree-lineage-stem-clearance: calc(var(--worktree-lineage-glyph-bottom) + 7px);
@@ -3089,9 +3092,9 @@ html.native-shell .app-layout {
   --worktree-lineage-title-center: calc(50% + 1px);
 }
 
-/* Why: title-only cards use py-2 instead of pt-1.25, which drops the title center by 3px. */
+/* Why: title-only cards use py-1.5 instead of py-1, which drops the title center by 2px (fork paddings). */
 [data-worktree-lineage-row]:has(> * [data-worktree-card-single-line]) {
-  --worktree-lineage-title-center: 19px;
+  --worktree-lineage-title-center: 16px;
 }
 
 /* Continuous segments must not cast a horizontal shadow at every virtual boundary.

@@ -5,14 +5,9 @@ import type { ProjectOrderBy } from '../ui-chrome/ui-chrome-types'
 import type { WorktreeLineage } from '../worktree/lineage-types'
 import type { SidebarLineageParentIdentities } from './lineage/worktree-lineage-projection'
 import type { WorkspaceStatusDefinition, Worktree } from '../worktree/types'
-import type { ExecutionHostId } from '../execution-host/execution-host'
-import {
-  NO_HIDDEN_PROJECTS,
-  withoutHiddenFilterRepoIds,
-  type HiddenProjects
-} from '../project/catalog/hidden-projects'
-import { ALL_GROUP_KEY, PINNED_GROUP_KEY } from './sections/group-keys'
-import { appendOrderedGroups, type SectionAppendContext } from './sections/group-sections'
+import type { ExecutionHostId } from '../execution-host'
+import { ALL_GROUP_KEY, PINNED_GROUP_KEY, getWorktreeLineageGroupKey } from './group-keys'
+import { appendOrderedGroups, type SectionAppendContext } from './group-sections'
 
 import {
   getLaneHostWorktreeScope,
@@ -76,6 +71,7 @@ export type SidebarRowPlanInputs = {
   lineageParentIdentities?: SidebarLineageParentIdentities
   worktreeMap: Map<string, Worktree>
   nestLineage: boolean
+  projectParents?: ReadonlyMap<string, Worktree>
   projectGroups: readonly ProjectGroup[]
   placeholderRepoIds: ReadonlySet<string>
   importedWorktreesByRepo: ReadonlyMap<string, ImportedWorktreesCardCandidate>
@@ -167,27 +163,71 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
     owningSectionKeyOf: (worktree) =>
       getProjectGroupingForRepo(worktree.repoId, repoMap, projectIndex).key,
     projectIdOf: (worktree) => worktree.repoId,
-    sectionsOf: ({ pinned, natural, displayRootByIdentity }) =>
-      buildSidebarOccurrenceSections({
-        groupBy,
-        sortBy,
-        pinned,
-        natural,
-        displayRootByIdentity,
-        folders,
-        lineageChildren,
-        repoMap,
-        prGroupOf,
-        workspaceStatuses,
-        projectIndex,
-        placeholderRepoIds,
-        importedWorktreesByRepo,
-        newExternalWorktreesInboxByRepo,
-        pendingByRepo,
-        repoOrder,
-        projectOrderBy,
-        renderableFolderWorkspaces,
-        projectGroupPaths
+    ...(inputs.projectParents && groupBy === 'repo'
+      ? {
+          naturalChildrenByParentIdentity: getSidebarLineageChildren(
+            worktrees,
+            lineageById,
+            worktreeMap,
+            filterRepoIds,
+            inputs.projectParents
+          ),
+          childGroupKeyOf: (row: Worktree, section: SidebarOccurrenceSection) =>
+            section.placement === 'pinned'
+              ? getWorktreeLineageGroupKey(row)
+              : `project-tree:${getWorktreeHostIdentity(row)}`
+        }
+      : {}),
+    sectionsOf: ({ pinned, natural, displayRootByIdentity }) => {
+      const folderBound =
+        groupBy === 'repo'
+          ? folders.boundRowsByGroupId(natural, displayRootByIdentity, lineageChildren)
+          : null
+      // Rows under a folder still count in their own projects; only their display moves.
+      const naturalWorktrees = natural.filter((row) => !folders.isFolder(row))
+      const groups: OrderedGroupEntry[] =
+        groupBy === 'none'
+          ? [[ALL_GROUP_KEY, { label: '', items: naturalWorktrees, repoIds: new Set() }]]
+          : buildOrderedGroups({
+              groupBy,
+              naturalWorktrees,
+              repoMap,
+              prGroupOf,
+              workspaceStatuses,
+              projectIndex,
+              displayRootByIdentity: folderBound?.groupingRootByIdentity ?? displayRootByIdentity,
+              placeholderRepoIds,
+              importedWorktreesByRepo,
+              newExternalWorktreesInboxByRepo,
+              pendingByRepo,
+              repoOrder,
+              projectOrderBy,
+              folderWorkspaces: renderableFolderWorkspaces
+            })
+      if (pinned.length > 0) {
+        groups.unshift([PINNED_GROUP_KEY, { label: '', items: pinned, repoIds: new Set() }])
+      }
+      const sections = groups.map(([key, group]): SidebarOccurrenceSection => {
+        const revealPath =
+          groupBy === 'repo' && key !== PINNED_GROUP_KEY && group.repo?.projectGroupId
+            ? projectGroupPaths.get(group.repo.projectGroupId)
+            : undefined
+        const items = (
+          groupBy === 'repo' && key !== PINNED_GROUP_KEY
+            ? orderMainWorktreeFirst(group.items, sortBy)
+            : group.items
+        ).filter((row) => key === PINNED_GROUP_KEY || !folderBound?.bound.has(row))
+        return {
+          key,
+          group,
+          placement: key === PINNED_GROUP_KEY ? 'pinned' : 'natural',
+          // Folder rows follow the lane's worktrees, as their rows always have.
+          items:
+            key === ALL_GROUP_KEY
+              ? [...items, ...folders.rows]
+              : [...items, ...folders.rowsOf(group.folderWorkspaces)],
+          revealPath: { key, parent: revealPath }
+        }
       })
   })
   const pinnedSectionWorktrees =

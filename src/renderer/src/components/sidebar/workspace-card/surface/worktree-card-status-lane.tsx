@@ -33,6 +33,7 @@ export function WorktreeCardStatusLane({
         card.affiliateListMode && 'px-1'
       )}
       data-worktree-card-status-slot=""
+      data-worktree-card-status-align={card.newCardStyle ? undefined : 'top'}
     >
       <WorktreeCardStatusSlot
         worktreeId={card.worktree.id}

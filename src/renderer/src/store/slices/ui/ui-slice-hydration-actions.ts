@@ -1,4 +1,4 @@
-import { normalizeStatusBarUsageFormat } from '../../../../../shared/status-bar/status-bar-usage-format'
+import { LEFT_SIDEBAR_MAX_WIDTH } from '../../../components/sidebar/left-sidebar-width'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import type { AppState } from '../../types'
 import { normalizeRightSidebarRoute } from '../right-sidebar/right-sidebar-route'
@@ -66,7 +66,6 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { hydrateChatReadMarks } from './hydrate-chat-read-marks'
 import { rebaseWebReadMarks, rebaseWindowActivityMarks } from './activity-mark-write-rebase'
 
-const MAX_LEFT_SIDEBAR_WIDTH = 500
 const MAX_RIGHT_SIDEBAR_WIDTH = 4000
 /** Builds hydration actions that reconcile authoritative UI state without discarding pending local edits. */
 export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Partial<UISlice> {
@@ -101,7 +100,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           sidebarWidth: sanitizePersistedSidebarWidth(
             ui.sidebarWidth,
             s.sidebarWidth,
-            MAX_LEFT_SIDEBAR_WIDTH
+            LEFT_SIDEBAR_MAX_WIDTH
           ),
           rightSidebarWidth: sanitizePersistedSidebarWidth(
             ui.rightSidebarWidth,

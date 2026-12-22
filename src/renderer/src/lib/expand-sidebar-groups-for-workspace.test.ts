@@ -64,6 +64,14 @@ async function expand(target: Worktree | string): Promise<void> {
 }
 
 describe('expandSidebarGroupsForWorkspace', () => {
+  it('opens Git-derived project ancestors without a precomputed occurrence plan', async () => {
+    const parent = makeWorktree({ id: 'base', branch: 'refs/heads/base', isMainWorktree: true })
+    const child = makeWorktree({ id: 'feature', branch: 'refs/heads/feature', baseRef: 'base' })
+    setState([child, parent], ['project-tree:|base'])
+    await expand(child)
+    expect(toggleCollapsedGroup.mock.calls.flat()).toEqual(['project-tree:|base'])
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
   })

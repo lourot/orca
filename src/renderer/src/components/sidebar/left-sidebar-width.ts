@@ -1,0 +1,2 @@
+export const LEFT_SIDEBAR_MIN_WIDTH = 220
+export const LEFT_SIDEBAR_MAX_WIDTH = 800

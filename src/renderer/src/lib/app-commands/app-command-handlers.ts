@@ -1,16 +1,13 @@
-import { canShowRightSidebarForView } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
-import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
-import { isFloatingWorkspacePanelFocused } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
-import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
-import { requestScrollToCurrentWorkspaceRevealAndRename } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
-import { toast } from 'sonner'
-import { readSidebarRevealTarget } from '@/components/sidebar/sidebar-reveal-target-state'
-import { workspaceRenameUnsupportedReason } from './workspace-rename-target'
-import { requestVirtualizedScrollAnchorRecord } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
-import { setShowSleepingWorkspacesKeepingActiveRow } from '@/components/sidebar/worktree-list/controls/sleeping-workspaces-visibility'
-import { showTerminalShortcutCaptureNotification } from '@/lib/notifications/terminal-shortcut-capture-notification'
-import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-worktree-history-controls'
-import { TOGGLE_WORKSPACE_BOARD_EVENT } from '../../components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
+import { canShowRightSidebarForView } from '@/lib/right-sidebar-visibility'
+import { runBuiltInOrReplacement } from '@/lib/plugin-command-replacements'
+import { isFloatingWorkspacePanelFocused } from '@/lib/floating-workspace-terminal-actions'
+import { hasVisibleOverlay } from '@/lib/visible-overlay'
+import { requestScrollToCurrentWorkspaceRevealAndRename } from '@/lib/scroll-to-current-workspace-status'
+import { requestVirtualizedScrollAnchorRecord } from '@/hooks/requestVirtualizedScrollAnchorRecord'
+import { showTerminalShortcutCaptureNotification } from '@/lib/terminal-shortcut-capture-notification'
+import { shouldShowWorktreeHistoryControls } from '../lib/titlebar-worktree-history-controls'
+import { TOGGLE_WORKSPACE_BOARD_EVENT } from '../components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
+import { projectWorktreeParentsFromState } from '@/components/sidebar/project-worktree-parents-from-state'
 import {
   getRenderedLineageChipKeys,
   resolveChildWorkspacesToggleGroupKey
@@ -186,7 +183,9 @@ export function createAppCommandHandlers(
         }
         const groupKey = resolveChildWorkspacesToggleGroupKey(
           store,
-          getRenderedLineageChipKeys(store, readRuntimeStatuses())
+          getRenderedLineageChipKeys(store),
+          undefined,
+          projectWorktreeParentsFromState(store)
         )
         if (!groupKey) {
           return false

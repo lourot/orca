@@ -48,6 +48,7 @@ export type WorktreeLineageDropCommit = ReturnType<typeof useWorktreeLineageDrop
 
 export function useWorktreeLineageDropCommit(args: {
   repoMap: Map<string, Repo>
+  disabled?: boolean
   worktreeMap: Map<string, Worktree>
   worktreeLineageById: Record<string, WorktreeLineage>
   getWorktreeDragGroups: () => readonly WorktreeDragGroup[]
@@ -159,15 +160,20 @@ export function useWorktreeLineageDropCommit(args: {
       target: WorktreeSidebarLineageDropTarget,
       pickedCopies: DraggedWorktreeCopies
     ): WorktreeSidebarLineageDropTarget =>
-      !target.lineageParentIdentity ||
-      resolveLineageDrop(pickedCopies, target.lineageParentIdentity)
+      !args.disabled &&
+      (!target.lineageParentIdentity ||
+        resolveLineageDrop(pickedCopies, target.lineageParentIdentity))
         ? target
         : { ...target, lineageParentIdentity: null },
-    [resolveLineageDrop]
+    [args.disabled, resolveLineageDrop]
   )
 
   const commitWorktreeLineageParentDrop = useCallback(
     (pickedCopies: DraggedWorktreeCopies, parentIdentity: string): boolean => {
+      // Why: project trees show display parents only; a drop must never rewrite stored lineage.
+      if (args.disabled) {
+        return false
+      }
       const drop = resolveLineageDrop(pickedCopies, parentIdentity)
       if (!drop) {
         return false
@@ -204,7 +210,7 @@ export function useWorktreeLineageDropCommit(args: {
       })()
       return true
     },
-    [assignCrossStoreWorktreeParent, assignWorktreeParent, resolveLineageDrop]
+    [args.disabled, assignCrossStoreWorktreeParent, assignWorktreeParent, resolveLineageDrop]
   )
 
   const clearReorderedWorktreeParents = useCallback(
@@ -214,7 +220,10 @@ export function useWorktreeLineageDropCommit(args: {
       pickedCopies?: DraggedWorktreeCopies
       dropPoint?: WorktreeReorderDropPoint
     }) => {
-      const sourceGroup = getWorktreeDragGroups().find(
+      if (args.disabled) {
+        return
+      }
+      const sourceGroup = worktreeDragGroups.find(
         (group) => group.key === unnestArgs.sourceGroupKey
       )
       if (!sourceGroup) {
@@ -242,8 +251,9 @@ export function useWorktreeLineageDropCommit(args: {
       void unnestWorktrees(rows, updateWorktreeLineage)
     },
     [
-      keepsFolderParent,
-      folderParentOf,
+      args.disabled,
+      cyclicLineageIds,
+      parentIdentities,
       updateWorktreeLineage,
       getWorktreeDragGroups,
       worktreeLineageById,

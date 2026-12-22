@@ -24,7 +24,7 @@ Use `openAppHttpLink` with the click event for [Backlog task](docs/readme/backlo
 On Android, use `edgeToEdgeKeyboardInset` when the keyboard replaces bottom safe-area padding.
 Keep the raw keyboard height where that padding remains, including terminal Live input.
 
-Project-grouped sidebar trees prefer explicit Orca parents, then followed local base branches, then inferred same-project Orca lineage. Render children as separate cards with 40 px indentation and solid guides starting below the parent activity indicator. Keep T trunks straight with one curved branch. Keep display parents separate from persisted relationships and destructive actions; see [workspace tree](docs/readme/sidebar-workspace-tree.md).
+Project-grouped sidebar trees prefer explicit Orca parents, then followed local base branches, then inferred same-project Orca lineage. Render children as separate cards with 32 px indentation and solid guides starting below the parent activity indicator. Keep trunks and middle ticks straight; only the last child's elbow curves. Keep display parents separate from persisted relationships and destructive actions; see [workspace tree](docs/readme/sidebar-workspace-tree.md).
 
 Sidebar workspace cards keep a barely visible gray idle background and faint border, with the stronger existing hover and selection highlights.
 

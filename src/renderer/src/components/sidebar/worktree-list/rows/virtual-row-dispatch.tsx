@@ -300,7 +300,8 @@ export function renderWorktreeVirtualRow(
       }
     >
       <div
-        className="relative"
+        // Why (fork): its guides paint over the card; isolate keeps them under sticky headers.
+        className="relative isolate"
         data-worktree-lineage-row={frame.guides ? '' : undefined}
         style={{ paddingTop: frame.before, paddingBottom: frame.closing + frame.after }}
       >

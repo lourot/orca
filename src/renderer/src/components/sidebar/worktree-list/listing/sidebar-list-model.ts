@@ -51,6 +51,7 @@ export type SidebarListModel = {
 }
 
 export type SectionRowsArgs = {
+  projectParents?: ReadonlyMap<string, Worktree>
   agentSendTargetWorktreeId?: string | null
   groupBy: WorktreeGroupBy
   sortBy: SortBy

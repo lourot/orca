@@ -41,7 +41,7 @@ export function buildLineageRowRekeyMap(rows: readonly RenderRow[]): ReadonlyMap
     }
     // Map dissolved groups even with zero children because old anchors still hold their group key.
     rekeyed.set(
-      `lineage-group:${row.sectionKey}:${getWorktreeLineageGroupKey(row.worktree)}`,
+      `lineage-group:${row.sectionKey}:${row.lineageGroupKey ?? getWorktreeLineageGroupKey(row.worktree)}`,
       getRenderRowKey(row)
     )
   }
@@ -95,6 +95,8 @@ export function estimateRenderRowSize(
   if (row?.type === 'header') {
     return (
       GROUP_HEADER_ROW_HEIGHT +
+      // Fork: 3px under a project header instead of upstream's 6px.
+      3 +
       (shouldUseGroupHeaderTopSpacing({
         rows,
         index,

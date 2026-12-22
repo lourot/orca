@@ -36,14 +36,16 @@ export function LineageGuides({
 
   const titleCenter = `calc(${before}px + ${TITLE_CENTER})`
   const { branch } = guides
+  // Why (fork): strokes are borders, which snap to one device pixel, so every line keeps one width on
+  // fractional-scale displays. They paint over the cards, whose idle fill would hide the parent's stem.
   return (
     <div
       aria-hidden="true"
       data-worktree-lineage-guides=""
       className={
         height !== undefined
-          ? 'pointer-events-none absolute inset-x-0 top-0 overflow-hidden'
-          : 'pointer-events-none absolute inset-0'
+          ? 'pointer-events-none absolute inset-x-0 top-0 z-[1] overflow-hidden'
+          : 'pointer-events-none absolute inset-0 z-[1]'
       }
       style={height !== undefined ? { height } : undefined}
     >
@@ -51,7 +53,7 @@ export function LineageGuides({
         <span
           key={x}
           data-worktree-lineage-guide="rail"
-          className="absolute top-0 bottom-0 w-px"
+          className="absolute top-0 bottom-0 border-l"
           style={{ left: x - rowLeft }}
         />
       ))}
@@ -59,16 +61,16 @@ export function LineageGuides({
         <>
           <span
             data-worktree-lineage-guide="rail"
-            className="absolute top-0 bottom-0 w-px"
+            className="absolute top-0 bottom-0 border-l"
             style={{ left: branch.x - rowLeft }}
           />
-          {/* Why: a tee, not an elbow, so translucent strokes never overlap and double up. */}
+          {/* Why: the tee overlaps the rail; the container's group opacity keeps the joint single-strength. */}
           <span
             data-worktree-lineage-guide="rail"
-            className="absolute h-px"
+            className="absolute h-0 border-t"
             style={{
-              left: branch.x - rowLeft + 1,
-              width: tickWidth(branch.to - branch.x - 1),
+              left: branch.x - rowLeft,
+              width: tickWidth(branch.to - branch.x),
               top: titleCenter
             }}
           />
@@ -77,18 +79,18 @@ export function LineageGuides({
       {branch?.last && (
         <span
           data-worktree-lineage-guide="branch"
-          className="absolute top-0 rounded-bl-[6px] border-b border-l"
+          className="absolute top-0 box-content rounded-bl-[6px] border-b border-l"
           style={{
             left: branch.x - rowLeft,
             width: tickWidth(branch.to - branch.x),
-            height: `calc(${titleCenter} + 1px)`
+            height: titleCenter
           }}
         />
       )}
       {guides.stem !== null && (
         <span
           data-worktree-lineage-guide="stem"
-          className="absolute bottom-0 w-px"
+          className="absolute bottom-0 border-l"
           style={{
             left: guides.stem - rowLeft,
             top: `calc(${titleCenter} + ${STEM_TOP_BELOW_TITLE})`
