@@ -293,6 +293,7 @@ export class RuntimeBrowserScreencasts {
       },
       ready: {
         type: 'ready',
+        textSelection: true,
         subscriptionId,
         browserPageId,
         format: active.format,

@@ -128,6 +128,26 @@ export function MobileBrowserPane({
     }
   }, [])
 
+  const dismissRef = useRef<() => void>(() => {})
+  const invalidateSelection = useCallback(() => {
+    clearLongPressTimer()
+    dismissRef.current()
+  }, [clearLongPressTimer])
+  useLayoutEffect(
+    () => invalidateSelection,
+    [
+      invalidateSelection,
+      client,
+      worktreeId,
+      tab.browserPageId,
+      tab.url,
+      tab.loading,
+      layout,
+      browserViewMode,
+      foregroundVisit
+    ]
+  )
+
   const setRootViewRef = useCallback(
     (node: HostInstance | null) => {
       // Clear surface-owned long-press timers at ref cleanup to preserve unmount boundary.
@@ -138,8 +158,8 @@ export function MobileBrowserPane({
     [clearLongPressTimer]
   )
 
-  const cancelPageGesture = useCallback(() => {
-    clearLongPressTimer()
+  const resetBrowserZoomState = useCallback(() => {
+    invalidateSelection()
     pinchRef.current = null
     panRef.current = null
     scrollingRef.current = false
@@ -150,12 +170,13 @@ export function MobileBrowserPane({
     cancelPageGesture()
     zoomRef.current = DEFAULT_ZOOM
     setZoom(DEFAULT_ZOOM)
-  }, [cancelPageGesture])
+  }, [invalidateSelection])
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState !== 'active') {
-        // Keep last cached frame across brief backgrounding so app resume paints immediately while the stream reconnects.
+        invalidateSelection()
+        clearCachedBrowserFramesForWorktree(worktreeId)
         setForegroundVisit(null)
         return
       }
@@ -165,7 +186,7 @@ export function MobileBrowserPane({
     return () => {
       subscription.remove()
     }
-  }, [worktreeId])
+  }, [worktreeId, invalidateSelection])
 
   const addressSync = resolveMobileBrowserAddressSync(addressSyncState, {
     focused: addressFocused,
@@ -206,20 +227,15 @@ export function MobileBrowserPane({
   const binaryScreencastGranted = useBrowserBinaryScreencastGrant()
 
   const {
+    selectionStream,
     frameGeometry,
     frameLayers,
     pageParams,
-    reconnectStream,
     renderedFrameSource,
-    sendBrowserRequest,
-    streamStopped
+    sendBrowserRequest
   } = useMobileBrowserStream({
-    addressFocusedRef,
+    invalidateSelection,
     binaryScreencastGranted,
-    // A desktop relaying to a server must also forward the answers.
-    pagePromptsSupported: hostSupport.pagePrompts && relaysPagePrompts,
-    handlePageEvent: pagePrompts.handlePageEvent,
-    clearPagePrompt: pagePrompts.clearPrompt,
     browserViewMode,
     busyRef,
     cacheKey,
@@ -245,49 +261,56 @@ export function MobileBrowserPane({
     zoomRef
   })
 
-  const navigateTo = useCallback(
-    async (url: string) => {
-      const settled = await sendBrowserRequest(
-        async (rpc, page, options) =>
-          browserNavigate.interpret(await browserNavigate.request(rpc, { ...page, url }, options)),
-        { showBusy: true, timeoutMs: 30_000 }
-      )
-      if (settled?.url !== undefined) {
-        setAddressValue(displayBrowserUrl(settled.url))
-        lastZoomResetUrlRef.current = settled.url
-        resetBrowserZoomState()
-      }
-    },
-    [resetBrowserZoomState, sendBrowserRequest]
-  )
-
   const navigateToAddress = useCallback(async () => {
     const url = normalizeBrowserUrl(addressValue)
     if (!url) {
       setError(translate('browser.pane.invalidUrl', 'Enter a valid URL.'))
       return
     }
-    await navigateTo(url)
-  }, [addressValue, navigateTo])
+    invalidateSelection()
+    const settled = await sendBrowserRequest(
+      async (rpc, page, options) =>
+        browserNavigate.interpret(await browserNavigate.request(rpc, { ...page, url }, options)),
+      { showBusy: true, timeoutMs: 30_000 }
+    )
+    if (settled?.url !== undefined) {
+      setAddressValue(displayBrowserUrl(settled.url))
+      lastZoomResetUrlRef.current = settled.url
+      resetBrowserZoomState()
+    }
+  }, [invalidateSelection, addressValue, resetBrowserZoomState, sendBrowserRequest])
 
-  const { panResponder, pageInput, sendDialogCommand } = useMobileBrowserInteractions({
+  const {
+    selection,
+    panResponder,
+    sendDialogCommand,
+    sendKeyboardText,
+    sendKeypress,
+    togglePointerModifier
+  } = useMobileBrowserInteractions({
+    selectionStream,
+    dismissRef,
+    expectUrl: tab.url,
     clearLongPressTimer,
     client,
-    pageCoveredRef,
-    gestureCancelledRef,
+    dialogRef,
     frameGeometry,
     frameMetadataRef,
+    keyboardValue,
     layoutRef,
     longPressTimerRef,
     onToast,
     pageParams,
     panRef,
     pinchRef,
+    pointerModifiers,
     sendBrowserRequest,
     scrollingRef,
     startPointRef,
     setDialog,
     setError,
+    setKeyboardValue,
+    setPointerModifiers,
     setZoom,
     zoomRef
   })
@@ -304,41 +327,35 @@ export function MobileBrowserPane({
     if (controlsDisabled || !tab.canGoBack) {
       return
     }
-    runPageCommand(async (rpc, page, options) =>
-      browserGoBack.interpret(await browserGoBack.request(rpc, page, options))
+    invalidateSelection()
+    void sendBrowserRequest(
+      async (rpc, page, options) =>
+        browserGoBack.interpret(await browserGoBack.request(rpc, page, options)),
+      { suppressError: true }
     )
-  }, [controlsDisabled, runPageCommand, tab.canGoBack])
+  }, [invalidateSelection, controlsDisabled, sendBrowserRequest, tab.canGoBack])
   const goForward = useCallback(() => {
     if (controlsDisabled || !tab.canGoForward) {
       return
     }
-    runPageCommand(async (rpc, page, options) =>
-      browserGoForward.interpret(await browserGoForward.request(rpc, page, options))
+    invalidateSelection()
+    void sendBrowserRequest(
+      async (rpc, page, options) =>
+        browserGoForward.interpret(await browserGoForward.request(rpc, page, options)),
+      { suppressError: true }
     )
-  }, [controlsDisabled, runPageCommand, tab.canGoForward])
+  }, [invalidateSelection, controlsDisabled, sendBrowserRequest, tab.canGoForward])
   const reloadPage = useCallback(() => {
     if (controlsDisabled) {
       return
     }
-    runPageCommand(async (rpc, page, options) =>
-      browserReload.interpret(await browserReload.request(rpc, page, options))
-    )
-  }, [controlsDisabled, runPageCommand])
-  // As on desktop, the reload button doubles as Stop while the page loads.
-  // An older paired desktop relaying to a newer server refuses browser.stop from a phone.
-  const stopRelayed = useRouteRelaysCapability(BROWSER_MOBILE_STOP_RUNTIME_CAPABILITY)
-  const showStop = hostSupport.stop && stopRelayed && tab.loading
-  const stopPage = useCallback(() => {
-    if (controlsDisabled) {
-      return
-    }
-    // Not queued: Stop has to reach the host while an address navigation holds the queue.
+    invalidateSelection()
     void sendBrowserRequest(
       async (rpc, page, options) =>
         browserStop.interpret(await browserStop.request(rpc, page, options)),
       { suppressError: true }
     )
-  }, [controlsDisabled, sendBrowserRequest])
+  }, [invalidateSelection, controlsDisabled, sendBrowserRequest])
 
   // As on desktop's streamed pane: reloading the host's error page only refreshes it, so re-attempt the URL that failed.
   const retryFailedLoad = useCallback(() => {
@@ -388,6 +405,8 @@ export function MobileBrowserPane({
       goForward={goForward}
       keyboardLift={keyboardLift}
       layoutRef={layoutRef}
+      navigateToAddress={navigateToAddress}
+      selection={selection}
       panResponder={panResponder}
       proceedCertificate={proceedCertificate}
       reconnectStream={reconnectStream}

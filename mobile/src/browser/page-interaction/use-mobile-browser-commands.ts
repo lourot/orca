@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import type { TextSelectionRequest } from '../../../src/shared/rpc-contract/browser-text-selection'
 import type { Dispatch, SetStateAction } from 'react'
 import { translate } from '../../i18n/mobile-i18n'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
@@ -6,6 +7,7 @@ import { isRpcDeliveryUnknown } from '../../transport/rpc/rpc-delivery-ambiguity
 import { RpcRefusedError } from '../../transport/rpc/rpc-refused-error'
 import type { BrowserScreencastFrameMetadata } from '../screencast/browser-screencast-protocol'
 import {
+  browserTextSelection,
   browserDialogAccept,
   browserDialogDismiss,
   browserInsertText,
@@ -33,7 +35,7 @@ type SendBrowserRequest = (
   options?: { showBusy?: boolean; suppressError?: boolean; timeoutMs?: number }
 ) => Promise<unknown | null>
 
-type MobileBrowserCommandArgs = {
+export type MobileBrowserCommandArgs = {
   client: RpcClient | null
   frameMetadataRef: { current: BrowserScreencastFrameMetadata | null }
   layoutRef: { current: BrowserTouchLayout | null }
@@ -75,7 +77,22 @@ export function useMobileBrowserCommands(args: MobileBrowserCommandArgs) {
     }
   }, [])
 
-  const clickPage = useCallback(
+  const measureSelection = useCallback(
+    async (query: TextSelectionRequest) => {
+      const generation = commandGenerationRef.current
+      if (!client || !commandsMountedRef.current) {
+        return null
+      }
+      const response = await browserTextSelection.request(client, query, { timeoutMs: 5000 })
+      if (generation !== commandGenerationRef.current || !commandsMountedRef.current) {
+        return null
+      }
+      return browserTextSelection.interpret(response)
+    },
+    [client, commandGenerationRef, commandsMountedRef]
+  )
+
+  const sendPointerClick = useCallback(
     async (point: BrowserPoint, button: 'left' | 'right') => {
       const base = pageParams()
       if (!commandsMountedRef.current || !client || !base) {
@@ -285,7 +302,7 @@ export function useMobileBrowserCommands(args: MobileBrowserCommandArgs) {
   )
   return {
     mapTouchPoint,
-    pageInput,
+    measureSelection,
     sendDialogCommand,
     sendPointerClick,
     sendWheel

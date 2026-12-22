@@ -82,6 +82,7 @@ export const EXECUTION_HOST_METHODS = [
   // Gated on browser.mobile-stop.v1; older hosts refuse it here.
   'browser.stop',
   'browser.tabCreate',
+  'browser.textSelection',
   'browser.viewport',
   // Pasted images must land on the host whose terminal reads the path.
   'clipboard.abortImageUpload',

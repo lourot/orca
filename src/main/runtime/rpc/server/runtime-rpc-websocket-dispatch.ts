@@ -14,17 +14,9 @@ import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 import { readTerminalStreamFrameId } from '../../../../shared/terminal/stream/terminal-stream-protocol'
 import { MOBILE_RPC_METHOD_ALLOWLIST } from './runtime-rpc-mobile-method-allowlist'
 import { MOBILE_RPC_METHOD_ROUTES } from './runtime-rpc-mobile-method-routing'
-import { isUntaggedTrackerCall, withDefaultScopeServer } from './runtime-rpc-mobile-tracker-methods'
-import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import {
-  relayRuntimeClientCall,
-  runtimeClientRelayCapabilities
-} from './runtime-client-relay-dispatch'
-import { WorktreeRemove } from '../../../../shared/rpc-contract/workspaces/worktree-params'
-import {
-  routeOwnerDeviceViewRequest,
-  routePeerViewRequest
-} from '../../../bots/team-share/teammate-peer-view-request'
+import { parseExecutionHostId } from '../../../../shared/execution-host'
+import { SelectionWorkspace } from '../../../../shared/rpc-contract/browser-text-selection'
+import { WorktreeRemove } from '../../../../shared/rpc-contract/worktree-params'
 
 export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
   // Relay only to configured execution hosts; unreachable targets fail, never run locally. Return null after relay/reply.
@@ -35,6 +27,13 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcDeviceDispatch {
     sendBinary: RpcBinarySender,
     socket: AuthenticatedMobileSocket | undefined
   ): RpcRequest | null {
+    if (
+      request.method === 'browser.textSelection' &&
+      !SelectionWorkspace.safeParse(request.params).success
+    ) {
+      reply(JSON.stringify(this.buildError(request.id, 'invalid_argument', 'Missing workspace')))
+      return null
+    }
     const { executionHost } = request
     if (executionHost === undefined) {
       return request

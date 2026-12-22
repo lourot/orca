@@ -62,6 +62,24 @@ export function computeBrowserFrameGeometry(
   }
 }
 
+/** Project guest CSS coordinates through the same letterbox and zoom as the image. */
+export function mapBrowserPointToScreen(
+  point: BrowserPoint,
+  g: BrowserFrameGeometry,
+  zoom: BrowserZoomState
+): BrowserPoint {
+  return {
+    x:
+      g.viewportWidth / 2 +
+      zoom.offsetX +
+      (point.x * g.pageScale * g.scale - g.renderedWidth / 2) * zoom.scale,
+    y:
+      g.viewportHeight / 2 +
+      zoom.offsetY +
+      (point.y * g.pageScale * g.scale - g.renderedHeight / 2) * zoom.scale
+  }
+}
+
 export function mapScreenToBrowserPoint(
   x: number,
   y: number,

@@ -4,7 +4,6 @@ import {
   type GestureResponderEvent,
   type PanResponderGestureState
 } from 'react-native'
-import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import {
   createPinchGesture,
   MAX_ZOOM,
@@ -16,92 +15,69 @@ import {
   clampBrowserZoomState,
   readLocalTouchPoint,
   type BrowserFrameGeometry,
-  type BrowserTouchLayout,
   type BrowserZoomState
 } from './browser-touch-geometry'
-import type { BrowserDialogState } from '../screencast/mobile-browser-stream-events'
-import type { BrowserPageCommandSend, BrowserPageParams } from './use-mobile-browser-request'
-import type { BrowserScreencastFrameMetadata } from '../screencast/browser-screencast-protocol'
-
-import { useMobileBrowserCommands } from './use-mobile-browser-commands'
+import { useMobileBrowserSelection } from './use-mobile-browser-selection'
+import {
+  useMobileBrowserCommands,
+  type MobileBrowserCommandArgs
+} from './use-mobile-browser-commands'
 const TAP_SLOP = 16
 const SCROLL_START_SLOP = 14
 const LONG_PRESS_MS = 550
 const WHEEL_INTERVAL_MS = 24
 
 type PanGesture = { x: number; y: number; offsetX: number; offsetY: number }
-type SendBrowserRequest = (
-  send: BrowserPageCommandSend,
-  options?: { showBusy?: boolean; suppressError?: boolean; timeoutMs?: number }
-) => Promise<unknown | null>
-
-type MobileBrowserInteractionArgs = {
+type MobileBrowserInteractionArgs = MobileBrowserCommandArgs & {
+  selectionStream: { current: { supported: boolean; shown: boolean } }
+  dismissRef: { current: () => void }
+  expectUrl: string
   clearLongPressTimer: () => void
-  client: RpcClient | null
-  /** True while a dialog or prompt card covers the page, so touches never reach the page under it. */
-  pageCoveredRef: { current: boolean }
-  /** Set when a card covered the page mid-touch; the rest of that touch never reaches the page. */
-  gestureCancelledRef: { current: boolean }
+  dialogRef: { current: { dialogType: string; message: string } | null }
   frameGeometry: BrowserFrameGeometry | null
-  frameMetadataRef: { current: BrowserScreencastFrameMetadata | null }
-  layoutRef: { current: BrowserTouchLayout | null }
   longPressTimerRef: { current: ReturnType<typeof setTimeout> | null }
-  onToast: (message: string, durationMs?: number) => void
-  pageParams: () => BrowserPageParams | null
   panRef: { current: PanGesture | null }
   pinchRef: { current: PinchGesture | null }
-  sendBrowserRequest: SendBrowserRequest
-  setDialog: Dispatch<SetStateAction<BrowserDialogState | null>>
-  setError: Dispatch<SetStateAction<string | null>>
   scrollingRef: { current: boolean }
   startPointRef: { current: { x: number; y: number; t: number } | null }
   setZoom: Dispatch<SetStateAction<BrowserZoomState>>
-  zoomRef: { current: BrowserZoomState }
 }
 
 export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs) {
   const {
     clearLongPressTimer,
-    client,
-    pageCoveredRef,
-    gestureCancelledRef,
+    dialogRef,
     frameGeometry,
-    frameMetadataRef,
-    layoutRef,
     longPressTimerRef,
     onToast,
-    pageParams,
     panRef,
     pinchRef,
     scrollingRef,
-    sendBrowserRequest,
-    setDialog,
-    setError,
     setZoom,
     startPointRef,
     zoomRef
   } = args
-  const rightClickSentRef = useRef(false)
+  const consumedRef = useRef(false)
   const lastWheelRef = useRef({ dx: 0, dy: 0, at: 0 })
   const wheelGestureIdRef = useRef(0)
-  const { mapTouchPoint, pageInput, sendDialogCommand, sendPointerClick, sendWheel } =
-    useMobileBrowserCommands({
-      client,
-      frameMetadataRef,
-      layoutRef,
-      onToast,
-      pageParams,
-      sendBrowserRequest,
-      setDialog,
-      setError,
-      zoomRef
-    })
-
+  const {
+    mapTouchPoint,
+    measureSelection,
+    sendDialogCommand,
+    sendKeyboardText,
+    sendKeypress,
+    sendPointerClick,
+    sendWheel,
+    togglePointerModifier
+  } = useMobileBrowserCommands(args)
+  const selection = useMobileBrowserSelection({ ...args, measureSelection, sendPointerClick })
+  const { actions } = selection
   const handleResponderGrant = useCallback(
     (event: GestureResponderEvent) => {
       gestureCancelledRef.current = false
       const pinch = createPinchGesture(event, frameGeometry, zoomRef.current)
       if (pinch) {
+        actions.dismiss()
         clearLongPressTimer()
         pinchRef.current = pinch
         panRef.current = null
@@ -113,7 +89,11 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
         return
       }
       startPointRef.current = { x: startPoint.x, y: startPoint.y, t: Date.now() }
-      rightClickSentRef.current = false
+      consumedRef.current = actions.active()
+      if (actions.grab(startPoint)) {
+        return
+      }
+      actions.dismiss()
       scrollingRef.current = false
       wheelGestureIdRef.current += 1
       lastWheelRef.current = { dx: 0, dy: 0, at: 0 }
@@ -127,6 +107,9 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
             }
           : null
       clearLongPressTimer()
+      if (consumedRef.current) {
+        return
+      }
       longPressTimerRef.current = setTimeout(() => {
         const start = startPointRef.current
         if (!start) {
@@ -136,12 +119,23 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
         if (!point) {
           return
         }
-        rightClickSentRef.current = true
+        consumedRef.current = true
+        if (!pointerModifiers.length && actions.begin(point)) {
+          return
+        }
         void sendPointerClick(point, 'right')
         onToast('Right click')
       }, LONG_PRESS_MS)
     },
-    [clearLongPressTimer, frameGeometry, mapTouchPoint, onToast, sendPointerClick]
+    [
+      actions,
+      pointerModifiers,
+      clearLongPressTimer,
+      frameGeometry,
+      mapTouchPoint,
+      onToast,
+      sendPointerClick
+    ]
   )
 
   const handleResponderMove = useCallback(
@@ -153,6 +147,7 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
         ? null
         : createPinchGesture(event, frameGeometry, zoomRef.current)
       if (startedPinch) {
+        actions.dismiss()
         clearLongPressTimer()
         pinchRef.current = startedPinch
         panRef.current = null
@@ -168,6 +163,10 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
       }
       if (activePinch) {
         pinchRef.current = null
+      }
+      if (actions.active()) {
+        actions.drag(gesture.dx, gesture.dy)
+        return
       }
       const moved = Math.hypot(gesture.dx, gesture.dy)
       if (moved > TAP_SLOP) {
@@ -225,7 +224,7 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
       lastWheelRef.current = { dx: gesture.dx, dy: gesture.dy, at: now }
       sendWheel(point, deltaX, deltaY, wheelGestureIdRef.current)
     },
-    [clearLongPressTimer, frameGeometry, mapTouchPoint, sendWheel]
+    [actions, clearLongPressTimer, frameGeometry, mapTouchPoint, sendWheel]
   )
 
   const handleResponderRelease = useCallback(
@@ -237,7 +236,8 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
       startPointRef.current = null
       const wasScrolling = scrollingRef.current
       scrollingRef.current = false
-      if (!start || rightClickSentRef.current || wasScrolling) {
+      actions.release()
+      if (!start || consumedRef.current || wasScrolling) {
         return
       }
       const moved = Math.hypot(gesture.dx, gesture.dy)
@@ -250,7 +250,7 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
         }
       }
     },
-    [clearLongPressTimer, mapTouchPoint, sendPointerClick]
+    [actions, clearLongPressTimer, mapTouchPoint, sendPointerClick]
   )
 
   const panResponder = useMemo(
@@ -262,6 +262,7 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
         onPanResponderMove: handleResponderMove,
         onPanResponderRelease: handleResponderRelease,
         onPanResponderTerminate: () => {
+          actions.dismiss()
           clearLongPressTimer()
           pinchRef.current = null
           panRef.current = null
@@ -272,8 +273,21 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
         onPanResponderTerminationRequest: (event) =>
           !('type' in event.nativeEvent) || event.nativeEvent.type !== 'contextmenu'
       }),
-    [clearLongPressTimer, handleResponderGrant, handleResponderMove, handleResponderRelease]
+    [
+      actions,
+      clearLongPressTimer,
+      handleResponderGrant,
+      handleResponderMove,
+      handleResponderRelease
+    ]
   )
 
-  return { panResponder, pageInput, sendDialogCommand }
+  return {
+    selection,
+    panResponder,
+    sendDialogCommand,
+    sendKeyboardText,
+    sendKeypress,
+    togglePointerModifier
+  }
 }

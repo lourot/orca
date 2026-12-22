@@ -2364,57 +2364,16 @@
       "hostCannotStream": "This host can't stream browser tabs here.",
       "checking": "Checking desktop browser streaming support.",
       "pageUnavailable": "Browser page is not available yet.",
-      "timedOut": "Browser stream timed out.",
-      "stopped": "Stream stopped"
+      "timedOut": "Browser stream timed out."
     },
-    "loadFailure": {
-      "retry": "Retry",
-      "connectionNotSecure": "Connection isn't secure",
-      "certificateNameMismatch": "The certificate doesn't match {{value0}}.",
-      "certificateDateInvalid": "The certificate for {{value0}} isn't valid at the current date and time.",
-      "certificateAuthorityInvalid": "Orca doesn't trust the authority that issued the certificate for {{value0}}.",
-      "certificateVerificationFailed": "Orca couldn't verify the certificate for {{value0}}.",
-      "proceedUnsafe": "Proceed anyway (unsafe)",
-      "connecting": "Connecting…",
-      "certificateChallengeExpired": "This certificate approval expired. Retry the page to request a new one.",
-      "certificateChallengeChanged": "The certificate request changed. Retry the page and review the new warning.",
-      "certificateProceedFailed": "Orca could not approve this certificate request. Retry the page and try again.",
-      "certificateChallengeUnavailable": "This certificate request is no longer available. Retry the page to request a new one."
-    },
-    "pagePrompt": {
-      "downloadStarted": "Downloading to {{path}} on the host",
-      "downloadSaved": "Saved to {{path}} on the host",
-      "downloadCanceled": "Download canceled.",
-      "downloadFailed": "Couldn't finish the download.",
-      "answerFailed": "That answer did not reach the page.",
-      "openFailed": "Couldn't open an app for this {{scheme}} link.",
-      "localFiles": "Local files",
-      "ask": {
-        "camera": "Use the camera",
-        "microphone": "Use the microphone",
-        "location": "Get the computer’s location",
-        "notifications": "Show notifications",
-        "clipboard": "See text and images copied to the clipboard",
-        "midi": "Use connected MIDI devices",
-        "windowManagement": "Manage windows on all connected displays",
-        "idleDetection": "Know when someone is actively using the computer",
-        "localNetwork": "Access apps on the computer and devices on its local network"
-      },
-      "fileTitle": "All local files in this browser share these permissions on the host computer",
-      "permissionTitle": "On the computer running this page, {{site}} wants to:",
-      "block": "Block",
-      "allow": "Allow",
-      "signInTitle": "Sign in",
-      "signInDescription": "{{origin}} is asking for a username and password.",
-      "signInInsecure": "The computer running this page has an unencrypted connection to this site.",
-      "signInRetry": "That username or password didn't work.",
-      "signIn": "Sign in",
-      "openLinkTitle": "Open this {{scheme}} link on this device?",
-      "openLinkDescription": "{{origin}} wants to open another app on this device.",
-      "openLinkAnonymous": "A page in the browser wants to open another app on this device.",
-      "openLink": "Open link",
-      "username": "Username",
-      "password": "Password"
+    "selection": {
+      "start": "Selection start",
+      "end": "Selection end",
+      "tooLarge": "Select less text.",
+      "failed": "Could not select text. Try again.",
+      "copyFailed": "Could not copy. Try again.",
+      "unsupported": "Selection unavailable. Hold again to right-click.",
+      "rightClick": "Right-click"
     }
   },
   "files": {

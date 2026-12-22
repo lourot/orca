@@ -1,3 +1,8 @@
+import { TextSelection } from '../../../../../shared/rpc-contract/browser-text-selection'
+import {
+  buildTextSelectionExpression,
+  readTextSelectionResult
+} from '../../../browser/commands/browser-text-selection'
 import { defineMethod } from '../../core'
 import { assertRpcClipboardTextWriteWithinLimit } from '../../clipboard/rpc-clipboard-text-validation'
 import {
@@ -7,6 +12,20 @@ import {
 } from '../../../../../shared/rpc-contract/browser/browser-params'
 
 export const BROWSER_TEXT_METHODS = [
+  defineMethod({
+    name: 'browser.textSelection',
+    permission: 'workspace',
+    params: TextSelection,
+    handler: async (params, { runtime, signal }) => {
+      const { worktree, page, expectUrl } = params
+      const result = await runtime
+        .browserEval({ worktree, page, expression: buildTextSelectionExpression(params) }, signal)
+        .catch(() => {
+          throw new Error('Could not measure page text')
+        })
+      return readTextSelectionResult(result, expectUrl)
+    }
+  }),
   defineMethod({
     name: 'browser.fill',
     permission: 'workspace',

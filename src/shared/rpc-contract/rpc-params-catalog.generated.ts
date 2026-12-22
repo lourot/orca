@@ -208,46 +208,11 @@ import {
   Type,
   Upload,
   Wait
-} from './browser/browser-interaction-params'
-import { Screenshot, Snapshot } from './browser/browser-observation-params'
-import {
-  ClipboardWrite,
-  CookieDelete,
-  CookieGet,
-  CookieSet,
-  DialogAccept,
-  Geolocation,
-  InterceptEnable,
-  MouseButton,
-  MouseWheel,
-  MouseXY,
-  SetCredentials,
-  SetDevice,
-  SetHeaders,
-  SetMedia,
-  SetOffline,
-  StorageKey,
-  StorageKeyValue,
-  Viewport
-} from './browser/browser-params'
-import {
-  DownloadCopyStream,
-  FileChooserAnswer,
-  PagePromptAnswer,
-  ReadPrintPdf,
-  ReleaseDownloadCopy,
-  ReleasePrintPdf,
-  Screencast,
-  ScreencastAck,
-  ScreencastReclaimForDesktop,
-  ScreencastUnsubscribe
-} from './browser/browser-screencast-params'
-import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser/browser-tab-create-params'
-import {
-  ClaimLegacyJournalRetirementParams,
-  ClientEventsSubscribeParams,
-  ClientEventsUnsubscribeParams
-} from './client-ui/client-events-params'
+} from './browser-params'
+import { ScreencastAck, ScreencastUnsubscribe } from './browser-screencast-params'
+import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser-tab-create-params'
+import { TextSelection } from './browser-text-selection'
+import { ClientEventsSubscribeParams, ClientEventsUnsubscribeParams } from './client-events-params'
 import {
   NativeChatSessionOptionsMutation,
   PRBotAuthorOverrideUpdate,
@@ -1415,6 +1380,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.tabSetProfile': TabSetProfile,
   'browser.tabShow': TabShow,
   'browser.tabSwitch': TabSwitch,
+  'browser.textSelection': TextSelection,
   'browser.type': Type,
   'browser.upload': Upload,
   'browser.viewport': Viewport,

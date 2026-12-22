@@ -1,7 +1,8 @@
-import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
-import type { RpcMethodName } from '../../../../src/shared/rpc-contract/rpc-params-catalog.generated'
-import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
-import type { RpcCompatibleReader } from '../../transport/rpc/rpc-operation-contract'
+import { textSelectionReply } from '../../../src/shared/rpc-contract/browser-text-selection'
+import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/rpc-operation'
+import type { RpcMethodName } from '../../../src/shared/rpc-contract/rpc-params-catalog.generated'
+import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
+import type { RpcCompatibleReader } from '../transport/rpc/rpc-operation-contract'
 import {
   browserPagePromptAnswerReplySchema,
   browserCertificateProceedReplySchema,
@@ -9,7 +10,7 @@ import {
   browserNavigationSettledSchema
 } from './browser-command-reply-schema'
 
-// Hosted-page commands share refusal policy: raise host message, leave fallback copy at caller; only goto reads payload URL.
+// Hosted-page commands share refusal policy: raise host message, leave fallback copy at caller; navigation and text selection read their payloads.
 // Mutations with lost replies remain delivery-unknown and must not be retried; preserve transport rejection marker.
 function browserPageCommandReading<Method extends RpcMethodName, Variant extends string, Value>(
   name: string,
@@ -37,6 +38,11 @@ function browserPageCommand<Method extends RpcMethodName>(name: string, method: 
   return browserPageCommandReading(name, method, unreadBrowserCommandReader)
 }
 
+export const browserTextSelection = browserPageCommandReading(
+  'browser.text-selection',
+  'browser.textSelection',
+  rpcResultVariant('browser-text-selection', textSelectionReply)
+)
 export const browserNavigate = browserPageCommandReading(
   'browser.navigate',
   'browser.goto',
