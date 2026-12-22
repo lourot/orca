@@ -51,6 +51,8 @@ export type HookRootEvidenceRequest = {
   /** The hook's own agent; generic runtime argv need not name it. */
   agent: string
   process: AgentProcessIdentity
+  /** PID of the pane's live owner of this agent, which this sender may have relaunched in place. */
+  relaunchOf?: number
   tmux?: TmuxHookPane
   /** Ends queued reads once the attempt outlives its work budget. */
   signal?: AbortSignal
@@ -185,6 +187,34 @@ function walkToRoot(
   return 'unknown'
 }
 
+/** The owner row when the sender is its in-place relaunch (a self-updating CLI re-executing
+ *  itself): only processes of the same agent in the sender's own job lie between them, so no shell
+ *  or tool started it, unlike a nested `claude -p`. */
+function relaunchedOwner(
+  byPid: ReadonlyMap<number, ProcessTableRow>,
+  sender: ProcessTableRow,
+  ownerPid: number,
+  agent: string
+): ProcessTableRow | undefined {
+  let row = sender
+  for (let depth = 0; depth < MAX_ANCESTRY_DEPTH; depth++) {
+    const parent = byPid.get(row.ppid)
+    if (
+      !parent ||
+      parent.pgid !== sender.pgid ||
+      unreadableArgvName(parent.command) !== null ||
+      agentOf(parent.command) !== agent
+    ) {
+      return undefined
+    }
+    if (parent.pid === ownerPid) {
+      return parent
+    }
+    row = parent
+  }
+  return undefined
+}
+
 /** Classify the sender against the named pane root, walking across Claude's detached tool
  *  sessions. `rows` holds the sender's ancestry and every process on the root's terminal. */
 export function classifyPaneHookProcess(input: {
@@ -192,6 +222,7 @@ export function classifyPaneHookProcess(input: {
   rootPid: number
   senderPid: number
   agent: string
+  relaunchOf?: number
 }): HookProcessVerdict | OtherTerminal {
   const byPid = new Map(input.rows.map((row) => [row.pid, row]))
   const root = byPid.get(input.rootPid)
@@ -199,7 +230,13 @@ export function classifyPaneHookProcess(input: {
   if (!root || !sender || !hasControllingTty(root.tty) || !root.tpgid || root.tpgid <= 0) {
     return 'unknown'
   }
-  const walk = walkToRoot(byPid, sender, input.rootPid, input.agent)
+  // Why: a relaunch's same-agent ancestors would read as an ambiguous shim; past its owner, the
+  // walk is the owner's own.
+  const owner =
+    input.relaunchOf === undefined
+      ? undefined
+      : relaunchedOwner(byPid, sender, input.relaunchOf, input.agent)
+  const walk = walkToRoot(byPid, owner ?? sender, input.rootPid, input.agent)
   if (walk === 'nested' || walk === 'unknown') {
     return walk
   }
@@ -272,7 +309,8 @@ async function classifyAgainst(
         rows,
         rootPid,
         senderPid: request.process.pid,
-        agent: request.agent
+        agent: request.agent,
+        ...(request.relaunchOf === undefined ? {} : { relaunchOf: request.relaunchOf })
       })
     : 'unknown'
 }

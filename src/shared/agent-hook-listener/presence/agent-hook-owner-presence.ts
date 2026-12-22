@@ -48,6 +48,24 @@ export function needsHookRootEvidence(
   return (owner.ended || owner.suspended) === true && !isSameAgentProcess(owner.process, process)
 }
 
+/** The live owner a different process of the pane may have relaunched in place. Evidence is read
+ *  with it named, and only a root answer counts, so a nested `claude -p` stays the owner's guest. */
+function relaunchCandidateOwner(
+  previous: AgentHookEventPayload | undefined,
+  process: AgentProcessIdentity | undefined
+): AgentProcessIdentity | undefined {
+  const owner = recordedOwner(previous)
+  return process &&
+    process.platform !== 'win32' &&
+    owner?.process &&
+    !owner.fallback &&
+    !owner.ended &&
+    !owner.suspended &&
+    !isSameAgentProcess(owner.process, process)
+    ? owner.process
+    : undefined
+}
+
 /** The association a late answer must still find; status-only updates leave it unchanged. */
 function associationOf(previous: AgentHookEventPayload | undefined): string {
   const owner = recordedOwner(previous)
@@ -69,10 +87,14 @@ export function readHookProcessEvidence(
   previous: AgentHookEventPayload | undefined,
   hook: { paneKey: string; process: AgentProcessIdentity | undefined }
 ): HookRootEvidence | undefined {
-  if (!needsHookRootEvidence(previous, hook.process)) {
+  if (needsHookRootEvidence(previous, hook.process)) {
+    return readHookRootAttempt(state, hook.paneKey, hook.process)
+  }
+  if (!hook.process || !relaunchCandidateOwner(previous, hook.process)) {
     return undefined
   }
-  return readHookRootAttempt(state, hook.paneKey, hook.process)
+  const evidence = readHookRootAttempt(state, hook.paneKey, hook.process)
+  return evidence?.verdict === 'root' ? evidence : undefined
 }
 
 export function readHookProcessVerdict(
@@ -251,7 +273,10 @@ function checkHookOwner(
       envelope.paneKey,
       envelope.worktreeId
     )
-    if (!acquisition || !needsHookRootEvidence(previous, process)) {
+    const relaunchOf = needsHookRootEvidence(previous, process)
+      ? undefined
+      : relaunchCandidateOwner(previous, process)
+    if (!acquisition || !process || (!relaunchOf && !needsHookRootEvidence(previous, process))) {
       return undefined
     }
     const tmux =
@@ -264,6 +289,7 @@ function checkHookOwner(
         worktreeId: envelope.worktreeId,
         agent: source,
         process,
+        ...(relaunchOf ? { relaunchOf: relaunchOf.pid } : {}),
         ...(tmux ? { tmux } : {})
       },
       {
