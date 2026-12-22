@@ -113,7 +113,8 @@ export function WorktreeTitleInlineRenameEditor({
       setSaving(false)
     }
   }, [cancelRename, displayName, onClose, onRename, value])
-  useBlurSaveOnUnmount(() => activeRef.current, commitRename)
+  // Strict Mode replays cleanup on mount, and committing an unchanged name closes the editor.
+  useBlurSaveOnUnmount(() => activeRef.current && value !== displayName, commitRename)
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
