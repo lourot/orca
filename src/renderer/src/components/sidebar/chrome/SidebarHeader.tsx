@@ -114,67 +114,77 @@ const SidebarHeader = React.memo(function SidebarHeader({
         ) : undefined
       }
       actions={
-        <>
-          {activityInbox ? null : (
-            <Popover
-              open={introOpen}
-              onOpenChange={(open) => {
-                if (!open) {
-                  acknowledgeIntro()
-                }
-              }}
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex shrink-0">
-                    <PopoverAnchor asChild>
+        <SidebarHeaderActions
+          onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
+          agentsViewActive={agentsViewActive}
+          inboxShowing={inboxShowing}
+          activityOptionsTarget={activityOptionsTarget}
+          persistentControls={
+            inboxShowing ? null : (
+              <>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex shrink-0">
                       <Button
                         type="button"
-                        variant="ghost-muted"
+                        variant="ghost"
                         size="icon-xs"
                         className={cn(
-                          'relative',
-                          agentsViewActive &&
+                          'w-8 text-muted-foreground',
+                          activityOnly &&
                             'bg-foreground/10 text-foreground hover:bg-foreground/15 dark:hover:bg-foreground/15'
                         )}
                         aria-label={activityLabel}
-                        aria-pressed={agentsViewActive}
+                        aria-pressed={activityOnly}
                         aria-describedby={activityBadgeId}
-                        onClick={() => setSidebarBody?.(agentsViewActive ? 'workspaces' : 'agents')}
+                        onClick={() => setActivityOnly(!activityOnly)}
                       >
-                        <Bell className="size-3.5" />
-                        <span
-                          id={activityBadgeId}
-                          ref={activityBadgeTarget}
-                          className="pointer-events-none absolute inset-0"
-                        />
+                        <span className="relative h-5 w-6 shrink-0">
+                          <Bell className="absolute left-0 top-1 size-3" />
+                          <span
+                            className="pointer-events-none absolute inset-0"
+                            id={activityBadgeId}
+                            aria-label={`${activityStatusLabel}: ${activityCount}`}
+                          >
+                            <span className="absolute right-0 top-0 flex h-2 w-3 items-center justify-center">
+                              {counts.attention > 0 ? (
+                                <AgentQuestionIcon className="size-2" />
+                              ) : (
+                                <span
+                                  className={cn(
+                                    'size-1 rounded-full',
+                                    counts.working > 0
+                                      ? 'bg-(--status-warning)'
+                                      : 'bg-muted-foreground'
+                                  )}
+                                />
+                              )}
+                            </span>
+                            <span className="absolute right-0 top-2.5 flex h-2.5 w-3 items-center justify-center">
+                              <span
+                                className={cn(
+                                  'icon-superscript-count',
+                                  activityCount > 99 && 'origin-center scale-x-65'
+                                )}
+                                data-multiple-digits={activityCount > 9}
+                              >
+                                {activityCount > 99 ? '99+' : activityCount}
+                              </span>
+                            </span>
+                          </span>
+                        </span>
                       </Button>
-                    </PopoverAnchor>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6}>
-                  {activityLabel}
-                  <span ref={activityTooltipTarget} className="block empty:hidden" />
-                </TooltipContent>
-              </Tooltip>
-              {hasOpenedIntro ? (
-                <Suspense fallback={null}>
-                  <LazyAgentsSidebarIntroPopoverContent
-                    introTitleId={introTitleId}
-                    introDescriptionId={introDescriptionId}
-                    onAcknowledge={acknowledgeIntro}
-                  />
-                </Suspense>
-              ) : null}
-            </Popover>
-          )}
-          <SidebarHeaderActions
-            onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
-            agentsViewActive={agentsViewActive}
-            inboxShowing={inboxShowing}
-            activityOptionsTarget={activityOptionsTarget}
-          />
-        </>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={6}>
+                    {activityLabel}
+                  </TooltipContent>
+                </Tooltip>
+                <div ref={agentRevealTarget} className="flex shrink-0 items-center empty:hidden" />
+              </>
+            )
+          }
+        />
       }
     />
   )

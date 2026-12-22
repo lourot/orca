@@ -20099,7 +20099,6 @@
           "afdc2139a8": "Das Agententerminal wurde geschlossen. Zum Fortfahren ein neues Terminal in diesem Arbeitsbereich öffnen.",
           "clearCompleted": "Abgeschlossene entfernen",
           "none": "Keine",
-          "search": "Suchen",
           "showUnreadOnly": "Nur ungelesene anzeigen",
           "showChildAgents": "Untergeordnete Agenten anzeigen",
           "activityOptions": "Aktivitätsoptionen",
@@ -24890,8 +24889,6 @@
   "dashboard": {
     "sidebar": {
       "dashboardLabel": "Agenten-Dashboard",
-      "openActivity": "Aktivität anzeigen",
-      "closeActivity": "Aktivitätsansicht deaktivieren",
       "projects": "Projekte",
       "workspaces": "Arbeitsbereiche"
     }
@@ -25412,13 +25409,6 @@
       "switchedIn": "In {{workspace}}",
       "thisComputer": "diesem Computer",
       "updateHost": "Aktualisiere Orca auf {{host}}, um von hier aus Branches zu wechseln."
-    }
-  },
-  "agentsSidebarIntro": {
-    "migrated": {
-      "title": "Agenten sind leichter zu finden",
-      "description": "Die Agentenansicht hat jetzt einen eigenen Tab in der Seitenleiste. Aktivitäten und Filter bleiben erhalten.",
-      "dismiss": "Verstanden"
     }
   },
   "rendererRecovery": {

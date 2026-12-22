@@ -6,9 +6,9 @@ import { useAppStore } from '@/store/index'
 import { activateWebRuntimeSessionWorktree } from '@/runtime/web-session-tabs-sync/actions/web-runtime-worktree-activation'
 import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
 import { registerWorktreeActivation } from '@/lib/workspace/activation/worktree-activation-nav-registration'
-import { workspaceHasSleepingAgentSessions } from '@/lib/workspace/activation/worktree-agent-activation-gate'
+import { workspaceNeedsAgentActivationGate } from './worktree-activation-inventory-gate'
 import { resumeSleepingAgentSessionsForWorktree } from '@/lib/agent-session/resume/resume-sleeping-agent-session'
-import { shouldAutoCreateInitialTerminal } from '@/lib/workspace/activation/initial-surface/initial-terminal'
+import { folderWorkspaceKey, parseWorkspaceKey } from '../../../../../shared/workspace-scope'
 import {
   folderWorkspaceKey,
   parseWorkspaceKey
@@ -31,12 +31,11 @@ import {
   type WorktreeActivationOptions
 } from './worktree-activation-surface-selection'
 import { gateAndReseedEmptyWorkspace } from './worktree-activation-gated-empty-reseed'
-import {
-  isWorktreeInHiddenProject,
-  liftSidebarFiltersHidingWorktree
-} from './worktree-activation-sidebar-filters'
-import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
-import { revealFloatingWorkspacePanel } from '../../../components/floating-terminal/workspace/floating-workspace-panel-reveal'
+import { liftSidebarFiltersHidingWorktree } from './worktree-activation-sidebar-filters'
+import { isFloatingWorkspaceId } from '../../../../../shared/floating-workspace-worktree'
+import { revealFloatingWorkspacePanel } from '../../floating-workspace-panel-reveal'
+import { revealWorktreeInActivityFilter } from '@/components/sidebar/sidebar-activity-filter'
+import { folderWorkspaceToWorktree } from '../../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { findPendingWorktreeCreationId } from '../creation/pending-worktree-creation'
 import {
   buildActivationStateTransition,
@@ -52,11 +51,6 @@ import {
   type FolderWorkspaceActivationOptions,
   type WorkspaceRevealOptions
 } from '@/lib/workspace/activation/worktree-activation-outcome'
-
-const canInspectAgentActivationInventory = (): boolean =>
-  typeof window !== 'undefined' &&
-  typeof window.api?.runtime?.call === 'function' &&
-  typeof window.api?.pty?.listSessions === 'function'
 
 export function activateAndRevealFolderWorkspaceWithOutcome(
   folderWorkspaceId: string,
@@ -107,14 +101,7 @@ export function activateAndRevealFolderWorkspaceWithOutcome(
   }
   // Why: same ordering as the worktree path — gate first, then resume only when not deferring.
   const shouldGateAgentActivation =
-    !opts?.startup &&
-    !opts?.setup &&
-    !opts?.backendStartupTerminalSpawned &&
-    (workspaceHasSleepingAgentSessions(state, workspaceKey) ||
-      (canInspectAgentActivationInventory() &&
-        shouldAutoCreateInitialTerminal(
-          state.reconcileWorktreeTabModel(workspaceKey).renderableTabCount
-        )))
+    !opts?.startup && workspaceNeedsAgentActivationGate(state, workspaceKey)
   if (!shouldGateAgentActivation) {
     resumeSleepingAgentSessionsForWorktree(workspaceKey)
   } else {
@@ -134,6 +121,10 @@ export function activateAndRevealFolderWorkspaceWithOutcome(
 
   if (opts?.showWorkspaceList) {
     state.setSidebarBody('workspaces')
+    revealWorktreeInActivityFilter(
+      useAppStore.getState(),
+      folderWorkspaceToWorktree(folderWorkspace)
+    )
   }
   if (opts?.revealInSidebar !== false) {
     state.revealWorktreeInSidebar(workspaceKey, {
@@ -221,12 +212,7 @@ export function activateAndRevealWorktreeWithOutcome(
 
   // Decide gate before resuming: resume consumes sleeping evidence, and late structured inventory can otherwise authorize a shell beside a pending chat (STA-1111).
   const shouldGateAgentActivation =
-    !hasActivationWork &&
-    (workspaceHasSleepingAgentSessions(postActivationState, worktreeId) ||
-      (canInspectAgentActivationInventory() &&
-        shouldAutoCreateInitialTerminal(
-          postActivationState.reconcileWorktreeTabModel(worktreeId).renderableTabCount
-        )))
+    !hasActivationWork && workspaceNeedsAgentActivationGate(postActivationState, worktreeId)
   if (!shouldGateAgentActivation) {
     // Resume preserved provider sessions before shell seeding; synchronous tab creation prevents an extra bare shell.
     resumeSleepingAgentSessionsForWorktree(worktreeId)
@@ -266,6 +252,7 @@ export function activateAndRevealWorktreeWithOutcome(
 
   if (opts?.showWorkspaceList) {
     state.setSidebarBody('workspaces')
+    revealWorktreeInActivityFilter(useAppStore.getState(), wt)
   }
   // No sidebar card to reveal; lifting filters for it would only discard the user's.
   const inHiddenProject = isWorktreeInHiddenProject(wt)

@@ -1,23 +1,15 @@
 import {
   ALL_EXECUTION_HOSTS_SCOPE,
   normalizeExecutionHostOrder,
-  parseExecutionHostId,
-  type ExecutionHostId,
-  type ExecutionHostScope
-} from '../../execution-host/execution-host'
-import type { ProjectGroup } from '../../project/groups/project-group-types'
-import { getLogicalRepoOrderRankById } from '../sections/project-section-order'
-import type { ProjectSectionModel } from '../sections/project-section-grouping'
-import type { Repo } from '../../repository/repo-types'
-import type { ProjectOrderBy } from '../../ui-chrome/ui-chrome-types'
+  parseExecutionHostId
+} from '../execution-host'
+import { getLogicalRepoOrderRankById } from '../project-section-order'
 import {
   filterFolderWorkspacesFromOtherDevices,
   isWorkspaceOwnedBySomeoneElse
-} from '../../workspace-view/workspace-creator-visibility'
-import type { WorkspaceRowFilters } from '../../workspace-view/workspace-row-filters'
-import { getWorktreeHostIdentity } from '../../worktree/host-qualified-identity'
-import { hiddenProjectRowFacts, indexHiddenProjects } from '../../project/catalog/hidden-projects'
-import { collectActiveRowKeys } from '../selection/active-workspace'
+} from '../workspace-creator-visibility'
+import { getWorktreeHostIdentity } from '../worktree/host-qualified-identity'
+import { collectActiveRowKeys } from './active-workspace'
 import {
   buildFeedHostOptions,
   feedPairedDeviceIdsByEnvironment,
@@ -26,84 +18,42 @@ import {
   rankSidebarFeedWorktrees,
   type SidebarFeedIndex
 } from './sidebar-feed-index'
-import type { WorkspaceStatusDefinition, Worktree } from '../../worktree/types'
-import type { WorktreeLineage } from '../../worktree/lineage-types'
-import type { FolderWorkspace } from '../../folder-workspaces/folder-workspace-types'
-import { getEmptyProjectPlaceholderRepoIds } from '../catalog/empty-project-placeholder-repos'
+import type { Worktree } from '../worktree/types'
+import type { WorktreeLineage } from '../worktree/lineage-types'
+import { folderWorkspaceToWorktree } from '../folder-workspaces/folder-workspace-worktree'
+import { getEmptyProjectPlaceholderRepoIds } from './empty-project-placeholder-repos'
 import {
   filterFolderWorkspacesForVisibleHosts,
   filterProjectGroupsForVisibleHosts,
   filterReposForVisibleHosts,
   getVisibleSidebarHostIdSet,
-  mayDrawHostSections
-} from '../hosts/host-filtering'
-import { deferHostSectionCollapse, scopeHostSectionCollapse } from '../hosts/host-section-collapse'
-import { orderHostSectionOptions } from '../hosts/host-section-order'
-import {
-  addHostSectionRows,
-  type HostSectionOption,
-  type HostSectionRow
-} from '../hosts/host-section-rows'
-import type { PinnedWorktreeDisplayPolicy, Row, WorktreeGroupBy } from '../row-types'
-import type { SidebarFeedWindowExtras } from '../sidebar-feed-extras'
+  getFolderWorkspaceExecutionHostIdForRows
+} from './host-filtering'
+import { deferHostSectionCollapse, scopeHostSectionCollapse } from './host-section-collapse'
+import { orderHostSectionOptions } from './host-section-order'
+import { addHostSectionRows } from './host-section-rows'
+
 import type { SidebarFeedDomains } from './sidebar-feed-domains'
 import { planSidebarRows } from '../sidebar-row-plan'
 import type { FeedLineagePolicy } from './sidebar-feed-lineage-parents'
-import type { WorkspaceSortBy as SortBy } from '../../workspace-view/workspace-row-sort'
-import {
-  selectVisibleSidebarWorktrees,
-  withoutBotListedFolderWorkspaces,
-  withoutBotListedWorktrees
-} from '../selection/visible-worktrees'
-import { isIdleWorkspaceActivity } from '../feed-facts/workspace-activity-facts'
-import { prGroupOfReviewFact } from '../feed-facts/workspace-review-facts'
+import { selectVisibleSidebarWorktrees } from './visible-worktrees'
+import { isIdleWorkspaceActivity } from './workspace-activity-facts'
+import { prGroupOfReviewFact } from './workspace-review-facts'
 
-/** The host's view settings a reader shows the list with; the host's own phone reads them off ui.get. */
-export type SidebarFeedView = {
-  groupBy: WorktreeGroupBy
-  sortBy: SortBy
-  projectOrderBy: ProjectOrderBy
-  collapsedGroups: ReadonlySet<string>
-  filters: WorkspaceRowFilters
-  workspaceHostScope: ExecutionHostScope
-  visibleWorkspaceHostIds: readonly ExecutionHostId[] | null
-  workspaceStatuses: readonly WorkspaceStatusDefinition[]
-  pinnedDisplayPolicy: PinnedWorktreeDisplayPolicy
-  /** The host the desktop has focused (its settings' active runtime), where unowned rows land. */
-  defaultHostId: ExecutionHostId
-  hostLabelOverrides: ReadonlyMap<ExecutionHostId, string>
-  /** The listed host's name for itself when the user has not renamed it. */
-  localHostLabel: string
-  /** The desktop window's own saved host order, which it writes; a phone reads the host's. */
-  workspaceHostOrder?: readonly ExecutionHostId[]
-}
-
-/** The catalog the feed does not carry: every host's repos (repo.list), groups and projects. */
-export type SidebarFeedCatalog = {
-  repos: readonly Repo[]
-  projectGroups: readonly ProjectGroup[]
-  projectGrouping: ProjectSectionModel
-}
-
-export type SidebarFeedRows = {
-  visibleWorktrees: Worktree[]
-  rows: Row[]
-  sectionRows: HostSectionRow[]
-  /** Row keys of every occurrence of the desktop's open workspace; a pinned duplicate shows twice. */
-  activeRowKeys: ReadonlySet<string>
-}
-
-export type SidebarFeedPlan = {
-  visibleWorktrees: Worktree[]
-  plan: ReturnType<typeof planSidebarRows>
-  worktreeMap: Map<string, Worktree>
-  lineageById: Record<string, WorktreeLineage>
-  placeholderRepoIds: Set<string>
-  visibleProjectGroups: readonly ProjectGroup[]
-  visibleFolderWorkspaces: readonly FolderWorkspace[]
-  orderedHostOptions: HostSectionOption[]
-  hostScoped: boolean
-}
+import type {
+  SidebarFeedView,
+  SidebarFeedCatalog,
+  SidebarFeedRows,
+  SidebarFeedWindowExtras,
+  SidebarFeedPlan
+} from './sidebar-feed-row-types'
+export type {
+  SidebarFeedView,
+  SidebarFeedCatalog,
+  SidebarFeedRows,
+  SidebarFeedWindowExtras,
+  SidebarFeedPlan
+} from './sidebar-feed-row-types'
 
 const NO_LINEAGE_MAP: Record<string, WorktreeLineage> = {}
 
@@ -170,10 +120,12 @@ export function planSidebarFeedRows(
       }
     },
     worktreeLineageById: lineageById,
+    displayParents: extras.projectParents,
     lineageParentIdentities: index.lineageParentIdentities,
     filterRepoIds: view.filters.filterRepoIds,
     preserveLineageParentOrder: view.sortBy === 'manual',
-    forcedVisibleWorktreeIds: extras.forcedVisibleWorktreeIds
+    forcedVisibleWorktreeIds: extras.forcedVisibleWorktreeIds,
+    matchesActivity: extras.matchesQuickFilter
   })
 
   const visibleHostIdSet = getVisibleSidebarHostIdSet(
@@ -187,12 +139,25 @@ export function planSidebarFeedRows(
     visibleHostIdSet,
     defaultHostId
   )
-  const visibleFolderWorkspaces = view.filters.hideWorkspacesFromOtherDevices
+  const deviceVisibleFolderWorkspaces = view.filters.hideWorkspacesFromOtherDevices
     ? filterFolderWorkspacesFromOtherDevices(
         hostVisibleFolderWorkspaces,
         pairedDeviceIdsByEnvironment
       )
     : hostVisibleFolderWorkspaces
+  const matchesActivity = extras.matchesQuickFilter
+  const visibleFolderWorkspaces = matchesActivity
+    ? deviceVisibleFolderWorkspaces.filter((folder) =>
+        matchesActivity({
+          ...folderWorkspaceToWorktree(folder),
+          hostId: getFolderWorkspaceExecutionHostIdForRows({
+            folderWorkspace: folder,
+            projectGroup: projectGroups.find((group) => group.id === folder.projectGroupId),
+            defaultHostId
+          })
+        })
+      )
+    : deviceVisibleFolderWorkspaces
   const visibleProjectGroups = filterProjectGroupsForVisibleHosts(
     projectGroups,
     visibleHostIdSet,
@@ -211,7 +176,7 @@ export function planSidebarFeedRows(
     worktreesByRepo,
     visibleWorktrees,
     filterRepoIds: view.filters.filterRepoIds,
-    hiddenProjects
+    labelFilterActive: matchesActivity !== undefined
   })
   const plan = planSidebarRows({
     groupBy,
@@ -230,11 +195,16 @@ export function planSidebarFeedRows(
     lineageParentIdentities: index.lineageParentIdentities,
     worktreeMap,
     nestLineage: true,
+    projectParents: extras.projectParents,
     projectGroups: visibleProjectGroups,
     placeholderRepoIds,
-    importedWorktreesByRepo: extras.importedWorktreesByRepo ?? new Map(),
-    newExternalWorktreesInboxByRepo: extras.newExternalWorktreesInboxByRepo ?? new Map(),
-    pendingCreations,
+    importedWorktreesByRepo: matchesActivity
+      ? new Map()
+      : (extras.importedWorktreesByRepo ?? new Map()),
+    newExternalWorktreesInboxByRepo: matchesActivity
+      ? new Map()
+      : (extras.newExternalWorktreesInboxByRepo ?? new Map()),
+    pendingCreations: matchesActivity ? [] : pendingCreations,
     projectGrouping: catalog.projectGrouping,
     folderWorkspaces: visibleFolderWorkspaces,
     hostLabelById: new Map(hostOptions.map((host) => [host.id, host.label])),

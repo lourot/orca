@@ -1,3 +1,4 @@
+import { selectSidebarActivityWorkspaceKeys } from '../../sidebar-activity-filter'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import { getWorktreeOnHostFromState } from '@/store/workspaces/selection/worktree-on-host-selector'
@@ -16,6 +17,7 @@ import {
   getWorktreeLineageAncestors
 } from '../../../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import { projectWorktreeParentsFromState } from '../../project-worktree-parents-from-state'
 
 type ChildWorkspacesToggleState = Pick<
   AppState,
@@ -63,15 +65,25 @@ function getParentWorktree(
 export function resolveChildWorkspacesToggleGroupKey(
   state: ChildWorkspacesToggleState,
   renderedChipKeys: ReadonlySet<string>,
-  doc: HoverDocument = document
+  doc: HoverDocument = document,
+  projectParents?: ReadonlyMap<string, Worktree>
 ): string | null {
   const target = resolveTargetWorktree(state, doc)
   if (!target || target.isArchived) {
     return null
   }
-  const ownKey = getWorktreeLineageGroupKey(target)
-  if (renderedChipKeys.has(ownKey)) {
-    return ownKey
+  for (const ownKey of [
+    `project-tree:${getWorktreeHostIdentity(target)}`,
+    getWorktreeLineageGroupKey(target)
+  ]) {
+    if (renderedChipKeys.has(ownKey)) {
+      return ownKey
+    }
+  }
+  const displayParent = projectParents?.get(getWorktreeHostIdentity(target))
+  const displayKey = displayParent ? `project-tree:${getWorktreeHostIdentity(displayParent)}` : null
+  if (displayKey && renderedChipKeys.has(displayKey)) {
+    return displayKey
   }
   const parent = getParentWorktree(state, target)
   const parentKey = parent ? getWorktreeLineageGroupKey(parent) : null
@@ -89,11 +101,14 @@ export function getRenderedLineageChipKeys(
       publishedTargets.flatMap((target) => (target.lineageGroupKey ? [target.lineageGroupKey] : []))
     )
   }
-  const visibleWorktrees = computeVisibleWorktrees(
-    selectWorktreesByRepo(state),
-    [],
-    buildVisibleWorktreeOptionsFromState(state, statuses, getIndexedRepoMap(state.repos))
-  )
+  const visibleWorktrees = computeVisibleWorktrees(selectWorktreesByRepo(state), [], {
+    ...buildVisibleWorktreeOptionsFromState(
+      state,
+      getIndexedRepoMap(state.repos),
+      selectSidebarActivityWorkspaceKeys(state)
+    ),
+    displayParents: projectWorktreeParentsFromState(state)
+  })
   const keys = new Set<string>()
   for (const row of computeRenderedSidebarRows(state, statuses, visibleWorktrees)) {
     if (row.type === 'item' && row.lineageGroupKey && row.lineageChildCount > 0) {

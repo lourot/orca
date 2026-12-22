@@ -51,6 +51,7 @@ import {
   getRenderedProjectCollapseKeys,
   setAllProjectsCollapsed
 } from './project-collapse-all'
+import { useActivityScopedCollapse } from './use-activity-scoped-collapse'
 import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces
@@ -118,7 +119,8 @@ const WorktreeList = React.memo(function WorktreeList({
   const activeModal = useAppStore((s) => s.activeModal)
   const pendingRevealWorktree = useAppStore((s) => s.pendingRevealWorktree)
   const pendingRevealSidebarRow = useAppStore((s) => s.pendingRevealSidebarRow)
-  const collapsedGroups = useAppStore((s) => s.collapsedGroups)
+  const clearPendingRevealWorktreeId = useAppStore((s) => s.clearPendingRevealWorktreeId)
+  const clearPendingRevealSidebarRow = useAppStore((s) => s.clearPendingRevealSidebarRow)
   const projectGroups = useAppStore((s) => s.projectGroups ?? EMPTY_PROJECT_GROUPS)
   const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
   const settings = useAppStore((s) => s.settings)
@@ -128,6 +130,8 @@ const WorktreeList = React.memo(function WorktreeList({
   )
   const pinnedDisplayPolicy = getPinnedWorktreeDisplayPolicy(settings)
   const defaultHostId = getSettingsFocusedExecutionHostId(settings)
+  const { matchesActivity, collapsedGroups, toggleGroup, setCollapsedGroups, readCollapsedGroups } =
+    useActivityScopedCollapse(repoMap, defaultHostId)
   const projectHostSetupProjection = useProjectHostSetupProjection()
   const projectGrouping = useMemo(
     () => ({
@@ -160,7 +164,8 @@ const WorktreeList = React.memo(function WorktreeList({
     projectGrouping,
     detectedWorktreesByRepo,
     prCache,
-    agentSendTargetWorktreeId
+    agentSendTargetWorktreeId,
+    matchesActivity
   })
   const visibleProjectRepoIdsBySection = useMemo(
     () => new Map(rowModel.occurrencePlan.sections.map(({ key, group }) => [key, group.repoIds])),
@@ -187,16 +192,9 @@ const WorktreeList = React.memo(function WorktreeList({
     void useAppStore.getState().recordFeatureInteraction('projects-collapse-all')
     // Direction follows what is displayed, which may differ from stored state while a picker forces sections open.
     setCollapsedGroups(
-      setAllProjectsCollapsed(
-        useAppStore.getState().collapsedGroups,
-        projectCollapseKeys,
-        !allProjectsCollapsed
-      )
+      setAllProjectsCollapsed(readCollapsedGroups(), projectCollapseKeys, !allProjectsCollapsed)
     )
-  }, [allProjectsCollapsed, projectCollapseKeys, setCollapsedGroups])
-  // Full-page Tasks/Activity views have no selected worktree card.
-  const activeCardWorktreeId =
-    activeView === 'tasks' || activeView === 'activity' ? null : currentSidebarWorktreeId
+  }, [allProjectsCollapsed, projectCollapseKeys, readCollapsedGroups, setCollapsedGroups])
   const selection = useSidebarWorktreeSelection({
     sectionRows: rowModel.sectionRows,
     pinnedDisplayPolicy,

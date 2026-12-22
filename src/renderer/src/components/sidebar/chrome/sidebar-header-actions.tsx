@@ -102,13 +102,16 @@ export function SidebarHeaderActions({
   onWorkspaceBoardMenuOpenChange,
   agentsViewActive = false,
   inboxShowing = false,
-  activityOptionsTarget
+  activityOptionsTarget,
+  persistentControls
 }: {
   onWorkspaceBoardMenuOpenChange: (open: boolean) => void
   agentsViewActive?: boolean
   /** Rail on with Activity open: the header is Activity's alone, so the project controls leave. */
   inboxShowing?: boolean
   activityOptionsTarget?: React.Ref<HTMLDivElement>
+  /** Always-visible controls, placed after the hover-revealed slots so no blank opens before New workspace. */
+  persistentControls?: React.ReactNode
 }): React.JSX.Element {
   const openMenusRef = useRef({ options: false, addProject: false })
   const [optionsOpen, setOptionsOpen] = useState(false)
@@ -166,6 +169,7 @@ export function SidebarHeaderActions({
               onMenuOpenChange={(open) => updateMenuOpen('addProject', open)}
             />
           </div>
+          {persistentControls}
           <NewWorkspaceButton preserveWorkspaceBoardOpen />
         </>
       )}
