@@ -1,6 +1,6 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import { getDefaultSettings } from '../../../../shared/constants'
-import SidebarNav from './SidebarNav'
+import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
+import SidebarNav from './chrome/SidebarNav'
 
 /** Isolate the Messages row with real sidebar styles and a metadata-only RPC reply. */
 function messagesFixture(active: boolean, recent: boolean) {

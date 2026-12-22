@@ -1,11 +1,15 @@
+import type { useAppStore } from '@/store'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Repo } from '../../../../shared/repo-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 
-vi.mock('@/store', () => {
+vi.mock('@/store', async (importActual) => {
+  const actual = await importActual<{ useAppStore: typeof useAppStore }>()
+  // fork: unlisted fields come from the real initial state, so upstream's new reads do not need a stub each.
   const getState = () => ({
+    ...actual.useAppStore.getInitialState(),
     agentActivityDisplayMode: undefined,
     browserTabsByWorktree: {},
     createBrowserTab: vi.fn(),
@@ -36,11 +40,18 @@ vi.mock('@/store', () => {
     worktreeCardProperties: ['status']
   })
   return {
+    ...actual,
     useAppStore: Object.assign((selector: (state: unknown) => unknown) => selector(getState()), {
       getState
     })
   }
 })
+
+vi.mock('./workspace-card/activity/useWorktreeAgentRows', () => ({
+  useAgentPresentation: () => undefined,
+  useWorktreeAgentRows: () => [],
+  useWorktreeAgentRow: () => undefined
+}))
 
 vi.mock('@/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -48,15 +59,16 @@ vi.mock('@/components/ui/tooltip', () => ({
   TooltipTrigger: ({ children }: { children: ReactNode }) => <>{children}</>
 }))
 
-vi.mock('./use-worktree-activity-status', () => ({
+vi.mock('./workspace-card/activity/use-worktree-activity-status', () => ({
   useWorktreeActivityStatus: () => 'active'
 }))
 
-vi.mock('./use-worktree-sleep-state', () => ({
+vi.mock('./workspace-actions/sleep/use-worktree-sleep-state', () => ({
+  selectIsSleepingWorktree: () => false,
   useIsSleepingWorktree: () => false
 }))
 
-vi.mock('./WorktreeContextMenu', () => ({
+vi.mock('./workspace-actions/context-menu/WorktreeContextMenu', () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
   WORKTREE_CONTEXT_MENU_SCOPE_ATTR: 'data-orca-context-menu-scope',
   WORKTREE_NATIVE_CONTEXT_MENU_ATTR: 'data-worktree-native-context-menu'
@@ -90,7 +102,7 @@ function makeWorktree(overrides: Partial<Worktree> = {}): Worktree {
 }
 
 async function renderCard(baseRef: string): Promise<string> {
-  const { default: WorktreeCard } = await import('./WorktreeCard')
+  const { default: WorktreeCard } = await import('./workspace-card/surface/WorktreeCard')
   return renderToStaticMarkup(
     <WorktreeCard
       worktree={makeWorktree()}

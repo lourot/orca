@@ -2,12 +2,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTranslate } from '@/i18n/use-translate'
-import { buildJiraPresetPreviewJql } from '../../task-page-jira-editable-jql'
+import { buildJiraPresetPreviewJql } from '../../../task-page-jira-editable-jql'
 import {
   getJiraStatusCatalogScopeKey,
   includeSelectedJiraStatuses
 } from './task-page-jira-status-catalog'
-import type { TaskPageComposerActionsModel } from '../use-task-page-composer-actions'
+import type { TaskPageComposerActionsModel } from '../../use-task-page-composer-actions'
 
 export function TaskPageJiraStatusFilters({
   model

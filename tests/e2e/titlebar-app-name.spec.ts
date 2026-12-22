@@ -1,7 +1,8 @@
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
-import { createRestartSession } from './helpers/orca-restart'
-import { waitForSessionReady } from './helpers/store'
+import { expect } from '@stablyai/playwright-test'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { createRestartSession } from './desktop/electron-fixtures/orca-restart'
+import { waitForSessionReady } from './desktop/renderer-probes/store'
 
 async function openTitlebarNameSetting(page: Page) {
   await page.evaluate(() => {
@@ -10,7 +11,9 @@ async function openTitlebarNameSetting(page: Page) {
     state?.openSettingsPage()
     state?.setSettingsSearchQuery('Titlebar App Name')
   })
-  return page.getByRole('textbox', { name: 'Titlebar App Name', exact: true })
+  // Search lists matches beside the pane; opening one reveals the row inside its collapsed group.
+  await page.getByText('Titlebar app name', { exact: true }).first().click()
+  return page.getByRole('textbox', { name: 'Titlebar app name', exact: true })
 }
 
 // oxlint-disable-next-line no-empty-pattern -- The restart fixture owns both isolated launches.

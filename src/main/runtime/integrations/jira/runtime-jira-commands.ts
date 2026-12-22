@@ -75,7 +75,7 @@ export class RuntimeJiraCommands {
     return { ok: true }
   }
 
-  jiraConnect(args: JiraConnectArgs): ReturnType<typeof connect> {
+  async jiraConnect(args: JiraConnectArgs): ReturnType<typeof connect> {
     return connect(args)
   }
 

@@ -39,9 +39,11 @@ async function signInThenReload(
   settle: () => void
 ): Promise<void> {
   try {
-    if (await signInToClaudeAccount(accountId)) {
-      await loadAccounts()
-    }
+    // Why reload either way: a sign-in to a different login still changes what the row must report.
+    await signInToClaudeAccount(accountId)
+    await loadAccounts().catch((error: unknown) =>
+      console.error('Could not read Claude account sign-in status:', error)
+    )
   } finally {
     settle()
   }

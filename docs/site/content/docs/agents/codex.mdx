@@ -53,6 +53,20 @@ An unanswered non-blocking Codex question marks its terminal agent as waiting fo
 
 Answer the question in Codex or use its default Ctrl+] shortcut to skip it. The indicator clears after answering or skipping questions in their default order, sending a plain message, or ending the turn. Codex does not report which question was skipped: navigating to a different question before skipping can leave the indicator waiting until a plain message or the turn ends. Custom skip bindings are not detected. Remote terminals need the updated runtime on their execution host for skip inference.
 
+## Codex 0.157 and later
+
+If an Orca-managed account home is too long for Codex's background daemon socket, Orca turns off that daemon for the home so Codex can start. This applies whether you launch Codex from the agent picker or type `codex` in an Orca terminal. Orca keeps the account data in place and does not change your system `~/.codex/config.toml`.
+
+In affected homes, `codex agents` and daemon-backed resume or continuation are unavailable. If Codex still reports `path must be shorter than SUN_LEN`, see [Troubleshooting](/docs/troubleshooting).
+
+## Each Codex terminal runs its own server
+
+On Codex 0.157 and later, each Codex tab in an Orca terminal runs its own background server by default. That keeps agent status accurate for each tab and prevents closing one Codex tab from dropping the others. It applies to new terminals; terminals already open when you update keep their previous behavior until you reopen them.
+
+- The trade-off: with per-tab servers, Codex's shared-server features (background runs, `codex agents`, and sessions opened from the Codex desktop app or an IDE) do not see sessions started in Orca.
+- To share Codex's server instead, turn off **Settings → Agents → Run each Codex terminal on its own server** before opening new terminals, or set `ORCA_CODEX_ISOLATE=0` (for example `export ORCA_CODEX_ISOLATE=0` in your shell startup file). Codex's agents overview is available again on the shared server.
+- When a Codex you started yourself joins the shared server, Orca shows a notice at the top of that tab. Its **Fix** turns sharing off, and on a tab opened before the update it offers to open a new terminal instead.
+
 ## Nested Task subagents
 
 When Codex spawns Task subagents, Orca can show them as child rows under the parent agent on the worktree agent list and [Agent Dashboard](/docs/model/agents-sessions#agent-dashboard). Expand the chevron to see each child; click a child to focus the parent terminal (subagents do not own a separate pane).

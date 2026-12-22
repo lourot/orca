@@ -1,9 +1,12 @@
-import type { AppState } from '@/store'
-import type { OpenFile } from '@/store/slices/editor'
-import { editorModelRegistry, type EditorModelRegistryBridge } from '@/lib/editor-model-registry'
-import { editorTabModelUri } from './editor-save-disk-precondition'
-import { formatPathLineReference } from './line-copy-path'
-import { getRemoteUrlLineRange } from './selection-copy'
+import type { AppState } from '@/store/types'
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import {
+  editorModelRegistry,
+  type EditorModelRegistryBridge
+} from '@/lib/editor/monaco/editor-model-registry'
+import { editorTabModelUri } from './save/queue/editor-save-disk-precondition'
+import { formatPathLineReference } from './contextual-copy/line-copy-path'
+import { getRemoteUrlLineRange } from './contextual-copy/selection-copy'
 
 /**
  * `file`'s relative path with the lines selected in the editor showing it (a focused one first),

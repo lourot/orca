@@ -36,16 +36,15 @@ export const getOpenaiTranscriptionSearchEntry = createLocalizedCatalog(
   })
 )
 
-export const getTranscriptCleanupSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
-  targetSectionId: 'transcript-cleanup',
-  title: translate('settings.voice.cleanup.title', 'AI cleanup'),
+export const getMarkDictatedTextSearchEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  targetSectionId: 'mark-dictated-text',
+  title: translate('settings.voice.cleanup.markForAgents', 'Mark dictated text for agents'),
   description: translate(
-    'settings.voice.cleanup.description',
-    'After you stop dictating, an agent fixes recognition errors before the text lands. Takes a few seconds; the text is inserted as heard if it fails.'
+    'settings.voice.cleanup.markForAgentsDescription',
+    'Wraps text inserted into agent terminals and chats in a note that it was dictated and may contain misspellings. That text lands once, when you stop dictating.'
   ),
   keywords: [
     ...translateSearchKeyword('auto.components.settings.voice.pane.search.089d31a45b', 'dictation'),
-    ...translateSearchKeyword('settings.voice.cleanup.searchPolish', 'polish'),
     ...translateSearchKeyword('settings.voice.cleanup.searchAgent', 'agent'),
     ...translateSearchKeyword('settings.voice.cleanup.searchDisclaimer', 'disclaimer'),
     ...translateSearchKeyword('settings.voice.cleanup.searchMisspelled', 'misspelled')
@@ -281,7 +280,7 @@ export const getVoicePaneSearchEntries = createLocalizedCatalog(() => [
     ]
   },
   getOpenaiTranscriptionSearchEntry(),
-  getTranscriptCleanupSearchEntry(),
+  getMarkDictatedTextSearchEntry(),
   {
     title: translate('auto.components.settings.voice.pane.search.7f5a2416a6', 'Speech model'),
     description: translate(

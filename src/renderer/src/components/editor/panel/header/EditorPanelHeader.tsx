@@ -167,7 +167,7 @@ export function EditorPanelHeader({
         onCopyPath={onCopyPath}
         onOpenMarkdownPreview={onOpenMarkdownPreview}
       />
-      {isSingleDiff && (
+      {canSendFileNotes && (
         <SendNotesSlot className="ml-1">
           {/* Mount the menu only for a file with unsent notes; most diff headers have none. */}
           {hasUnsentFileNotes ? (
@@ -235,20 +235,6 @@ export function EditorPanelHeader({
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
-      )}
-      {canSendFileNotes && fileDiffComments.length > 0 && (
-        <DiffNotesSendMenu
-          owner={commentOwner}
-          worktreeId={activeFile.worktreeId}
-          groupId={activeGroupId ?? activeFile.worktreeId}
-          comments={diffComments}
-          filePath={activeFile.relativePath}
-          showFileScope
-          triggerLabel="AI notes"
-          triggerCount={fileDiffComments.length}
-          triggerClassName="h-6 shrink-0 gap-1 rounded-full border border-border/70 bg-muted/40 px-2 text-[11px] font-medium leading-none text-foreground/80 hover:bg-accent hover:text-foreground"
-          iconClassName="size-3"
-        />
       )}
       {isDiffSurface && (
         <TooltipProvider>

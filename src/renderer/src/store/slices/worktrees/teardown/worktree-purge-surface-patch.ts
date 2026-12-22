@@ -81,7 +81,7 @@ export function buildWorktreePurgeSurfacePatch(
     browserAnnotationsByPageId: omitByPageId(s.browserAnnotationsByPageId),
     browserAnnotationMarkerIdsByPageId: omitByPageId(s.browserAnnotationMarkerIdsByPageId),
     browserAnnotationAnchorsByPageId: omitByPageId(s.browserAnnotationAnchorsByPageId),
-    remoteBrowserPageHandlesByPageId: omitByPageId(s.remoteBrowserPageHandlesByPageId),
+    remoteBrowserPageHandlesByPageId: omitters.omitBrowserPageHandles(),
     pendingAddressBarFocusByPageId: omitByPageId(s.pendingAddressBarFocusByPageId),
     // createBrowserTab writes both the workspace id and the page id into this map.
     pendingAddressBarFocusByTabId: omitByPageId(

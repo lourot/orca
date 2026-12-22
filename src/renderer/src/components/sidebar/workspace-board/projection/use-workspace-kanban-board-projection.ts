@@ -2,6 +2,10 @@ import { useLayoutEffect, useMemo } from 'react'
 import { useAppStore } from '@/store'
 import { useShallow } from 'zustand/react/shallow'
 import { selectIsSleepingWorktree } from '../../workspace-actions/sleep/use-worktree-sleep-state'
+import {
+  NO_ACTIVITY_STAMPS,
+  withWorkspaceActivityStamps
+} from '@/store/slices/worktrees/session/workspace-activity-stamps'
 import { useVisibleWorkspaceKanbanWorktreeIds } from '../surface/use-visible-workspace-kanban-worktree-ids'
 import {
   compareWorkspaceKanbanWorktrees,
@@ -50,6 +54,10 @@ export function useWorkspaceKanbanBoardProjection(args: {
         .sort((a, b) => compareWorkspaceKanbanWorktrees(a, b, args.sortBy)),
     [args.allWorktrees, args.sortBy, sleepingWorktreeIds, visibleWorktreeIds]
   )
+  // Why worktree stamps only, outside Manual: the board shows no folders and Manual reads no activity.
+  const worktreeActivityStamps = useAppStore((s) =>
+    args.sortBy === 'manual' ? NO_ACTIVITY_STAMPS : s.worktreeActivityStamps
+  )
   const worktreesByStatus = useMemo(
     () =>
       groupWorkspaceKanbanWorktrees({
@@ -63,6 +71,7 @@ export function useWorkspaceKanbanBoardProjection(args: {
         sortBy: args.sortBy
       }),
     [
+      worktreeActivityStamps,
       args.allWorktrees,
       args.sortBy,
       args.workspaceStatuses,

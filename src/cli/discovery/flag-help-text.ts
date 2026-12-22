@@ -156,7 +156,7 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
     '--skip-while-run-active Skip a scheduled run while a previous run is still active',
   'allow-overlapping-runs':
     '--allow-overlapping-runs Start a scheduled run even if a previous run is still active',
-  'value-stdin': '--value-stdin         Read set-value payload from stdin',
+  'value-stdin': '--value-stdin          Read value payload from stdin',
   'window-id': '--window-id <id>      Target a window id from list-windows',
   'window-index': '--window-index <n>   Target a window index from list-windows',
   element:

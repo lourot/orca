@@ -15,12 +15,8 @@ import { isWorkspaceKey } from '../../../shared/workspace/identity/workspace-sco
 import { SESSION_FIELDS_COPIED_BY_OWNER_KEY } from './profile-project-session-field-disposition'
 import { mapMarkdownFrontmatterVisible } from './profile-session-markdown-transfer'
 
-export {
-  buildMarkdownFrontmatterIdMap,
-  markdownFileIdCandidates
-} from './profile-session-markdown-transfer'
-import { paneBelongsToTabs } from '../../shared/workspace-session/workspace-session-pane-ownership'
-import type { DetachedBrowserNoteGroup } from '../../shared/browser-detached-annotation-schema'
+import { paneBelongsToTabs } from '../../../shared/workspace-session/workspace-session-pane-ownership'
+import type { DetachedBrowserNoteGroup } from '../../../shared/browser-detached-annotation-schema'
 
 export type SessionOwnerProjection = {
   mapOwnerKey: (ownerKey: string) => string | null

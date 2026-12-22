@@ -20,6 +20,7 @@ export function sanitizeRendererSettingsUpdate(
   delete sanitizedArgs.antigravityChatAuth
   delete sanitizedArgs.pluginConsents
   delete sanitizedArgs.disabledPlugins
+  delete sanitizedArgs.managedAccountDisplayNames
   delete sanitizedArgs.pluginExternalHostGrants
   // Main-owned: frozen rollout cohorts and one-shot stamps are written only on load.
   delete sanitizedArgs.floatingWorkspaceInSettings

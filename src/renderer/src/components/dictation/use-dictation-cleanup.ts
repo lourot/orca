@@ -41,7 +41,8 @@ export function useDictationCleanup(keptRef: RefObject<DictationKeptRecording | 
     const kept = keptRef.current
     const heard = kept?.deliver.held() ?? null
     const cleanUp = window.api.speech.cleanUpDictation
-    if (!kept || heard === null || !cleanUp) {
+    // A session held only to mark it for an agent lands as heard.
+    if (!kept || heard === null || !cleanUp || !shouldHoldForCleanup()) {
       kept?.deliver.releaseHeld()
       return
     }

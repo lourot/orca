@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { getDefaultSettings } from './constants'
-import { SOURCE_CONTROL_TEXT_ACTION_IDS } from './source-control-ai-actions'
-import { resolveSourceControlAiForOperation } from './source-control-ai'
+import { getDefaultSettings } from './orca-profiles/constants'
+import { SOURCE_CONTROL_TEXT_ACTION_IDS } from './source-control/ai/recipes/source-control-ai-actions'
+import { resolveSourceControlAiForOperation } from './source-control/ai/source-control-ai-operation-resolution'
 
 describe('repo-independent AI text actions', () => {
-  it.each(['conversationName', 'dictationCleanup'] as const)(
+  it.each(['conversationName'] as const)(
     '%s ignores repository overrides but applies the global model and recipe',
     (operation) => {
       const settings = getDefaultSettings('/tmp')
@@ -41,18 +41,18 @@ describe('repo-independent AI text actions', () => {
     }
   )
 
-  it.each([
-    ['conversationName', 'Settings -> Chat -> Chat names'],
-    ['dictationCleanup', 'Settings -> Voice -> Cleanup']
-  ] as const)('%s agent errors point to %s', (operation, settingsPath) => {
-    const settings = getDefaultSettings('/tmp')
-    settings.sourceControlAi = {
-      ...settings.sourceControlAi!,
-      actions: { ...settings.sourceControlAi?.actions, [operation]: { agentId: 'custom' } },
-      customAgentCommand: ''
+  it.each([['conversationName', 'Settings -> Chat -> Chat names']] as const)(
+    '%s agent errors point to %s',
+    (operation, settingsPath) => {
+      const settings = getDefaultSettings('/tmp')
+      settings.sourceControlAi = {
+        ...settings.sourceControlAi!,
+        actions: { ...settings.sourceControlAi?.actions, [operation]: { agentId: 'custom' } },
+        customAgentCommand: ''
+      }
+      const result = resolveSourceControlAiForOperation({ settings, operation })
+      expect(result.ok).toBe(false)
+      expect(!result.ok && result.error).toContain(settingsPath)
     }
-    const result = resolveSourceControlAiForOperation({ settings, operation })
-    expect(result.ok).toBe(false)
-    expect(!result.ok && result.error).toContain(settingsPath)
-  })
+  )
 })

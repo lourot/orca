@@ -1,4 +1,4 @@
-import { DEFAULT_STATUS_VISUALS } from './workspace-status-defaults'
+import { DEFAULT_STATUS_VISUALS } from './workspace/status/workspace-status-defaults'
 import type { WorkspaceStatusDefinition } from './worktree/types'
 
 /**

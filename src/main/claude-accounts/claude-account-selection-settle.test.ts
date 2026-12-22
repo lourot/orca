@@ -101,8 +101,10 @@ it('tells chat checks only when a selection settles, and none while it is uncert
   expect(told[2]!()).toBe(true)
 })
 
+// Why not adopted: a different login in a saved account's folder stays reported against the
+// identity it was added as, so the user decides; upstream adopts it as the account's new login.
 it.each([false, true])(
-  'returns the committed login and order on the first read (listener throws: %s)',
+  'reports a different login without saving it over the account (listener throws: %s)',
   (listenerThrows) => {
     const root = mkdtempSync(join(tmpdir(), 'claude-observed-login-'))
     roots.push(root)
@@ -151,8 +153,14 @@ it.each([false, true])(
       const { accounts } = selection.list()
       const observed = accounts.find(({ id }) => id === 'a')
       expect(observed).not.toHaveProperty('needsSignIn', true)
-      expect(observed).toMatchObject({ email: 'replacement@example.test', updatedAt: 100 })
-      expect(accounts.map(({ id }) => id)).toEqual(['a', 'newer'])
+      expect(observed).toMatchObject({
+        email: 'replacement@example.test',
+        addedAs: { email: 'a@example.test' },
+        updatedAt: 1
+      })
+      expect(settings.claudeManagedAccounts?.find(({ id }) => id === 'a')?.email).toBe(
+        'a@example.test'
+      )
       expect(selection.list().accounts).toEqual(accounts)
     } finally {
       clock.mockRestore()

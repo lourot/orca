@@ -10,10 +10,7 @@ import {
   getAgentAwakeSearchKeywords,
   getAgentAwakeTitle
 } from './behavior/agent-awake-copy'
-import {
-  getKeepScreenOnSearchEntry,
-  KEEP_SCREEN_ON_SEARCH_ENTRY_ID
-} from './behavior/keep-screen-on-copy'
+import * as ForkSearch from './agents-fork-search-entries'
 import {
   getAgentGeneratedTabTitlesDescription,
   getAgentGeneratedTabTitlesSearchKeywords,
@@ -25,10 +22,10 @@ import {
   getAgentStatusHooksTitle
 } from './behavior/agent-status-hooks-copy'
 import {
-  getRollingAgentTitleDescription,
-  getRollingAgentTitleSearchKeywords,
-  getRollingAgentTitleTitle
-} from './rolling-agent-title-copy'
+  getAgentCliUpdateCheckDescription,
+  getAgentCliUpdateCheckSearchKeywords,
+  getAgentCliUpdateCheckTitle
+} from './behavior/agent-cli-update-check-copy'
 import {
   getAgentWorkspaceTrustDescription,
   getAgentWorkspaceTrustSearchKeywords,
@@ -124,7 +121,6 @@ export const AGENT_PERMISSIONS_SECTION_ID = 'agents-permissions'
 const AGENT_WORKSPACE_TRUST_SEARCH_ENTRY_ID = 'agent-workspace-trust'
 const AGENT_RUNTIME_SEARCH_ENTRY_ID = 'agent-runtime'
 const CODEX_TERMINAL_SERVER_ISOLATION_SEARCH_ENTRY_ID = 'codex-terminal-server-isolation'
-const AGENT_CREDENTIALS_SEARCH_ENTRY_ID = 'agent-credentials'
 
 const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
   {
@@ -239,18 +235,15 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
     description: getAgentGeneratedTabTitlesDescription(),
     keywords: getAgentGeneratedTabTitlesSearchKeywords()
   },
-  {
-    title: getRollingAgentTitleTitle(),
-    description: getRollingAgentTitleDescription(),
-    keywords: getRollingAgentTitleSearchKeywords()
-  },
+  ForkSearch.getRollingAgentTitleSearchEntry(),
   {
     title: getAgentAwakeTitle(),
     id: AGENT_AWAKE_SEARCH_ENTRY_ID,
     description: getAgentAwakeDescription(),
     keywords: getAgentAwakeSearchKeywords()
   },
-  getKeepScreenOnSearchEntry(),
+  ForkSearch.getKeepScreenOnSearchEntry(),
+  getDefaultAgentSearchEntry(),
   {
     targetSectionId: AGENT_PERMISSIONS_SECTION_ID,
     title: translate('auto.components.settings.agents.search.788559d398', 'Agent permissions'),
@@ -276,20 +269,7 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.agents.search.checks', 'checks')
     ]
   },
-  {
-    title: translate('components.AgentCredentialsSettings.title', 'Agent credentials'),
-    id: AGENT_CREDENTIALS_SEARCH_ENTRY_ID,
-    description: translate(
-      'components.AgentCredentialsSettings.description',
-      'Credential profiles Orca gives agents by project, such as gateway tokens.'
-    ),
-    keywords: searchKeywords([
-      { key: 'components.AgentCredentialsSettings.keywordMcp', fallback: 'mcp', englishOnly: true },
-      { key: 'components.AgentCredentialsSettings.keywordCredentials', fallback: 'credentials' },
-      { key: 'components.AgentCredentialsSettings.keywordToken', fallback: 'token' },
-      { key: 'components.AgentCredentialsSettings.keywordGateway', fallback: 'gateway' }
-    ])
-  },
+  ForkSearch.getAgentCredentialsSearchEntry(),
   ...getAgentCacheTimerSearchEntries()
 ])
 
@@ -304,7 +284,7 @@ export function getAgentsPaneSearchEntries({
   const hiddenIds = new Set<string>()
   if (!includeAgentAwake) {
     hiddenIds.add(AGENT_AWAKE_SEARCH_ENTRY_ID)
-    hiddenIds.add(KEEP_SCREEN_ON_SEARCH_ENTRY_ID)
+    hiddenIds.add(ForkSearch.KEEP_SCREEN_ON_SEARCH_ENTRY_ID)
   }
   if (!includeDeleteAgentHistory) {
     hiddenIds.add(DELETE_AGENT_HISTORY_SEARCH_ENTRY_ID)
@@ -319,7 +299,7 @@ export function getAgentsPaneSearchEntries({
   if (!includeAgentWorkspaceTrust) {
     // Both edit desktop-owned files that a paired web client cannot reach.
     hiddenIds.add(AGENT_WORKSPACE_TRUST_SEARCH_ENTRY_ID)
-    hiddenIds.add(AGENT_CREDENTIALS_SEARCH_ENTRY_ID)
+    hiddenIds.add(ForkSearch.AGENT_CREDENTIALS_SEARCH_ENTRY_ID)
   }
   if (!includeCodexTerminalServerIsolation) {
     hiddenIds.add(CODEX_TERMINAL_SERVER_ISOLATION_SEARCH_ENTRY_ID)

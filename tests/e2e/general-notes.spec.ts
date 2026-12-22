@@ -6,8 +6,9 @@
  * path end to end: menu item, composer, the "General" group, and Copy all notes output.
  */
 
-import { test, expect } from './helpers/orca-app'
-import { waitForSessionReady, waitForActiveWorktree } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import { waitForSessionReady, waitForActiveWorktree } from './desktop/renderer-probes/store'
 
 test.describe('General notes', () => {
   test.beforeEach(async ({ orcaPage }) => {

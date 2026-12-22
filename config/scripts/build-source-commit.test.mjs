@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { resolveBuildContributionDate } from './build-source-commit.mjs'
+import { resolveBuildContributionDate } from './build-identity/build-source-commit.mjs'
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal()

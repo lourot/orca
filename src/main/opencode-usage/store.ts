@@ -16,7 +16,6 @@ import type {
   OpenCodeUsagePersistedState,
   OpenCodeUsageSession
 } from './types'
-import { openCodeUsageProvider } from './opencode-usage-provider'
 import {
   DEFAULT_OPEN_CODE_MONTHLY_CAP_USD,
   getDefaultState,
@@ -32,23 +31,14 @@ import {
   buildOpenCodeUsageRecentSessions,
   buildOpenCodeUsageSummary
 } from './snapshot-rollups'
-import { UsageProviderStoreLifecycle } from '../usage/usage-provider-store-lifecycle'
-import { splitUsageCacheFileViaWorker } from '../usage/usage-scan-worker-spawn'
+import { UsageProviderStoreLifecycle } from '../usage/provider-lifecycle/usage-provider-store-lifecycle'
+import {
+  scanOpenCodeUsageDatabasesViaWorker,
+  splitUsageCacheFileViaWorker
+} from '../usage/scan-worker/usage-scan-worker-spawn'
 import { fetchOpenCodeMonthlyCost } from './ccusage-open-code-monthly-cost'
 
-let _openCodeUsageFile: string | null = null
 const OPEN_CODE_MONTHLY_COST_STALE_MS = 5 * 60_000
-
-export function initOpenCodeUsagePath(): void {
-  _openCodeUsageFile = join(app.getPath('userData'), 'orca-opencode-usage.json')
-}
-
-function getOpenCodeUsageFile(): string {
-  if (!_openCodeUsageFile) {
-    _openCodeUsageFile = join(app.getPath('userData'), 'orca-opencode-usage.json')
-  }
-  return _openCodeUsageFile
-}
 
 export class OpenCodeUsageStore extends UsageProviderStoreLifecycle<
   'processedDatabases',
@@ -57,8 +47,8 @@ export class OpenCodeUsageStore extends UsageProviderStoreLifecycle<
 > {
   private openCodeMonthlyCostRefreshPromise: Promise<void> | null = null
 
-  constructor(store: Pick<Store, 'getRepos' | 'getAllWorktreeMeta'>) {
-    super(store, {
+  constructor(host: UsageStoreHost) {
+    super(host, {
       tokenUsage: {
         provider: 'opencode',
         selectDays: (state) => codexOpenCodeTokenDays(state.dailyAggregates)

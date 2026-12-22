@@ -223,3 +223,11 @@ export const HostAccountSignInCodeParams = lazyZodSchema(() =>
       .regex(/^[^\s\p{Cc}]+$/u, 'That code has spaces or line breaks in it. Copy it again.')
   })
 )
+
+export const RenameSavedAccountParams = lazyZodSchema(() =>
+  z.object({
+    provider: z.enum(['claude', 'codex']),
+    accountId: z.string().min(1),
+    displayName: z.string().max(120)
+  })
+)

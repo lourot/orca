@@ -28,7 +28,7 @@ import { probeOpenCodeLaunchCapabilities } from './model-launch/opencode-launch-
 import { reserveOpenCodeStartupPrompt } from './startup-prompts/opencode-startup-prompt-owner'
 import { installOpenCodeStartupPromptForLaunch } from './startup-prompts/opencode-startup-prompt-installer'
 import { needsOpenCodePrivateServer, withOpenCodeStandaloneServer } from './opencode-private-server'
-import { applyOpenCodeRootModelOverlay } from './opencode-root-model-launch'
+import { applyOpenCodeRootModelOverlay } from './model-launch/opencode-root-model-launch'
 import { hasSharedServiceAgentCredential } from '../agent-credentials/agent-credential-launch-env'
 
 export async function prepareOpenCodePtyLaunch(options: {

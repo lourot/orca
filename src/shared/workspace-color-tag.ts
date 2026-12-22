@@ -1,4 +1,4 @@
-import { REPO_COLORS } from './constants'
+import { REPO_COLORS } from './repository/appearance/repo-badge-color'
 import { normalizeHexColor } from './hex-color'
 
 /** Assignable swatches, sharing the repo palette so one color language runs across the app. */
@@ -55,4 +55,16 @@ export function countWorkspaceColorTagUsage(
     counts.set(tag, (counts.get(tag) ?? 0) + 1)
   }
   return counts
+}
+
+/** Applies a color-tag update in place: undefined leaves the tag, null removes it. */
+export function applyWorkspaceColorTagUpdate(
+  target: { colorTag?: string | null },
+  colorTag: string | null | undefined
+): void {
+  if (colorTag === null) {
+    delete target.colorTag
+  } else if (colorTag !== undefined) {
+    target.colorTag = colorTag
+  }
 }

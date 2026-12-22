@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import {
   OPENCODE_TEXT_ONLY_AGENT_FILE,
   OPENCODE_TEXT_ONLY_AGENT_SOURCE
-} from '../../shared/opencode-text-only-agent'
+} from '../../../shared/opencode-text-only-agent'
 import {
   isInstalledOpenCodePluginCurrent,
   isOverlayOpenCodePluginCurrent

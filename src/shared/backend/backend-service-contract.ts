@@ -52,7 +52,9 @@ export const UsageActionSchema = lazyZodSchema(() =>
     'getSummary',
     'getDaily',
     'getBreakdown',
-    'getRecentSessions'
+    'getRecentSessions',
+    'getCurrentMonthCreditEstimate',
+    'setOpenCodeMonthlyCap'
   ])
 )
 export type UsageAction = z.infer<typeof UsageActionSchema>

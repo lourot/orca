@@ -1,24 +1,34 @@
+import { execFile } from 'node:child_process'
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { GitBinaryTestFixture } from '../../shared/git-binary.test-fixture'
 import type { WorktreeReintegrationSnapshot } from '../../shared/worktree/reintegrate'
-import { gitExecFileAsync } from './runner'
+import { gitExecFileAsync } from './command-runner/git-exec-file'
 import { reintegrateWorktree } from './worktree-reintegrate'
 
-vi.mock('./runner', () => ({ gitExecFileAsync: vi.fn() }))
+vi.mock('./command-runner/git-exec-file', () => ({ gitExecFileAsync: vi.fn() }))
 vi.mock('./source-control/git-read-cache-invalidation', () => ({
   runWithGitReadCacheInvalidation: (run: () => unknown) => run()
 }))
 
-let fixture: GitBinaryTestFixture
+const execFileAsync = promisify(execFile)
 let root = ''
 let parent = ''
 let child = ''
 
 function git(args: string[], cwd = parent) {
-  return fixture.exec(args, cwd, { GIT_CONFIG_GLOBAL: join(root, 'empty-config') })
+  return execFileAsync('git', args, {
+    cwd,
+    env: {
+      ...process.env,
+      HOME: root,
+      XDG_CONFIG_HOME: root,
+      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_CONFIG_GLOBAL: join(root, 'empty-config')
+    }
+  })
 }
 
 async function commit(cwd: string, name: string, value: string) {
@@ -44,8 +54,6 @@ beforeEach(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'orca-reintegration-')))
   parent = join(root, 'parent')
   child = join(root, 'child')
-  fixture = new GitBinaryTestFixture(root)
-  await fixture.start()
   await writeFile(join(root, 'empty-config'), '')
   await git(['init', '-q', parent], root)
   await git(['symbolic-ref', 'HEAD', 'refs/heads/parent'])
@@ -57,11 +65,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-  try {
-    await fixture.stop()
-  } finally {
-    await rm(root, { recursive: true, force: true })
-  }
+  await rm(root, { recursive: true, force: true })
 })
 
 describe('reintegrating real worktrees', () => {

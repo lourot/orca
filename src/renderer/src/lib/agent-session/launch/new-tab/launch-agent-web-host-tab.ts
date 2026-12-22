@@ -32,6 +32,7 @@ import type { AgentStartupShell } from '../../../../../../shared/agent-launch/st
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { translate } from '@/i18n/i18n'
 import type { AgentTerminalLaunchCompletion } from '@/lib/agent-session/launch/structured-agent-session-launch-admission'
+import type { StructuredPromptDeliveryResult } from '@/lib/agent-session/launch/structured-agent-session-launch-callers'
 
 /** Paired web tabs are host-owned; never create a local tab, and return tabId:null. */
 export async function launchAgentInWebHostTab(args: {
@@ -56,7 +57,7 @@ export async function launchAgentInWebHostTab(args: {
   onPromptDelivered?: () => void
   selectWorktree?: boolean
   isCancelled?: () => boolean
-}): Promise<{ delivered: boolean; failureNotified: boolean } & AgentTerminalLaunchCompletion> {
+}): Promise<StructuredPromptDeliveryResult & AgentTerminalLaunchCompletion> {
   const {
     agent,
     worktreeId,
@@ -244,12 +245,16 @@ export async function launchAgentInWebHostTab(args: {
   if (args.isCancelled?.()) {
     return { delivered: false, failureNotified: false, outcome: created.outcome }
   }
+  let unconfirmed: true | undefined
   const promptDelivered =
     hasPrompt &&
     !args.isCancelled?.() &&
     (await deliverCreatedWebRuntimeAgentSessionPrompt(created, {
       agent,
       beforePaste: () => !args.isCancelled?.(),
+      onUnconfirmedDelivery: () => {
+        unconfirmed = true
+      },
       ...hostedAgentPromptDelivery(startup, prompt, promptDelivery)
     }))
   if (args.isCancelled?.()) {
@@ -263,6 +268,7 @@ export async function launchAgentInWebHostTab(args: {
     prompt,
     onPromptDelivered,
     promptDelivered,
+    ...(unconfirmed ? { unconfirmed } : {}),
     failureMessage,
     legacyPreparationCancelled
   })

@@ -7,16 +7,16 @@ const mocks = vi.hoisted(() => ({
   status: vi.fn()
 }))
 vi.mock('../jira/client', () => ({ getStatus: mocks.status }))
-vi.mock('./commit-message-agent-environment', () => ({
+vi.mock('./execution/commit-message-agent-environment', () => ({
   prepareLocalCommitMessageAgentEnv: mocks.prepare
 }))
-vi.mock('./commit-message-text-generation', () => ({ resolveTextGenerationParams: mocks.resolve }))
+vi.mock('./commit-message-text-generation', () => ({ resolveCommitMessageSettings: mocks.resolve }))
 vi.mock('./jira-jql-text-generation', () => ({
   generateJiraJqlFromContext: mocks.generate,
   cancelGenerateJiraJqlLocal: mocks.cancel
 }))
 import { cancelJiraJqlRequest, generateJiraJqlRequest } from './jira-jql-requests'
-import { getDefaultSettings } from '../../shared/constants'
+import { getDefaultSettings } from '../../shared/orca-profiles/constants'
 function deferred<T>() {
   let resolve!: (value: T) => void
   const promise = new Promise<T>((done) => {
@@ -83,6 +83,7 @@ describe('Jira JQL generation requests', () => {
     mocks.prepare.mockReturnValue(pending.promise)
     const abort = new AbortController()
     const result = generateJiraJqlRequest(host, 'owner-1', args, abort.signal)
+    await vi.waitFor(() => expect(mocks.prepare).toHaveBeenCalled())
     if (action === 'cancel') {
       cancelJiraJqlRequest('owner-1', args)
     } else {

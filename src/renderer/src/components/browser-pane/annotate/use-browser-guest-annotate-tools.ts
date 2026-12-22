@@ -18,6 +18,7 @@ import { consumeBrowserAnnotationViewportMessage } from './viewport/browser-anno
 import { useBrowserPageAnnotationSend } from './delivery/use-browser-page-annotation-send'
 import { useBrowserPageGrabAnnotations } from './grab/use-browser-page-grab-annotations'
 import { useGrabMode } from './grab/useGrabMode'
+import * as anchorResolution from './resolve-browser-annotation-anchors'
 import { useBrowserGrabShortcuts } from './use-browser-grab-shortcuts'
 import {
   ipcBrowserGuestToolsTransport,
@@ -120,8 +121,9 @@ export function useBrowserGuestAnnotateTools({
     browserAnnotationsLength: annotationSend.browserAnnotations.length
   })
   const { browserAnnotations } = annotationSend
-  const { pendingAnnotationPayload, selectedPayloads, cancelPendingBrowserCapture } =
-    grabAnnotations
+  // An unanchored (detached) capture card has no element box in this document to track.
+  const pendingAnnotationPayload = grabAnnotations.pendingAnchoredAnnotationPayload
+  const { selectedPayloads, detachPendingBrowserCapture } = grabAnnotations
   const markerIds = useAppStore((s) =>
     currentDocumentUrl === undefined
       ? undefined
@@ -134,15 +136,15 @@ export function useBrowserGuestAnnotateTools({
   const pendingAnnotationPayloadRef = useRef(pendingAnnotationPayload)
   const selectedPayloadsRef = useRef(selectedPayloads)
   const currentDocumentUrlRef = useRef(currentDocumentUrl)
-  const cancelPendingBrowserCaptureRef = useRef(cancelPendingBrowserCapture)
+  const detachPendingBrowserCaptureRef = useRef(detachPendingBrowserCapture)
   useLayoutEffect(() => {
     isActiveRef.current = isActive
     pendingAnnotationPayloadRef.current = pendingAnnotationPayload
     selectedPayloadsRef.current = selectedPayloads
     currentDocumentUrlRef.current = currentDocumentUrl
-    cancelPendingBrowserCaptureRef.current = cancelPendingBrowserCapture
+    detachPendingBrowserCaptureRef.current = detachPendingBrowserCapture
   }, [
-    cancelPendingBrowserCapture,
+    detachPendingBrowserCapture,
     currentDocumentUrl,
     isActive,
     pendingAnnotationPayload,
@@ -163,10 +165,11 @@ export function useBrowserGuestAnnotateTools({
         ? {}
         : {
             currentDocument: {
-              markerIds: state.browserAnnotationMarkerIdsByPageId[browserPageId] ?? [],
+              markerIds: state.browserAnnotationMarkerIdsByPageId?.[browserPageId] ?? [],
               url: documentUrl
             }
           }),
+      anchors: state.browserAnnotationAnchorsByPageId?.[browserPageId],
       pendingPayload: pendingAnnotationPayloadRef.current,
       selectedPayloads: selectedPayloadsRef.current,
       surfaceActive: isActiveRef.current,
@@ -176,8 +179,10 @@ export function useBrowserGuestAnnotateTools({
   }, [browserPageId, toolTargetId, transport])
 
   const invalidateDocument = useCallback((): void => {
+    anchorResolution.retireBrowserAnnotationAnchorResolution(browserPageId)
     useAppStore.getState().invalidateBrowserPageAnnotationGeometry(browserPageId)
-    cancelPendingBrowserCaptureRef.current()
+    // Keep the stalled card's text: detach it from the replaced document instead of cancelling.
+    detachPendingBrowserCaptureRef.current()
     pendingAnnotationPayloadRef.current = null
     sync()
   }, [browserPageId, sync])
@@ -224,9 +229,11 @@ export function useBrowserGuestAnnotateTools({
     [handleViewportMessage, invalidateDocument, resetOverlayViewport, sync]
   )
 
+  const anchors = anchorResolution.useAnchors(browserPageId, toolTargetId, currentDocumentUrl)
   useEffect(() => {
     sync()
   }, [
+    anchors,
     browserAnnotations,
     markerIds,
     currentDocumentUrl,

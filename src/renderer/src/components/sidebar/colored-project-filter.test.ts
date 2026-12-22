@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
-import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspace-worktree'
-import { liftSidebarFiltersHidingWorktree } from '@/lib/worktree-activation-sidebar-filters'
+import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
+import { liftSidebarFiltersHidingWorktree } from '@/lib/workspace/activation/worktree-activation-sidebar-filters'
 import {
   makeFolderWorkspace,
   makeRepo,
@@ -11,7 +11,7 @@ import {
   filterFolderWorkspacesByColoredProject,
   revealWorktreeInColoredProjectFilter
 } from './colored-project-filter'
-import { computeRenderedSidebarWorktreeOrder } from './rendered-sidebar-worktree-order'
+import { computeRenderedSidebarWorktreeOrder } from './worktree-list/listing/rendered-sidebar-worktree-order'
 
 const initialState = useAppStore.getInitialState()
 afterEach(() => useAppStore.setState(initialState, true))
@@ -90,7 +90,7 @@ describe('colored project filter', () => {
       groupBy: 'repo',
       collapsedGroups: new Set()
     })
-    expect(computeRenderedSidebarWorktreeOrder(useAppStore.getState(), [])).toEqual([])
+    expect(computeRenderedSidebarWorktreeOrder(useAppStore.getState(), new Map(), [])).toEqual([])
   })
 
   it('does not resurrect an excluded repository child during lineage placement', () => {
@@ -120,8 +120,8 @@ describe('colored project filter', () => {
       groupBy: 'repo',
       collapsedGroups: new Set()
     })
-    expect(computeRenderedSidebarWorktreeOrder(useAppStore.getState(), [parent])).toEqual([
-      'parent'
-    ])
+    expect(
+      computeRenderedSidebarWorktreeOrder(useAppStore.getState(), new Map(), [parent])
+    ).toEqual(['parent'])
   })
 })

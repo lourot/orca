@@ -1,4 +1,4 @@
-import type { WORKSPACE_STATUS_COLOR_IDS } from '../../../src/shared/workspace-statuses'
+import type { WORKSPACE_STATUS_COLOR_IDS } from '../../../src/shared/workspace/status/workspace-statuses'
 import { paletteForScheme, type MobileColorScheme } from './mobile-theme'
 
 // Desktop workspace-status.ts uses a solid swatch and separate light/dark outline tones.
@@ -30,15 +30,4 @@ export function workflowDotColor(
     return paletteForScheme(scheme).textSecondary
   }
   return typeof swatch === 'string' ? swatch : swatch[filled ? 0 : scheme === 'dark' ? 2 : 1]
-}
-
-export const activityColors = {
-  working: '#f0b100',
-  done: swatches.emerald[0],
-  failed: '#fb2c36',
-  unconfirmed: swatches.amber[0],
-  idle: 'rgba(115,115,115,0.4)'
-}
-export function questionColor(scheme: MobileColorScheme) {
-  return scheme === 'dark' ? '#ff6900' : '#f54a00'
 }

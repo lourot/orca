@@ -7,8 +7,7 @@ export type DictationPillAnchor = { element: HTMLElement; placement: 'over' | 'a
 /** Fixed-position box: `left` is the pill's centre, `bottom` its distance from the window's bottom edge. */
 type DictationPillBox = { left: number; bottom: number; width: number }
 
-// Wide enough for a status plus Send when ready / Skip without truncating; panes still cap it.
-const PILL_MAX_WIDTH = 640
+const PILL_MAX_WIDTH = 440
 const PANE_INSET = 16
 const OVER_GAP = 12
 const ABOVE_GAP = 8

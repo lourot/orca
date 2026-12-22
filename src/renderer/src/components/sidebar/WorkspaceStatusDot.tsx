@@ -1,8 +1,9 @@
+import { getWorkspaceStatus } from '../../../../shared/workspace/status/workspace-statuses'
 import React from 'react'
 
-import { StateIndicatorTooltip } from '@/components/StateIndicatorTooltip'
+import { StateIndicatorTooltip } from '@/components/agent/status/StateIndicatorTooltip'
 import { translate } from '@/i18n/i18n'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { hasSleepableWorkspaceActivity } from './workspace-actions/context-menu/workspace-lineage-menu-actions'

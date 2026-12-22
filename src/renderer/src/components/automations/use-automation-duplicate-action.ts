@@ -1,15 +1,21 @@
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { isSameAutomationOwner, ownerKey } from '../../../../shared/automation-owner-key'
-import { automationActionAvailability, capturedAutomationOwner } from './automation-captured-owner'
-import { automationCreateHostEligible } from './automation-create-destination'
+import {
+  isSameAutomationOwner,
+  ownerKey
+} from '../../../../shared/automations/ownership/automation-owner-key'
+import {
+  automationActionAvailability,
+  capturedAutomationOwner
+} from './hosts/automation-captured-owner'
+import { automationCreateHostEligible } from './authoring/automation-create-destination'
 import {
   duplicateOwnedAutomation,
   type AutomationDuplicateOperation
-} from './automation-owner-action-runner'
-import { toDispatchResult } from './automation-row-action-dispatch'
-import type { AutomationListRow } from './automation-list-row-identity'
+} from './hosts/automation-owner-action-runner'
+import { toDispatchResult } from './hosts/automation-row-action-dispatch'
+import type { AutomationListRow } from './listing/automation-list-row-identity'
 import type { AutomationsPageActionContext } from './automations-page-action-context'
 
 /** Duplicate on the captured host, keeping retries and rapid clicks in one operation. */

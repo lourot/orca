@@ -3,11 +3,11 @@ import { toast } from 'sonner'
 import type {
   PtyManagementFolderAccessMismatch,
   PtyManagementMacTccAttributionHealth
-} from '../../../preload/api-types'
-import { useAppStore } from '@/store'
+} from '../../../../preload/api/terminal/pty-management-api'
+import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
-import { useUiLocaleReady } from './use-ui-locale-ready'
-import { track } from '@/lib/telemetry'
+import { useUiLocaleReady } from '@/hooks/use-ui-locale-ready'
+import { track } from '@/diagnostics/telemetry/telemetry'
 import { MANAGE_SESSIONS_SECTION_ID } from '@/components/settings/terminal/session-management/open-terminal-manage-sessions'
 import { macFolderAccessFolderName } from '@/components/shared/mac-folder-access-folder-name'
 import {

@@ -35,6 +35,7 @@ const KEYED_BY = {
   openFilesByWorktree: 'workspace',
   activeFileIdByWorktree: 'none',
   browserTabsByWorktree: 'workspace',
+  detachedBrowserAnnotationsByWorktree: 'workspace',
   browserPagesByWorkspace: 'none',
   activeBrowserTabIdByWorktree: 'none',
   clientHostedBrowserPagesByWorktree: 'none',

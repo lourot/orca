@@ -5,7 +5,7 @@ import {
 import type { ProfileStateDomainReplacement } from './profile-state-authority'
 import { randomUUID } from 'node:crypto'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
-import { collectFolderWorkspaceDiffComments } from '../../../workspaces/catalog/folder-workspace-diff-comments'
+import * as FolderNotes from '../../../workspaces/catalog/folder-workspace-diff-comments'
 import {
   PROTECTED_SECRET_SLOT,
   sshPtyOwnerLeaseSecretSlot,
@@ -37,7 +37,7 @@ const PROJECTED_SAVE_DOMAINS = [
   'worktreeMetaByIdentity',
   'workspaceSessionsByHostId',
   'folderWorkspaces',
-  'folderWorkspaceDiffComments',
+  ...FolderNotes.FOLDER_WORKSPACE_NOTE_DOMAINS,
   'sshPtyConsumerRecoveries',
   'settings',
   'ui'
@@ -45,7 +45,7 @@ const PROJECTED_SAVE_DOMAINS = [
 
 /** Saved domains derived from another domain's state must be written with it. */
 const DEPENDENT_SAVE_DOMAINS = new Map<string, readonly string[]>([
-  ['folderWorkspaces', ['folderWorkspaceDiffComments']],
+  ['folderWorkspaces', FolderNotes.FOLDER_WORKSPACE_NOTE_DOMAINS],
   ...WORKTREE_METADATA_DOMAINS.map((domain): [string, readonly string[]] => [
     domain,
     WORKTREE_METADATA_DOMAINS
@@ -268,6 +268,10 @@ export class StateSerializationSecretHandlingOperations {
     encrypt: (slot: string, plaintext: string) => string
   ): unknown {
     const { state } = this.runtime
+    const folderDomain = FolderNotes.projectSaveDomain(state.folderWorkspaces, domain)
+    if (folderDomain.handled) {
+      return folderDomain.value
+    }
     switch (domain) {
       case 'githubCache':
         return undefined
@@ -300,11 +304,6 @@ export class StateSerializationSecretHandlingOperations {
               state.workspaceSessionsByHostId,
               state.workspaceSession
             )
-      // Relocate notes without mutating in-memory workspace rows; undefined omits the map when none exist.
-      case 'folderWorkspaces':
-        return (state.folderWorkspaces ?? []).map(({ diffComments: _relocated, ...rest }) => rest)
-      case 'folderWorkspaceDiffComments':
-        return collectFolderWorkspaceDiffComments(state.folderWorkspaces)
       case 'sshPtyConsumerRecoveries':
         return (state.sshPtyConsumerRecoveries ?? []).map((record) => ({
           ...record,

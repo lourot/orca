@@ -16,17 +16,11 @@ import {
   type TabGroup
 } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { isStructuredTab } from '../../../../shared/agent-session/view/structured-agent-session-tab'
-import type { ClientHostedBrowserRow } from '../../../../shared/client-hosted-browser-rows'
-import { useClientHostedBrowserRows } from '@/lib/pane-manager/client-hosted-browser-row-state'
-import { resolveClientHostedBrowserRowStripGroupId } from '../tab-bar/client-hosted-browser-row-strip-placement'
-import { useEditorGroupFileDropOwner } from '../editor/use-editor-group-file-drop-owner'
-import { useWorkspaceChromeTintStyle } from '@/lib/workspace-chrome-tint'
-import { cn } from '@/lib/utils'
-import { UNFOCUSED_SPLIT_GROUP_OPACITY } from './split-group-dim'
-import { useWindowBackdropActive } from '@/lib/window-backdrop'
-import { useThemeBackgroundStore } from '@/store/appearance/theme-background'
-import { EditorRevealFlash } from './EditorRevealFlash'
-import { SplitPaneLanding } from './SplitPaneLanding'
+import { useEditorGroupFileDropOwner } from '../editor/file-drop/use-editor-group-file-drop-owner'
+import { useBotForWorkspace } from '../bots/bot-workspace'
+import { BotPausedBanner } from '../bots/BotPausedBanner'
+import { useWindowBackdropActive } from '@/app-shell/appearance/window-backdrop'
+import { SplitPaneLanding } from './landing/SplitPaneLanding'
 import { isSplitLandingGroup } from '@/store/slices/tabs/split-landing-groups'
 import { TabGroupEditorSlot } from './TabGroupEditorSlot'
 import { useIsQuickCommandEditorOpen } from '../tab-bar/quick-commands/quick-command-editor-presence'
@@ -139,12 +133,7 @@ export default function TabGroupPanel({
   isTabDragActive?: boolean
   hoveredTabInsertion?: HoveredTabInsertion | null
 }): React.JSX.Element {
-  const t = useTranslate()
-  const rightSidebarOpen = useAppStore((state) => state.rightSidebarOpen)
-  const sidebarOpen = useAppStore((state) => state.sidebarOpen)
-  // Why --card, not the strip's background: tabs paint bg-card themselves and would hide it.
-  const tabStripStyle = useWorkspaceChromeTintStyle(worktreeId, '--card')
-  const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
+  const [selectBodyState] = useState(createTabGroupBodyStateSelector)
   const {
     activeTabId,
     activeTabEntityId,
@@ -242,53 +231,9 @@ export default function TabGroupPanel({
         />
       ) : (
         <div
-          className="@container/tab-strip h-[32px] shrink-0 border-b border-border bg-tab-bar"
-          data-tab-group-strip-id={groupId}
-          data-terminal-focus-release-surface="true"
-          data-worktree-id={worktreeId}
-          style={tabStripStyle}
-        >
-          <div className="flex h-full items-stretch pr-1.5">
-            {/* Why: Electron drag hit-test respects no-drag only on DOM descendants, not z-index siblings, so this no-drag spacer keeps the collapsed left-sidebar's floating toggle clickable. */}
-            {reserveCollapsedSidebarHeaderSpace && !sidebarOpen ? (
-              <div
-                className="shrink-0"
-                style={
-                  {
-                    width: 'var(--collapsed-sidebar-header-width)',
-                    WebkitAppRegion: 'no-drag'
-                  } as React.CSSProperties
-                }
-              />
-            ) : null}
-            <div className="min-w-0 flex-1 h-full">{tabBar}</div>
-            <div
-              className={actionChromeClassName}
-              style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-            >
-              <TabBarQuickCommandsButton
-                worktreeId={worktreeId}
-                groupId={groupId}
-                isFocused={isFocused}
-              />
-              {hasSplitGroups ? (
-                <TabGroupPaneActionsMenu isFocused={isFocused} onCloseGroup={commands.closeGroup} />
-              ) : null}
-            </div>
-            {/* Why: Electron drag hit-test respects no-drag only on DOM descendants, not z-index siblings, so this no-drag spacer keeps the floating right-sidebar toggle + window controls clickable. */}
-            {reserveClosedExplorerToggleSpace && !rightSidebarOpen ? (
-              <div
-                className="shrink-0"
-                style={
-                  {
-                    width: 'calc(40px + var(--window-controls-width, 0px))',
-                    WebkitAppRegion: 'no-drag'
-                  } as React.CSSProperties
-                }
-              />
-            ) : null}
-          </div>
-        </div>
+          className={`shrink-0 ${isTopEdge ? 'h-(--app-header-height)' : 'h-(--split-tab-strip-height)'}`}
+          aria-hidden="true"
+        />
       )}
 
       {bot?.paused ? <BotPausedBanner bot={bot} /> : null}

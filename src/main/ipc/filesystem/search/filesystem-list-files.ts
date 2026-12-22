@@ -15,9 +15,8 @@ import { getLocalGitOptionsForRegisteredWorktree } from '../../worktrees/local-w
 import {
   buildExcludePathPrefixesForRoots,
   buildRgArgsForQuickOpen,
-  normalizeQuickOpenRgLine,
   type QuickOpenListingOptions
-} from '../../../shared/quick-open/quick-open-filter'
+} from '../../../../shared/quick-open/quick-open-filter'
 import {
   limitQuickOpenFilesBySerializedBytes,
   serializedQuickOpenPathBytes
@@ -54,7 +53,7 @@ export async function listQuickOpenFiles(
   maxResults?: number,
   maxSerializedBytes?: number,
   /** Applied before `maxResults`, so the cap counts matches rather than scanned files. */
-  pathFilter?: (relativePath: string) => boolean,
+  nameFilterTokens?: readonly string[],
   options: QuickOpenListingOptions = {}
 ): Promise<string[]> {
   listingCancellation.throwIfFileListingCancelled(signal)

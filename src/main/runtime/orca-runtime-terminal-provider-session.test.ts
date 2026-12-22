@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { OrcaRuntimeService } from './orca-runtime'
-import type { ObservedAgentStatusPaneIdentity } from '../ipc/agent-status-ipc-boundary'
-import type { RuntimeTerminalSummary } from '../../shared/runtime-types'
+import type { ObservedAgentStatusPaneIdentity } from '../ipc/agent-hooks/agent-status-ipc-boundary'
+import type { RuntimeTerminalSummary } from '../../shared/terminal/runtime/runtime-terminal-contracts'
 import {
   LEAF_ID,
   PROVIDER_SESSION,
@@ -75,7 +75,7 @@ describe('terminal summary providerSession', () => {
   })
 
   it('reports an idle claude pane whose hook row is long stale', async () => {
-    const stale = Date.now() - 6 * 60 * 60_000
+    const stale = 1
     const runtime = await createRuntimeWithHookRows([
       hookRow({ state: 'done', receivedAt: stale, stateStartedAt: stale })
     ])

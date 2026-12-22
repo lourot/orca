@@ -1,20 +1,29 @@
 import { withClaudeAgentViewPlugin } from '../../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view-launch'
 import { resolveStartupShell } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import {
-  mergePtyEnvDeletions,
-  removeCodexHomeDeletionRequests,
-  getInheritedAgentHookEnvKeysToDelete,
-  getInheritedAgentSessionStampEnvKeysToDelete
-} from './host-env/pi-agent'
-import { promoteAgentTeamsShimPath, deleteRequestedEnvKeys } from './host-env/path'
-import { resolveConfiguredTerminalShellArgs } from './configured-terminal-shell-args'
-import { ptySizes } from './delivery/visibility-state'
-import {
-  canonicalClaudeSessionStampEnvKey,
-  stripInheritedClaudeSessionEnv
-} from '../../../shared/agent-launch/startup/claude-parent-session-env'
-import { shouldSeedPreAttachPtySize } from './delivery/attached-pty-size'
-import { applyAgentCredentialsToPtyLaunch } from '../../agent-credentials/pty-agent-credentials'
+  resolveAvailableWindowsTerminalShell,
+  resolveLocalWindowsAgentStartupShell
+} from '../../../../shared/shell/launch/windows-terminal-shell'
+import { resolveEffectiveWindowsTerminalShellAsync } from '../../../pty/shell-startup/git-bash'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import { withCodexStartupImageCommand } from '../../../../shared/agent-launch/startup/codex-startup-image-command'
+import { prepareOpenCodePtyLaunch } from '../../../opencode/opencode-pty-launch'
+import { planCodexNoDaemonLaunch } from '../../../pty/shell-startup/codex-no-daemon-launch-command'
+import { applyAgentWorkspaceTrustToSpawn } from '../../../agent-launch/trust/agent-workspace-trust-spawn'
+import type { PtySpawnOptions } from '../../../providers/pty/provider-contract'
+import type { CodexAccountSelectionTarget } from '../../../../shared/agent-accounts/codex/codex-selection-lane'
+import { getStartupTerminalIngressIntent } from '../host-env/terminal-startup-color-query-replies'
+import { promoteAgentTeamsShimPath } from '../host-env/path'
+import { resolveConfiguredTerminalShellArgs } from '../host-env/configured-terminal-shell-args'
+import { ptySizes } from '../delivery/visibility-state'
+import { shouldSeedPreAttachPtySize } from '../delivery/attached-pty-size'
+import { applyTerminalImageEnvironment } from './terminal-image-environment'
+import type { TerminalMcpPaneLaunch } from '../../../mcp-servers/terminal/terminal-mcp-launch'
+import { withSpawnTerminalMcpServers } from '../../../mcp-servers/terminal/terminal-mcp-spawn-step'
+import { planClaudeRootLaunch } from '../../../../shared/agent-launch/permissions/claude-root-bypass-launch'
+import { injectTerminalProjectEnv } from './terminal-project-env'
+import { applyPtyAgentCredentials } from '../../../agent-credentials/pty-agent-credentials'
 
 type TrustInput = Parameters<typeof applyAgentWorkspaceTrustToSpawn>[0]
 
@@ -106,21 +115,38 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
       ? { wsl: { distro: input.expectedWslDistro ?? undefined } }
       : {})
   })
-  let env = openCodeLaunch.env
-  const pluginDir = !connectionId ? env?.ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR : undefined
-  const launchCommand =
-    pluginDir && openCodeLaunch.command
-      ? withClaudeAgentViewPlugin(openCodeLaunch.command, pluginDir, shell)
-      : openCodeLaunch.command
-  env = applyAgentCredentialsToPtyLaunch({
+  const settings = input.getSettings?.()
+  let env: Record<string, string> = { ...openCodeLaunch.env }
+  const inlineImagesEnabled = applyTerminalImageEnvironment(
     env,
-    envToDelete: input.envToDelete,
-    worktreeId: args.worktreeId,
-    local: !connectionId && input.codexRuntime !== 'wsl',
+    input.envToDelete,
     launchAgent,
-    launchCommand,
-    shell
+    settings?.terminalInlineImages,
+    input.headlessHost
+  )
+  const mcp = await withSpawnTerminalMcpServers(input, {
+    launchAgent,
+    command: openCodeLaunch.command,
+    env,
+    shell,
+    connectionId
   })
+  const pluginDir = !connectionId ? env.ORCA_CLAUDE_AGENT_VIEW_PLUGIN_DIR : undefined
+  const viewedCommand =
+    pluginDir && mcp.command
+      ? withClaudeAgentViewPlugin(mcp.command, pluginDir, shell)
+      : mcp.command
+  // Claude exits as root on its bypass switch; only a shell on this host shares main's uid.
+  const rootLaunch = planClaudeRootLaunch({
+    command: viewedCommand,
+    agent: launchAgent,
+    shell,
+    isRoot: !connectionId && input.codexRuntime !== 'wsl' && process.getuid?.() === 0,
+    env: [env, process.env]
+  })
+  const launchCommand = rootLaunch?.command ?? viewedCommand
+  const credentialLaunch = { worktreeId: args.worktreeId, launchAgent, launchCommand, shell }
+  env = applyPtyAgentCredentials(env, input.envToDelete, isLocalHostShell, credentialLaunch)
   promoteAgentTeamsShimPath(env, input.requestedAgentTeamsPath)
   const spawnOptions: PtySpawnOptions = {
     cols: args.cols,

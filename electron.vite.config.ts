@@ -1,7 +1,5 @@
-import { BUNDLED_MAIN_DEPENDENCIES } from './config/build-plugins/main-bundled-dependencies'
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
 import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { defineConfig, type UserConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
@@ -37,6 +35,7 @@ import {
   RENDERER_CHUNK_SIZE_WARNING_LIMIT_KB
 } from './config/build-plugins/rollup-warning-filter'
 import { reactPluginOptions } from './config/build-plugins/react-compiler'
+import { BUNDLED_MAIN_DEPENDENCIES } from './config/build-plugins/bundled-main-dependencies'
 import * as buildSource from './config/scripts/build-identity/build-source-commit.mjs'
 
 // Official CI alone injects ORCA_BUILD_IDENTITY (stable|rc) and ORCA_POSTHOG_WRITE_KEY secrets; other builds substitute literal null.

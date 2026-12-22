@@ -27,6 +27,9 @@ import { UsageDisplayToggle } from './usage-meter'
 import { DetailMetric } from './usage-roster-metrics'
 import { PrepaidBalanceRosterSummary } from './PrepaidBalanceDetails'
 import { UsageRosterRowSummary } from './UsageRosterRowSummary'
+import { CodexCreditUsageMetric } from './codex-credit-usage-roster'
+import { OpenCodeMonthlyCostRow } from './OpenCodeMonthlyCostSegment'
+import type { OpenCodeMonthlyCost } from '../../../../../shared/agent-usage/analytics/opencode-usage-types'
 import { UsageNoteInfo } from './UsageNoteInfo'
 
 type ProviderId = ProviderRateLimits['provider']
@@ -57,7 +60,7 @@ export function UsageRow({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const sections = usedSections(p, t)
-  const hasUsage = sections.length > 0 || Boolean(p.prepaidBalance)
+  const hasUsage = sections.length > 0 || Boolean(p.prepaidBalance) || Boolean(p.creditUsage)
   const name = getProviderDisplayName(p.provider)
   const plan = formatPlanLabel(p.planType, p.provider)
   // Why: Detailed lists every window below, so a top-right summary would repeat one of them.
@@ -181,6 +184,11 @@ export function UsageRow({
           <PrepaidBalanceRosterSummary balance={p.prepaidBalance} />
         </div>
       ) : null}
+      {showDetails && p.creditUsage ? (
+        <div className={cn('pl-[30px]', pulseClass)}>
+          <CodexCreditUsageMetric usage={p.creditUsage} display={display} />
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -201,6 +209,7 @@ export function UsageRosterPanel({
   onManageAccounts,
   onUsageDetails,
   actionsAvailable = true,
+  openCodeMonthlyCost,
   renderRow
 }: {
   providers: ProviderRateLimits[]
@@ -217,6 +226,8 @@ export function UsageRosterPanel({
   onManageAccounts: () => void
   actionsAvailable?: boolean
   onUsageDetails: () => void
+  /** This machine's OpenCode monthly estimate, listed after the providers. */
+  openCodeMonthlyCost?: OpenCodeMonthlyCost | null
   // Return null to use the default row instead of a host-supplied detail/account wrapper.
   renderRow?: (
     p: ProviderRateLimits,
@@ -362,6 +373,14 @@ export function UsageRosterPanel({
           </DropdownMenuItem>
         )
       })}
+      {openCodeMonthlyCost?.status === 'ok' && openCodeMonthlyCost.estimatedCostUsd !== null ? (
+        <OpenCodeMonthlyCostRow
+          usage={openCodeMonthlyCost}
+          onSelect={onUsageDetails}
+          display={display}
+          mode={statusBarUsageMode}
+        />
+      ) : null}
       <div className="border-t border-border/70" />
       <DropdownMenuItem
         disabled={!actionsAvailable}

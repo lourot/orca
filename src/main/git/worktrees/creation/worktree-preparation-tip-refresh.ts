@@ -5,7 +5,7 @@ import { withRepoRefMaintenancePaused } from '../../refs/maintenance/local-repo-
 import { gitExecFileAsync } from '../../command-runner/git-exec-file'
 import { runWithGitReadCacheInvalidation } from '../../source-control/git-read-cache-invalidation'
 import { settlePreparedWorktreeIndex } from '../../worktree-preparation-index-settle'
-import { bumpWorktreeScanGeneration as notifyPreparedWorktreeMutation } from '../catalog/worktree-scan-cache'
+import { bumpPreparationWorktreeScanGeneration as notifyPreparedWorktreeMutation } from '../catalog/worktree-scan-cache'
 import {
   gitExecOptions,
   resolveWorktreeAddTimeoutMs,

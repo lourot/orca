@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getDefaultUIState } from '../../../../shared/constants'
-import type { PersistedUIState } from '../../../../shared/persisted-ui-state-types'
-import type { Repo } from '../../../../shared/repo-types'
+import { getDefaultUIState } from '../../../../shared/orca-profiles/constants'
+import type { PersistedUIState } from '../../../../shared/orca-profiles/persisted-ui-state-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import type { AppState } from '../types'
-import { getSetupScriptPromptDismissalKey } from '../../lib/setup-script-prompt'
-import { getRepoHostIdentityForParts } from './repo-host-identity'
-import { createUIStore, makePersistedUI } from './ui-slice-test-harness'
+import { getSetupScriptPromptDismissalKey } from '../../runtime/repo-hooks/setup-script-prompt'
+import { getRepoHostIdentityForParts } from '../../../../shared/repository/repo-host-identity'
+import { createUIStore, makePersistedUI } from './ui/ui-slice-test-harness'
 
 const mocks = vi.hoisted(() => ({
   sendNotesToActiveAgentSession: vi.fn(),
@@ -15,11 +15,13 @@ const mocks = vi.hoisted(() => ({
   toastError: vi.fn()
 }))
 
-vi.mock('@/lib/active-agent-note-send', () => ({
+vi.mock('@/lib/agent-session/messaging/terminal/active-agent-note-send-result', () => ({
   activeAgentNotesSendFailureMessage: (
     status: string,
     options: { explicitTarget?: boolean } = {}
-  ) => (options.explicitTarget ? `selected:${status}` : status),
+  ) => (options.explicitTarget ? `selected:${status}` : status)
+}))
+vi.mock('@/lib/agent-session/messaging/terminal/active-agent-note-send', () => ({
   sendNotesToActiveAgentSession: mocks.sendNotesToActiveAgentSession
 }))
 
@@ -50,17 +52,19 @@ beforeEach(() => {
 })
 
 describe('sidebar reveal actions', () => {
-  it('keeps reveal requests available while activity filters the workspace tree', () => {
+  // fork: upstream's Activity page keeps the agents body and ignores reveal requests while shown.
+  it('ignores reveal requests while the Activity page is shown and keeps the activity filter', () => {
     const store = createUIStore()
+    store.setState({ workspaceActivityOnly: true })
     store.getState().setSidebarBody('agents')
 
     store.getState().revealWorktreeInSidebar('wt-1', { highlight: true })
     store.getState().revealSidebarRow('repo:r1')
 
-    expect(store.getState().sidebarBody).toBe('workspaces')
+    expect(store.getState().sidebarBody).toBe('agents')
     expect(store.getState().workspaceActivityOnly).toBe(true)
     expect(store.getState().pendingRevealWorktree).toBeNull()
-    expect(store.getState().pendingRevealSidebarRow?.rowKey).toBe('repo:r1')
+    expect(store.getState().pendingRevealSidebarRow).toBeNull()
   })
 
   it('reveal after an explicit switch to the workspace list', () => {
@@ -351,16 +355,17 @@ describe('createUISlice hydratePersistedUI', () => {
     expect(store.getState().setupScriptPromptDismissedRepoIds).toEqual([localDismissalKey])
   })
 
-  it('hydrates legacy persisted search tab as Explorer search', () => {
+  it('hydrates legacy persisted search tab as the Explorer Files view', () => {
     const store = createUIStore()
 
     store.getState().hydratePersistedUI(makePersistedUI({ rightSidebarTab: 'search' }))
 
     expect(store.getState().rightSidebarTab).toBe('explorer')
-    expect(store.getState().rightSidebarExplorerView).toBe('search')
+    // fork: upstream folded Explorer search into the Files view.
+    expect(store.getState().rightSidebarExplorerView).toBe('files')
   })
 
-  it('hydrates persisted Explorer search view', () => {
+  it('hydrates a persisted Explorer search view as the Files view', () => {
     const store = createUIStore()
 
     store
@@ -370,7 +375,8 @@ describe('createUISlice hydratePersistedUI', () => {
       )
 
     expect(store.getState().rightSidebarTab).toBe('explorer')
-    expect(store.getState().rightSidebarExplorerView).toBe('search')
+    // fork: upstream folded Explorer search into the Files view.
+    expect(store.getState().rightSidebarExplorerView).toBe('files')
   })
 
   it('hydrates a persisted workspace host scope', () => {

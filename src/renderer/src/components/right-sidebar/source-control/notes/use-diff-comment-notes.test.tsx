@@ -2,8 +2,8 @@
 
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { CLIPBOARD_TEXT_WRITE_TOO_LARGE_ERROR } from '../../../../../../shared/clipboard-text'
-import type { DiffComment } from '../../../../../../shared/diff-comment-types'
+import { CLIPBOARD_TEXT_WRITE_TOO_LARGE_ERROR } from '../../../../../../shared/clipboard/clipboard-text'
+import type { DiffComment } from '../../../../../../shared/file-review/diff-comment-types'
 
 const mocks = vi.hoisted(() => {
   const storeState: Record<string, unknown> = {}
@@ -18,9 +18,12 @@ vi.mock('sonner', () => ({ toast: { error: mocks.toastError, message: vi.fn() } 
 vi.mock('@/store', () => ({
   useAppStore: (selector: (state: Record<string, unknown>) => unknown) => selector(mocks.storeState)
 }))
-vi.mock('@/store/worktree-diff-comments-selector', () => ({
-  selectWorktreeGeneralNotesOrEmpty: () => [],
-  selectWorktreeDiffCommentsOrEmpty: () => [
+vi.mock('@/store/slices/diff-comments/worktree-diff-comments-selector', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  selectWorktreeGeneralNotesOrEmpty: () => []
+}))
+vi.mock('../../../diff-comments/use-visible-worktree-diff-comments', () => {
+  const comments: DiffComment[] = [
     {
       id: 'c1',
       worktreeId: 'wt-1',
@@ -29,9 +32,17 @@ vi.mock('@/store/worktree-diff-comments-selector', () => ({
       body: 'rename this',
       createdAt: 1,
       side: 'modified'
-    } satisfies DiffComment
+    }
   ]
-}))
+  return {
+    useVisibleWorktreeDiffComments: () => ({
+      owner: null,
+      comments,
+      known: true,
+      markdownReviewNotesEnabled: true
+    })
+  }
+})
 
 import { useSourceControlDiffCommentNotes } from './use-diff-comment-notes'
 
@@ -39,8 +50,7 @@ function renderNotes() {
   return renderHook(() =>
     useSourceControlDiffCommentNotes({
       activeWorktreeId: 'wt-1',
-      clearDiffComments: async () => true,
-      clearDiffCommentsForFile: async () => true
+      deleteDiffCommentsByIds: async () => true
     })
   )
 }

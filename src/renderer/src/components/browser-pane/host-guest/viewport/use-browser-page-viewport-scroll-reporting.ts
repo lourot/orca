@@ -1,9 +1,6 @@
 import { useEffect } from 'react'
-import { BROWSER_VISUAL_ZOOM_CHANGED_EVENT } from '../../../../../shared/browser-visual-zoom'
-import {
-  getBrowserPageViewportScrollState,
-  type BrowserPageViewportScrollState
-} from './browser-page-viewport'
+import { BROWSER_VISUAL_ZOOM_CHANGED_EVENT } from '../../../../../../shared/browser-visual-zoom'
+import { readBrowserPageViewportScrollState } from './browser-page-viewport'
 
 export function useBrowserPageViewportScrollReporting(
   browserPageId: string,

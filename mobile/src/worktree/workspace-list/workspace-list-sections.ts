@@ -21,6 +21,7 @@ import {
   PR_GROUP_ORDER
 } from '../../../../src/shared/workspace-view/workspace-pr-groups'
 import type { FilterState, Section, SectionRepo, Worktree } from './workspace-list-types'
+import type { MobileDisplayParent } from '../../../../src/shared/sidebar-list/catalog/mobile-project-sections-contract'
 import type {
   WorkspaceGroupBy,
   WorkspaceSortBy
@@ -60,6 +61,8 @@ import {
 } from '../project-sections/project-group-tree-sections'
 
 export type ProjectSectionCatalog = {
+  /** The desktop sidebar's display parents; Project grouping places children under them. */
+  displayParents?: readonly MobileDisplayParent[]
   /** Catalog repos of the hosts the list shows; each without rows gets an empty section. */
   repos: readonly SectionRepo[]
   /** Null until the desktop's catalog answers; rows then group by repo, as the desktop's would. */
@@ -131,7 +134,9 @@ export function buildMobileWorkspacePlan(
   const childrenByParentIdentity = getMobileWorkspaceLineageChildren(
     worktrees,
     lineageStores,
-    listedFilterIds
+    listedFilterIds,
+    undefined,
+    groupMode === 'repo' ? projectCatalog.displayParents : undefined
   )
   const filtered = filterWorktrees(
     worktrees,

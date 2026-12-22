@@ -86,10 +86,6 @@ export class ClaudeAccountService {
     return this.selection.list()
   }
 
-  renameAccount(accountId: string, displayName: unknown): boolean {
-    return this.selection.rename(accountId, displayName)
-  }
-
   addAccount(
     target: ClaudeAccountSelectionTarget = {},
     copyLink = false

@@ -165,7 +165,7 @@ export function BaseRefPicker({
                   ? t(
                       'auto.components.settings.BaseRefPicker.086ce7f369',
                       'Following primary branch ({{value0}})',
-                      { value0: defaultBaseRef }
+                      { value0: branchRefLabel(defaultBaseRef) }
                     )
                   : t(
                       'auto.components.settings.BaseRefPicker.9a14ec7400',

@@ -5,12 +5,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ExecutionHostId } from '../shared/execution-host'
-import type { Repo } from '../shared/repo-types'
-import { removeTree } from '../shared/windows-transient-lock-removal'
+import type { ExecutionHostId } from '../shared/execution-host/execution-host'
+import type { Repo } from '../shared/repository/repo-types'
+import { removeTree } from '../shared/file-write/windows-transient-lock-removal'
 import type { WorktreeMeta } from '../shared/worktree/meta-types'
 import { installRealWorkerThreadChildProcesses } from './worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
-import { forceDeleteLocalBranch, removeWorktree } from './git/worktree'
+import { forceDeleteLocalBranch } from './git/worktrees/removal/worktree-branch-removal'
+import { removeWorktree } from './git/worktrees/removal/worktree-removal'
 import {
   installBaseRefRetargetOnBranchDeletion,
   retargetBaseRefsForDeletedBranch

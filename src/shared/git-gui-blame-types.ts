@@ -1,4 +1,4 @@
-import type { ExecutionHostId } from './execution-host'
+import type { ExecutionHostId } from './execution-host/execution-host'
 
 export type GitGuiBlameRequest = {
   /** Absolute path of the file to blame. */

@@ -1,5 +1,5 @@
-import { translate } from '../i18n/mobile-i18n'
-import { useRef, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { translate } from '../../i18n/mobile-i18n'
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { PixelRatio } from 'react-native'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { BrowserScreencastFrameMetadata } from './browser-screencast-protocol'
@@ -20,7 +20,6 @@ import {
 } from '../page-interaction/browser-touch-geometry'
 import type { MobileBrowserTab } from '../../session/tabs/mobile-session-tabs'
 import {
-  readScreencastReady,
   handleBrowserScreencastEvent,
   readScreencastReady,
   type BrowserDialogState,
@@ -31,7 +30,7 @@ import { createBrowserScreencastAckScheduler } from './browser-screencast-ack-sc
 import { useMobileBrowserRequest } from '../page-interaction/use-mobile-browser-request'
 
 type MobileBrowserStreamArgs = {
-  invalidateSelection: () => void
+  addressFocusedRef: { current: boolean }
   binaryScreencastGranted: boolean
   browserViewMode: MobileBrowserViewMode
   busyRef: { current: boolean }
@@ -66,7 +65,7 @@ type MobileBrowserStreamArgs = {
 
 export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
   const {
-    invalidateSelection,
+    addressFocusedRef,
     binaryScreencastGranted,
     browserViewMode,
     busyRef,
@@ -105,7 +104,6 @@ export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
     worktreeId
   })
 
-  const selectionStream = useRef({ supported: false, shown: false, x: 0, y: 0 })
   const [frameUri, setFrameUri] = useState(initialFrameUri)
   // A stopped stream sends nothing more, so the last frame stays until the person reconnects.
   const [streamStopped, setStreamStopped] = useState<string | null>(null)
@@ -116,19 +114,6 @@ export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
       setFrameUri,
       // Why: at the flip, so touch mapping uses the geometry of the frame on screen.
       onShown: ({ frame, cacheKey: shownCacheKey, uri }) => {
-        const stream = selectionStream.current
-        const { scrollOffsetX: x = 0, scrollOffsetY: y = 0 } = frame.metadata
-        if (
-          stream.shown &&
-          (stream.x !== x ||
-            stream.y !== y ||
-            !browserFrameMetadataEqual(frameMetadataRef.current, frame.metadata))
-        ) {
-          invalidateSelection()
-        }
-        stream.x = x
-        stream.y = y
-        stream.shown = true
         cacheBrowserFrame(shownCacheKey, { uri, metadata: frame.metadata })
         if (!browserFrameMetadataEqual(frameMetadataRef.current, frame.metadata)) {
           frameMetadataRef.current = frame.metadata
@@ -172,7 +157,6 @@ export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
   }, [frameGeometry])
 
   useEffect(() => {
-    selectionStream.current = { supported: false, shown: false, x: 0, y: 0 }
     streamGenerationRef.current += 1
     const generation = streamGenerationRef.current
     const sameStream = Boolean(cacheKey) && lastStreamCacheKeyRef.current === cacheKey
@@ -260,12 +244,13 @@ export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
         }
         const ready = readScreencastReady(payload)
         if (ready) {
-          selectionStream.current.supported = ready.textSelection
-          ackSubscriptionId = ready.frameAck === true ? ready.subscriptionId : null
+          ackScheduler.setSubscriptionId(ready.frameAck === true ? ready.subscriptionId : null)
+        }
+        if (handlePageEvent(payload)) {
+          return
         }
         handleBrowserScreencastEvent({
-          invalidateSelection,
-          selectionStream,
+          addressFocusedRef,
           busyRef,
           clearStartupTimer,
           event: payload as ScreencastEvent,
@@ -295,8 +280,6 @@ export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
       }
     )
     return () => {
-      streamGenerationRef.current += 1
-      invalidateSelection()
       clearStartupTimer()
       ackScheduler.dispose()
       framePacer.reset()
@@ -324,11 +307,11 @@ export function useMobileBrowserStream(args: MobileBrowserStreamArgs) {
 
   return {
     frameGeometry,
-    selectionStream,
     frameLayers: framePacer.layers,
     pageParams,
     reconnectStream: () => setReconnectRequest((current) => current + 1),
     renderedFrameSource,
-    sendBrowserRequest
+    sendBrowserRequest,
+    streamStopped
   }
 }

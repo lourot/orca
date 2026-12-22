@@ -1,9 +1,8 @@
 import React from 'react'
 import { LoaderCircle } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
-import { AutoRenameFailedDialog } from '../identity/AutoRenameFailedDialog'
 import WorktreeContextMenu from '../../workspace-actions/context-menu/WorktreeContextMenu'
 import { useIsSleepingWorktree } from '../../workspace-actions/sleep/use-worktree-sleep-state'
 import { getWorktreeCardFrameGeometry } from './worktree-card-frame-geometry'
@@ -83,11 +82,19 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
   const cardBody = (
     <div
       className={cn(
-        'relative flex cursor-pointer flex-col pr-1.5 transition-[background-color,border-color,opacity,box-shadow] duration-200 outline-none select-none',
+        WORKTREE_CARD_SURFACE_CLASS_NAME,
+        'flex flex-col',
+        // A bot's line is as tall as its chat's row.
         // A title-only card keeps a little more padding so a lone 20px line still reads as a card.
-        titleOnlyCard ? 'py-1.5' : 'py-1',
-        flushSurface ? 'ml-1 w-[calc(100%-0.25rem)]' : 'ml-1',
-        'overflow-hidden rounded-lg',
+        titleOnlyCard
+          ? card.compactLine
+            ? 'py-px'
+            : 'py-1.5'
+          : newCardStyleV2
+            ? 'py-1.5'
+            : 'py-1',
+        newCardStyleV2 && !frame.statusLane && 'pr-2',
+        flushSurface && 'w-[calc(100%-0.25rem)]',
         // Navigation updates the live attribute before React; it must own the complete active style.
         isLineageDropTarget
           ? 'border-worktree-sidebar-foreground/40 bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground ring-1 ring-inset ring-worktree-sidebar-ring/60'
@@ -190,7 +197,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       {cardTrigger}
       {lineageChildren ? (
         <div
-          className={cn('space-y-1', newCardStyle ? 'mt-1' : 'mt-2.5')}
+          className={cn('relative space-y-1', newCardStyle ? 'mt-1' : 'mt-2.5')}
           data-worktree-lineage-children=""
           style={{
             marginLeft: fullWidthChildMarginLeft,

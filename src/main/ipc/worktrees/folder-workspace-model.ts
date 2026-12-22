@@ -86,6 +86,7 @@ export function mergeFolderWorkspace(repo: Repo, worktreeId: string, meta: Workt
     ...(meta.tags !== undefined ? { tags: meta.tags } : {}),
     diffComments: meta.diffComments,
     generalNotes: meta.generalNotes,
-    mobileDiffReview: meta.mobileDiffReview
+    mobileDiffReview: meta.mobileDiffReview,
+    ...(creatorProvenance ? { creatorProvenance } : {})
   }
 }

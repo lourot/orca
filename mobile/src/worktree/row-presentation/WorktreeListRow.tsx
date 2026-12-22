@@ -52,7 +52,7 @@ import { PrStateIcon } from '../../source-control/review/status/PrStateIcon'
 import { WorktreeUnsavedName } from './WorktreeUnsavedName'
 import { SwipeRowActions } from '../../components/list/SwipeRowActions'
 
-type Props = {
+type Props = accents.WorktreeRowAccentProps & {
   item: Worktree
   view: WorktreeRowView
   isReadOnly: boolean
@@ -84,6 +84,10 @@ type Props = {
 
 function WorktreeListRowComponent({
   item,
+  git,
+  tagColors,
+  compact,
+  workflows,
   view,
   isReadOnly,
   repoColor,
@@ -105,6 +109,7 @@ function WorktreeListRowComponent({
 }: Props) {
   const colors = useMobileColors()
   const styles = useThemedStyles(worktreeListRowStylesSheet)
+  const workflow = accents.useWorkflowDot(item, workflows)
   const t = useMobileTranslation()
   // Only a bot's worker line reads the clock here; other rows leave ticking to their agent list.
   const now = useNow(30_000, Boolean(view.botWorkspace))
@@ -149,9 +154,9 @@ function WorktreeListRowComponent({
       )
     : null
   // Why: like the desktop, skip a blank meta lane when every part of it is off.
+  const showIdentity = accents.showsIdentity(cardDetails.identity, metaText, item)
   const showMetaRow =
-    cardDetails.metaRow &&
-    (lineageDepth > 0 || showHostBadge || showRepoInMetaRow || cardDetails.identity)
+    cardDetails.metaRow && (lineageDepth > 0 || showHostBadge || showRepoInMetaRow || showIdentity)
   // Agent rows take their own taps, so they share the card's long-press menu.
   const openActions = onLongPress
     ? () => {
@@ -236,6 +241,7 @@ function WorktreeListRowComponent({
         <Pressable
           style={({ pressed }) => [
             styles.worktreeRow,
+            compact && { paddingVertical: spacing.sm },
             indent > 0 && { paddingLeft: spacing.lg + indent },
             item.isActive && styles.worktreeRowActive,
             view.dimmed && styles.worktreeRowDimmed,
@@ -262,6 +268,7 @@ function WorktreeListRowComponent({
 
           <View style={styles.worktreeMain}>
             <View style={styles.worktreeNameRow}>
+              {!view.botWorkspace && <accents.WorkflowStatusDot dot={workflow} />}
               {showHostGlyph && (
                 <View
                   accessibilityLabel={
@@ -297,10 +304,12 @@ function WorktreeListRowComponent({
                   item.unread && styles.worktreeNameUnread,
                   isReadOnly && styles.textReadOnly
                 ]}
+                accessibilityLabel={accents.titleLabel(item, view, workflow, statusLive, tag, t)}
                 numberOfLines={1}
               >
                 {item.displayName || item.repo}
               </Text>
+              {git && (git.dirty || git.ahead) && <GitDots flags={git} />}
               {/* A bot's worker line has no room for PR marks; the desktop drops them there too. */}
               {!view.botWorkspace && cardDetails.pr && item.linkedPR && (
                 <View style={styles.prBadge}>
@@ -351,13 +360,14 @@ function WorktreeListRowComponent({
                     </Text>
                   </>
                 )}
-                {cardDetails.identity && (
+                {showIdentity && (
                   <Text style={styles.branchName} numberOfLines={1}>
                     {metaText}
                   </Text>
                 )}
               </View>
             )}
+            <accents.WorktreeRowGitAndTags git={git} item={item} tagColors={tagColors} />
             {unsavedName ? <WorktreeUnsavedName name={unsavedName} /> : null}
             {/* Match desktop agent activity only; plain terminal shell-output tails stay hidden. */}
             {!view.botWorkspace &&

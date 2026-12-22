@@ -1,3 +1,4 @@
+import type { AutomationOwnerPrecondition } from '../../automations/ownership/automation-owner-precondition'
 import type { BotChangeScope } from '../../bots/bot-change-scope'
 import type { NotificationAttentionAcknowledgement } from '../../notifications/notification-settings-types'
 import type { CreateWorktreeResult } from '../../worktree/create-types'
@@ -70,6 +71,8 @@ export type RuntimeClientEvent =
       type: 'automationsChanged'
       selector?: { kind: 'self' } | { kind: 'ssh'; targetId: string } | { kind: 'orphan' }
       reason?: 'definition' | 'run' | 'usage'
+      /** Set once when a run first dispatches durably; older clients ignore it and only refresh. */
+      startedRun?: AutomationStartedRun
     }
   // Why: browser profiles live on the host; old clients drop the unknown type and refetch on their old triggers.
   | { type: 'browserProfilesChanged' }
@@ -123,6 +126,13 @@ export type RuntimeClientEventStreamMessage =
   | { type: 'end' }
 
 export type RuntimeActivateWorktreeEvent = Extract<RuntimeClientEvent, { type: 'activateWorktree' }>
+
+/** The workspace a run started in, owned as the publisher's definition was when it dispatched. */
+export type AutomationStartedRun = {
+  runId: string
+  workspaceId: string
+  owner: AutomationOwnerPrecondition
+}
 
 export type AutomationsChangedEvent = Extract<RuntimeClientEvent, { type: 'automationsChanged' }>
 

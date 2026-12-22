@@ -27,6 +27,7 @@ import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/l
 import { startedMainTerminalSurfaces } from '../../terminal/surface/main-terminal-surfaces'
 import { mainPaneVerdict } from '../../terminal/surface/main-pane-verdict'
 import { selectPaneProviderSession } from '../../terminal/query/terminal-summary-provider-session'
+import { readTerminalTailPreview } from '../../terminal/output/tail/terminal-tail-state'
 
 export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRuntimeWithRefreshFloatingWorkspacePtyLiveness {
   protected abstract issueHandle(
@@ -178,7 +179,7 @@ export abstract class OrcaRuntimeWithWriteOrchestrationPointerPty extends OrcaRu
       : null
     const paneKey = isTerminalLeafId(leaf.leafId) ? makePaneKey(leaf.tabId, leaf.leafId) : null
     const summary: RuntimeTerminalSummary = {
-      handle: this.issueHandle(leaf),
+      handle,
       ptyId: leaf.ptyId,
       incarnationId: slept !== undefined ? null : (pty?.incarnationId ?? null),
       orphaned: false,

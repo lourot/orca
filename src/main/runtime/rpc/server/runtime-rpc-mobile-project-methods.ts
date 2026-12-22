@@ -3,6 +3,8 @@ export const MOBILE_PROJECT_RPC_METHODS = [
   // A folder row's Delete removes the Orca workspace on its host, as desktop's Remove Workspace does.
   'folderWorkspace.delete',
   'folderWorkspace.list',
+  // Workspace color edits from the phone; the host refuses anything but a valid hex color or null.
+  'folderWorkspace.setColorTag',
   'projectGroup.list',
   'project.list',
   'projectHostSetup.list',

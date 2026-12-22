@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { translate } from '@/i18n/i18n'
-import { createBrowserUuid } from '@/lib/browser-uuid'
-import { isWebClientLocation } from '@/lib/web-client-location'
-import { ipcOrRuntimeTargetForHostId } from '@/runtime/runtime-client-target'
+import { createNonSecureContextUuid as createBrowserUuid } from '../../../shared/identifiers/non-secure-context-uuid'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import {
   cancelRuntimeJiraJql,
   generateRuntimeJiraJql
-} from '@/runtime/runtime-jira-jql-generation-client'
+} from '@/runtime/jira/runtime-jira-jql-generation-client'
 import {
   JIRA_JQL_GENERATION_MAX_STATUS_NAMES,
   type JiraJqlGenerationRequest
 } from '../../../shared/jira/jira-jql-generation'
-import type { RuntimeClientTarget } from '../../../shared/runtime-client-target'
+import type { RuntimeClientTarget } from '../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { getJiraEditableJql } from './task-page-jira-editable-jql'
-import { getJiraStatusCatalogScopeKey } from './task-page-jira-status-catalog'
-import type { TaskPageComposerActionsModel } from './use-task-page-composer-actions'
+import { getJiraStatusCatalogScopeKey } from './task-page/jira/filters/task-page-jira-status-catalog'
+import type { TaskPageComposerActionsModel } from './task-page/use-task-page-composer-actions'
 
 type JqlGenerationModel = Pick<
   TaskPageComposerActionsModel,

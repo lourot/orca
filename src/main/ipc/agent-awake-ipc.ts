@@ -1,7 +1,7 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import type { Store } from '../persistence/loading-store/store'
 import type { AgentAwakeService } from '../power/agent-awake-service'
-import { normalizeComputerAwakeMode } from '../../shared/computer-awake-mode'
+import { normalizeComputerAwakeMode } from '../../shared/app-lifecycle/computer-awake-mode'
 
 const AWAKE_SETTING_KEYS = ['keepScreenOn', 'computerAwakeMode', 'keepComputerAwakeWhileAgentsRun']
 

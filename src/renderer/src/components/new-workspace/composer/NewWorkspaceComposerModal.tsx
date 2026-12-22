@@ -1,4 +1,6 @@
-import { quickCreatePrompt, type ComposerModalData } from './new-workspace/composer-modal-data'
+import { dismissVisibleSparsePresetEditor } from '@/components/sparse/sparse-preset-draft'
+import { hasComposerModalUnsavedDraft, type ComposerModalData } from './composer-modal-data'
+import { quickCreatePrompt } from './composer-quick-create-prompt'
 import { toast } from 'sonner'
 import {
   formatWorkspaceCreateError,

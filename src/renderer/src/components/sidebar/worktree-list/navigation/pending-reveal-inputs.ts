@@ -29,6 +29,11 @@ import {
   findPreferredRenderRowIndexForWorktreeIdentity,
   rowKeyMatchesRenderRow
 } from './render-row-lookup'
+import { useAppStore } from '@/store'
+import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import { readSidebarWorkspaceOwner } from '../../sidebar-reveal-target-state'
+import { requestScrollToCurrentWorkspaceReveal } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
+import { getActiveSidebarWorkspaceId } from '../../../../../../shared/workspace/identity/workspace-scope'
 
 export const MAX_REVEAL_RETRIES = 8
 

@@ -6,6 +6,7 @@ export const BACKLOG_METHODS = [
   defineMethod({
     name: 'backlog.execute',
     permission: 'workspace',
+    share: 'not-shared',
     params: BacklogRequest,
     /** Resolves a registered repo ID on this runtime; callers cannot supply an arbitrary path. */
     handler: async (params, { runtime }) => {

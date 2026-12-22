@@ -1,4 +1,4 @@
-import type { ProjectActivity } from '../../../shared/process-stats-types'
+import type { ProjectActivity } from '../../../shared/diagnostics/process-stats-types'
 
 export type ProjectActivityLevel = 0 | 1 | 2 | 3 | 4
 

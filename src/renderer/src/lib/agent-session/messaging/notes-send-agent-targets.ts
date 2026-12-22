@@ -210,9 +210,8 @@ function mergeLaunchAgentTitleTarget(
 
   // Deduplicate fresh/permission rows by tab or an active split shell could create a bogus second target.
   if (
-    targets.some((existing) => {
-      const entry = state.agentStatusByPaneKey[existing.paneKey]
-      return (
+    targets.some(
+      (existing) =>
         existing.tabId === target.tabId &&
         ((existing.status === 'eligible' &&
           eligibleStatusRowClaimsLaunchTab(state, existing.paneKey, now)) ||

@@ -1,6 +1,6 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import { AutomationListLocalRow } from './AutomationListLocalRow'
-import { AutomationListTableHeader } from './AutomationListTableHeader'
+import { AutomationListLocalRow } from './listing/AutomationListLocalRow'
+import { AutomationListTableHeader } from './listing/AutomationListTableHeader'
 import { makeAutomation, makeAutomationListRow, makeStoreState } from './automations-page-fixtures'
 
 const now = Date.UTC(2026, 10, 1, 12)
@@ -48,7 +48,6 @@ export const scheduleWindow = defineFixture({
           sshConnectionStates={new Map()}
           runtimeStatusByEnvironmentId={new Map()}
           hostTargetFor={() => null}
-          automationSourceHostAvailabilityByRowKey={new Map()}
           onSelect={() => undefined}
           onRunNow={() => undefined}
           onEdit={() => undefined}

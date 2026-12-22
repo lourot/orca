@@ -1,8 +1,9 @@
 import { createServer } from 'node:http'
 import type { ElectronApplication, Page } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
-import { createBrowserSplit, guestModifier } from './helpers/browser-split-fixture'
-import { ensureTerminalVisible, waitForActiveWorktree } from './helpers/store'
+import { expect } from '@stablyai/playwright-test'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { createBrowserSplit, guestModifier } from './fork-helpers/browser-split-fixture'
+import { ensureTerminalVisible, waitForActiveWorktree } from './desktop/renderer-probes/store'
 
 const HTML = `<!doctype html><html><head><title>Visual zoom probe</title>
 <style>body{margin:0;min-height:2400px;background:linear-gradient(90deg,#234,#def)}
@@ -250,7 +251,7 @@ test('magnifies one browser pane without reflow, preserves clicks, and resets on
     await orcaPage.mouse.down()
     await orcaPage.mouse.move(box.x + 160, box.y + 140, { steps: 4 })
     await orcaPage.mouse.up()
-    await orcaPage.getByRole('button', { name: 'Copy Markup', exact: true }).click()
+    await orcaPage.getByRole('button', { name: 'Copy markup', exact: true }).click()
     const outputScale = await orcaPage.evaluate(() => devicePixelRatio)
     await expect
       .poll(async () => {

@@ -9,8 +9,10 @@ import type { ProjectHostSetup } from '../../../../../shared/project/project-typ
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import type { AgentCatalogEntry } from '@/lib/agent-catalog/agent-catalog'
+import { AutomationCooldownField } from '../AutomationCooldownField'
 import { AUTOMATION_EDITOR_SECTION_LABEL_CLASS, Field } from '../automation-page-parts'
 import { AutomationMissedRunGraceField } from './AutomationMissedRunGraceField'
+import { AutomationRunOverlapField } from '../AutomationRunOverlapField'
 import { AutomationPrecheckFields } from './AutomationPrecheckFields'
 import AutomationProjectCombobox from './AutomationProjectCombobox'
 import { AutomationSchedulePicker } from './AutomationSchedulePicker'
@@ -279,12 +281,21 @@ export function AutomationEditorSettingsSidebar({
           t('auto.components.automations.AutomationEditorDialog.c4b19094c2', 'Schedule')
         )}
         <div className="mb-4">
-          <AutomationMissedRunGraceField
-            disabled={false}
-            draft={draft}
-            pickerTriggerClassName={pickerTriggerClassName}
-            onDraftChange={onDraftChange}
-          />
+          <div className="flex flex-col gap-5">
+            <AutomationMissedRunGraceField
+              disabled={false}
+              draft={draft}
+              pickerTriggerClassName={pickerTriggerClassName}
+              onDraftChange={onDraftChange}
+            />
+            <AutomationCooldownField
+              disabled={false}
+              draft={draft}
+              pickerTriggerClassName={pickerTriggerClassName}
+              onDraftChange={onDraftChange}
+            />
+            <AutomationRunOverlapField draft={draft} onDraftChange={onDraftChange} />
+          </div>
         </div>
         <div className="mb-4">
           <div className="flex flex-col gap-5">

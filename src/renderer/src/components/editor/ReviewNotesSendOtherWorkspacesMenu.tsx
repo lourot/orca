@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAppStore } from '@/store'
+import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import type { AppState } from '@/store/types'
 import {
   DropdownMenuLabel,
@@ -9,19 +10,22 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
-import type { NotesSendAgentTarget } from '@/lib/notes-send-agent-targets'
+import type { NotesSendAgentTarget } from '@/lib/agent-session/messaging/notes-send-agent-targets'
 import {
   deriveNotesSendOtherWorkspaces,
   withSourceWorkspaceHeader,
   type NotesSendOtherWorkspace,
   type NotesSendOtherWorkspacesState
 } from '@/lib/notes-send-other-workspaces'
-import { useWorktreeAgentRows } from '@/components/sidebar/useWorktreeAgentRows'
+import { useWorktreeAgentRows } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
 import { translate } from '@/i18n/i18n'
+import { SendAgentTargetMenuItem } from './ReviewNotesSendAgentTargetItem'
+import { orderSendTargetsByWorktreeAgentRows } from './review-note-delivery/review-notes-send-target-order'
 import {
-  AgentTargetMenuItem,
-  orderSendTargetsByWorktreeAgentRows
-} from './ReviewNotesSendAgentTargetItem'
+  selectDetectedWorktreesByRepo,
+  selectFolderWorkspaces,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
 
 type SendToWorkspaceAgent = (
   target: NotesSendAgentTarget,
@@ -38,9 +42,9 @@ function selectOtherWorkspacesInputs(state: AppState): NotesSendOtherWorkspacesS
     ptyIdsByTabId: state.ptyIdsByTabId,
     runtimePaneTitlesByTabId: state.runtimePaneTitlesByTabId,
     repos: state.repos,
-    worktreesByRepo: state.worktreesByRepo,
-    detectedWorktreesByRepo: state.detectedWorktreesByRepo,
-    folderWorkspaces: state.folderWorkspaces,
+    worktreesByRepo: selectWorktreesByRepo(state),
+    detectedWorktreesByRepo: selectDetectedWorktreesByRepo(state),
+    folderWorkspaces: selectFolderWorkspaces(state),
     projectGroups: state.projectGroups,
     settings: state.settings,
     restoredRuntimeHostIdByWorkspaceSessionKey: state.restoredRuntimeHostIdByWorkspaceSessionKey,
@@ -68,11 +72,13 @@ export function ReviewNotesSendOtherWorkspacesMenu({
 }): React.JSX.Element | null {
   const inputs = useAppStore(useShallow(selectOtherWorkspacesInputs))
   const agentStatusEpoch = useAppStore((s) => s.agentStatusEpoch)
+  const chatNames = useStructuredChatTabNames()
   const { source, workspaces } = useMemo(() => {
-    // Why: stale-boundary timers bump this epoch without replacing the status map.
+    // Why: stale-boundary timers bump this epoch, and `now` marks a menu open, without replacing the status map.
     void agentStatusEpoch
-    return deriveNotesSendOtherWorkspaces(inputs, sourceWorktreeId, now)
-  }, [agentStatusEpoch, inputs, now, sourceWorktreeId])
+    void now
+    return deriveNotesSendOtherWorkspaces(inputs, sourceWorktreeId, chatNames)
+  }, [agentStatusEpoch, chatNames, inputs, now, sourceWorktreeId])
 
   if (!source || workspaces.length === 0) {
     return null
@@ -128,7 +134,7 @@ function OtherWorkspaceTargets({
         <span className="truncate font-normal text-muted-foreground">{workspace.projectName}</span>
       </DropdownMenuLabel>
       {ordered.map(({ target, agent }) => (
-        <AgentTargetMenuItem
+        <SendAgentTargetMenuItem
           key={target.paneKey}
           target={target}
           agent={agent}

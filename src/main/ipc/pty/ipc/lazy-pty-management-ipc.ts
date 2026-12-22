@@ -10,7 +10,8 @@ const DAEMON_MANAGEMENT_IPC_CHANNELS = [
   'pty:management:resetFolderAccess',
   'pty:management:severedDaemon',
   'pty:management:restartSeveredDaemon',
-  'pty:management:asyncIoHealth'
+  'pty:management:asyncIoHealth',
+  'pty:management:freshTerminalPersistence'
 ] as const
 
 export function registerLazyDaemonManagementHandlers(): void {

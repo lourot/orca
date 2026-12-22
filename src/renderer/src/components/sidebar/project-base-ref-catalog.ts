@@ -1,5 +1,5 @@
-import type { BaseRefSearchResult } from '../../../../shared/repo-types'
-import { REPO_SEARCH_REFS_MAX_LIMIT } from '../../../../shared/repo-search-limits'
+import type { BaseRefSearchResult } from '../../../../shared/repository/repo-types'
+import { REPO_SEARCH_REFS_MAX_LIMIT } from '../../../../shared/git/refs/repo-search-limits'
 
 let defaults: ReadonlyMap<string, string | null> = new Map()
 let locals: ReadonlyMap<string, ReadonlySet<string>> = new Map()

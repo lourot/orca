@@ -95,6 +95,9 @@ export function createFolderWorkspaceMutationActions(
         }
       }
       const updateIdentity = getFolderWorkspaceUpdateIdentity(ownerHostId, folderWorkspaceId)
+      if (target.kind === 'environment' && updates.linkedItems !== undefined) {
+        await assertWorkspaceAttachmentWriteCapability(target, updates)
+      }
       if (writeChecks.needsFolderWorkspaceWriteCapabilityCheck(target, updates)) {
         await writeChecks.assertFolderWorkspaceWriteCapabilities(target, updates)
       }

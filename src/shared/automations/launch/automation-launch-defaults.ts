@@ -10,7 +10,7 @@ import {
   hasExtraAgentArgs,
   parseExtraAgentArgs
 } from '../../agent-launch/startup/automation-extra-agent-args'
-import { removeOverriddenAgentSessionArgs } from '../../agent-session/options/agent-session-option-launch'
+import { removeOverriddenAgentSessionArgs } from '../../agent-session/options/launch/agent-session-option-launch'
 import {
   quoteStartupArg,
   tokenizeStartupCommand

@@ -6,8 +6,8 @@ import {
   formatDayHeading,
   getHistoryFormats
 } from '../browser-pane/history/browser-history-day-format'
-import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/browser-address-bar-suggestions'
-import { getRuntimePathBasename } from '../../../../shared/cross-platform-path'
+import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/address-bar/browser-address-bar-suggestions'
+import { getRuntimePathBasename } from '../../../../shared/file-access/cross-platform-path'
 import {
   EmptyNote,
   ROW_CLASS,

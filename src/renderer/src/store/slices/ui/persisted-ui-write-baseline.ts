@@ -115,7 +115,13 @@ function writeFieldEqual(field: keyof PersistedUIWriteBaseline, a: unknown, b: u
     // Same equality as hydration, so a key-order-only difference is never unsaved.
     return persistedUIValuesEqual(a, b)
   }
-  if (field === 'filterRepoIds' || field === 'workspaceTagFilter') {
+  if (
+    field === 'filterRepoIds' ||
+    field === 'workspaceTagFilter' ||
+    field === 'activityBarOrder' ||
+    field === 'activityBarBotOrder' ||
+    field === 'activityBarHidden'
+  ) {
     return stringArrayEqual(a as readonly string[], b as readonly string[])
   }
   if (field === 'visibleWorkspaceHostIds') {

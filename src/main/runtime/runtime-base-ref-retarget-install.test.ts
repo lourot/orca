@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { ExecutionHostId } from '../../shared/execution-host'
+import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import { emitLocalBranchDeleted } from '../git/local-branch-deletion-events'
 import { OrcaRuntimeService } from './orca-runtime'
-import { withDurableRuntimeStore } from './runtime-durable-store-fixture'
+import { withDurableRuntimeStore } from './construction/test-context/runtime-durable-store-fixture'
 
 function storeWithChildOn(branch: string) {
   const metas: Partial<Record<ExecutionHostId, Record<string, { baseRef?: string }>>> = {

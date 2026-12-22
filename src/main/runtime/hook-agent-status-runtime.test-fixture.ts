@@ -1,11 +1,11 @@
 import { vi } from 'vitest'
-import type { makeAgentStatusStoreWiring } from './agent-status-store-wiring.test-fixture'
+import type { agentHookRuntimeDeps } from '../agent-hooks/runtime/agent-hook-runtime-deps'
 import { OrcaRuntimeService } from './orca-runtime'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/layout-owner-switch'
+import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
 import type { AgentStatusIpcPayload } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { makePaneKey } from '../../shared/workspace-layout/stable-pane-id'
-import { committingSpawn } from './bind-first-pane.test-fixture'
-import { partialRuntimeStore } from './runtime-store-partial-fixture'
+import { committingSpawn } from './terminal/layout/bind-first-pane.test-fixture'
+import { partialRuntimeStore } from './construction/test-context/runtime-store-partial-fixture'
 
 export const LEAF_ID = '11111111-1111-4111-8111-111111111111'
 export const TAB_ID = 'ask-tab'
@@ -49,7 +49,7 @@ export function hookRow(overrides: Partial<AgentStatusIpcPayload> = {}): AgentSt
 
 export async function createRuntimeWithHookRows(
   rows: AgentStatusIpcPayload[],
-  statusWiring?: ReturnType<typeof makeAgentStatusStoreWiring>,
+  statusWiring?: { deps: ReturnType<typeof agentHookRuntimeDeps> },
   extraDeps: Partial<NonNullable<ConstructorParameters<typeof OrcaRuntimeService>[2]>> = {}
 ): Promise<OrcaRuntimeService> {
   const readRows = statusWiring
@@ -80,6 +80,7 @@ export async function createRuntimeWithHookRows(
     ...(statusWiring ? {} : { getAgentProviderSessionRowsForPane: readRows }),
     ...extraDeps
   })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this fixture replaces the existing protected resolver only to avoid filesystem discovery.
   const internals = runtime as unknown as {
     resolveTerminalWorkspaceLaunchScope: (selector: string) => Promise<unknown>
   }

@@ -29,6 +29,7 @@ import {
   withDetachedNoteGroups
 } from '../annotations/browser-detached-annotations'
 import { deleteBrowserAnnotationDrafts } from '../annotations/browser-annotation-drafts'
+import { forgetBrowserAgentPage } from '@/components/browser-pane/agent-cursor/browser-agent-activity-state'
 
 export function createBrowserPageCreateActions(
   set: BrowserSliceSet,

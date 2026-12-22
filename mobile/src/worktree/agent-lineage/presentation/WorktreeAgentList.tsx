@@ -1,3 +1,4 @@
+import type { WorktreeStatus } from '../../../../../src/shared/worktree/row-display/worktree-status-rollup'
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import type { AgentChildRowModel } from '../../../../../src/shared/agent-status/presentation/agent-child-row-model'
@@ -23,7 +24,7 @@ import { useSharedNow } from '../../../hooks/use-now'
 import { worktreeAgentChildRows } from '../worktree-agent-child-rows'
 
 type Props = {
-  workspaceStatus?: import('../../../src/shared/worktree-status-rollup').WorktreeStatus | null
+  workspaceStatus?: WorktreeStatus | null
   agents: RuntimeWorktreeAgentRow[]
   unvisited: boolean
   statusLive?: boolean

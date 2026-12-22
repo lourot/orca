@@ -1,15 +1,23 @@
 /**
- * A run dispatched into a collapsed project must open the project that holds it,
+ * A run that starts in a collapsed project must open the project that holds it,
  * and must not navigate there.
  *
  * E2E rather than a unit test because the group keys and the rendered headers come
- * from the same state by different paths. Only the real sidebar proves they agree.
+ * from the same state by different paths, and the start reaches the sidebar through
+ * preload and the app-lifetime bridge. Only the real app proves they agree. Main's
+ * side (publishing `startedRun` once, after the durable write) is unit-tested in
+ * `automation-run-writer.test.ts`.
  */
 
-import { test, expect } from './helpers/orca-app'
-import { getActiveWorktreeId, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import {
+  getActiveWorktreeId,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 
-test('a run opens the collapsed project holding its workspace, without navigating', async ({
+test('a started run opens the collapsed project holding its workspace, without navigating', async ({
   orcaPage,
   electronApp
 }) => {
@@ -23,8 +31,8 @@ test('a run opens the collapsed project holding its workspace, without navigatin
     }
     const worktree = Object.values(store.getState().worktreesByRepo)
       .flat()
-      .find((candidate) => candidate.id !== activeId)
-    return worktree ? { worktreeId: worktree.id, repoId: worktree.repoId } : null
+      .find((candidate) => candidate.id !== activeId && (candidate.hostId ?? 'local') === 'local')
+    return worktree ? worktree.id : null
   }, activeWorktreeId)
 
   test.skip(!target, 'needs the seeded secondary worktree so the run target is not already active')
@@ -33,7 +41,7 @@ test('a run opens the collapsed project holding its workspace, without navigatin
   }
 
   const sidebar = orcaPage.locator('[data-worktree-sidebar]')
-  const targetRow = sidebar.locator(`[data-worktree-id="${target.worktreeId}"]`)
+  const targetRow = sidebar.locator(`[data-worktree-id="${target}"]`)
   await expect(targetRow).toBeVisible()
 
   // Collapse every project header the way the sidebar itself persists it.
@@ -51,63 +59,23 @@ test('a run opens the collapsed project holding its workspace, without navigatin
   })
   await expect(targetRow).toBeHidden()
 
-  // The renderer's real entry point. The agent launch that follows will fail in
-  // the E2E profile, and that is fine: the expansion happens before it.
-  await electronApp.evaluate(({ BrowserWindow }, request) => {
+  // The event main publishes once a local run first reaches `dispatched`.
+  await electronApp.evaluate(({ BrowserWindow }, workspaceId) => {
     const [window] = BrowserWindow.getAllWindows()
     if (!window) {
-      throw new Error('No Orca window to dispatch into')
+      throw new Error('No Orca window to publish into')
     }
-    window.webContents.send('automations:dispatchRequested', request)
-  }, buildDispatchRequest(target))
+    window.webContents.send('automations:changed', {
+      reason: 'run',
+      selector: { kind: 'self' },
+      startedRun: {
+        runId: 'e2e-expand-run',
+        workspaceId,
+        owner: { selector: { kind: 'self' } }
+      }
+    })
+  }, target)
 
   await expect(targetRow).toBeVisible()
   expect(await getActiveWorktreeId(orcaPage)).toBe(activeWorktreeId)
 })
-
-function buildDispatchRequest({ worktreeId, repoId }: { worktreeId: string; repoId: string }) {
-  return {
-    automation: {
-      id: 'e2e-expand-automation',
-      name: 'Expand the project on run start',
-      prompt: 'noop',
-      agentId: 'claude',
-      projectId: repoId,
-      workspaceMode: 'existing',
-      workspaceId: worktreeId,
-      baseBranch: null,
-      reuseSession: false,
-      timezone: 'UTC',
-      rrule: 'FREQ=YEARLY',
-      dtstart: 4102444800000,
-      enabled: false,
-      nextRunAt: 4102444800000,
-      missedRunPolicy: 'skip',
-      missedRunGraceMinutes: 0,
-      createdAt: 1,
-      updatedAt: 1
-    },
-    run: {
-      id: 'e2e-expand-run',
-      automationId: 'e2e-expand-automation',
-      title: 'Expand the project on run start',
-      scheduledFor: 1,
-      status: 'dispatching',
-      trigger: 'manual',
-      workspaceId: worktreeId,
-      sessionKind: 'terminal',
-      chatSessionId: null,
-      terminalSessionId: null,
-      terminalPaneKey: null,
-      terminalPtyId: null,
-      outputSnapshot: null,
-      precheckResult: null,
-      usage: null,
-      error: null,
-      startedAt: null,
-      dispatchedAt: null,
-      createdAt: 1
-    },
-    dispatchToken: 'e2e-expand-token'
-  }
-}

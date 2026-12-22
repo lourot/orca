@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from 'react'
-import type { Repo } from '../../../../../shared/repo-types'
+import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { AgentCredentialsSnapshot } from '../../../../../shared/agent-credentials-types'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
-} from '../../../../../shared/execution-host'
-import { isFolderRepo } from '../../../../../shared/repo-kind'
+} from '../../../../../shared/execution-host/execution-host'
+import { isFolderRepo } from '../../../../../shared/repository/repo-kind'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { searchKeywords } from '../search/settings-search-keywords'

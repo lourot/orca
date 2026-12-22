@@ -26,10 +26,9 @@ import { useEmptyProjectPlaceholderRepoIds } from './use-empty-project-placehold
 import {
   deferHostSectionCollapse,
   scopeHostSectionCollapse
-} from '../../../../../../shared/sidebar-list/host-section-collapse'
-import { addHostSectionRows } from '../../../../../../shared/sidebar-list/host-section-rows'
-import { collectRenderedSidebarRowKeys } from './rendered-row-keys'
-import { toPendingCreationRefs } from './pending-creation-refs'
+} from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
+import { addHostSectionRows } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
+import { mayDrawHostSections } from '../../../../../../shared/sidebar-list/hosts/host-filtering'
 import {
   mergeDraggedHostSectionOrder,
   orderHostSectionOptions
@@ -108,28 +107,16 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
 
   // Why: manual header order is bound to state.repos; Recent/Smart derive order from the sorted worktree stream.
   const allRepoIds = useMemo(() => repos.map((r) => r.id), [repos])
-  const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
-  const placeholderRepoIds = useMemo(
-    () =>
-      getEmptyProjectPlaceholderRepoIds({
-        groupBy: args.groupBy,
-        repos: args.visibleReposForRows,
-        worktreesByRepo,
-        visibleWorktrees: worktrees,
-        filterRepoIds: args.filterRepoIds,
-        labelFilterActive: args.labelFilterActive,
-        pendingVmRepoIds: hiddenVmCheckouts.repoIds
-      }),
-    [
-      args.filterRepoIds,
-      args.groupBy,
-      args.labelFilterActive,
-      args.visibleReposForRows,
-      worktrees,
-      worktreesByRepo,
-      hiddenVmCheckouts
-    ]
-  )
+  const repoOrder = useMemo(() => getLogicalRepoOrderRankById(allRepoIds), [allRepoIds])
+  const placeholderRepoIds = useEmptyProjectPlaceholderRepoIds({
+    groupBy: args.groupBy,
+    repos,
+    visibleRepos: args.visibleReposForRows,
+    visibleWorktrees: worktrees,
+    filterRepoIds: args.filterRepoIds,
+    defaultHostId,
+    labelFilterActive: args.labelFilterActive
+  })
 
   // Why: subscribe on a flat key array (useShallow) so progress ticks don't rebuild the whole row model.
   const pendingCreationKeys = useAppStore(

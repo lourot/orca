@@ -6,6 +6,7 @@ import type {
   BrowserSetGrabModeResult
 } from '../../../../../../shared/browser/element-grab/browser-grab-types'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { captureSelectionScreenshotBounded } from './grab-selection-screenshot'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { getGrabEnableError } from './grab-enable-error'
 import { useGrabEscapeKey } from './use-grab-escape-key'
@@ -24,6 +25,8 @@ export type GrabModeHook = {
   /** Latest additive pick (Shift/Cmd/Ctrl+click) delivered while keeping the overlay armed. */
   additivePick: { payload: BrowserGrabPayload; seq: number } | null
   error: string | null
+  /** Bumped each time main ends an armed pick for sitting idle, so the surface can say why it stopped. */
+  idleTimeoutCount: number
   /** Right-click selection opens the full action menu instead of auto-copying. */
   contextMenu: boolean
   toggle: () => void
@@ -58,6 +61,7 @@ export function useGrabMode(
   } | null>(null)
   const additiveSeqRef = useRef(0)
   const [error, setError] = useState<string | null>(null)
+  const [idleTimeoutCount, setIdleTimeoutCount] = useState(0)
   const [contextMenu, setContextMenu] = useState(false)
   const activeRequestIdRef = useRef<string | null>(null)
   const activeOpIdRef = useRef<string | null>(null)
@@ -165,7 +169,7 @@ export function useGrabMode(
           const selectionId = result.payload.page.selectionId
           try {
             const ssResult = selectionId
-              ? await transport.captureSelectionScreenshot({
+              ? await captureSelectionScreenshotBounded(transport, {
                   browserPageId: tabId,
                   rect: result.payload.target.rectViewport,
                   selectionId
@@ -194,11 +198,13 @@ export function useGrabMode(
           grabTabIdRef.current = null
           setState('idle')
           setPayload(null)
+          setIdleTimeoutCount((count) => (result.reason === 'timeout' ? count + 1 : count))
           return
         }
         grabTabIdRef.current = null
         setState('error')
-        setError(result.reason)
+        // The raw reason is a main-process diagnostic, not a sentence for the toolbar.
+        setError(getGrabEnableError('injection-failed'))
         return
       }
     }
@@ -317,6 +323,7 @@ export function useGrabMode(
     payload,
     additivePick,
     error,
+    idleTimeoutCount,
     contextMenu,
     toggle,
     cancel,

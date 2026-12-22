@@ -1,6 +1,7 @@
 import { createSidebarAgentRevealSelector } from './sidebar-agent-reveal-targets'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import {
   makeRepo,
@@ -8,15 +9,14 @@ import {
   makeTab,
   makeTabWithIds,
   makeWorkingEntryWithoutHistory,
-  makeRetainedDoneEntry,
   PANE_KEY,
   LEAF_ID
-} from '../activity/ActivityPrototypePage-test-fixtures'
+} from './sidebar-agent-test-fixtures'
 import { revealSidebarAgents, sidebarHasHiddenAgents } from './sidebar-agent-reveal'
 import { computeRenderedSidebarRows } from './worktree-list/listing/rendered-sidebar-worktree-order'
 import {
   clearWorktreeAgentExpansionStateForTests,
-  readExpansionState
+  readWorktreeAgentExpansionState
 } from './workspace-card/activity/worktree-card-agents-expansion-state'
 import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 
@@ -31,9 +31,9 @@ beforeEach(() => {
     repos: [makeRepo()],
     worktreesByRepo: { 'repo-1': [{ ...makeWorktree(), hostId: 'local' }] },
     tabsByWorktree: { 'wt-1': [makeTab()] },
-    agentStatusByPaneKey: {
-      [PANE_KEY]: { ...makeWorkingEntryWithoutHistory(), connectionId: null }
-    },
+    agentStatusByPaneKey: acceptedAgentStatuses([
+      [PANE_KEY, { ...makeWorkingEntryWithoutHistory(), connectionId: null }]
+    ]),
     worktreeCardProperties: ['inline-agents'],
     agentActivityDisplayMode: 'compact',
     collapsedGroups: new Set(),
@@ -54,20 +54,18 @@ describe('sidebar agent reveal', () => {
     'includes %s agents without depending on activity-filter membership',
     (state) => {
       useAppStore.setState({
-        agentStatusByPaneKey: {
-          [PANE_KEY]: { ...makeWorkingEntryWithoutHistory(), state, connectionId: null }
-        }
+        agentStatusByPaneKey: acceptedAgentStatuses([
+          [PANE_KEY, { ...makeWorkingEntryWithoutHistory(), state, connectionId: null }]
+        ])
       })
       const targets = createSidebarAgentRevealSelector()(useAppStore.getState())
       expect(targets.workspaces.map(({ worktree }) => worktree.id)).toEqual(['wt-1'])
     }
   )
 
-  it('reveals retained sleeping agents and leaves unrelated collapse choices untouched', () => {
+  // fork: upstream dropped retained sleeping-agent rows, so the collapse-choice check uses a live agent.
+  it('reveals agents and leaves unrelated collapse choices untouched', () => {
     useAppStore.setState({
-      tabsByWorktree: {},
-      agentStatusByPaneKey: {},
-      retainedAgentsByPaneKey: { [PANE_KEY]: makeRetainedDoneEntry(makeTab()) },
       collapsedGroups: new Set(['project:repo:repo-1', 'project:repo:other', 'host:local'])
     })
     revealSidebarAgents()
@@ -84,9 +82,9 @@ describe('sidebar agent reveal', () => {
           { ...makeWorktree(), hostId: 'ssh:remote' }
         ]
       },
-      agentStatusByPaneKey: {
-        [PANE_KEY]: { ...makeWorkingEntryWithoutHistory(), connectionId: 'remote' }
-      }
+      agentStatusByPaneKey: acceptedAgentStatuses([
+        [PANE_KEY, { ...makeWorkingEntryWithoutHistory(), connectionId: 'remote' }]
+      ])
     })
     const targets = createSidebarAgentRevealSelector()(useAppStore.getState())
     expect(targets.workspaces.map(({ worktree }) => worktree.hostId)).toEqual(['ssh:remote'])
@@ -147,7 +145,7 @@ describe('sidebar agent reveal', () => {
           ...childEntries.map((entry) => makeTabWithIds(entry.tabId, 'wt-1'))
         ]
       },
-      agentStatusByPaneKey: Object.fromEntries(
+      agentStatusByPaneKey: acceptedAgentStatuses(
         [root, { ...root, paneKey: otherKey }, ...childEntries].map((entry) => [
           entry.paneKey,
           entry
@@ -157,10 +155,10 @@ describe('sidebar agent reveal', () => {
     })
     const state = useAppStore.getState()
     const targets = createSidebarAgentRevealSelector()(state)
-    const rows = computeRenderedSidebarRows(state, state.worktreesByRepo['repo-1'] ?? [])
+    const rows = computeRenderedSidebarRows(state, new Map(), state.worktreesByRepo['repo-1'] ?? [])
     expect(sidebarHasHiddenAgents(state, targets, rows)).toBe(true)
     revealSidebarAgents()
-    const expanded = readExpansionState('wt-1')
+    const expanded = readWorktreeAgentExpansionState('wt-1', undefined)
     expect(expanded.compactRootListExpanded).toBe(true)
     expect([...expanded.expandedLineageParents]).toEqual([PANE_KEY])
     expect([...expanded.expandedIdleChildGroups]).toEqual([PANE_KEY])

@@ -46,6 +46,9 @@ export const worktreeListRowStylesSheet = themedStyleSheet((colors) => ({
   worktreeMain: {
     flex: 1
   },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
+  tagChip: { maxWidth: '100%', paddingHorizontal: spacing.sm, paddingVertical: 2 },
+  tagText: { flexShrink: 1, fontSize: 12, color: colors.textPrimary },
   worktreeNameRow: {
     flexDirection: 'row',
     alignItems: 'center',

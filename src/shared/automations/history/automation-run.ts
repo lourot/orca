@@ -13,6 +13,8 @@ export type AutomationRunStatus =
   | 'skipped_missed'
   | 'skipped_unavailable'
   | 'skipped_needs_interactive_auth'
+  | 'skipped_cooldown'
+  | 'skipped_run_active'
   | 'dispatch_failed'
 
 export type AutomationRunTrigger = 'scheduled' | 'manual' | 'event'
@@ -20,7 +22,6 @@ export type AutomationRunTrigger = 'scheduled' | 'manual' | 'event'
 /** The error a cancelled run records; a later completion of its agent does not replace it. */
 export const AUTOMATION_RUN_CANCELLED_ERROR = AUTOMATION_RUN_FAILURE_COPY.runCancelled
 
-/** Statuses a run can never leave; only these are safe to evict from history. */
 /**
  * The time a run is listed under everywhere (list, detail, rail, run tables): its scheduled
  * slot. A folded run (repeated identical refusals) is listed under its latest occurrence.
@@ -35,15 +36,31 @@ export function getAutomationRunListedAt(
     : run.scheduledFor
 }
 
+/**
+ * Statuses a run can never leave; only these are safe to evict from history.
+ *
+ * Exhaustive on purpose, not a whitelist: a new member left unclassified would be
+ * non-final, so the overlap guard would read its skip row as a run still in
+ * progress and block the automation forever — and retention never evicts a
+ * non-final run, so the row would never age out. The missing case is a build
+ * error here rather than a silently wedged schedule.
+ */
 export function isFinalAutomationRunStatus(status: AutomationRunStatus): boolean {
-  return (
-    status === 'completed' ||
-    status === 'dispatch_failed' ||
-    status === 'skipped_precheck' ||
-    status === 'skipped_missed' ||
-    status === 'skipped_unavailable' ||
-    status === 'skipped_needs_interactive_auth'
-  )
+  switch (status) {
+    case 'pending':
+    case 'dispatching':
+    case 'dispatched':
+      return false
+    case 'completed':
+    case 'dispatch_failed':
+    case 'skipped_precheck':
+    case 'skipped_missed':
+    case 'skipped_unavailable':
+    case 'skipped_needs_interactive_auth':
+    case 'skipped_cooldown':
+    case 'skipped_run_active':
+      return true
+  }
 }
 
 /** Folded runs keep their first occurrence's timestamps, so the latest occurrence is when it last ran. */

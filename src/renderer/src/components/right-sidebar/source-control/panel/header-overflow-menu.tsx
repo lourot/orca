@@ -1,14 +1,15 @@
 import React from 'react'
 import {
-  List,
-  ListTree,
+  GitGraph,
   MessageSquare,
   MoreHorizontal,
   Plus,
   RefreshCw,
-  Settings2
+  Settings2,
+  Unlink
 } from 'lucide-react'
-import type { SourceControlViewMode } from '../../../../../../shared/ui-chrome-types'
+import type { Worktree } from '../../../../../../shared/worktree/types'
+import type { SourceControlViewMode } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -23,17 +24,7 @@ import { useAppStore } from '@/store'
 import { unnestWorktrees } from '../../../sidebar/workspace-actions/parenting/worktree-unnest'
 import { useSourceControlScopeOwner } from './worktree-scope'
 
-export function SourceControlHeaderOverflowMenu({
-  sourceControlViewMode,
-  viewModeToggleDisabled,
-  onToggleViewMode,
-  onChangeBaseRef,
-  onRefreshBranchCompare,
-  branchCompareRefreshDisabled,
-  diffCommentCount,
-  onExpandNotes,
-  onAddGeneralNote
-}: {
+export type SourceControlPanelActions = {
   sourceControlViewMode: SourceControlViewMode
   viewModeToggleDisabled: boolean
   onToggleViewMode: () => void
@@ -42,7 +33,21 @@ export function SourceControlHeaderOverflowMenu({
   branchCompareRefreshDisabled: boolean
   diffCommentCount: number
   onExpandNotes: () => void
-  onAddGeneralNote: () => void
+  /** Opens the Notes shelf's composer for a note not tied to a file. */
+  onAddGeneralNote?: () => void
+  /** Absent where the context has no Git history (folders). */
+  onOpenGitGraph?: () => void
+  gitGraphDisabled: boolean
+}
+
+export function SourceControlHeaderOverflowMenu({
+  panelActions,
+  worktree,
+  triggerClassName
+}: {
+  panelActions?: SourceControlPanelActions
+  worktree?: Worktree
+  triggerClassName?: string
 }): React.JSX.Element {
   const t = useTranslate()
   const scopeOwner = useSourceControlScopeOwner()
@@ -75,36 +80,65 @@ export function SourceControlHeaderOverflowMenu({
         </TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className="min-w-[180px]">
-        <DropdownMenuItem disabled={viewModeToggleDisabled} onSelect={onToggleViewMode}>
-          {sourceControlViewMode === 'tree' ? (
-            <List className="size-3.5" />
-          ) : (
-            <ListTree className="size-3.5" />
-          )}
-          {viewModeLabel}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onChangeBaseRef}>
-          <Settings2 className="size-3.5" />
-          {t('auto.components.right.sidebar.SourceControl.476b77745b', 'Change Base Ref')}…
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={branchCompareRefreshDisabled} onSelect={onRefreshBranchCompare}>
-          <RefreshCw className="size-3.5" />
-          {t('auto.components.right.sidebar.SourceControl.ed34038d0d', 'Refresh branch compare')}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        {diffCommentCount > 0 ? (
-          <DropdownMenuItem onSelect={onExpandNotes}>
-            <MessageSquare className="size-3.5" />
-            {t('auto.components.right.sidebar.SourceControl.cc474e0b8c', 'Notes')}
-            <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
-              {diffCommentCount}
-            </span>
-          </DropdownMenuItem>
+        {panelActions ? (
+          <>
+            {panelActions.onOpenGitGraph ? (
+              <DropdownMenuItem
+                disabled={panelActions.gitGraphDisabled}
+                onSelect={panelActions.onOpenGitGraph}
+              >
+                <GitGraph className="size-3.5" />
+                {t('auto.components.right.sidebar.SourceControl.gitGraphButton', 'Graph')}
+              </DropdownMenuItem>
+            ) : null}
+            <DropdownMenuItem onSelect={panelActions.onChangeBaseRef}>
+              <Settings2 className="size-3.5" />
+              {t('auto.components.right.sidebar.SourceControl.476b77745b', 'Change Base Ref')}…
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={panelActions.branchCompareRefreshDisabled}
+              onSelect={panelActions.onRefreshBranchCompare}
+            >
+              <RefreshCw className="size-3.5" />
+              {t(
+                'auto.components.right.sidebar.SourceControl.ed34038d0d',
+                'Refresh branch compare'
+              )}
+            </DropdownMenuItem>
+            {panelActions.diffCommentCount > 0 ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={panelActions.onExpandNotes}>
+                  <MessageSquare className="size-3.5" />
+                  {t('auto.components.right.sidebar.SourceControl.cc474e0b8c', 'Notes')}
+                  <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
+                    {panelActions.diffCommentCount}
+                  </span>
+                </DropdownMenuItem>
+              </>
+            ) : null}
+            {panelActions.onAddGeneralNote ? (
+              <DropdownMenuItem onSelect={panelActions.onAddGeneralNote}>
+                <Plus className="size-3.5" />
+                {t('generalNotes.addEllipsis', 'Add note for the AI…')}
+              </DropdownMenuItem>
+            ) : null}
+          </>
         ) : null}
-        <DropdownMenuItem onSelect={onAddGeneralNote}>
-          <Plus className="size-3.5" />
-          {t('generalNotes.addEllipsis', 'Add note for the AI…')}
-        </DropdownMenuItem>
+        {ownerWorktree ? (
+          <>
+            {panelActions ? <DropdownMenuSeparator /> : null}
+            {/* Same unlink as the sidebar's Parent & Children menu; the worktree itself stays. */}
+            <DropdownMenuItem
+              onSelect={() =>
+                void unnestWorktrees([ownerWorktree], useAppStore.getState().updateWorktreeLineage)
+              }
+            >
+              <Unlink className="size-3.5" />
+              {t('auto.components.sidebar.WorktreeContextMenu.579b1a8e61', 'Remove from Parent')}
+            </DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

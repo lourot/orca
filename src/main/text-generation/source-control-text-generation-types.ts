@@ -54,6 +54,7 @@ export type TextGenerationOperation =
   | 'jira-issue-summary'
   | 'jira-jql'
   | 'conversation-name'
+  | 'bot-suggestions'
   | 'dictation-cleanup'
 
 export type CommitMessageGenerationTarget =

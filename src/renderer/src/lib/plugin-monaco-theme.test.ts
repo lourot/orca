@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MONACO_FIND_MATCH_COLORS } from './monaco-find-match-colors'
-import { derivePluginMonacoTheme } from './plugin-monaco-theme'
-import type { ColorProbe } from './plugin-theme-tokens'
+import { derivePluginMonacoTheme } from './editor/appearance/plugin-monaco-theme'
+import type { ColorProbe } from '../app-shell/appearance/plugin-theme-tokens'
 
 // Parses #rrggbb and #rrggbbaa, which is all these tests feed it.
 const probe: ColorProbe = (value) => {

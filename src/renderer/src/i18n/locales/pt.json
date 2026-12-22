@@ -1689,7 +1689,6 @@
       },
       "statusBar": {
         "claudeToggleDescription": "Mostra o uso de tokens e custo do Claude para o espaço de trabalho ativo.",
-        "codexToggleDescription": "Mostra o uso de tokens e custo do Codex para o espaço de trabalho ativo.",
         "geminiToggleDescription": "Mostra o uso de tokens e custo do Gemini para o espaço de trabalho ativo.",
         "opencodeGoToggleDescription": "Mostra o uso de tokens e custo do OpenCode Go para o espaço de trabalho ativo.",
         "kimiToggleDescription": "Mostra o uso da assinatura do Kimi para o espaço de trabalho ativo.",
@@ -4920,7 +4919,6 @@
             "3885eb74d8": "Uso do Claude",
             "c8857b40f7": "Atualizar dados de uso",
             "75ded02687": "Gerenciar Contas…",
-            "7657e3db9c": "Conta do Codex",
             "38b5647724": "Runtime de uso do Codex",
             "ba55303942": "Abrir detalhes do Codex e alternador de conta",
             "c35af53b73": "Entrar",
@@ -6045,7 +6043,6 @@
             "51f957ce39": "nome",
             "36e006efc1": "app",
             "bed343b03e": "barra de título",
-            "18b4c4c30b": "Mostra o Orca na barra de título.",
             "c1bca1885a": "explorador de arquivos",
             "9f2df826ac": "ignorado",
             "08c86bf58e": "gitignore",
@@ -6103,7 +6100,6 @@
             "7f72de7cbe": "Mostra o uso de tokens e custo do OpenCode Go na barra de status.",
             "97957e374e": "openai",
             "8dfd676c28": "codex",
-            "e9e4412545": "Mostra o uso de tokens e custo do Codex na barra de status.",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
             "de50c6f516": "Mostra o uso de tokens e custo do Claude na barra de status.",
@@ -11587,8 +11583,8 @@
           "declaredByline": "Publicador declarado: {{publisher}}",
           "shownPluginCount_one": "{{count}} plugin correspondente exibido, incluindo este",
           "shownPluginCount_other": "{{count}} plugins correspondentes exibidos, incluindo este",
-          "shownPluginCount_many": "{{count}} plugins correspondentes exibidos, incluindo este",
-          "samePublisher": "Mais itens listados como {{value0}}"
+          "samePublisher": "Mais itens listados como {{value0}}",
+          "shownPluginCount_many": "{{count}} plugins correspondentes exibidos, incluindo este"
         },
         "editorTypography": {
           "fontSizeUnit": "px",
@@ -18644,9 +18640,6 @@
           },
           "TerminalAgentSessionForkDialog": {
             "17fc841e59": "Copiar contexto",
-            "0c8a8629b1": "O fork aparece como seu próprio espaço de trabalho, não como um filho aninhado. O novo agente recebe uma transcrição limitada como um rascunho editável.",
-            "620461df22": "Fork de nível superior",
-            "619b5a35d2": "Crie um fork de espaço de trabalho de nível superior e inicie uma nova aba de agente com o contexto capturado.",
             "64e292e8e3": "Fazer Fork da Sessão do Agente",
             "9d25de2920": "Criar fork",
             "2b10412cfc": "Criando..."

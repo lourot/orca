@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { DailyAgentActivitySnapshot } from '../../../../shared/process-stats-types'
-import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
+import type { DailyAgentActivitySnapshot } from '../../../../shared/diagnostics/process-stats-types'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 
 /** Read activity on the same Settings runtime as the lifetime stats. */
 export function useDailyAgentActivity(environmentId: string | null, available: boolean) {

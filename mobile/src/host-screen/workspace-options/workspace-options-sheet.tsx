@@ -1,4 +1,4 @@
-import { VisualFilterControls } from './workspace-color-sheet'
+import { VisualFilterControls } from '../workspace-actions/workspace-color-sheet'
 import { useMemo, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { useBackClaim } from '../../navigation/use-back-claim'
@@ -174,18 +174,21 @@ function WorkspaceOptionsContent({
   const hosts = useWorkspaceOptionHosts(controller)
   const optionLabels = workspaceOptionLabels(t)
   const sectionLabels = workspaceSectionLabels(t)
-  const sections = getShownWorkspaceViewSections({
-    groupBy: state.view.groupBy,
-    hideSleepingWorkspaces: state.view.filters.hideSleepingWorkspaces,
-    hideWorkspacesFromOtherDevices: state.view.filters.hideWorkspacesFromOtherDevices,
-    newCardStyle: state.view.newCardStyle,
-    hasRemoteHosts: hosts.some((host) => parseExecutionHostId(host.id)?.kind !== 'local'),
-    projectCount: controller.sectionsResult.uniqueRepos.length,
-    // Why the host's say-so: a host that keeps the filter to itself cannot apply the phone's value.
-    mayHaveServerHosts:
-      state.view.sharesOtherClientFilter === true && state.serverWorkspaces.hosts.length > 0,
-    hasTagFilterControl: false
-  }).map(({ section, options }) => ({
+  const pendingLine = pendingViewLine(settings, t)
+  const sections = withGroupByInArrange(
+    getShownWorkspaceViewSections({
+      groupBy: state.view.groupBy,
+      hideSleepingWorkspaces: state.view.filters.hideSleepingWorkspaces,
+      hideWorkspacesFromOtherDevices: state.view.filters.hideWorkspacesFromOtherDevices,
+      newCardStyle: state.view.newCardStyle,
+      hasRemoteHosts: hosts.some((host) => parseExecutionHostId(host.id)?.kind !== 'local'),
+      projectCount: controller.sectionsResult.uniqueRepos.length,
+      // Why the host's say-so: a host that keeps the filter to itself cannot apply the phone's value.
+      mayHaveServerHosts:
+        state.view.sharesOtherClientFilter === true && state.serverWorkspaces.hosts.length > 0,
+      hasTagFilterControl: false
+    })
+  ).map(({ section, options }) => ({
     section,
     options: options.map((option) => ({ ...option, label: optionLabels[option.key] }))
   }))
@@ -224,6 +227,7 @@ function WorkspaceOptionsContent({
     <>
       <SheetHeader
         title={title}
+        subtitle={pendingLine ?? undefined}
         leading={{
           label: t('hostScreen.workspaceOptionsSheet.reset', 'Reset'),
           onPress: () => {

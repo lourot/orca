@@ -3,16 +3,22 @@ import type {
   ClaudeHostRunningSessionsMove,
   ClaudeRateLimitAccountsState,
   CodexRateLimitAccountsState
-} from '../../shared/managed-account-types'
-import type { CodexConfigSyncStatus } from '../../shared/codex-config-sync-types'
-import type { CursorAccountStatus, GrokAccountStatus } from '../../shared/rate-limit-types'
-import type { ZcodePlanCredentialsStatus } from '../../shared/zcode-plan-sites'
-import type { CodexForkContext } from '../../shared/codex-fork-context'
-import type { MiniMaxCredentialsStatus } from '../../shared/minimax-credentials-status'
+} from '../../../shared/agent-accounts/managed-account-types'
+import type { ClaudeHostSelectionChange } from '../../../shared/agent-accounts/claude/claude-pane-account-folder'
+import type { AntigravityAccountSelectionChange } from '../../../shared/agent-accounts/antigravity/antigravity-account-types'
+import type { CodexConfigSyncStatus } from '../../../shared/agent-accounts/codex/codex-config-sync-types'
+import type {
+  CopilotAccountStatus,
+  CursorAccountStatus,
+  GrokAccountStatus
+} from '../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ZcodePlanCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/zcode-plan-sites'
+import type { CodexForkContext } from '../../../shared/codex-fork-context'
+import type { MiniMaxCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/minimax-credentials-status'
+import type { DeepSeekCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/deepseek-credentials-status'
 
 export type CodexAccountsApi = {
   list: () => Promise<CodexRateLimitAccountsState>
-  rename: (args: { accountId: string; displayName: string }) => Promise<void>
   add: (args?: {
     runtime?: 'host' | 'wsl'
     wslDistro?: string | null
@@ -52,7 +58,6 @@ export type CodexAccountsApi = {
 
 export type ClaudeAccountsApi = {
   list: () => Promise<ClaudeRateLimitAccountsState>
-  rename: (args: { accountId: string; displayName: string }) => Promise<void>
   add: (args?: {
     runtime?: 'host' | 'wsl'
     wslDistro?: string | null

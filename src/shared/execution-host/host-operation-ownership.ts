@@ -23,6 +23,7 @@ export const HOST_OPERATION_OWNERSHIP = {
   artifacts: 'host',
   automation: 'host',
   backlog: 'host',
+  bots: 'host',
   browser: 'host',
   clipboard: 'host',
   computer: 'host',

@@ -1,4 +1,4 @@
-import type { OpenCodeMonthlyCost } from '../../shared/opencode-usage-types'
+import type { OpenCodeMonthlyCost } from '../../shared/agent-usage/analytics/opencode-usage-types'
 
 export type OpenCodeUsageProcessedDatabase = {
   path: string

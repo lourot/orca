@@ -1,7 +1,7 @@
 import type {
   JiraIssueListMeta,
   JiraIssueListResult
-} from '../../../../shared/jira/jira-issue-list-limit'
+} from '../../../../../shared/jira/jira-issue-list-limit'
 import type { StateCreator } from 'zustand'
 import type { CacheEntry } from '../../github/cache/cache-model'
 import type { AppState } from '../../types'

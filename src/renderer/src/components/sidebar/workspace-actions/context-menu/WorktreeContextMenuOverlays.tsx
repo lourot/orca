@@ -32,6 +32,7 @@ const LazyWorktreeParentPickerPopover = lazyWithRetry(
 export function WorktreeContextMenuOverlays({ model }: { model: WorktreeContextMenuModel }) {
   const t = useTranslate()
   const { confirmation, setConfirmation, confirm } = model.reintegration
+  const hasOpenedCreateGroupDialog = useLatchedOpen(model.createGroupDialogOpen)
   return (
     <>
       <Dialog
@@ -70,26 +71,30 @@ export function WorktreeContextMenuOverlays({ model }: { model: WorktreeContextM
           </DialogContent>
         )}
       </Dialog>
-      <ProjectGroupNameDialog
-        open={model.createGroupDialogOpen}
-        title={t('auto.components.sidebar.WorktreeContextMenu.6664418e98', 'New Project Group')}
-        description={t(
-          'auto.components.sidebar.WorktreeContextMenu.c39c37676a',
-          'Create a group and move this project into it.'
-        )}
-        initialName={
-          model.repo
-            ? t(
-                'auto.components.sidebar.ProjectGroupNameDialog.defaultGroupName',
-                '{{name}} group',
-                { name: model.repo.displayName }
-              )
-            : ''
-        }
-        confirmLabel={t('auto.components.sidebar.ProjectGroupNameDialog.create', 'Create')}
-        onOpenChange={model.handleCreateGroupDialogOpenChange}
-        onSubmit={model.handleSubmitNewProjectGroup}
-      />
+      {hasOpenedCreateGroupDialog ? (
+        <React.Suspense fallback={null}>
+          <LazyProjectGroupNameDialog
+            open={model.createGroupDialogOpen}
+            title={t('auto.components.sidebar.WorktreeContextMenu.6664418e98', 'New Project Group')}
+            description={t(
+              'auto.components.sidebar.WorktreeContextMenu.c39c37676a',
+              'Create a group and move this project into it.'
+            )}
+            initialName={
+              model.repo
+                ? t(
+                    'auto.components.sidebar.ProjectGroupNameDialog.defaultGroupName',
+                    '{{name}} group',
+                    { name: model.repo.displayName }
+                  )
+                : ''
+            }
+            confirmLabel={t('auto.components.sidebar.ProjectGroupNameDialog.create', 'Create')}
+            onOpenChange={model.handleCreateGroupDialogOpenChange}
+            onSubmit={model.handleSubmitNewProjectGroup}
+          />
+        </React.Suspense>
+      ) : null}
       {model.parentPicker ? (
         <React.Suspense fallback={null}>
           <LazyWorktreeParentPickerPopover

@@ -15,14 +15,14 @@ import {
   getSettingsFocusedExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   getRepoExecutionHostId
-} from '../../../shared/execution-host'
-import type { IPtyProvider } from '../../providers/pty-provider-contract'
-import { killAllProcessesForWorktree } from '../workspaces/removal/worktree-teardown'
+} from '../../../shared/execution-host/execution-host'
+import type { IPtyProvider } from '../../providers/pty/provider-contract'
+import { killAllProcessesForWorktree } from '../workspaces/removal/lazy-worktree-teardown'
 import type {
   DailyAgentActivitySnapshot,
   MemorySnapshot,
   StatsSummary
-} from '../../../shared/process-stats-types'
+} from '../../../shared/diagnostics/process-stats-types'
 import { startHostDailyActivityImport } from '../../stats/daily-activity-import-host'
 import { collectMemorySnapshot } from '../../memory/collector'
 import type { PersistedUIState } from '../../../shared/orca-profiles/persisted-ui-state-types'

@@ -2,8 +2,7 @@ import type {
   RemoteFetchResult,
   RemoteTrackingBase
 } from '../repositories/runtime-remote-fetch-controller'
-import type { WorktreeBaseStatusEvent } from '../../../shared/worktree/base-ref-drift-types'
-import { probeRuntimeWorktreeDrift } from './metadata/runtime-worktree-drift-probe'
+import type { WorktreeBaseStatusEvent } from '../../../shared/worktree/base-refs/base-ref-drift-types'
 import {
   persistRuntimeManagedWorktreeSortOrder,
   updateRuntimeManagedWorktreeMetadata,
@@ -12,7 +11,21 @@ import {
 import { RuntimeWorktreeReviewBase } from './metadata/runtime-worktree-review-base'
 import { installBaseRefRetargetOnBranchDeletion } from '../../worktree-base-ref-retarget'
 import { reconcileMissingBaseRefs } from '../../worktree-missing-base-ref-reconcile'
-import type { Repo } from '../../../shared/repo-types'
+import type { Repo } from '../../../shared/repository/repo-types'
+import type { WorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
+import {
+  folderWorkspaceKey,
+  parseWorkspaceKey
+} from '../../../shared/workspace/identity/workspace-scope'
+import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
+import { WORKSPACE_RECORD_DOMAINS } from '../../persistence/profile-save-domains'
+import { countUnreadWorkspaces } from './metadata/unread-workspace-count'
+import { ownsHostReadMarks } from '../../bots/team-share/teammate-rules'
+import type { RpcCallerScope } from '../rpc/callers/rpc-caller-scope'
+
+function writesWorkspaceRecords(domains: readonly string[] | undefined): boolean {
+  return domains === undefined || WORKSPACE_RECORD_DOMAINS.some((d) => domains.includes(d))
+}
 
 export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase {
   // Worktrees based on a branch Orca deletes move to a base that still exists.
@@ -28,6 +41,21 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
         this.notifyWorktreesChanged(repoId, { invalidateGitScans: false })
       ).catch((error: unknown) => console.warn('[worktrees] Base ref reconcile failed', error))
     }
+  }
+
+  countUnreadWorkspaces(): number {
+    return countUnreadWorkspaces(this.store)
+  }
+
+  /** Every unread write (window, phone, CLI, activation) lands in a workspace record; activity stamps that keep the flags are skipped. */
+  onUnreadStateWritten(listener: () => void): () => void {
+    return (
+      this.store?.onStateWritten?.((domains, options) => {
+        if (!options?.preservesUnreadState && writesWorkspaceRecords(domains)) {
+          listener()
+        }
+      }) ?? (() => {})
+    )
   }
 
   recordOptimisticReconcileToken(worktreeId: string): string {
@@ -73,7 +101,12 @@ export abstract class RuntimeWorkspaceMetadata extends RuntimeWorktreeReviewBase
     })
   }
 
-  async updateManagedWorktreeMeta(worktreeSelector: string, updates: ManagedWorktreeMetaUpdates) {
+  /** A teammate's write leaves the owner's unread mark (rule 6). */
+  async updateManagedWorktreeMeta(
+    worktreeSelector: string,
+    requested: ManagedWorktreeMetaUpdates,
+    writer: RpcCallerScope | undefined
+  ) {
     if (!this.store) {
       throw new Error('runtime_unavailable')
     }

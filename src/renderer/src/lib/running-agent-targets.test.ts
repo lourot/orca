@@ -5,16 +5,17 @@ import type {
   AgentStatusState
 } from '../../../shared/agent-status/contracts/agent-status-types'
 import type { TerminalTab } from '../../../shared/workspace-layout/terminal-tab-types'
-import type { Tab } from '../../../shared/tab-types'
+import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import { makePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
-import { structuredAgentSessionPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey as projectChatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import {
   deriveRunningAgentSendTargets,
   deriveStatuslessStructuredAgentSendTargets,
   resolveRunningAgentSendTarget,
   runningAgentMessageTarget,
   type RunningAgentTargetState
-} from './running-agent-targets'
+} from './agent-session/messaging/running-agent-targets'
 
 const WORKTREE_ID = 'wt-1'
 const OTHER_WORKTREE_ID = 'wt-2'
@@ -62,18 +63,17 @@ function state(
   overrides: Partial<
     Pick<
       AppState,
-      | 'agentStatusByPaneKey'
       | 'tabsByWorktree'
       | 'unifiedTabsByWorktree'
       | 'terminalLayoutsByTabId'
       | 'ptyIdsByTabId'
       | 'runtimePaneTitlesByTabId'
     >
-  > = {}
+  > & { agentStatusByPaneKey?: Record<string, AgentStatusEntry> } = {}
 ): RunningAgentTargetState {
-  const terminalLayoutsByTabId = overrides.terminalLayoutsByTabId ?? {}
+  const { agentStatusByPaneKey = {}, ...rest } = overrides
+  const terminalLayoutsByTabId = rest.terminalLayoutsByTabId ?? {}
   return {
-    agentStatusByPaneKey: {},
     tabsByWorktree: {
       [WORKTREE_ID]: [tab(TAB_ID)],
       [OTHER_WORKTREE_ID]: [tab(OTHER_TAB_ID, OTHER_WORKTREE_ID)]
@@ -82,7 +82,8 @@ function state(
     terminalLayoutsByTabId,
     ptyIdsByTabId: deriveLivePtyIdsByTabId(terminalLayoutsByTabId),
     runtimePaneTitlesByTabId: {},
-    ...overrides
+    ...rest,
+    agentStatusByPaneKey: acceptedAgentStatuses(Object.entries(agentStatusByPaneKey))
   }
 }
 
@@ -112,8 +113,7 @@ describe('running agent send targets', () => {
           }
         }
       }),
-      WORKTREE_ID,
-      NOW
+      WORKTREE_ID
     )
 
     expect(targets).toMatchObject([{ paneKey, ptyId: 'pty-left', status: 'eligible' }])
@@ -157,8 +157,7 @@ describe('running agent send targets', () => {
           }
         }
       }),
-      WORKTREE_ID,
-      NOW
+      WORKTREE_ID
     )
 
     expect(resolveRunningAgentSendTarget(state(), WORKTREE_ID, 'missing')).toBeNull()
@@ -194,8 +193,7 @@ describe('running agent send targets', () => {
         },
         runtimePaneTitlesByTabId: { [TAB_ID]: { 1: 'Codex - action required' } }
       }),
-      WORKTREE_ID,
-      NOW
+      WORKTREE_ID
     )
 
     expect(targets).toMatchObject([
@@ -208,7 +206,7 @@ describe('running agent send targets', () => {
     ])
   })
 
-  it('keeps stale agent status rows disabled when no live title proves the agent is sendable', () => {
+  it('keeps an old waiting row disabled, as its unanswered prompt sends no further hooks', () => {
     const stalePaneKey = makePaneKey(TAB_ID, RIGHT_LEAF_ID)
     const target = resolveRunningAgentSendTarget(
       state({
@@ -225,15 +223,15 @@ describe('running agent send targets', () => {
         }
       }),
       WORKTREE_ID,
-      stalePaneKey,
-      NOW
+      stalePaneKey
     )
 
     expect(target).toMatchObject({
       paneKey: stalePaneKey,
       ptyId: 'pty-right',
       status: 'disabled',
-      disabledReason: 'Agent status is stale'
+      // fork: upstream no longer ages rows out; an unanswered prompt is what disables it.
+      disabledReason: 'Agent needs permission'
     })
   })
 
@@ -273,8 +271,7 @@ describe('running agent send targets', () => {
           }
         }),
         WORKTREE_ID,
-        stalePaneKey,
-        NOW
+        stalePaneKey
       )
 
       expect(target).toMatchObject({
@@ -304,8 +301,7 @@ describe('running agent send targets', () => {
         runtimePaneTitlesByTabId: { [TAB_ID]: { 1: 'Codex ready' } }
       }),
       WORKTREE_ID,
-      stalePaneKey,
-      NOW
+      stalePaneKey
     )
 
     expect(target).toMatchObject({
@@ -316,7 +312,7 @@ describe('running agent send targets', () => {
     expect(target).not.toHaveProperty('disabledReason')
   })
 
-  it('does not promote an unconfirmed restored row from its preserved title', () => {
+  it('no longer disables an unconfirmed restored row of a live pane', () => {
     const paneKey = makePaneKey(TAB_ID, RIGHT_LEAF_ID)
     const target = resolveRunningAgentSendTarget(
       state({
@@ -334,15 +330,14 @@ describe('running agent send targets', () => {
         runtimePaneTitlesByTabId: { [TAB_ID]: { 1: 'Codex ready' } }
       }),
       WORKTREE_ID,
-      paneKey,
-      NOW
+      paneKey
     )
 
     expect(target).toMatchObject({
       paneKey,
       ptyId: 'pty-right',
-      status: 'disabled',
-      disabledReason: 'Agent status is stale'
+      // fork: upstream dropped the restored-unconfirmed gate; the host's process check guards the send.
+      status: 'eligible'
     })
   })
 
@@ -366,8 +361,7 @@ describe('running agent send targets', () => {
         }
       }),
       WORKTREE_ID,
-      paneKey,
-      NOW
+      paneKey
     )
 
     expect(target).toMatchObject({
@@ -395,8 +389,7 @@ describe('running agent send targets', () => {
         runtimePaneTitlesByTabId: { [TAB_ID]: { 1: 'Codex - action required' } }
       }),
       WORKTREE_ID,
-      stalePaneKey,
-      NOW
+      stalePaneKey
     )
 
     expect(target).toMatchObject({
@@ -428,8 +421,7 @@ describe('running agent send targets', () => {
         runtimePaneTitlesByTabId: { [TAB_ID]: { 2: 'Codex - action required' } }
       }),
       WORKTREE_ID,
-      paneKey,
-      NOW
+      paneKey
     )
 
     expect(target).toMatchObject({
@@ -456,8 +448,7 @@ describe('running agent send targets', () => {
         ptyIdsByTabId: { [TAB_ID]: [] }
       }),
       WORKTREE_ID,
-      paneKey,
-      NOW
+      paneKey
     )
 
     expect(target).toMatchObject({
@@ -492,10 +483,8 @@ describe('running agent send targets', () => {
       }
     })
 
-    expect(deriveRunningAgentSendTargets(base, WORKTREE_ID, NOW)).toHaveLength(1)
-    expect(
-      resolveRunningAgentSendTarget(base, OTHER_WORKTREE_ID, remotePaneKey, NOW)
-    ).toMatchObject({
+    expect(deriveRunningAgentSendTargets(base, WORKTREE_ID)).toHaveLength(1)
+    expect(resolveRunningAgentSendTarget(base, OTHER_WORKTREE_ID, remotePaneKey)).toMatchObject({
       status: 'disabled',
       disabledReason: 'Agent needs permission',
       ptyId: 'remote:env@@terminal-1'
@@ -522,8 +511,7 @@ describe('running agent send targets', () => {
           }
         }
       }),
-      WORKTREE_ID,
-      NOW
+      WORKTREE_ID
     )
 
     expect(targets.map((target) => target.paneKey)).toEqual([validPaneKey])
@@ -532,7 +520,7 @@ describe('running agent send targets', () => {
   describe('structured chat sessions', () => {
     const CHAT_TAB_ID = 'structured-agent-session-claude_1'
     const SESSION_ID = 'claude_1'
-    const chatPaneKey = structuredAgentSessionPaneKey(CHAT_TAB_ID, SESSION_ID)
+    const chatPaneKey = projectChatPaneKey(SESSION_ID)
 
     function workspaceTab(overrides: Partial<Tab>): Tab {
       return {
@@ -558,8 +546,7 @@ describe('running agent send targets', () => {
           agentStatusByPaneKey: { [chatPaneKey]: chatEntry },
           unifiedTabsByWorktree: { [WORKTREE_ID]: [workspaceTab({})] }
         }),
-        WORKTREE_ID,
-        NOW
+        WORKTREE_ID
       )
 
       expect(targets).toEqual([
@@ -583,7 +570,7 @@ describe('running agent send targets', () => {
     it('lists a chat before its first turn only as a status-less target, which has no sidebar row', () => {
       const chatState = state({ unifiedTabsByWorktree: { [WORKTREE_ID]: [workspaceTab({})] } })
 
-      expect(deriveRunningAgentSendTargets(chatState, WORKTREE_ID, NOW)).toEqual([])
+      expect(deriveRunningAgentSendTargets(chatState, WORKTREE_ID)).toEqual([])
       expect(deriveStatuslessStructuredAgentSendTargets(chatState, WORKTREE_ID)).toEqual([
         {
           kind: 'structured-session',
@@ -604,8 +591,7 @@ describe('running agent send targets', () => {
           agentStatusByPaneKey: { [chatPaneKey]: entry(chatPaneKey, 'blocked') },
           unifiedTabsByWorktree: { [WORKTREE_ID]: [workspaceTab({})] }
         }),
-        WORKTREE_ID,
-        NOW
+        WORKTREE_ID
       )
 
       expect(targets).toMatchObject([

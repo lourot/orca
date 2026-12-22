@@ -27,6 +27,8 @@ export type RunTerminalRetentionDeps = {
   forgetRunTerminal: (run: AutomationRun, keepPane?: boolean) => Promise<void>
   /** Serialize retention with dispatch to protect reused panes. */
   inAutomationLane: <T>(automationId: string, operation: () => Promise<T>) => Promise<T>
+  /** True when the run's automation keeps its session open after the run (reuse/skip/keep modes). */
+  keepRunSessionOpen?: (run: AutomationRun) => boolean
   now?: () => number
 }
 
@@ -94,6 +96,10 @@ export function createRunTerminalRetention(deps: RunTerminalRetentionDeps): RunT
           continue
         }
         ownedPaneKeys.add(run.terminalPaneKey)
+        // A kept-open session is the next run's seed or the skip guard's evidence, even on drain.
+        if (deps.keepRunSessionOpen?.(run) === true) {
+          continue
+        }
         if (kept < policy.keep) {
           kept += 1
           continue

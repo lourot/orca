@@ -5,12 +5,28 @@ import {
   makeWorktree,
   makeFolderWorkspace
 } from '../worktree-jump/worktree-jump-palette-test-fixtures'
-import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspace-worktree'
-import { selectSidebarFilterState } from './sidebar-filter-actions'
+import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
+import { selectSidebarFilterState } from './worktree-list/controls/sidebar-filter-actions'
 import { buildSidebarQuickFilter } from './sidebar-quick-filter'
 import { sidebarActivityIdentity } from './sidebar-activity-filter'
 
 describe('main-feed sidebar quick filters', () => {
+  it('hands the quick filters a fresh filter state when only a quick filter field changes', () => {
+    const base = useAppStore.getInitialState()
+    const before = selectSidebarFilterState(base)
+    const cases = [
+      { workspaceProjectQuery: 'billing' },
+      { workspaceTagFilter: ['billing'] },
+      { workspaceColoredProjectsOnly: true },
+      { workspaceActivityOnly: true }
+    ]
+    for (const change of cases) {
+      selectSidebarFilterState(base)
+      expect(selectSidebarFilterState({ ...base, ...change })).toMatchObject(change)
+    }
+    expect(selectSidebarFilterState(base)).toEqual(before)
+  })
+
   it('combines activity, project color qualification and the project/title query', () => {
     const repo = makeRepo()
     const colored = makeWorktree('colored', 'Colored', { colorTag: '#aabbcc', hostId: 'local' })

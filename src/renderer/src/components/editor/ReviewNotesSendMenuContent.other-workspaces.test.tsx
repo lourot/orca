@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NotesSendAgentTarget } from '@/lib/notes-send-agent-targets'
+import type { NotesSendAgentTarget } from '@/lib/agent-session/messaging/notes-send-agent-targets'
 import type {
   NotesSendOtherWorkspace,
   NotesSendSourceWorkspace
 } from '@/lib/notes-send-other-workspaces'
-import { ReviewNotesSendMenuContent } from './ReviewNotesSendMenuContent'
+import { ReviewNotesSendMenuContent } from './review-note-delivery/ReviewNotesSendMenuContent'
 
 type ElementLike = { type: unknown; props: Record<string, unknown> }
 
@@ -12,6 +12,9 @@ const harness = vi.hoisted(() => ({
   sendMessageToAgent: vi.fn(),
   noteTargets: new Array<NotesSendAgentTarget>(),
   otherWorkspaces: new Array<NotesSendOtherWorkspace>()
+}))
+vi.mock('@/i18n/use-translate', () => ({
+  useTranslate: () => (_key: string, fallback: string) => fallback
 }))
 
 vi.mock('react', async (importOriginal) => {
@@ -31,15 +34,45 @@ vi.mock('@/store', () => {
     })
   }
 })
-vi.mock('zustand/react/shallow', () => ({ useShallow: (selector: unknown) => selector }))
-vi.mock('@/components/sidebar/worktree-card-status-inputs', () => ({
-  selectLivePtyIdsForWorktree: () => ({})
+vi.mock('@/store/index', () => {
+  const state = { tabsByWorktree: {}, agentStatusEpoch: 0 }
+  return {
+    useAppStore: Object.assign((selector: (s: typeof state) => unknown) => selector(state), {
+      getState: () => state
+    })
+  }
+})
+vi.mock('@/store/retained-views/app-state-view', () => {
+  const state = { tabsByWorktree: {}, unifiedTabsByWorktree: {}, agentStatusEpoch: 0 }
+  return {
+    useAppStateValue: (selector: (s: typeof state) => unknown) => selector(state),
+    useAppStateView: () => ({ getState: () => state }),
+    useAppStateViewActive: () => true
+  }
+})
+vi.mock('@/store/workspaces/selection/known-worktree-selection', () => ({
+  selectKnownWorktreeById: () => null
 }))
-vi.mock('@/lib/agent-message-send', () => ({ sendMessageToAgent: harness.sendMessageToAgent }))
-vi.mock('@/lib/active-agent-note-send', () => ({
+vi.mock('@/components/sidebar/workspace-card/activity/worktree-agent-row-selectors', () => ({
+  selectLiveAgentStatusEntriesForWorktree: () => [],
+  selectTerminalLayoutsForWorktree: () => ({})
+}))
+vi.mock('zustand/react/shallow', () => ({ useShallow: (selector: unknown) => selector }))
+vi.mock('@/components/sidebar/workspace-card/activity/worktree-card-status-inputs', () => ({
+  selectLivePtyIdsForWorktree: () => ({}),
+  selectRuntimePaneTitlesForWorktree: () => ({})
+}))
+vi.mock('@/lib/agent-session/messaging/agent-message-send', () => ({
+  sendMessageToAgent: harness.sendMessageToAgent
+}))
+vi.mock('@/lib/agent-session/messaging/terminal/active-agent-note-send', () => ({}))
+vi.mock('@/lib/agent-session/messaging/terminal/active-agent-note-send-result', () => ({
   activeAgentNotesSendFailureMessage: (status: string) => status
 }))
-vi.mock('@/lib/notes-send-agent-targets', () => ({
+vi.mock('@/components/native-chat/selection-quotes/native-chat-workspace-selection', () => ({
+  addQuoteToAgent: vi.fn()
+}))
+vi.mock('@/lib/agent-session/messaging/notes-send-agent-targets', () => ({
   deriveNotesSendAgentTargets: () => harness.noteTargets
 }))
 vi.mock('@/lib/notes-send-other-workspaces', () => ({
@@ -50,16 +83,32 @@ vi.mock('@/lib/notes-send-other-workspaces', () => ({
   withSourceWorkspaceHeader: (prompt: string, source: NotesSendSourceWorkspace) =>
     `HEADER ${source.path}\n${prompt}`
 }))
-vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }))
-vi.mock('@/hooks/use-now', () => ({ useNow: () => 0 }))
-vi.mock('@/components/sidebar/useWorktreeAgentRows', () => ({ useWorktreeAgentRows: () => [] }))
+vi.mock('@/diagnostics/telemetry/telemetry', () => ({ track: vi.fn() }))
+vi.mock('@/lib/window-activity/use-now', () => ({ useNow: () => 0 }))
+vi.mock('@/runtime/native-chat/naming/structured-chat-name-observation', () => ({
+  useStructuredChatTabNames: () => new Map(),
+  useWorktreeStructuredChatTabNames: () => new Map(),
+  getStructuredChatTabNames: () => new Map()
+}))
+vi.mock('@/components/sidebar/workspace-card/activity/useWorktreeAgentRows', () => ({
+  useWorktreeAgentRows: () => []
+}))
 vi.mock('@/components/AgentStateDot', () => ({
   AgentStateDot: () => null,
   agentStateLabel: (state: string) => state
 }))
-vi.mock('@/lib/agent-catalog', () => ({ AgentIcon: () => null }))
-vi.mock('@/components/tab-bar/QuickLaunchButton', () => ({ QuickLaunchAgentMenuItems: () => null }))
-vi.mock('@/lib/focus-terminal-tab-surface', () => ({ focusTerminalTabSurface: vi.fn() }))
+vi.mock('@/components/agent/icons/agent-type-icon', () => ({ AgentTypeIcon: () => null }))
+vi.mock('@/components/agent/launch-menu/AgentMenuItems', () => ({
+  QuickLaunchAgentMenuItems: () => null
+}))
+vi.mock('@/components/terminal-pane/input/focus/focus-terminal-tab-surface', () => ({
+  focusTerminalTabSurface: vi.fn()
+}))
+vi.mock('@/store/slices/runtime-status/views/use-runtime-status-view', () => ({
+  useAppStateValueWithHostStatuses: (
+    selector: (s: unknown, statuses: Map<string, unknown>) => unknown
+  ) => selector({ tabsByWorktree: {}, unifiedTabsByWorktree: {}, agentStatusEpoch: 0 }, new Map())
+}))
 vi.mock('@/components/ui/dropdown-menu', () => {
   const tag = (type: string) =>
     function Tag(props: Record<string, unknown>): ElementLike {

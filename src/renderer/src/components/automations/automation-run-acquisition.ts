@@ -1,17 +1,17 @@
-import type { AutomationAuthorityRef } from '../../../../shared/automation-owner-ref'
-import type { AutomationRun } from '../../../../shared/automations-types'
+import type { AutomationAuthorityRef } from '../../../../shared/automations/ownership/automation-owner-ref'
+import type { AutomationRun } from '../../../../shared/automations/history/automation-run'
 import {
   hostStableKey,
   ownerKey,
   toStableCatalogRef
-} from '../../../../shared/automation-owner-key'
+} from '../../../../shared/automations/ownership/automation-owner-key'
 import {
   capturedAutomationOwner,
   capturedAutomationOwnerKey,
   type AutomationCapturedOwner
-} from './automation-captured-owner'
-import type { AutomationHostCatalogEntry } from './automation-host-catalog-types'
-import { resolveAutomationRunTarget } from './automation-run-open-target'
+} from './hosts/automation-captured-owner'
+import type { AutomationHostCatalogEntry } from './hosts/automation-host-catalog-types'
+import { resolveAutomationRunTarget } from './runs/automation-run-open-target'
 
 export type AutomationRunAcquisition = {
   rowKey: string | null

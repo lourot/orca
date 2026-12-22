@@ -20,6 +20,8 @@ import { WorktreeContextMenuOverlays } from './WorktreeContextMenuOverlays'
 import { WorktreeNotificationMuteMenuItem } from './WorktreeNotificationMuteMenuItem'
 import { WslMovedWorkspaceUseHereMenuItem } from '@/components/wsl-move/WslMovedUseHereMenuItem'
 import { WslMoveFolderWorkspaceMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
+import { WorktreeWorkspaceMenuSection } from '../../WorktreeWorkspaceMenuSection'
+import { WorktreeColorTagMenuItems } from '../../WorktreeColorTagMenuItems'
 import { WorktreeContextMenuDeleteItems } from './WorktreeContextMenuDeleteItems'
 import {
   WorktreeCopySubMenu,
@@ -43,6 +45,7 @@ export function WorktreeContextMenuPopup({
   const {
     batchDeleteWorktrees,
     contentClassName,
+    contextColorTag,
     contextDeletePending,
     contextMenuOpenedAtRef,
     contextWorkspaceStatus,
@@ -50,6 +53,7 @@ export function WorktreeContextMenuPopup({
     deletingSubtree,
     developerMenuRevealed,
     folderWorkspaceId,
+    handleAssignColorTag,
     handleAssignWorkspaceStatus,
     handleCloseAutoFocus,
     handleCloseTerminals,
@@ -113,7 +117,7 @@ export function WorktreeContextMenuPopup({
           />
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          className={cn('min-w-52', contentClassName)}
+          className={cn('min-w-64', contentClassName)}
           sideOffset={0}
           align="start"
           onPointerUpCapture={suppressOpeningPointerEvent}
@@ -122,10 +126,22 @@ export function WorktreeContextMenuPopup({
               contextMenuOpenedAtRef.current = null
             }
           }}
+          onKeyDownCapture={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              contextMenuOpenedAtRef.current = null
+            }
+          }}
           onMouseUpCapture={suppressOpeningPointerEvent}
           onClickCapture={suppressOpeningPointerEvent}
           onCloseAutoFocus={handleCloseAutoFocus}
         >
+          <WorktreeColorTagMenuItems
+            {...contextColorTag}
+            disabled={deletingContext}
+            isMultiContext={isMultiContext}
+            onAssignColorTag={handleAssignColorTag}
+          />
+          <DropdownMenuSeparator />
           {/* Why: the highlighted card already names a single worktree. */}
           {isMultiContext && (
             <DropdownMenuLabel>
@@ -191,6 +207,7 @@ export function WorktreeContextMenuPopup({
             onAssignWorkspaceStatus={handleAssignWorkspaceStatus}
             workspaceStatuses={workspaceStatuses}
           />
+          <WorktreeWorkspaceMenuSection model={model} />
           {!isMultiContext && (
             <WorktreeHandToBotMenuItem worktree={worktree} disabled={isDeleting} />
           )}

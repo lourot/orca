@@ -5,9 +5,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { BrowserPage, BrowserWorkspace } from '../../../../shared/browser-workspace-types'
-import { folderWorkspaceKey } from '../../../../shared/workspace-scope'
-import type { Tab } from '../../../../shared/tab-types'
+import type {
+  BrowserPage,
+  BrowserWorkspace
+} from '../../../../shared/browser/workspaces/browser-workspace-types'
+import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import {
   makeFolderWorkspace,
   makeRepo,

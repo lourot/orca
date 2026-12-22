@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import type { TextSelectionRequest } from '../../../src/shared/rpc-contract/browser-text-selection'
+import { useCallback, useEffect, useRef } from 'react'
+import type { TextSelectionRequest } from '../../../../src/shared/rpc-contract/browser-text-selection'
 import type { Dispatch, SetStateAction } from 'react'
 import { translate } from '../../i18n/mobile-i18n'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
@@ -92,7 +92,7 @@ export function useMobileBrowserCommands(args: MobileBrowserCommandArgs) {
     [client, commandGenerationRef, commandsMountedRef]
   )
 
-  const sendPointerClick = useCallback(
+  const clickPage = useCallback(
     async (point: BrowserPoint, button: 'left' | 'right') => {
       const base = pageParams()
       if (!commandsMountedRef.current || !client || !base) {
@@ -302,6 +302,7 @@ export function useMobileBrowserCommands(args: MobileBrowserCommandArgs) {
   )
   return {
     mapTouchPoint,
+    pageInput,
     measureSelection,
     sendDialogCommand,
     sendPointerClick,

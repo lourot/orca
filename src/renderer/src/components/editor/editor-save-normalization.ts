@@ -1,13 +1,18 @@
 import type * as Monaco from 'monaco-editor'
-import type { AppState } from '@/store'
-import type { OpenFile } from '@/store/slices/editor'
-import { detectLanguage } from '@/lib/language-detect'
-import { editorModelRegistry, type EditorModelRegistryBridge } from '@/lib/editor-model-registry'
+import type { AppState } from '@/store/types'
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import { detectLanguage } from '../../../../shared/editor-language/editor-language-detect'
+import {
+  editorModelRegistry,
+  type EditorModelRegistryBridge
+} from '@/lib/editor/monaco/editor-model-registry'
 import {
   editorTabModelUri,
   isCodeViewTab,
   type EditorSaveTrigger
-} from './editor-save-disk-precondition'
+} from './save/queue/editor-save-disk-precondition'
+import { editorSavePluginHook } from './save/transforms/editor-save-plugin-hook'
+import type { AppStoreApi } from './save/queue/editor-save-queue-contract'
 
 const TRAILING_WHITESPACE = /[ \t]+$/
 
@@ -139,4 +144,15 @@ export function normalizeSavedText(
   const next = model.getValue()
   state.setEditorDraft(file.id, next)
   return next
+}
+
+/** The text a save starts from: the buffered draft after any plugin save hook, before normalization. */
+export async function hookedSaveContent(
+  store: AppStoreApi,
+  file: OpenFile,
+  trigger: EditorSaveTrigger,
+  buffered: string
+): Promise<string> {
+  const hooked = editorSavePluginHook(store, file, trigger, buffered)
+  return hooked ? await hooked : buffered
 }

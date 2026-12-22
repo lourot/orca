@@ -10,11 +10,6 @@ import type { WorkspaceCleanupCandidate } from '../../../shared/workspace-cleanu
 import { createUnreachableHostCleanupCandidate } from '../../../shared/workspace-cleanup/workspace-cleanup-unreachable-host-candidate'
 import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
 import {
-  getWorkspaceCleanupNoteContext,
-  getWorkspaceCleanupInactivityReasonsForWorkspace,
-  isWorkspaceInactiveForCleanup
-} from './workspace-cleanup-candidate'
-import {
   getRepoOwnedWorktreeMeta,
   isWorktreeMetaOwnedByRepo
 } from '../../workspaces/catalog/worktree-metadata-ownership'
@@ -75,26 +70,15 @@ function createDisconnectedSshCandidate(
 ): WorkspaceCleanupCandidate {
   const parsed = splitWorktreeIdForFilesystem(worktreeId)
   const path = parsed?.worktreePath ?? worktreeId
-  const reasons = getWorkspaceCleanupInactivityReasonsForWorkspace(meta, scannedAt)
-  return applyWorkspaceCleanupPolicy({
-    worktreeId,
-    repoId: repo.id,
-    repoName: repo.displayName,
-    connectionId: repo.connectionId ?? null,
-    executionHostId: normalizeExecutionHostId(meta.hostId) ?? getRepoExecutionHostId(repo),
-    displayName: meta.displayName || basename(path),
-    branch: basename(path),
-    path,
-    reasons,
-    blockers: ['ssh-disconnected'],
-    lastActivityAt: meta.lastActivityAt,
-    ...(meta.createdAt !== undefined ? { createdAt: meta.createdAt } : {}),
-    localContext: {
-      terminalTabCount: 0,
-      cleanEditorTabCount: 0,
-      browserTabCount: 0,
-      ...getWorkspaceCleanupNoteContext(meta),
-      retainedDoneAgentCount: 0
+  return createUnreachableHostCleanupCandidate(
+    repo,
+    normalizeExecutionHostId(meta.hostId) ?? getRepoExecutionHostId(repo),
+    {
+      ...meta,
+      worktreeId,
+      path,
+      displayName: meta.displayName || basename(path),
+      branch: basename(path)
     },
     scannedAt
   )

@@ -9,10 +9,20 @@ import { existsSync } from 'node:fs'
 import { rmdir } from 'node:fs/promises'
 import { join as joinPath } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import type { Store } from '../persistence/loading-store/store'
-import { resolveCreatedWorktreeTags } from '../worktree-primary-tags'
-import type { GitAdmissionTier } from '../../shared/rpc-contract/git-admission-tier-params'
-import type { Repo } from '../../shared/repo-types'
+import {
+  cleanupCompanionMembersForWorktree,
+  materializeCompanionMembersForWorktree,
+  resolveProjectPrimaryMembersForWorktree
+} from '../../runtime/workspaces/task-folder/project-worktree-companion-members'
+import { qualifyRefWithRemote } from '../../runtime/workspaces/task-folder/task-folder-git'
+import {
+  buildChainedTaskFolderSetupScript,
+  resolveTrustedCompanionSetupSteps
+} from '../../runtime/workspaces/task-folder/companion-setup-script'
+import type { Store } from '../../persistence/loading-store/store'
+import { resolveCreatedWorktreeTags } from '../../worktree-primary-tags'
+import type { GitAdmissionTier } from '../../../shared/rpc-contract/source-control/git-admission-tier-params'
+import type { Repo } from '../../../shared/repository/repo-types'
 import type {
   CreateWorktreeArgs,
   CreateWorktreeProgressEvent,

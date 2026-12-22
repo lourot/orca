@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { AppState } from '@/store/types'
-import { createGlobalSettingsFixture } from '../../../shared/global-settings-test-fixture'
-import { createTestStore } from '@/store/slices/store-test-helpers'
-import {
-  makeFolderWorkspace,
-  makeWorktree,
-  TEST_REPO
-} from '@/store/slices/worktrees-slice-test-fixtures'
+import { createGlobalSettingsFixture } from '../../../shared/settings/global-settings-test-fixture'
+import { createTestStore } from '@/store/testing/app-store-test-fixture'
+import { TEST_REPO } from '@/store/repos/repo.test-fixture'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
+import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import {
   findRuntimeWorkspaceFileRoute,
   findWorkspaceFileRoute
-} from './runtime-workspace-file-route'
+} from './files/access/runtime-workspace-file-route'
 
 function state(): AppState {
   const store = createTestStore()

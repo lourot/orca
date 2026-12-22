@@ -1,5 +1,5 @@
 export const GRAB_GUEST_CONTENT_SCRIPT = `  // Only a selection touching el describes it; one elsewhere on the page would mislabel the note.
-  function getSelectedText(el) {
+  function getSelectedText(doc, el) {
     try {
       var selection = doc.getSelection();
       if (!selection || selection.rangeCount === 0) return '';
@@ -11,7 +11,7 @@ export const GRAB_GUEST_CONTENT_SCRIPT = `  // Only a selection touching el desc
         i++
       ) {
         var range = selection.getRangeAt(i);
-        if (range.intersectsNode && !range.intersectsNode(el)) continue;
+        if (el && range.intersectsNode && !range.intersectsNode(el)) continue;
         var walkerRoot = range.commonAncestorContainer;
         var walker = doc.createTreeWalker(
           walkerRoot,

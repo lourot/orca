@@ -87,6 +87,7 @@ function Rows(): React.JSX.Element {
           onEdit={noop}
           onToggle={noop}
           onDelete={noop}
+          onDuplicate={noop}
         />
       ))}
     </>

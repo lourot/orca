@@ -7,6 +7,7 @@ import {
   FolderWorkspaceCreate,
   FolderWorkspaceDelete,
   FolderWorkspacePathStatus,
+  FolderWorkspaceSelector,
   FolderWorkspaceSetColorTag,
   FolderWorkspaceUpdate
 } from '../../../../../shared/rpc-contract/workspaces/folder-workspace-params'
@@ -48,6 +49,7 @@ export const FOLDER_WORKSPACE_METHODS = [
   defineMethod({
     name: 'folderWorkspace.setColorTag',
     permission: 'workspace',
+    share: 'not-shared',
     params: FolderWorkspaceSetColorTag,
     handler: async (params, { runtime }) => {
       const folder = await runtime.updateFolderWorkspace(

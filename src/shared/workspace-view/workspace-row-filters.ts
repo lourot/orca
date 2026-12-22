@@ -5,7 +5,7 @@ import {
   WORKSPACE_KIND_SWITCH,
   type WorkspaceKind,
   type WorkspaceKindSwitches
-} from '../worktree/workspace-kinds'
+} from '../worktree/visibility/workspace-kinds'
 import {
   buildWorkspaceTagFilterPredicate,
   getWorkspaceFilterLabels,
@@ -112,6 +112,13 @@ function buildWorkspaceRowPredicate<Row>(
       : filters.filterRepoIds
   const repoIds = listedFilterIds.length > 0 ? new Set(listedFilterIds) : null
   const hostIds = filters.visibleHostIds ? new Set(filters.visibleHostIds) : null
+  let activeKindReaders: (<R>(reader: WorkspaceRowFactReader<R>, item: R) => boolean)[] | undefined
+  for (let i = 0; i < WORKSPACE_KINDS.length; i += 1) {
+    const kind = WORKSPACE_KINDS[i]
+    if (filters[WORKSPACE_KIND_SWITCH[kind]]) {
+      ;(activeKindReaders ??= []).push(KIND_READERS[kind])
+    }
+  }
   const keepByTags = buildWorkspaceTagFilterPredicate(filters.workspaceTagFilter)
   return (row) => {
     if (read.isArchived(row) || read.isInHiddenProject(row)) {
@@ -205,13 +212,8 @@ export function formatActiveFilterLabel(count: number): string {
   return `${count} ${count === 1 ? 'filter' : 'filters'}`
 }
 
-/** The active-filter count as an options trigger's corner badge shows it. */
-export function formatActiveFilterBadge(count: number): string {
-  return count > 9 ? '9+' : String(count)
-}
-
-/** Count narrowing filters, selected known projects and tag filter entries; stale repo IDs do not inflate the badge. */
-export function countActiveWorkspaceFilters(
+/** An effective restriction without a listed project still needs a way to clear it. */
+export function summarizeActiveWorkspaceFilters(
   filters: WorkspaceRowFilters,
   knownRepoIds: readonly string[],
   isProjectHidden: (repoId: string) => boolean
@@ -224,5 +226,11 @@ export function countActiveWorkspaceFilters(
       (key !== 'alwaysShowDefaultBranchWorkspace' || filters.hideSleepingWorkspaces)
   )
   const selectedRepoCount = knownRepoIds.filter((id) => filters.filterRepoIds.includes(id)).length
-  return counted.length + selectedRepoCount + filters.workspaceTagFilter.length
+  const projectFilterCount =
+    selectedRepoCount || Number(filters.filterRepoIds.some((id) => !isProjectHidden(id)))
+  return {
+    activeFilterCount: counted.length + projectFilterCount + filters.workspaceTagFilter.length,
+    projectFilterCount,
+    selectedRepoCount
+  }
 }

@@ -167,6 +167,10 @@ function ComposerDialogHarness({
         onCreate={() => {}}
         note={note}
         onNoteChange={setNote}
+        tags={[]}
+        onTagsChange={() => {}}
+        tagDraft=""
+        onTagDraftChange={() => {}}
         setupConfig={SETUP_CONFIG}
         setupFailure={setupFailure}
         requiresExplicitSetupChoice={false}

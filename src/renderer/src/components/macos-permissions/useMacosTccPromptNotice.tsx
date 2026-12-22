@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
 import { toast } from 'sonner'
-import { useAppStore } from '@/store'
-import { translate } from '@/i18n/i18n'
-import { useUiLocaleReady } from './use-ui-locale-ready'
-import { FULL_DISK_ACCESS_SETTINGS_TARGET_ID } from '@/lib/settings-navigation-types'
+import { useAppStore } from '@/store/index'
+import { useUiLocaleReady } from '@/hooks/use-ui-locale-ready'
+import { FullDiskAccessNudgeToast } from '@/components/macos-permissions/FullDiskAccessNudgeToast'
+import { FULL_DISK_ACCESS_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
 import {
   dismissMacosTccPromptNotice,
   subscribeToMacosTccPromptNotice

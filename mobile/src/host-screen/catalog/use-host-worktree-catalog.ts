@@ -1,8 +1,7 @@
-import { readColorOwner } from './workspace-color-mutation'
-import { MOBILE_RELAY_HOSTS_CHANGED_EVENT_RUNTIME_CAPABILITY } from '../../../src/shared/mobile-desktop-relay-contract'
-import { WORKTREE_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY } from '../../../src/shared/worktree-runtime-capabilities'
-import { readWorktreeFirstPage } from '../worktree/worktree-catalog-first-page'
-import type { Worktree } from '../worktree/workspace-list-types'
+import { MOBILE_RELAY_HOSTS_CHANGED_EVENT_RUNTIME_CAPABILITY } from '../../../../src/shared/remote-runtime/relay/mobile-desktop-relay-contract'
+import { WORKTREE_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY } from '../../../../src/shared/remote-runtime/protocol/worktree-runtime-capabilities'
+import { readWorktreeFirstPage } from '../../worktree/catalog/worktree-catalog-first-page'
+import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../../src/shared/sidebar-list/feed/sidebar-inputs-switch'
@@ -330,22 +329,9 @@ export function useHostWorktreeCatalog(args: {
     }
   }, [connState, hostId, queryClient])
 
-  async function refreshColorOwner(row: Worktree) {
-    if (!client || connState !== 'connected') {
-      return undefined
-    }
-    const fresh = await readColorOwner(client, row, servers.data?.hosts ?? [])
-    if (row.hostId?.startsWith('runtime:')) {
-      void servers.refetch()
-    } else {
-      void fetchWorktrees()
-    }
-    sidebarFeed?.refresh()
-    return fresh
-  }
-
   return {
-    refreshColorOwner,
+    // A workspace color write re-reads its owner through these (workspace-color-sheet.tsx).
+    colorOwnerSources: { servers, sidebarFeed },
     fetchWorktrees,
     onRefresh,
     refreshGeneration,

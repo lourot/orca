@@ -6,8 +6,14 @@ import { isAnyBranchReservedByWorktreeOperation } from '../../../../shared/git/w
 import { probeBranchUsageFromWorktreeAdmin } from '../../../../shared/git/worktrees/git-worktree-branch-usage'
 import { parseWorktreeList } from '../../../../shared/git/worktrees/git-worktree-porcelain-parser'
 import { isBranchCheckedOutInWorktreeError } from '../../../../shared/git/branches/git-branch-delete-refusal'
-import type { GitWorktreeExecOptions, RemoveWorktreeOptions } from '../worktree-operation-options'
-import { gitExecOptions, normalizeLocalBranchRef } from '../worktree-operation-options'
+import { buildWorktreeAdminOptions } from './missing-worktree-registration-removal'
+
+import {
+  type GitWorktreeExecOptions,
+  type RemoveWorktreeOptions,
+  gitExecOptions,
+  normalizeLocalBranchRef
+} from '../worktree-operation-options'
 import { emitLocalBranchDeleted } from '../../local-branch-deletion-events'
 
 export async function deleteBranchAfterWorktreeRemoval(

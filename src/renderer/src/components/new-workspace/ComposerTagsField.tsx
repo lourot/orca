@@ -11,7 +11,7 @@ import {
 } from '../../../../shared/worktree/worktree-tags'
 import { useWorkspaceTagCommands } from '../sidebar/use-workspace-tag-commands'
 import { WorktreeTagIcon } from '../sidebar/worktree-tag-color'
-import { shouldSuppressEnterSubmit } from '@/lib/new-workspace-enter-guard'
+import { shouldSuppressEnterSubmit } from '@/lib/workspace/creation/new-workspace-enter-guard'
 
 const MAX_SUGGESTIONS = 8
 

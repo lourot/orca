@@ -69,7 +69,11 @@ export function selectSidebarFilterState(
     cachedSidebarFilterState.alwaysShowDefaultBranchWorkspace ===
       state.alwaysShowDefaultBranchWorkspace &&
     cachedSidebarFilterState.visibleWorkspaceHostIds === state.visibleWorkspaceHostIds &&
-    cachedSidebarFilterState.workspaceHostScope === state.workspaceHostScope
+    cachedSidebarFilterState.workspaceHostScope === state.workspaceHostScope &&
+    cachedSidebarFilterState.workspaceTagFilter === state.workspaceTagFilter &&
+    cachedSidebarFilterState.workspaceProjectQuery === state.workspaceProjectQuery &&
+    cachedSidebarFilterState.workspaceColoredProjectsOnly === state.workspaceColoredProjectsOnly &&
+    cachedSidebarFilterState.workspaceActivityOnly === state.workspaceActivityOnly
   ) {
     return cachedSidebarFilterState
   }

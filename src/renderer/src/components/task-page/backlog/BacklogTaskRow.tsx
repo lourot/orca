@@ -1,11 +1,11 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import {
   getBacklogStatusCategory,
   type BacklogTaskSummary
 } from '../../../../../shared/backlog-types'
-import { getJiraPriorityTone, getJiraStatusTone } from '../jira/task-page-jira-status-tone'
+import { getJiraPriorityTone, getJiraStatusTone } from '../jira/listing/task-page-jira-status-tone'
 import { TaskBlockedBy } from '../task-blocked-by'
 import { TaskDueDate } from '../task-due-date-label'
 import { TaskTypeIcon } from '../task-type-icon'

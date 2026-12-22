@@ -71,10 +71,11 @@ export function replaceSelectedPayloadAt(
 }
 
 export function selectedElementChipLabel(payload: BrowserGrabPayload): string {
-  const raw =
-    payload.target.accessibility.accessibleName ||
-    payload.target.textSnippet ||
-    payload.target.selector
+  const raw = payload.target.selectedText
+    ? `"${payload.target.selectedText}"`
+    : payload.target.accessibility.accessibleName ||
+      payload.target.textSnippet ||
+      payload.target.selector
   const compact = raw.replace(/\s+/g, ' ').trim()
   return compact.length > 32 ? `${compact.slice(0, 29)}...` : compact
 }

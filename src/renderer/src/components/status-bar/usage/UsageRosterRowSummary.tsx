@@ -18,6 +18,7 @@ import { formatBareUsagePercentage, formatScopedUsageTitle } from './usage-perce
 import { getUsageHealthTone } from './usage-health-tone'
 import { UsageBar, UsageValue } from './usage-meter'
 import { formatSummaryPoolGroupLabel } from './usage-pool-label'
+import { CodexCreditUsageMetric } from './codex-credit-usage-roster'
 
 function ScopedUsageFlag({
   p,
@@ -59,6 +60,13 @@ export function UsageRosterRowSummary({
         className="ml-auto shrink-0 text-right text-[12px] font-medium tabular-nums text-foreground"
       >
         {formatPrepaidBalanceSummary(p.prepaidBalance)}
+      </span>
+    )
+  }
+  if (!headline && p.creditUsage) {
+    return (
+      <span className="ml-auto shrink-0">
+        <CodexCreditUsageMetric usage={p.creditUsage} display={display} />
       </span>
     )
   }

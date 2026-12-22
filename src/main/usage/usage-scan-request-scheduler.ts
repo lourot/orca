@@ -121,15 +121,20 @@ export class UsageScanRequestScheduler {
 
   private nextEligible(): number {
     const requests = [...this.active.values()].map((call) => call.request)
-    if (requests.some((request) => request.operation === 'splitCacheFile')) {
+    if (requests.some((request) => request.operation !== 'scan')) {
       return -1
     }
     for (let index = 0; index < this.pending.length; index++) {
       const request = this.pending[index].request
-      if (request.operation === 'splitCacheFile') {
+      // A daily-activity import reads every provider's files, so it runs alone like a cache split.
+      if (request.operation !== 'scan') {
         return index === 0 && requests.length === 0 ? index : -1
       }
-      if (!requests.some((active) => active.providerId === request.providerId)) {
+      if (
+        !requests.some(
+          (active) => active.operation === 'scan' && active.providerId === request.providerId
+        )
+      ) {
         return index
       }
     }

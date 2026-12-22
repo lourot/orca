@@ -1,10 +1,10 @@
 import { useId } from 'react'
-import type { GlobalSettings } from '../../../../../shared/global-settings-types'
+import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import {
   DEFAULT_TITLEBAR_APP_NAME,
   TITLEBAR_APP_NAME_MAX_LENGTH
 } from '../../../../../shared/titlebar-app-name'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { DebouncedSettingsTextInput } from '../form-controls/DebouncedSettingsTextInput'
 import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -21,13 +21,14 @@ export function AppearanceTitlebarSetting({
   updateSettings,
   isDesktopMac
 }: AppearanceTitlebarSettingProps): React.JSX.Element {
+  const t = useTranslate()
   const labelId = useId()
-  const label = translate('auto.components.settings.AppearancePane.9868f39007', 'Titlebar App Name')
+  const label = t('auto.components.settings.AppearancePane.8063dd3b6b', 'Titlebar app name')
   const entry = getTitlebarEntries()[0]
   return (
     <SearchableSetting title={label} description={entry?.description} keywords={entry?.keywords}>
       <SettingsSwitchRow
-        label={translate('menu.showTitlebarAppName', 'Show Titlebar App Name')}
+        label={t('menu.showTitlebarAppName', 'Show Titlebar App Name')}
         checked={settings.showTitlebarAppName}
         onChange={() => updateSettings({ showTitlebarAppName: !settings.showTitlebarAppName })}
       />
@@ -35,7 +36,7 @@ export function AppearanceTitlebarSetting({
         <SettingsRow
           label={label}
           labelId={labelId}
-          description={translate(
+          description={t(
             'settings.appearance.titlebarAppName.description',
             'Leave blank to use the default. The version is added automatically.'
           )}

@@ -5,11 +5,16 @@ import type {
   ShellOpenExternalEditorResult,
   ShellOpenFileResult,
   ShellOpenLocalPathResult
-} from '../../shared/shell/opening/shell-open-types'
-import type { ExecutionHostId } from '../../shared/execution-host'
-import type { ShellPathExistence } from '../../shared/file-access/path-existence-batch'
-import type { GitGuiBlameRequest, GitGuiBlameResult } from '../../shared/git-gui-blame-types'
-import type { PreloadApi } from '../api-types'
+} from '../../../shared/shell/opening/shell-open-types'
+import type { RuntimeFileOpenPosition } from '../../../shared/file-access/runtime-editor-file-open'
+import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
+import type { ShellPathExistence } from '../../../shared/file-access/path-existence-batch'
+import type { GitGuiBlameRequest, GitGuiBlameResult } from '../../../shared/git-gui-blame-types'
+import type { PreloadApi } from '../../api-types'
+import type {
+  ForwardedUrlOpenRequest,
+  ForwardedUrlOpenResult
+} from '../../../shared/workspace/ports/forwarded-url-open'
 
 export const shellApi = {
   openPath: (path: string, ownerHostId: ExecutionHostId): Promise<void> =>

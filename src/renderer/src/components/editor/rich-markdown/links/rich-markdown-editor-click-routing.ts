@@ -14,7 +14,7 @@ import { openMarkdownFileLinkWithSystemDefault } from '../../markdown/link-routi
 import { openRemoteMarkdownFileWithSystemDefault } from '../../markdown/link-routing/markdown-remote-file-system-open'
 import { beginLinkOpenRequest } from '@/lib/links/link-open-request'
 import { scrollToAnchorInEditor } from '../../markdown/navigation/markdown-anchor-scroll'
-import { JIRA_KEY_LINK_HREF_ATTRIBUTE } from '../../rich-markdown-jira-key-links'
+import { getClickedJiraKeyHref } from '../../rich-markdown-jira-key-links'
 import { getRichMarkdownCommentAtPos } from '../review/rich-markdown-review-annotations'
 import { toRuntimeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { translate } from '@/i18n/i18n'
@@ -104,7 +104,7 @@ export function handleRichMarkdownEditorClick({
   const isSuperscriptLink = clickedNode?.type.name === 'richMarkdownHtmlSuperscriptLink'
   const href = isSuperscriptLink
     ? String(clickedNode.attrs.href ?? '')
-    : getClickedLinkHref(view, event)
+    : getClickedJiraKeyHref(view.dom, event) || getClickedLinkHref(view, event)
   if (isSuperscriptLink && !classifyHtmlSuperscriptLinkAction(href, sourceSnapshot)) {
     return modKey
   }
@@ -197,19 +197,7 @@ function getClickedNode(view: EditorView, pos: number, event: MouseEvent): Prose
   ) {
     return before
   }
-  const jiraKeyHref = link.getAttribute(JIRA_KEY_LINK_HREF_ATTRIBUTE)
-  if (jiraKeyHref) {
-    return jiraKeyHref
-  }
-  // The rendered href is blanked for file:, drive-path and custom schemes, so read the mark instead.
-  let linkPos: number
-  try {
-    linkPos = view.posAtDOM(link, 0)
-  } catch {
-    return ''
-  }
-  const linkMark = view.state.doc.nodeAt(linkPos)?.marks.find((mark) => mark.type.name === 'link')
-  return linkMark ? String(linkMark.attrs.href ?? '') : ''
+  return view.state.doc.nodeAt(pos)
 }
 
 function openShiftModifiedMarkdownLink({

@@ -14,6 +14,7 @@ export const AGENT_MESSAGE_LOG_METHODS = [
   defineMethod({
     name: 'agentMessageLog.latest',
     permission: 'workspace',
+    share: 'not-shared',
     params: null,
     handler: async (): Promise<AgentMessageLogLatestResult> => {
       const log = getAgentMessageLog()
@@ -26,6 +27,7 @@ export const AGENT_MESSAGE_LOG_METHODS = [
   defineMethod({
     name: 'agentMessageLog.list',
     permission: 'workspace',
+    share: 'not-shared',
     params: null,
     handler: async (): Promise<AgentMessageLogListResult> => ({
       entries: getAgentMessageLog()?.list(AGENT_MESSAGE_LOG_LIST_MAX) ?? [],
@@ -35,6 +37,7 @@ export const AGENT_MESSAGE_LOG_METHODS = [
   defineMethod({
     name: 'agentMessageLog.record',
     permission: 'workspace',
+    share: 'not-shared',
     params: AgentMessageLogRecord,
     handler: async (params, { runtime }): Promise<{ recorded: boolean }> => {
       // Same cap as a typed send, so a recorded message cannot outgrow one.

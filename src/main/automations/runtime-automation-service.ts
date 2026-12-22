@@ -10,16 +10,18 @@ import {
   isTuiAgent,
   TUI_AGENT_CONFIG
 } from '../../shared/agent-launch/catalog/tui-agent-config'
-import { launchAutomationTerminalAgent, runOwnHandle } from './automation-terminal-launch-scope'
 import {
   AGENT_HOOKS_REVIEW_BLOCKED_ERROR,
   createRuntimeAutomationRunTerminalObserver
-} from './runtime-terminal-run-observer'
-import { closeEarlierHookReviewRunTerminals } from './hook-review-blocked-run-terminals'
-import { automationRunSetupSkip } from './automation-run-setup-skip'
+} from './observation/runtime-terminal-run-observer'
+import { bindBotAutomations, botAutomationServiceOptions } from './bot-automation-service-wiring'
+import { runtimeBotRunsNotLaunched } from '../bots/bot-could-not-finish'
+import { automationSystemSettled } from './dispatch/automation-wake-settle'
+import type { AutomationLaunch, AutomationLauncher } from './launch/automation-launch'
+import type { launchAutomationChatAgent } from './launch/automation-chat-agent-launch'
+import type { launchAutomationTerminalAgent } from './automation-terminal-launch-scope'
 import { isRunSessionLive, isWorkspaceAgentOpen } from './automation-run-guards'
-import { keepsAutomationSessionOpen } from '../../shared/automations/history/automation-session-keep-open'
-import { isMacDarkWakeOnBattery } from '../power/macos-dark-wake'
+import type { automationRunSetupSkip } from './launch/automation-run-setup-skip'
 
 const MAX_REMEMBERED_LAUNCHES = 256
 
@@ -65,7 +67,7 @@ export function createRuntimeAutomationService(input: {
     }
     const [{ launchAutomationTerminalAgent: launch }, { automationRunSetupSkip: setupSkip }] =
       await Promise.all([
-        import('./launch/automation-terminal-launch'),
+        import('./automation-terminal-launch-scope'),
         import('./launch/automation-run-setup-skip')
       ])
     terminalLaunchDeps = {
@@ -140,7 +142,6 @@ export function createRuntimeAutomationService(input: {
   const service = new AutomationService(store, {
     claudeUsage,
     codexUsage,
-    isDarkWake: isMacDarkWakeOnBattery,
     terminalObserver: {
       ...observer,
       resolveRunTerminal: (run) => {
@@ -281,10 +282,10 @@ export function createRuntimeAutomationService(input: {
       }
     },
     isHostQuitting: input.isHostQuitting,
-    onAutomationsChanged: (payload) => runtime.notifyAutomationsChanged(payload),
     isRunSessionOpen: (run) => isRunSessionLive(runtime, run),
     isWorkspaceAgentOpen: (worktreeId, connectionId) =>
       isWorkspaceAgentOpen(runtime, worktreeId, connectionId),
+    onAutomationsChanged: (payload) => runtime.notifyAutomationsChanged(payload),
     allowRemoteHostScheduling: input.allowRemoteHostScheduling,
     ...botAutomationServiceOptions(runtime),
     chatDispatcher,
@@ -298,100 +299,6 @@ export function createRuntimeAutomationService(input: {
   runtime.setAutomationService(service)
   bindBotAutomations(service, store, runtime)
   return service
-}
-
-/** A desktop visit stamps the shown tab's focus; main-created run tabs start unstamped. */
-function runTabWasFocused(runtime: OrcaRuntimeService, run: AutomationRun): boolean {
-  const tabs = run.workspaceId
-    ? runtime.getWorkspaceSessionForWorktree(run.workspaceId)?.unifiedTabs?.[run.workspaceId]
-    : undefined
-  return Boolean(
-    tabs?.some((tab) => tab.id === run.terminalSessionId && tab.lastFocusedAt !== undefined)
-  )
-}
-
-function createRuntimeRunTerminalRetention(
-  service: AutomationService,
-  store: Store,
-  runtime: OrcaRuntimeService
-): RunTerminalRetention {
-  return createRunTerminalRetention({
-    listRuns: () => store.listAutomationRuns(),
-    terminalClientUse: (run) => {
-      if (runTabWasFocused(runtime, run)) {
-        return 'used'
-      }
-      return run.terminalPtyId ? runtime.readTerminalClientUse(run.terminalPtyId) : 'unknown'
-    },
-    runTerminalAlive: (run) => runOwnHandle(runtime, run) !== null,
-    shellAloneAtPrompt: (run) =>
-      run.terminalPtyId
-        ? runtime.confirmTerminalShellAlone(run.terminalPtyId)
-        : Promise.resolve(false),
-    closeRunTerminal: async (run) => {
-      const handle = runOwnHandle(runtime, run)
-      if (!handle) {
-        return false
-      }
-      // Preserve user-created splits in the same tab.
-      await runtime.closeTerminal(handle)
-      return true
-    },
-    // Shared workspaces must close run panes rather than accumulate sleeping tabs.
-    runOwnsWorkspace: (run) => {
-      const provenance = run.workspaceId
-        ? store.getWorktreeMeta(run.workspaceId)?.automationProvenance
-        : undefined
-      // Why: a client-origin label names another owner's run, never one of this host's.
-      return provenance?.origin !== 'client' && provenance?.automationRunId === run.id
-    },
-    sleepRunWorkspace: async (run) => {
-      const ptyId = run.terminalPtyId
-      if (!run.workspaceId || !ptyId) {
-        return false
-      }
-      try {
-        // Sleep only this PTY, preserving other live terminals and the agent resume state.
-        const sleep = await runtime.sleepTerminalsForWorktree(`id:${run.workspaceId}`, {
-          soleLivePtyId: ptyId
-        })
-        // A retry may find no live PTYs if an earlier sleep stopped the process before failing.
-        const slept =
-          sleep.livePtyIds.length === 0 ||
-          (sleep.stoppedPtyIds.includes(ptyId) && !sleep.remainingLivePtyIds?.includes(ptyId))
-        if (!slept) {
-          return false
-        }
-      } catch (error) {
-        console.error('[automations] could not sleep a run workspace:', error)
-        return false
-      }
-      // Preserve tab and pane keys for resuming the slept agent.
-      await service.markDispatchResult({ runId: run.id, status: run.status, terminalPtyId: null })
-      return true
-    },
-    inAutomationLane: (automationId, operation) =>
-      service.runInAutomationLane(automationId, operation),
-    // A missing definition returns false rather than guessing another host's policy.
-    keepRunSessionOpen: (run) => {
-      const automation = store.listAutomations().find((entry) => entry.id === run.automationId)
-      return automation ? keepsAutomationSessionOpen(automation) : false
-    },
-    forgetRunTerminal: async (run) => {
-      // An idle shell proves a dispatched run exited without a completion result.
-      const unfinished = run.status === 'dispatched'
-      await service.markDispatchResult({
-        runId: run.id,
-        status: unfinished ? 'dispatch_failed' : run.status,
-        error: unfinished
-          ? (run.error ?? 'The agent exited without reporting completion.')
-          : run.error,
-        terminalSessionId: null,
-        terminalPaneKey: null,
-        terminalPtyId: null
-      })
-    }
-  })
 }
 
 function automationAgentCommands(agentId: string | undefined): string[] {

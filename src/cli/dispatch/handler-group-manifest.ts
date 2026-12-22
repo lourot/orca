@@ -269,11 +269,11 @@ export const HANDLER_GROUPS: readonly HandlerGroup[] = [
   {
     name: 'ports',
     keys: ['ports'],
-    load: async () => (await import('./handlers/ports.js')).PORTS_HANDLERS
+    load: async () => (await import('../workspace-ports/ports.js')).PORTS_HANDLERS
   },
   {
     name: 'message-log',
     keys: ['message-log record'],
-    load: async () => (await import('./handlers/message-log.js')).MESSAGE_LOG_HANDLERS
+    load: async () => (await import('../agents/message-log.js')).MESSAGE_LOG_HANDLERS
   }
 ]

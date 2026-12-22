@@ -114,6 +114,28 @@ export function migrateWorkspaceSessionWorktreeIdentity(
     )
   )
   setField('activeBrowserTabIdByWorktree', moveSessionKey(session.activeBrowserTabIdByWorktree))
+  setField(
+    'detachedBrowserAnnotationsByWorktree',
+    moveSessionKey(session.detachedBrowserAnnotationsByWorktree, (groups) =>
+      groups.map((group) =>
+        group.origin.docLocation?.worktreeId === oldWorktreeId
+          ? {
+              ...group,
+              origin: {
+                ...group.origin,
+                docLocation: remapBrowserPageDocLocation(
+                  group.origin.docLocation,
+                  oldWorktreeId,
+                  newWorktreeId,
+                  oldWorktreePath,
+                  newWorktreePath
+                )
+              }
+            }
+          : group
+      )
+    )
+  )
   setField('activeTabTypeByWorktree', moveSessionKey(session.activeTabTypeByWorktree))
   setField('activeTabIdByWorktree', moveSessionKey(session.activeTabIdByWorktree))
   setField(

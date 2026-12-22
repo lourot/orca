@@ -1,6 +1,7 @@
-import { expect, test } from './helpers/orca-app'
-import { waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { worktreeRow } from './worktree-row-locators'
+import { expect } from '@stablyai/playwright-test'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
+import { worktreeRow } from './workspaces/sidebar/worktree-row-locators'
 
 test.use({ minimumSeededWorktreeCount: 1 })
 

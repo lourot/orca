@@ -99,6 +99,12 @@ export function createUsageService(host: UsageStoreHost) {
   registerUsageQueries(handlers, 'codexUsage', stores.codexUsage)
   registerUsageQueries(handlers, 'openCodeUsage', stores.openCodeUsage)
   registerUsageQueries(handlers, 'museUsage', stores.museUsage)
+  handlers.set('codexUsage:getCurrentMonthCreditEstimate', () =>
+    stores.codexUsage.getCurrentMonthCreditEstimate()
+  )
+  handlers.set('openCodeUsage:setOpenCodeMonthlyCap', (raw) =>
+    stores.openCodeUsage.setOpenCodeMonthlyCap(z.object({ capUsd: z.number() }).parse(raw).capUsd)
+  )
   let accepting = true
   const active = new Set<Promise<unknown>>()
   const stop = async (): Promise<void> => {

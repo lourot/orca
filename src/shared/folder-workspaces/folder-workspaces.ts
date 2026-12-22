@@ -4,12 +4,36 @@ import { isTuiAgent } from '../agent-launch/catalog/tui-agent-config'
 import { normalizeStoredTaskSourceContext } from '../work-items/task-source-context'
 import { normalizeWorkspaceLinkedItem } from '../workspace-attachments/workspace-linked-item'
 import { isWorkspaceLinkedItemSourceContextMatch } from '../workspace-attachments/workspace-linked-item-source-context'
-import { normalizeWorkspaceCreatorProvenance } from '../workspace-creator-provenance'
+import { normalizeWorkspaceCreatorProvenance } from '../workspace/identity/workspace-creator-provenance'
 import { normalizeWorkspaceColorTag } from '../workspace-color-tag'
 import { getWorkspaceAttachments } from '../workspace-attachments/workspace-attachments'
-import { isSmartTier } from '../sidebar-list/sort-stamps'
-import { normalizeOrcadRetainedMarker } from '../orcad-retained-marker'
+import { isSmartTier } from '../sidebar-list/sorting/sort-stamps'
+import { normalizeOrcadRetainedMarker } from '../remote-runtime/orcad-lifecycle/orcad-retained-marker'
 import { normalizeWorktreeTags } from '../worktree/worktree-tags'
+import type { WorkspaceBotOwner } from '../worktree/types'
+
+function normalizeWorkspaceBotOwner(value: unknown): WorkspaceBotOwner | undefined {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('installationId' in value) ||
+    !('botId' in value) ||
+    !('how' in value)
+  ) {
+    return undefined
+  }
+  const { installationId, botId, how } = value
+  if (
+    typeof installationId !== 'string' ||
+    installationId.trim().length === 0 ||
+    typeof botId !== 'string' ||
+    botId.trim().length === 0 ||
+    (how !== 'created' && how !== 'handed-over')
+  ) {
+    return undefined
+  }
+  return { installationId, botId, how }
+}
 
 export function normalizeFolderWorkspaceName(
   name: string | null | undefined,

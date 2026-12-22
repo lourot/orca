@@ -1,24 +1,24 @@
 import type { AgentLaunchChoices } from '../agent-launch/choices/agent-launch-choices'
 import type { TelemetrySettings } from '../telemetry/telemetry-settings-types'
 import type { BrowserProfileScope } from '../browser/profiles/browser-profile-scope'
-import type { GlobalSettingsBase } from './global-settings-base'
-import type { ExecutionHostId } from './execution-host'
-import type { OrcaWorkspaceLayout } from './orca-workspace-layout'
-import type { GitHubProjectSettings } from './github/project-types'
-import type { VoiceSettings } from './speech-types'
-import type { AiVaultSearchSettings } from './ai-vault/search/ai-vault-search-settings'
-import type { GitLabProjectSettings } from './gitlab-types'
-import type { TaskProvider } from './work-items/task-providers'
-import type { AppIconId } from './app-icon'
-import type { SourceControlAiSettings } from './source-control/ai/settings/source-control-ai-settings-types'
-import type { ClaudeAgentTeamsMode } from './claude-agent-teams-tmux-compat'
-import type { TerminalCustomTheme } from './terminal-themes/terminal-custom-themes'
-import type { UiLanguage } from './ui-language'
-import type { GlobalWindowsRuntimeDefault } from './execution-host/project-runtime-preference'
-import type { PersistedNativeChatSessionOptions } from './native-chat/input/native-chat-session-options'
-import type { AgentChatPermissionMode } from './agent-launch/permissions/agent-chat-permission-mode'
-import type { CommitMessageAiSettings } from './source-control/ai/generation/commit-message-ai-types'
-import type { HostSettingOverrides } from './host-setting-overrides'
+import type { GlobalSettingsBaseWithFork } from './fork-global-settings'
+import type { ExecutionHostId } from '../execution-host/execution-host'
+import type { OrcaWorkspaceLayout } from '../worktree/paths/orca-workspace-layout'
+import type { GitHubProjectSettings } from '../github/projects/project-types'
+import type { VoiceSettings } from '../speech/speech-types'
+import type { AiVaultSearchSettings } from '../ai-vault/search/ai-vault-search-settings'
+import type { GitLabProjectSettings } from '../gitlab/gitlab-types'
+import type { TaskProvider } from '../work-items/task-providers'
+import type { AppIconId } from '../app-lifecycle/identity/app-icon'
+import type { SourceControlAiSettings } from '../source-control/ai/settings/source-control-ai-settings-types'
+import type { ClaudeAgentTeamsMode } from '../agent-launch/startup/claude-agent-teams-tmux-compat'
+import type { TerminalCustomTheme } from '../terminal-themes/terminal-custom-themes'
+import type { GlobalWindowsRuntimeDefault } from '../execution-host/project-runtime-preference'
+import type { PersistedNativeChatSessionOptions } from '../native-chat/input/native-chat-session-options'
+import type { AgentChatPermissionMode } from '../agent-launch/permissions/agent-chat-permission-mode'
+import type { ComputerAwakeMode } from '../app-lifecycle/computer-awake-mode'
+import type { CommitMessageAiSettings } from '../source-control/ai/generation/commit-message-ai-types'
+import type { HostSettingOverrides } from '../execution-host/host-setting-overrides'
 import type {
   ClaudeManagedAccount,
   ClaudeManagedAccountRuntimeSelection,
@@ -47,7 +47,7 @@ import type { WorktreeVisibilityDefaults } from '../repository/repo-types'
 /** MiniMax account region used to select the quota endpoint. */
 export type MiniMaxEndpoint = 'overseas' | 'cn'
 
-export type GlobalSettings = GlobalSettingsBase & {
+export type GlobalSettings = GlobalSettingsBaseWithFork & {
   workspaceDir: string
   /** Host-owned defaults used when a repository has no explicit visibility override. */
   worktreeVisibilityDefaults?: WorktreeVisibilityDefaults
@@ -84,10 +84,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   editorWordWrap?: boolean
   /** Persisted opt-out for browser spellcheck noise in rich Markdown editing surfaces. */
   richMarkdownSpellcheckEnabled?: boolean
-  /** View newly opened Markdown files start in (see markdown-default-view-mode.ts); absent = Rich. */
+  /** View newly opened Markdown files start in (see markdown-default-view-mode.ts); absent = Source. */
   markdownDefaultViewMode?: 'source' | 'rich'
-  /** Absolute paths of local VS Code snippet files offered by Insert Snippet; absent = none. */
-  editorSnippetFiles?: string[]
   /** Whether local markdown review note controls and the review panel are shown. */
   markdownReviewToolsEnabled: boolean
   /** Selection paste preserves the normal clipboard; defaults on for Linux/macOS, off for Windows. */
@@ -242,8 +240,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   showTasksButton: boolean
   /** Only toggles the sidebar shortcut; Automations stay reachable from Settings/View menu. */
   showAutomationsButton?: boolean
-  /** Un-collapse the project folder holding an automation run's workspace when the run starts. */
-  expandProjectOnAutomationStart?: boolean
   /** Deprecated: Artifacts are always available. Use showArtifactsButton for sidebar visibility. */
   artifactsEnabled?: boolean
   /** Capability gate for public artifact publishing; on for new profiles, enforced in main, not just the UI. */
@@ -362,8 +358,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   defaultRepoSelection: string[] | null
   /** Linear team selection: null includes all; arrays freeze selected team IDs, matching defaultRepoSelection. */
   defaultLinearTeamSelection: string[] | null
-  /** Backlog.md project last chosen in Tasks (repo id); null opens the first supported project. */
-  defaultBacklogProject: string | null
   /** Session cookie for OpenCode Go rate-limit fetching. Stored encrypted. */
   opencodeSessionCookie: string
   /** Optional OpenCode Go workspace ID override; when set, skips the workspaces lookup and fetches usage directly. */
@@ -394,8 +388,6 @@ export type GlobalSettings = GlobalSettingsBase & {
   /** Per-agent default CLI arguments appended after the binary/path and before prompts. */
   agentDefaultArgs?: Partial<Record<TuiAgent, string>>
   agentLaunchChoices?: AgentLaunchChoices
-  /** Per-agent model and effort for fresh automation sessions that choose neither. */
-  automationAgentLaunchChoices?: AgentLaunchChoices
   /** Per-agent launch environment defaults used when yolo mode is exposed as env. */
   agentDefaultEnv?: Partial<Record<TuiAgent, Record<string, string>>>
   /** One-shot guard for adding yolo-mode default args to untouched agent launch profiles. */
@@ -414,12 +406,14 @@ export type GlobalSettings = GlobalSettingsBase & {
   dismissedSkillFreshnessNudges?: string[]
   /** Why: generated tab titles are subjective, so they stay opt-in and manual renames win. */
   tabAutoGenerateTitle: boolean
-  /** Why: regenerating a title per finished turn spends a model call each time, so it stays opt-in. */
-  tabRollingAgentTitle: boolean
   /** Why: pinned tabs can still be closed via keyboard/native-menu; this gates that behind a confirmation. Defaults on. */
   confirmClosePinnedTab: boolean
   /** Why: preview tabs reuse one slot per group, so browsing replaces the open file; off makes every open its own tab. Defaults on. */
   editorPreviewTabsEnabled: boolean
+  /** When true, Orca requests local awake assertions while hook-reported agents are working. */
+  keepComputerAwakeWhileAgentsRun: boolean
+  /** Optional for mixed-version compatibility; the legacy boolean maps true to Auto. */
+  computerAwakeMode?: ComputerAwakeMode
   /** macOS Option: auto uses keyboard layout (US → Meta, others compose); false composes; true sends Meta on both keys; left/right select one.
    * See docs/terminal-option-key-layout-aware-default.md. */
   terminalMacOptionAsAlt: 'auto' | 'true' | 'false' | 'left' | 'right'

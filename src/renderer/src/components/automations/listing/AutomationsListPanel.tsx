@@ -58,12 +58,15 @@ import { useTranslate } from '@/i18n/use-translate'
 import { AutomationTemplateEmptyState } from '../authoring/AutomationTemplateEmptyState'
 import { AutomationListTableHeader } from './AutomationListTableHeader'
 import { AutomationListToolbar } from './AutomationListToolbar'
-import { AutomationListRunNotices } from './AutomationListRunNotices'
-import type { AutomationActionNotice } from './automation-row-action-dispatch'
-import type { AutomationListRunTarget } from './use-automation-list-run-targets'
+import { AutomationListGroupSection } from './AutomationListGroupSection'
+import { useAutomationListGroups } from './use-automation-list-groups'
+import { LIST_TABLE_SCROLL_EDGE_SENTINEL_CLASS } from '@/lib/list-interaction/list-table-layout'
+import { useScrolledUnder } from '@/lib/list-interaction/use-scrolled-under'
+import { AUTOMATIONS_FLUSH_TABS_CLASS } from '../use-automations-list-chrome'
+import * as RunTargets from '../automation-list-run-target-props'
 
 const EMPTY_AUTOMATION_RUNS: ReadonlyMap<string, AutomationRun> = new Map()
-export type AutomationsListPanelProps = {
+export type AutomationsListPanelProps = RunTargets.AutomationListRunTargetProps & {
   tabs: React.ReactNode
   notice: React.ReactNode
   hasListItems: boolean
@@ -107,7 +110,6 @@ export type AutomationsListPanelProps = {
   setActivePaneTab: (tab: AutomationPaneTab) => void
   runNow: (row: AutomationListRow) => void | Promise<void>
   openEditDialog: (row: AutomationListRow) => void
-  duplicateAutomation: (row: AutomationListRow) => void
   toggleAutomation: (row: AutomationListRow) => void
   reviewSkippedSetup?: (row: AutomationListRow, content: SetupTrustMismatch) => void
   requestDeleteAutomation: (row: AutomationListRow) => void
@@ -119,14 +121,6 @@ export type AutomationsListPanelProps = {
   ) => void
   openCreateDialog: (template?: AutomationTemplate) => void
   onOpenDetail: () => void
-  onRefresh: () => void
-  isRefreshing: boolean
-  onOpenRuns: () => void
-  runTargets?: ReadonlyMap<string, AutomationListRunTarget>
-  runTargetFailures?: readonly { row: AutomationListRow; notice: AutomationActionNotice }[]
-  onViewRun?: (target: AutomationListRunTarget) => void
-  onRetryRunTargets?: () => void
-  onRecoverRunTarget?: (row: AutomationListRow, action: AutomationHostRecoveryAction) => void
 }
 
 export function AutomationsListPanel(props: AutomationsListPanelProps): React.JSX.Element {
@@ -169,8 +163,6 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
     selectExternalKey,
     setActivePaneTab,
     runNow,
-    openEditDialog,
-    duplicateAutomation,
     toggleAutomation,
     reviewSkippedSetup,
     requestDeleteAutomation,
@@ -306,8 +298,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
       onOpenDetail()
     },
     onRunNow: runNow,
-    onEdit: openEditDialog,
-    onDuplicate: duplicateAutomation,
+    ...RunTargets.rowActions(props),
     onToggle: toggleAutomation,
     onDelete: requestDeleteAutomation,
     onReviewSetup: reviewSkippedSetup
@@ -332,59 +323,19 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
           />
         }
       />
-      <AutomationHostLoadSummary {...hostCatalog.loadCounts} />
-      <AutomationListRunNotices
-        failures={props.runTargetFailures}
-        onRetry={props.onRetryRunTargets}
-        onRecover={props.onRecoverRunTarget}
-      />
-      {externalManagersUncheckedNotice ? (
-        <p className="pb-2 text-[11px] text-muted-foreground" data-external-managers="unchecked">
-          {externalManagersUncheckedNotice}
-        </p>
-      ) : null}
-
-      <div
-        ref={listRef}
-        className={cn('scrollbar-sleek min-h-0 flex-1 overflow-auto', LIST_TABLE_CONTAINER_CLASS)}
-      >
-        {hasFilteredListItems ? (
-          <div className="min-w-full w-fit">
-            <AutomationListTableHeader sort={listSort} onSort={onListSortChange} />
-            <div className="divide-y divide-border/50">
-              {sortedListItems.map((item) => {
-                if (item.kind === 'local') {
-                  const target = props.runTargets?.get(item.row.key)
-                  return (
-                    <AutomationListLocalRow
-                      key={item.id}
-                      {...rowProps}
-                      row={item.row}
-                      onViewRun={
-                        target && props.onViewRun ? () => props.onViewRun?.(target) : undefined
-                      }
-                    />
-                  )
-                }
-                return (
-                  <AutomationListExternalRow
-                    key={item.id}
-                    entry={item.entry}
-                    selectedExternalKey={selectedExternalKey}
-                    relativeNow={relativeNow}
-                    sshConnectionStates={sshConnectionStates}
-                    externalActionKey={externalActionKey}
-                    onSelect={(entryKey) => {
-                      selectAutomationRow(null)
-                      selectExternalKey(entryKey)
-                      setActivePaneTab('overview')
-                      onOpenDetail()
-                    }}
-                    onRequestAction={requestExternalAction}
-                  />
-                )
-              })}
-            </div>
+      <div className={RAIL_PAGE_GUTTER_X}>
+        {notice}
+        {listFilterActive || legacyScopeStableKey !== null ? (
+          <div className="flex flex-wrap items-center gap-1.5 py-2">
+            <AutomationListFilterPills
+              filter={listFilter}
+              onChange={onListFilterChange}
+              hostLabel={selectedHostLabel}
+              onClearHost={() => {
+                onListFilterChange({ ...listFilter, hostStableKeys: [] })
+                onSelectHost({ kind: 'all' })
+              }}
+            />
           </div>
         ) : null}
         <AutomationHostFilterNotice
@@ -393,7 +344,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
           className="mb-2"
         />
         <AutomationHostLoadSummary {...hostCatalog.loadCounts} />
-        {uncheckedHostsLine(toolbarRef)}
+        {RunTargets.withRunTargetNotices(props, uncheckedHostsLine(toolbarRef))}
       </div>
       <RailPageBody>
         <RailPageScroll

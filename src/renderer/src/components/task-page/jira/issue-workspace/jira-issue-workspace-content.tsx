@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { formatUiRelativeTimeFromDate } from '@/i18n/relative-time-format'
-import type { JiraComment, JiraIssue } from '../../../shared/jira/jira-types'
+import type { JiraComment, JiraIssue } from '../../../../../../shared/jira/jira-types'
 import { JiraIssueLinkedIssues } from './jira-issue-linked-issues'
 
 export type JiraIssueWorkspaceAction = {

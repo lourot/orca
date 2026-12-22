@@ -5,24 +5,30 @@ import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
 import {
   buildNestedRepoScanTelemetry,
   createNestedRepoTelemetryAttemptId
-} from '../../../../../../shared/nested-repo-telemetry'
-import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/telemetry-events'
+} from '../../../../../../shared/telemetry/nested-repo-telemetry'
+import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/telemetry/schemas/telemetry-property-schemas'
 import type { WorktreeFetchOptions } from '@/store/slices/worktrees/listing/worktree-fetch-options'
 import type { RepoSlice } from '@/store/repos/repo-state'
 import type { AppState } from '@/store/types'
 import type { ShowNestedRepoReviewArgs } from '../nested-import/useAddRepoNestedReviewState'
-import {
-  createNestedRepoScanId,
-  type LocalPathAddResult,
-  type ReviewBrowseBases
-} from './add-repo-dialog-types'
+import { createNestedRepoScanId, type ReviewBrowseBases } from './add-repo-dialog-types'
+import { confirmNonGitFolderAdd } from './non-git-folder-confirmation'
 import { translate } from '@/i18n/i18n'
 import { worktreeRefreshOptions } from '../host-selection/add-repo-runtime-owner'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { addRepoBusyLabels } from './add-repo-busy-labels'
-import { addBrowseProjectPaths } from '../../add-browse-project-paths'
-
-type LocalPathAddMode = 'single' | 'batch'
+import {
+  addLocalPathsForGeneration,
+  heldByWslHostOffer,
+  useDroppedLocalPathAutoAdd,
+  usePickedLocalPathsAutoAdd,
+  type LocalPathAddMode,
+  type LocalPathAddResult,
+  type PausedLocalPathAdd,
+  type OfferWslHost
+} from './add-repo-local-path-batch'
+import { runWithFinally } from '@/lib/run-with-finally'
+import { useHandleAddLocalPath } from './use-handle-add-local-path'
 
 export function useAddRepoLocalFolderFlow({
   isOpen,
@@ -74,7 +80,8 @@ export function useAddRepoLocalFolderFlow({
   handleAddLocalPath: (
     path: string,
     source: AddRepoExistingWorkspaceSource,
-    reviewBase?: boolean
+    reviewBase?: boolean,
+    mode?: LocalPathAddMode
   ) => Promise<unknown>
 } {
   const localAddGenRef = useRef(0)
@@ -158,17 +165,6 @@ export function useAddRepoLocalFolderFlow({
           if (gen !== localAddGenRef.current) {
             return { status: 'cancelled' }
           }
-          if (mode === 'batch' || deferCompletion) {
-            return { status: 'completed', repo }
-          }
-          await onGitRepoReady(repo.id, source, ownerOptions.executionHostId)
-        } else {
-          // Folder projects activate their synthetic root through the add flow instead of Git checkout completion.
-          closeModal()
-        }
-        return { status: 'completed', repo }
-      } finally {
-        if (gen === localAddGenRef.current) {
           clearNestedScanState()
           track(
             'add_repo_nested_scan_result',
@@ -215,7 +211,7 @@ export function useAddRepoLocalFolderFlow({
             if (gen !== localAddGenRef.current) {
               return { status: 'cancelled' }
             }
-            if (mode === 'batch') {
+            if (mode === 'batch' || deferCompletion) {
               return { status: 'completed', repo }
             }
             await onGitRepoReady(repo.id, source, ownerOptions.executionHostId)
@@ -248,57 +244,26 @@ export function useAddRepoLocalFolderFlow({
     ]
   )
 
-  const handleAddLocalPath = useCallback(
-    async (
-      path: string,
-      source: AddRepoExistingWorkspaceSource,
-      reviewBase = false
-    ): Promise<LocalPathAddResult> => {
-      const gen = ++localAddGenRef.current
-      setIsAdding(true)
-      try {
-        const result = await addLocalPathForGeneration(path, source, gen, 'single', reviewBase)
-        if (
-          reviewBase &&
-          gen === localAddGenRef.current &&
-          result.status === 'completed' &&
-          isGitRepoKind(result.repo)
-        ) {
-          onBrowseReposReady?.([{ repo: result.repo, selectedPath: path }], source)
-        }
-        return result
-      } finally {
-        if (gen === localAddGenRef.current) {
-          setIsAdding(false)
-          setAddProjectBusyLabel(null)
-        }
-      }
-    },
-    [addLocalPathForGeneration, onBrowseReposReady, setAddProjectBusyLabel, setIsAdding]
-  )
+  const handleAddLocalPath = useHandleAddLocalPath({
+    localAddGenRef,
+    setIsAdding,
+    addLocalPathForGeneration,
+    finishAddAttempt,
+    onBrowseReposReady
+  })
 
   const handleAddLocalPaths = useCallback(
-    async (paths: string[], source: AddRepoExistingWorkspaceSource, gen: number): Promise<void> => {
-      await addBrowseProjectPaths({
+    (paths: readonly string[], source: AddRepoExistingWorkspaceSource, gen: number) =>
+      addLocalPathsForGeneration({
         paths,
-        addPath: (path, batch) =>
-          addLocalPathForGeneration(
-            path,
-            source,
-            gen,
-            batch ? 'batch' : 'single',
-            Boolean(onBrowseReposReady)
-          ),
-        isCurrent: () => gen === localAddGenRef.current,
-        review: onBrowseReposReady ? (projects) => onBrowseReposReady(projects, source) : undefined,
-        complete: (repo) =>
-          onGitRepoReady(
-            repo.id,
-            source,
-            worktreeRefreshOptions(activeRuntimeEnvironmentId ?? null).executionHostId
-          )
-      })
-    },
+        source,
+        gen,
+        isCurrentGen: () => gen === localAddGenRef.current,
+        activeRuntimeEnvironmentId,
+        addLocalPathForGeneration,
+        onGitRepoReady,
+        review: onBrowseReposReady ? (projects) => onBrowseReposReady(projects, source) : undefined
+      }),
     [activeRuntimeEnvironmentId, addLocalPathForGeneration, onBrowseReposReady, onGitRepoReady]
   )
 
@@ -327,22 +292,25 @@ export function useAddRepoLocalFolderFlow({
     const gen = ++localAddGenRef.current
     setIsAdding(true)
     setAddProjectBusyLabel(addRepoBusyLabels.chooseFolder())
-    try {
-      const paths = await window.api.repos.pickFolders()
-      if (paths.length === 0 || gen !== localAddGenRef.current) {
-        return
-      }
-      if (paths.length === 1 && offerWslHost?.(paths[0], 'local_folder_picker')) {
-        return
-      }
-      await handleAddLocalPaths(paths, 'local_folder_picker', gen)
-    } finally {
-      if (gen === localAddGenRef.current) {
-        setIsAdding(false)
-        setAddProjectBusyLabel(null)
-      }
-    }
-  }, [handleAddLocalPaths, offerWslHost, setAddProjectBusyLabel, setIsAdding])
+    await runWithFinally(
+      async () => {
+        const paths = await window.api.repos.pickFolders()
+        if (paths.length === 0 || gen !== localAddGenRef.current) {
+          return
+        }
+        const isCurrent = (): boolean => gen === localAddGenRef.current
+        if (
+          paths.length === 1
+            ? await heldByWslHostOffer(offerWslHost, paths[0], isCurrent)
+            : !isCurrent()
+        ) {
+          return
+        }
+        await handleAddLocalPaths(paths, 'local_folder_picker', gen)
+      },
+      () => finishAddAttempt(gen)
+    )
+  }, [finishAddAttempt, handleAddLocalPaths, offerWslHost, setAddProjectBusyLabel, setIsAdding])
 
   return { handleBrowse, resetLocalFolderFlow, handleAddLocalPath }
 }

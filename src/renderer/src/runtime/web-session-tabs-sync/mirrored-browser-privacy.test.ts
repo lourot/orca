@@ -40,13 +40,14 @@ it('redacts old-host browser metadata without adopting its bearer as local navig
   })
   expect(
     JSON.stringify(
-      buildBrowserSessionData(
-        { [WT]: [mirrored.workspace] },
-        { [mirrored.workspace.id]: [mirrored.page] },
-        {},
-        {},
-        {}
-      )
+      buildBrowserSessionData({
+        browserTabsByWorktree: { [WT]: [mirrored.workspace] },
+        browserPagesByWorkspace: { [mirrored.workspace.id]: [mirrored.page] },
+        activeBrowserTabIdByWorktree: {},
+        remoteBrowserPageHandlesByPageId: {},
+        browserAnnotationsByPageId: {},
+        detachedBrowserAnnotationsByWorktree: {}
+      })
     )
   ).not.toContain('test-only')
 })

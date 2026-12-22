@@ -1,6 +1,6 @@
-import { projectGroupIdFromRepoId } from '../../../../shared/folder-workspace-worktree'
-import type { ProjectGroup } from '../../../../shared/project-group-types'
-import type { Repo } from '../../../../shared/repo-types'
+import { projectGroupIdFromRepoId } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
+import type { ProjectGroup } from '../../../../shared/project/groups/project-group-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import {
   buildWorkspaceProjectQueryPredicate,
   getProjectHeaderLabelsByRepoId

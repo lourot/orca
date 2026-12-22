@@ -14,15 +14,16 @@ import { automationLaunchChoices } from '../../../../../shared/automations/launc
 import { mergeExtraAgentArgs } from '../../../../../shared/agent-launch/startup/automation-extra-agent-args'
 import type { AutomationDraft } from './AutomationEditorDialog'
 import { automationChatSupport } from './automation-launch-surface'
+import { keptSetupCatalog } from '../../../../../shared/agent-launch/picker/agent-launch-kept-setup-catalog'
 import {
   automationDefaultArguments,
   automationDefaultLaunchChoices
-} from '../../../../shared/automations/launch/automation-launch-defaults'
+} from '../../../../../shared/automations/launch/automation-launch-defaults'
 import type {
   AgentDedicatedChoices,
   AgentLaunchChoices,
   AgentModelOptionChoices
-} from '../../../../shared/agent-launch/choices/agent-launch-choices'
+} from '../../../../../shared/agent-launch/choices/agent-launch-choices'
 
 type Projection = { signature: unknown[]; entry: AgentPickerEntry; draft: AgentPickerDraft }
 

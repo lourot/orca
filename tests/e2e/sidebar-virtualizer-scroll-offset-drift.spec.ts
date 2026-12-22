@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { test, expect } from './helpers/orca-app'
-import { waitForSessionReady } from './helpers/store'
-import { runProcess } from '../../src/shared/child-process/run-process'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import { waitForSessionReady } from './desktop/renderer-probes/store'
+import { runProcess } from '@orca/process-host'
 
 /**
  * Sidebar holes and misparented rows, from one drifted number: when the virtualizer's
@@ -73,6 +74,8 @@ test('every project header survives cards growing below the fold', async ({
   }, paths)
   expect(repoIds).toHaveLength(REPO_COUNT)
 
+  // Tall enough that the seeded list fits below the sidebar's chrome (nav rows, Bots, filters).
+  await orcaPage.setViewportSize({ width: 1280, height: 1400 })
   const sidebar = orcaPage.locator('[data-worktree-sidebar]')
   await expect(sidebar).toBeVisible({ timeout: 30_000 })
   const headerIds = () =>

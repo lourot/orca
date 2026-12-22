@@ -1,16 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { isFinalAutomationRunStatus } from '../../../shared/automations/history/automation-run'
-import { normalizeSetupSkippedContent } from './automation-setup-skipped-content'
-import { invalidateLocalWorktreeMetadataPruneInputs } from '../../workspaces/catalog/local-worktree-metadata-prune-gate'
-import type { Automation } from '../../../shared/automations/automation-definition'
-import type {
-  AutomationDispatchResult,
-  AutomationRun,
-  AutomationRunsPage,
-  AutomationRunStatus,
-  AutomationRunTrigger
+import { isDeepStrictEqual } from 'node:util'
+import {
+  AUTOMATION_RUN_CANCELLED_ERROR,
+  isFinalAutomationRunStatus,
+  type AutomationDispatchResult,
+  type AutomationRun,
+  type AutomationRunStatus,
+  type AutomationRunTrigger,
+  type ReadonlyAutomationRun
 } from '../../../shared/automations/history/automation-run'
 import { markAutomationRunResultIgnored } from './automation-run-ignored-results'
+import { canFoldRepeatedSkip, credentialStampField } from './automation-run-fork-fields'
 import { guardAutomationRunUpdate, resultErrorCodeFields } from './automation-run-update-guard'
 import { normalizeSetupSkippedContent } from './automation-setup-skipped-content'
 import { invalidateLocalWorktreeMetadataPruneInputsForOwners } from '../../workspaces/catalog/local-worktree-metadata-prune-gate'
@@ -55,32 +55,8 @@ export type AutomationRunOperations = {
   getWorkspaceDisplayName: (workspaceId: string | null | undefined) => string | null
 }
 
-/** `dispatched` moves `lastDispatchedAt` too; every other write only touches
- *  `lastRunAt`, which is what keeps a skip from resetting the cooldown clock. */
-function touchAutomation(
-  state: PersistedState,
-  automationId: string,
-  now: number,
-  dispatched: boolean
-): void {
-  if (!state.automations.some((entry) => entry.id === automationId)) {
-    return
-  }
-  state.automations = state.automations.map((entry) =>
-    entry.id === automationId
-      ? {
-          ...entry,
-          lastRunAt: now,
-          ...(dispatched ? { lastDispatchedAt: now } : {}),
-          updatedAt: now
-        }
-      : entry
-  )
-}
-
-function sortedAutomationRuns(state: PersistedState, automationId?: string): AutomationRun[] {
-  const runs = state.automationRuns ?? []
-  return [...(automationId ? runs.filter((run) => run.automationId === automationId) : runs)]
+function normalizedNewestFirst(runs: readonly AutomationRun[]): readonly ReadonlyAutomationRun[] {
+  return runs
     .map((run) => ({
       ...run,
       precheckResult: normalizeAutomationPrecheckResult(run.precheckResult)
@@ -204,7 +180,9 @@ export function recordRepeatedAutomationSkip(
   automationId: string,
   error: string,
   scheduledFor: number,
-  status: AutomationRunStatus = 'skipped_unavailable'
+  event?: AutomationRunEvent,
+  /** A run guard's skip folds only into a row with its own status (overlap, cooldown). */
+  status?: AutomationRunStatus
 ): AutomationRun | null {
   const latest = (operations.state.automationRuns ?? [])
     .filter((run) => run.automationId === automationId)
@@ -214,46 +192,13 @@ export function recordRepeatedAutomationSkip(
     )
   if (
     !latest ||
-    latest.status !== status ||
-    latest.trigger !== 'scheduled' ||
+    !canFoldRepeatedSkip(latest.status, status) ||
+    latest.trigger !== (event ? 'event' : 'scheduled') ||
     latest.error !== error
   ) {
     return null
   }
-  if ((latest.lastOccurrenceAt ?? latest.scheduledFor) === scheduledFor) {
-    return latest
-  }
-  const now = Date.now()
-  const updated: AutomationRun = {
-    ...latest,
-    occurrenceCount: (latest.occurrenceCount ?? 1) + 1,
-    lastOccurrenceAt: scheduledFor
-  }
-  // Replace the array to invalidate identity-keyed list projections.
-  operations.state.automationRuns = runs.map((run) => (run.id === latest.id ? updated : run))
-  operations.recordAutomationRunsMutation?.(operations.state.automationRuns)
-  touchAutomation(operations.state, automationId, now, false)
-  operations.flush()
-  return updated
-}
-
-/** Rewrites of the same error (e.g. usage writes) keep its code; a different error drops a stale one. */
-function resultErrorCodeFields(
-  result: AutomationDispatchResult,
-  previous: AutomationRun
-): Pick<AutomationRun, 'errorCode' | 'errorParams'> {
-  const source = result.errorCode
-    ? result
-    : result.error && result.error === previous.error
-      ? previous
-      : null
-  if (!result.error || !source?.errorCode) {
-    return {}
-  }
-  return {
-    errorCode: source.errorCode,
-    ...(source.errorParams ? { errorParams: source.errorParams } : {})
-  }
+  return foldOccurrence(operations, latest, scheduledFor, event)
 }
 
 export function updateAutomationRun(
@@ -295,10 +240,7 @@ export function updateAutomationRun(
     terminalPtyId: Object.hasOwn(result, 'terminalPtyId')
       ? normalizeAutomationRunTerminalPtyId(result.terminalPtyId)
       : normalizeAutomationRunTerminalPtyId(current.terminalPtyId),
-    ...(typeof result.credentialStamp === 'string' &&
-    /^[\w:.-]{1,200}$/.test(result.credentialStamp)
-      ? { credentialStamp: result.credentialStamp }
-      : {}),
+    ...credentialStampField(result.credentialStamp),
     outputSnapshot: Object.hasOwn(result, 'outputSnapshot')
       ? normalizeAutomationRunOutputSnapshot(result.outputSnapshot)
       : normalizeAutomationRunOutputSnapshot(current.outputSnapshot),

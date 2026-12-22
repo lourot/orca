@@ -9,12 +9,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import type { Repo } from '../../shared/repo-types'
-import type { Automation, AutomationCreateInput } from '../../shared/automations-types'
-import { removeTreeSync } from '../../shared/windows-transient-lock-removal'
-import type { Store } from '../persistence'
+import type { Repo } from '../../shared/repository/repo-types'
+import type {
+  Automation,
+  AutomationCreateInput
+} from '../../shared/automations/automation-definition'
+import { removeTreeSync } from '../../shared/file-write/windows-transient-lock-removal'
+import type { Store } from '../persistence/loading-store/store'
 import { closeTestStores, createStore, testState } from '../persistence/persistence-test-harness'
-import { AutomationService } from './service'
+import { AutomationService } from './automation-service'
 import { isRunSessionLive, isWorkspaceAgentOpen } from './automation-run-guards'
 
 vi.mock('electron', () => ({
@@ -59,21 +62,56 @@ async function seedAutomation(overrides: Partial<AutomationCreateInput> = {}): P
     skipWhileRunActive: false,
     ...overrides
   })
+  // fork: upstream spreads an hourly run by an id-derived delay of up to 3 minutes; pin it so occurrences start on the tick.
+  vi.spyOn(store, 'getAutomationScheduleSpreadMs').mockReturnValue(0)
   return { store, automation }
 }
 
-function attachedService(store: Store): AutomationService {
-  const service = new AutomationService(store, { tickMs: 60_000 })
-  service.setWebContents({ isDestroyed: () => false, send: vi.fn() } as never)
+const TICK_MS = 60_000
+
+/** A started service whose launches succeed. The launcher reports ready only after start(), so
+ *  start's catch-up pass evaluates nothing and each pass is one explicit tick. */
+let lastStore: Store | null = null
+const startedServices: AutomationService[] = []
+
+type Launch = NonNullable<ConstructorParameters<typeof AutomationService>[1]>['terminalLauncher']
+
+function attachedService(
+  store: Store,
+  probes: Partial<ConstructorParameters<typeof AutomationService>[1]> = {},
+  launch: NonNullable<Launch>['launch'] = async () => ({
+    workspaceId: 'r1::wt1',
+    terminalSessionId: 'tab-1'
+  })
+): AutomationService {
+  lastStore = store
+  let ready = false
+  const service = new AutomationService(store, {
+    tickMs: TICK_MS,
+    terminalLauncher: { launch, available: () => ready },
+    ...probes
+  })
+  service.start()
+  startedServices.push(service)
+  ready = true
   return service
 }
 
-/** Exactly one evaluation pass at `when` -- setRendererReady() triggers it directly, so
- *  advancing the timer instead would silently add a second pass a minute later. */
+/** Exactly one scheduler tick at `when`, then every launch it admitted has settled. */
 async function passAt(service: AutomationService, when: string): Promise<void> {
-  vi.setSystemTime(new Date(when))
-  service.setRendererReady()
-  await vi.advanceTimersByTimeAsync(0)
+  vi.setSystemTime(new Date(when).getTime() - TICK_MS)
+  await vi.advanceTimersByTimeAsync(TICK_MS)
+  await settleLanes(service)
+}
+
+/** Lanes queue behind detached launches, so an empty lane operation waits for them. */
+async function settleLanes(service: AutomationService): Promise<void> {
+  for (let pass = 0; pass < 3; pass += 1) {
+    await vi.advanceTimersByTimeAsync(0)
+    for (const automation of lastStore?.listAutomations() ?? []) {
+      await service.runInAutomationLane(automation.id, async () => undefined)
+    }
+  }
 }
 
 const nextRunAt = (store: Store, automationId: string): number =>
@@ -86,7 +124,7 @@ const newestRun = (store: Store, automationId: string) => store.listAutomationRu
 function reportRunStatus(
   store: Store,
   automationId: string,
-  status: 'dispatched' | 'completed' | 'skipped_unavailable'
+  status: 'dispatching' | 'dispatched' | 'completed' | 'skipped_unavailable'
 ): void {
   store.updateAutomationRun({
     runId: newestRun(store, automationId).id,
@@ -116,6 +154,9 @@ describe('automation run guards', () => {
   })
 
   afterEach(async () => {
+    for (const service of startedServices.splice(0)) {
+      service.stop()
+    }
     await closeTestStores()
     vi.useRealTimers()
     removeTreeSync(testState.dir)
@@ -138,7 +179,7 @@ describe('automation run guards', () => {
     await runOnce(store, service, automation, '2026-05-13T09:01:00Z')
     await passAt(service, '2026-05-13T12:01:00Z')
 
-    expect(newestRun(store, automation.id).status).toBe('dispatching')
+    expect(newestRun(store, automation.id).status).toBe('dispatched')
   })
 
   // The bug this whole feature replaces: the previous precheck-based cooldown reset its own
@@ -152,20 +193,24 @@ describe('automation run guards', () => {
     await passAt(service, '2026-05-13T11:01:00Z')
     await passAt(service, '2026-05-13T12:01:00Z')
 
-    expect(newestRun(store, automation.id).status).toBe('dispatching')
+    expect(newestRun(store, automation.id).status).toBe('dispatched')
   })
 
   // Same clock confusion from the other side: a skip stamps `lastRunAt`, so a cooldown
   // reading that field would start counting from a run that never launched an agent.
   it('does not start a cooldown from a run that never dispatched', async () => {
     const { store, automation } = await seedAutomation({ minMinutesSinceLastRun: 180 })
-    const service = attachedService(store)
+    const launch = vi
+      .fn<NonNullable<Launch>['launch']>()
+      .mockRejectedValueOnce(new Error('no terminal'))
+      .mockResolvedValue({ workspaceId: 'r1::wt1', terminalSessionId: 'tab-1' })
+    const service = attachedService(store, {}, launch)
 
     await passAt(service, '2026-05-13T09:01:00Z')
-    reportRunStatus(store, automation.id, 'skipped_unavailable')
+    expect(newestRun(store, automation.id).status).toBe('dispatch_failed')
     await passAt(service, '2026-05-13T10:01:00Z')
 
-    expect(newestRun(store, automation.id).status).toBe('dispatching')
+    expect(newestRun(store, automation.id).status).toBe('dispatched')
   })
 
   it('runs a manual request while the cooldown is in force', async () => {
@@ -174,9 +219,13 @@ describe('automation run guards', () => {
 
     await runOnce(store, service, automation, '2026-05-13T09:01:00Z')
     vi.setSystemTime(new Date('2026-05-13T10:01:00Z'))
-    const run = await service.runNow(automation.id)
+    await service.runNow(automation.id)
+    await settleLanes(service)
 
-    expect(run.status).toBe('dispatching')
+    expect(newestRun(store, automation.id)).toMatchObject({
+      status: 'dispatched',
+      trigger: 'manual'
+    })
   })
 
   it('folds repeated cooldown skips into one record', async () => {
@@ -214,14 +263,14 @@ describe('automation run guards', () => {
     reportRunStatus(store, automation.id, 'dispatched')
     await passAt(service, '2026-05-13T10:01:00Z')
 
-    expect(newestRun(store, automation.id).status).toBe('dispatching')
+    expect(newestRun(store, automation.id).status).toBe('dispatched')
   })
 
   // The guard defaults on, so an unbounded version turns one stalled dispatch -- or any
   // crashed-session row an existing store already holds -- into a dead automation.
   it.each([
     ['a dispatch that never reported back', 'dispatched' as const, '2026-05-14T10:01:00Z'],
-    ['a handoff the executor dropped', null, '2026-05-13T10:01:00Z']
+    ['a handoff the executor dropped', 'dispatching' as const, '2026-05-13T10:01:00Z']
   ])('stops blocking on %s', async (_label, reported, when) => {
     const { store, automation } = await seedAutomation({ skipWhileRunActive: true })
     const service = attachedService(store)
@@ -234,7 +283,7 @@ describe('automation run guards', () => {
 
     // A second row proves the stale run was stepped over rather than still being the newest.
     expect(store.listAutomationRuns(automation.id)).toHaveLength(2)
-    expect(newestRun(store, automation.id).status).toBe('dispatching')
+    expect(newestRun(store, automation.id).status).toBe('dispatched')
   })
 
   it('refuses a manual request while a previous run is still active', async () => {
@@ -296,21 +345,19 @@ describe('automation run guards', () => {
     }
 
     function probedService(store: Store, openPaneKeys: Set<string> | null): AutomationService {
-      const service = new AutomationService(store, {
-        tickMs: 60_000,
-        ...(openPaneKeys
+      return attachedService(
+        store,
+        openPaneKeys
           ? { isRunSessionOpen: async (run) => openPaneKeys.has(run.terminalPaneKey ?? '') }
-          : {})
-      })
-      service.setWebContents({ isDestroyed: () => false, send: vi.fn() } as never)
-      return service
+          : {}
+      )
     }
 
     it.each([
       ['skips while its session is open', true, new Set([PANE_KEY]), 'skipped_run_active'],
-      ['runs once its session is closed', true, new Set<string>(), 'dispatching'],
-      ['runs when the setting is off', false, new Set([PANE_KEY]), 'dispatching'],
-      ['runs when no host can see panes', true, null, 'dispatching']
+      ['runs once its session is closed', true, new Set<string>(), 'dispatched'],
+      ['runs when the setting is off', false, new Set([PANE_KEY]), 'dispatched'],
+      ['runs when no host can see panes', true, null, 'dispatched']
     ])('%s', async (_label, skipWhileSessionOpen, openPaneKeys, expected) => {
       const { store, automation } = await seedAutomation({ skipWhileSessionOpen })
       const service = probedService(store, openPaneKeys)
@@ -360,14 +407,12 @@ describe('automation run guards', () => {
       store: Store,
       openWorktrees: Set<string> | null
     ): AutomationService {
-      const service = new AutomationService(store, {
-        tickMs: 60_000,
-        ...(openWorktrees
+      return attachedService(
+        store,
+        openWorktrees
           ? { isWorkspaceAgentOpen: async (worktreeId) => openWorktrees.has(worktreeId) }
-          : {})
-      })
-      service.setWebContents({ isDestroyed: () => false, send: vi.fn() } as never)
-      return service
+          : {}
+      )
     }
 
     it.each([
@@ -377,10 +422,10 @@ describe('automation run guards', () => {
         new Set(['r1::wt1']),
         'skipped_run_active'
       ],
-      ['runs when the agent is in another workspace', true, new Set(['r1::wt2']), 'dispatching'],
-      ['runs when no agent is open', true, new Set<string>(), 'dispatching'],
-      ['runs when the setting is off', false, new Set(['r1::wt1']), 'dispatching'],
-      ['runs when no host can see agents', true, null, 'dispatching']
+      ['runs when the agent is in another workspace', true, new Set(['r1::wt2']), 'dispatched'],
+      ['runs when no agent is open', true, new Set<string>(), 'dispatched'],
+      ['runs when the setting is off', false, new Set(['r1::wt1']), 'dispatched'],
+      ['runs when no host can see agents', true, null, 'dispatched']
     ])('%s', async (_label, skipWhileAgentOpen, openWorktrees, expected) => {
       const { store, automation } = await seedAutomation({ skipWhileAgentOpen })
       const service = agentProbedService(store, openWorktrees)

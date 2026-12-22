@@ -9,6 +9,8 @@ type Row = { id: string; folder?: boolean }
 
 const read: WorkspaceRowFactReader<Row> = {
   isArchived: () => false,
+  isInHiddenProject: () => false,
+  isProjectHidden: () => false,
   isFolderWorkspace: (row) => row.folder === true,
   repoId: () => 'repo',
   hostId: () => 'local',

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import type { Repo } from '../../../../../shared/repo-types'
+import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { BacklogList, BacklogTaskDetail } from '../../../../../shared/backlog-types'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
@@ -21,9 +21,9 @@ import {
   supportsBacklog,
   supportsBacklogFieldEdits
 } from '@/lib/backlog-task-source'
-import { buildExecutionHostRegistry } from '../../../../../shared/execution-host-registry'
-import { getRepoExecutionHostId } from '../../../../../shared/execution-host'
-import { getRepoWorkspaceCreationTargetHint } from '@/lib/project-host-workspace-target'
+import { buildExecutionHostRegistry } from '../../../../../shared/execution-host/execution-host-registry'
+import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
 import { getTaskPageRepoSourceContext } from '../task-page-source-context'
 import { BacklogTaskEditor } from './BacklogTaskEditor'
 import { BacklogTaskFields } from './BacklogTaskFields'

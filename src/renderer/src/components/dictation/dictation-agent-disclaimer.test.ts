@@ -17,8 +17,8 @@ function chatPromptElement(): HTMLElement {
 }
 
 const targets: Record<string, DictationInsertionTarget> = {
-  terminal: { kind: 'terminal', tabId: 'tab-1', paneId: 1 },
-  composer: { kind: 'composer', insert: () => undefined },
+  terminal: { kind: 'terminal', tabId: 'tab-1', paneId: 1, pane: document.createElement('div') },
+  composer: { kind: 'composer', insert: () => true, root: document.createElement('div') },
   chatPrompt: { kind: 'contentEditable', element: chatPromptElement() },
   otherEditor: { kind: 'contentEditable', element: document.createElement('div') },
   text: { kind: 'text', element: document.createElement('textarea') }

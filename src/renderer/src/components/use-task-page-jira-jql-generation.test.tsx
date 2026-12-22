@@ -3,8 +3,8 @@ import { act, useState } from 'react'
 import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { JiraJqlGenerationResult } from '../../../shared/jira/jira-jql-generation'
-import type { JiraFavouriteFilter } from '../../../shared/jira-favourite-filters'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host'
+import type { JiraFavouriteFilter } from '../../../shared/jira/jira-favourite-filters'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { useTaskPageJiraJqlGeneration } from './use-task-page-jira-jql-generation'
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   clearSaved: vi.fn()
 }))
-vi.mock('@/runtime/runtime-jira-jql-generation-client', () => ({
+vi.mock('@/runtime/jira/runtime-jira-jql-generation-client', () => ({
   generateRuntimeJiraJql: mocks.generate,
   cancelRuntimeJiraJql: mocks.cancel
 }))

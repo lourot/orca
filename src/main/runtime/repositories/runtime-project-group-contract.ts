@@ -44,11 +44,14 @@ export type FolderWorkspaceUpdates = Partial<
     | 'sortOrder'
     | 'manualOrder'
     | 'workspaceStatus'
+    | 'colorTag'
+    | 'tags'
     | 'createdWithAgent'
     | 'pendingFirstAgentMessageRename'
     | 'firstAgentMessageRenameError'
     | 'lastActivityAt'
     | 'diffComments'
+    | 'generalNotes'
   >
 > &
   WorkspaceAttachmentMutation &

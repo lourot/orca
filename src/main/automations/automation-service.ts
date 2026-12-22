@@ -26,18 +26,9 @@ import {
 } from './dispatch/automation-restart-catch-up'
 import { createAutomationRunWriter, type AutomationRunWriter } from './run-history/run-writer'
 import { reportAutomationScheduleDrift } from './dispatch/schedule-drift-report'
-import {
-  missedBeyondGrace,
-  recordMissedRun,
-  recordRefusedAutomationRun,
-  recordUnevaluableAutomation
-} from './dispatch-refusal'
-import {
-  createAutomationRunGuards,
-  type AutomationRunGuardProbes
-} from './automation-run-guard-binding'
-import type { RunTerminalRetention } from './run-terminal-retention'
-import { createCoalescingKeyedRunner } from '../../shared/coalescing-keyed-runner'
+import { canDispatchTo, describeScheduledTickRefusal } from './dispatch/dispatch-refusal'
+import type { RunTerminalRetention } from './terminal-retention/run-terminal-retention'
+import { AutomationWakeGate } from './dispatch/automation-wake-settle'
 import type {
   AutomationsChangedPayload,
   PublishAutomationsChanged
@@ -52,6 +43,7 @@ import {
 } from './automation-trigger-runs'
 import { runDueAutomations } from './automation-due-runs'
 import type { AutomationServiceOptions } from './automation-service-options'
+import * as RunGuards from './automation-run-guard-binding'
 
 const DEFAULT_TICK_MS = 60 * 1000
 
@@ -82,24 +74,14 @@ export class AutomationService {
   private readonly publish: PublishAutomationsChanged | null
   private readonly runs: AutomationRunWriter
   private readonly completionWatcher: AutomationRunCompletionWatcher | null
-  private readonly guards: ReturnType<typeof createAutomationRunGuards>
+  private readonly guards: ReturnType<typeof RunGuards.createAutomationRunGuards>
   /** Desktop automation traffic holds this lease to defer queued external probes. */
   externalProbePriority: (<T>(run: () => T) => T) | null = null
   readonly wakeGate = new AutomationWakeGate()
 
   constructor(
     store: Store,
-    opts: {
-      tickMs?: number
-      claudeUsage?: ClaudeUsageStore
-      codexUsage?: CodexUsageStore
-      allowRemoteHostScheduling?: boolean
-      terminalLauncher?: AutomationTerminalLauncher
-      chatDispatcher?: AutomationLauncher
-      terminalObserver?: AutomationRunTerminalObserver
-      onAutomationsChanged?: PublishAutomationsChanged
-      runTerminalRetention?: (service: AutomationService) => RunTerminalRetention
-    } & AutomationRunGuardProbes = {}
+    opts: AutomationServiceOptions & RunGuards.AutomationRunGuardProbes = {}
   ) {
     this.store = store
     this.tickMs = opts.tickMs ?? DEFAULT_TICK_MS
@@ -113,7 +95,7 @@ export class AutomationService {
     this.chatDispatcher = opts.chatDispatcher ?? null
     this.publish = opts.onAutomationsChanged ?? null
     this.runs = createAutomationRunWriter(store, this.publish)
-    this.guards = createAutomationRunGuards(store, this.runs, opts)
+    this.guards = RunGuards.createAutomationRunGuards(store, this.runs, opts)
     this.completionWatcher = opts.terminalObserver
       ? new AutomationRunCompletionWatcher({
           observer: opts.terminalObserver,
@@ -188,27 +170,7 @@ export class AutomationService {
     void (async () => {
       // A blocked lane must not defer the schedule advance.
       await afterCreate?.()
-      await this.runInAutomationLane(automation.id, () =>
-        requestAutomationDispatch(
-          {
-            store: this.store,
-            runs: this.runs,
-            isActive: () => !this.stopped && generation === this.dispatchGeneration,
-            launcher: () => this.availableLauncher(),
-            chatDispatcher:
-              this.allowRemoteHostScheduling || this.availableLauncher()
-                ? this.chatDispatcher
-                : null,
-            resolveTarget: (current) => this.resolveTarget(current),
-            runPrecheck: () => this.runPrecheck(automation.id, run.id),
-            markDispatchResult: (result) => this.markDispatchResult(result),
-            watchRun: (dispatched) => this.completionWatcher?.watch(dispatched)
-          },
-          automation,
-          run,
-          target
-        )
-      )
+      await this.requestDispatch(automation, run, target, generation)
     })()
       .catch((error: unknown) => this.recordFailedLaunch(run, generation, error))
       .catch((writeError: unknown) =>
@@ -233,15 +195,7 @@ export class AutomationService {
   }
 
   async recordRefusedRun(automationId: string): Promise<void> {
-    const automation = this.store.listAutomations().find((entry) => entry.id === automationId)
-    if (automation) {
-      await recordRefusedAutomationRun({
-        store: this.store,
-        runs: this.runs,
-        automation,
-        allowRemoteHostScheduling: this.allowRemoteHostScheduling
-      })
-    }
+    await this.guards.recordRefusedRun(automationId, this.allowRemoteHostScheduling)
   }
 
   async runPrecheck(automationId: string, runId: string): Promise<AutomationPrecheckResult | null> {
@@ -277,60 +231,50 @@ export class AutomationService {
     })
   }
 
+  /** A tick during a pass queues one more pass at that tick's time; later ticks replace it, so a pass spanning two or more ticks catches up only the newest one. */
   private evaluateDueRuns(): Promise<void> {
     const now = Date.now()
-    const generation = this.dispatchGeneration
     return this.duePasses('due', 'due', async () => {
-      if (this.stopped || generation !== this.dispatchGeneration) {
+      // A run started in a dark wake is cut off by the next sleep.
+      if (this.stopped || !this.wakeGate.admits(this.store)) {
         return
       }
+      const generation = this.dispatchGeneration
       if (this.availableLauncher()) {
         this.completionWatcher?.markTerminalSurfaceReady()
       }
-      if (await this.guards.defersDueRuns(this.store.listAutomations(), now)) {
-        return
+      const pass = {
+        ctx: this.triggerRunContext(this.wakeGate.takeDelayMs(now, this.tickMs)),
+        now,
+        isActive: () => !this.stopped && generation === this.dispatchGeneration,
+        captureTarget: (listed: Automation) =>
+          captureLegacyRunTarget(this.store, listed, this.allowRemoteHostScheduling),
+        alert: (automation: Automation) => this.onRunNotLaunched?.(automation)
       }
-      for (const automation of this.store.listAutomations()) {
-        if (this.stopped || generation !== this.dispatchGeneration) {
-          break
-        }
-        if (!automation.enabled || automation.nextRunAt > now) {
-          continue
-        }
-        // A malformed schedule must not prevent later due rows from running.
-        try {
-          await this.evaluateAutomation(automation, now)
-        } catch (error) {
-          if (
-            !(error instanceof AutomationDispatchCancelledError) &&
-            !this.stopped &&
-            generation === this.dispatchGeneration &&
-            this.store.listAutomations().some((current) => current.id === automation.id)
-          ) {
-            await recordUnevaluableAutomation({ runs: this.runs, automation, error })
-          }
-        }
-      }
-    }).catch((error: unknown) => {
-      console.error('[automations] scheduler pass failed', error)
-    })
+      const catchUp = this.restartCatchUp
+      this.restartCatchUp = null
+      await settleRestartCatchUp(catchUp, pass)
+      await runDueAutomations(pass)
+    }).catch((error: unknown) => console.error('[automations] scheduler pass failed', error))
   }
 
   /** Captures the dispatch generation, so a stop() while it waits cancels the launch. */
   private triggerRunContext(wakeGateDelayMs = 0): AutomationTriggerRunContext {
     const generation = this.dispatchGeneration
+    const canDispatch = (target: AutomationRunTargetResult): boolean =>
+      canDispatchTo(
+        { repo: Boolean(this.availableLauncher()), bot: Boolean(this.botDispatcher) },
+        target
+      )
     return {
       store: this.store,
       runs: this.runs,
       wakeGateDelayMs,
       inLane: (automationId, operation) => this.runInAutomationLane(automationId, operation),
-      describeRefusal: (target) => {
-        const canDispatch = canDispatchTo(
-          { repo: Boolean(this.availableLauncher()), bot: Boolean(this.botDispatcher) },
-          target
-        )
-        return describeScheduledTickRefusal(this.store, { target, canDispatch })
-      },
+      describeRefusal: (target) =>
+        describeScheduledTickRefusal(this.store, { target, canDispatch: canDispatch(target) }),
+      refuseOccurrence: (occurrence) =>
+        this.guards.refuseScheduledOccurrence(occurrence, canDispatch),
       resolveTarget: (automation) => this.resolveTarget(automation),
       dispatch: (automation, run, target) =>
         this.requestDispatch(automation, run, target, generation),
@@ -338,25 +282,6 @@ export class AutomationService {
         this.launchInLane(automation, run, target, generation, afterCreate),
       once: this.once
     }
-    if (missedBeyondGrace({ automation, scheduledFor, now, tickMs: this.tickMs })) {
-      await recordMissedRun({ runs: this.runs, automation, scheduledFor })
-      await this.runs.advanceNextRun(automation.id, now)
-      return
-    }
-
-    // Fold recurring refusals before creating rows so they do not evict real run history.
-    const target = this.resolveTarget(automation)
-    const canDispatch = Boolean(this.availableLauncher())
-    const occurrence = { automation, target, canDispatch, scheduledFor, now }
-    if (await this.guards.refuseScheduledOccurrence(occurrence)) {
-      await this.runs.advanceNextRun(automation.id, now)
-      return
-    }
-
-    const run = await this.runs.createRun(automation, scheduledFor)
-    this.launchInLane(automation, run, target, generation, () =>
-      this.runs.advanceNextRun(automation.id, now)
-    )
   }
 
   private resolveTarget(automation: Automation): AutomationRunTargetResult {
@@ -373,5 +298,36 @@ export class AutomationService {
   /** Serialize dispatch and retention per automation until launch, without holding the lane during agent work. */
   runInAutomationLane<T>(automationId: string, operation: () => Promise<T>): Promise<T> {
     return runKeyedSerializedOperation(this.automationLanes, automationId, operation)
+  }
+
+  private requestDispatch(
+    automation: Automation,
+    run: AutomationRun,
+    target: AutomationRunTargetResult,
+    generation: number
+  ): Promise<AutomationRun> {
+    return this.runInAutomationLane(automation.id, async () => {
+      const { requestAutomationDispatch } = await import('./dispatch/automation-dispatch-request')
+      return requestAutomationDispatch(
+        {
+          store: this.store,
+          runs: this.runs,
+          isActive: () => !this.stopped && generation === this.dispatchGeneration,
+          launcher: () => this.availableLauncher(),
+          botDispatcher: this.botDispatcher,
+          chatDispatcher:
+            this.allowRemoteHostScheduling || this.availableLauncher() ? this.chatDispatcher : null,
+          resolveTarget: (current) => this.resolveTarget(current),
+          ...(this.onRunRefused ? { onRunRefused: this.onRunRefused } : {}),
+          onLaunchTimedOut: () => this.onRunNotLaunched?.(automation),
+          runPrecheck: () => this.runPrecheck(automation.id, run.id),
+          markDispatchResult: (result) => this.markDispatchResult(result),
+          watchRun: (dispatched) => this.completionWatcher?.watch(dispatched)
+        },
+        automation,
+        run,
+        target
+      )
+    })
   }
 }

@@ -118,6 +118,12 @@ export const WORKSPACE_SESSION_FIELD_DISPOSITION = {
     onTransfer: 'copiedByOwnerKey',
     onWorkspaceRemoval: 'ownerKey'
   },
+  // Bespoke: a group's document location names a worktree too.
+  detachedBrowserAnnotationsByWorktree: {
+    onRepoRemoval: 'prunedByOwnerKey',
+    onTransfer: 'copiedByBespokeRule',
+    onWorkspaceRemoval: 'ownerKey'
+  },
   // Paired devices/browser profiles are source-scoped; copying rows would strand unavailable tabs.
   clientHostedBrowserPagesByWorktree: {
     onRepoRemoval: 'prunedByOwnerKey',

@@ -22,3 +22,21 @@ export function getNewestWorkspaceCleanupDiffCommentAt(
   }
   return newest
 }
+
+/** Review notes of both kinds are unsent user prose, so both count in the cleanup row's note context. */
+export function getWorkspaceCleanupNoteContext(workspace: {
+  diffComments?: WorkspaceCleanupDiffCommentTimes
+  generalNotes?: WorkspaceCleanupDiffCommentTimes
+}): { diffCommentCount: number; newestDiffCommentAt: number | null } {
+  const diffComments = workspace.diffComments ?? []
+  const generalNotes = workspace.generalNotes ?? []
+  const newestDiffComment = getNewestWorkspaceCleanupDiffCommentAt(diffComments)
+  const newestGeneralNote = getNewestWorkspaceCleanupDiffCommentAt(generalNotes)
+  return {
+    diffCommentCount: diffComments.length + generalNotes.length,
+    newestDiffCommentAt:
+      newestDiffComment === null || newestGeneralNote === null
+        ? (newestDiffComment ?? newestGeneralNote)
+        : Math.max(newestDiffComment, newestGeneralNote)
+  }
+}

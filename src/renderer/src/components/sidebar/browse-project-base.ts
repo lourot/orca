@@ -1,11 +1,11 @@
 import {
   normalizeRuntimePathForComparison,
   relativePathInsideRoot
-} from '../../../../shared/cross-platform-path'
-import { getRepoExecutionHostId } from '../../../../shared/execution-host'
+} from '../../../../shared/file-access/cross-platform-path'
+import { getRepoExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { Worktree } from '../../../../shared/worktree/types'
-import type { BrowseAddedRepo } from './add-repo-dialog-types'
-import { getProjectWorktreesForHost } from './project-added-default-checkout'
+import type { BrowseAddedRepo } from './project-admission/dialog/add-repo-dialog-types'
+import { getProjectWorktreesForHost } from './project-admission/completion/project-added-default-checkout'
 
 /** Suggest the selected checkout's branch, never a sibling checkout's branch. */
 export function suggestBrowseProjectBase(

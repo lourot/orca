@@ -1,16 +1,16 @@
 import cronstrue from 'cronstrue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SUPPORTED_UI_LOCALES } from '../../../../shared/ui-locale'
-import { formatAutomationSchedule } from '../../../../shared/automation-schedules'
-import { isRunnableAutomationCronSchedule } from '../../../../shared/automation-schedule-parsing'
+import { SUPPORTED_UI_LOCALES } from '../../../../shared/i18n/ui-locale'
+import { formatAutomationSchedule } from '../../../../shared/automations/scheduling/automation-schedules'
+import { isRunnableAutomationCronSchedule } from '../../../../shared/automations/scheduling/automation-schedule-parsing'
 import { i18n } from '@/i18n/i18n'
 import { describeCustomAutomationCron } from './automation-cron-description'
 import {
   formatUiAutomationSchedule,
   formatUiAutomationScheduleDescriptor,
   formatUiAutomationScheduleTitle
-} from './automation-schedule-label'
-import { getExternalAutomationScheduleDisplay } from './external-automation-schedule-display'
+} from './details/automation-schedule-label'
+import { getExternalAutomationScheduleDisplay } from './external/external-automation-schedule-display'
 import { makeExternalManager } from './automations-page-fixtures'
 
 afterEach(async () => {

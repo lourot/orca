@@ -4,6 +4,7 @@ import {
   type BrowserPageAnnotation
 } from '../../../../../../shared/browser/element-grab/browser-grab-types'
 import { BROWSER_ANNOTATION_VIEWPORT_BRIDGE_MAX_MARKERS } from '../../../../../../shared/browser/annotations/browser-annotation-viewport-bridge-contract'
+import type { BrowserResolvedAnnotationAnchor } from '../../../../../../shared/browser-annotation-anchor-resolution'
 import { browserAnnotationMatchesPageUrl } from './browser-annotation-page-url'
 import {
   ipcBrowserGuestToolsTransport,
@@ -15,6 +16,7 @@ export function syncGuestAnnotationViewportBridge({
   toolTargetId,
   annotations,
   currentDocument,
+  anchors,
   pendingPayload,
   selectedPayloads = [],
   surfaceActive,
@@ -23,7 +25,10 @@ export function syncGuestAnnotationViewportBridge({
 }: {
   toolTargetId: string
   annotations: BrowserPageAnnotation[]
-  currentDocument?: { markerIds: readonly string[]; url: string }
+  /** Without a URL, every marker id counts (previews capture no page URL). */
+  currentDocument?: { markerIds: readonly string[]; url?: string }
+  /** Notes re-found by selector in the current document; their geometry wins. */
+  anchors?: Record<string, BrowserResolvedAnnotationAnchor>
   pendingPayload: BrowserGrabPayload | null
   selectedPayloads?: readonly BrowserGrabPayload[]
   surfaceActive: boolean
@@ -34,10 +39,28 @@ export function syncGuestAnnotationViewportBridge({
   const eligibleIds = currentDocument ? new Set(currentDocument.markerIds) : null
   // Keep tray numbering even when earlier notes belong to retired documents.
   const annotationMarkers = annotations.flatMap((annotation, index) => {
+    const anchor = anchors?.[annotation.id]
+    if (anchor) {
+      return [
+        {
+          id: annotation.id,
+          index,
+          label: String(index + 1),
+          kind: 'annotation' as const,
+          isFixed: anchor.isFixed,
+          rectPage: anchor.rectPage,
+          rectViewport: anchor.rectViewport
+        }
+      ]
+    }
     if (
       currentDocument &&
       (!eligibleIds?.has(annotation.id) ||
-        !browserAnnotationMatchesPageUrl(annotation.payload.page.sanitizedUrl, currentDocument.url))
+        (currentDocument.url !== undefined &&
+          !browserAnnotationMatchesPageUrl(
+            annotation.payload.page.sanitizedUrl,
+            currentDocument.url
+          )))
     ) {
       return []
     }

@@ -235,22 +235,49 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
     }) satisfies Record<string, SettingsSearchEntry>
 )
 
-export const getExperimentalPaneSearchEntries = createLocalizedCatalog(
-  (): SettingsSearchEntry[] => [
-    ...Object.values(getExperimentalSearchEntry()),
-    getForkWorkspaceNameSearchEntry(),
-    getBrowserVisualZoomSearchEntry(),
-    // Index WSL toggles only on Windows desktops that expose them.
-    ...(typeof window !== 'undefined' && window.api?.runtimeEnvironments?.wslHosts
-      ? [getWslHostsExperimentalSearchEntry()]
-      : [])
-  ]
+/** Experiments new users no longer see. Their rows and search entries stay only for people who
+ *  already turned them on, so nobody loses a feature they use. */
+export type OptInOnlyExperimentKey = 'agentDashboard'
+
+export type OptInOnlyExperimentVisibility = Record<OptInOnlyExperimentKey, boolean>
+
+export function getOptInOnlyExperimentVisibility(
+  settings:
+    | Partial<
+        Pick<
+          GlobalSettings,
+          'experimentalAgentDashboardPopout' | 'experimentalAgentDashboardEverEnabled'
+        >
+      >
+    | null
+    | undefined
+): OptInOnlyExperimentVisibility {
+  return {
+    agentDashboard:
+      settings?.experimentalAgentDashboardPopout === true ||
+      settings?.experimentalAgentDashboardEverEnabled === true
+  }
+}
+
+function isOptInOnlyExperimentKey(key: string): key is OptInOnlyExperimentKey {
+  return key === 'agentDashboard'
+}
+
+const getAvailableExperimentalSearchEntries = createLocalizedCatalog(
+  (): [string, SettingsSearchEntry][] =>
+    Object.entries(getExperimentalSearchEntry()).filter(
+      ([key]) => key !== 'sharedCodexServers' || sharedCodexServersSettingAvailable()
+    )
 )
 
 export function getExperimentalPaneSearchEntries(
   optInOnlyVisibility: OptInOnlyExperimentVisibility
 ): SettingsSearchEntry[] {
-  return getAvailableExperimentalSearchEntries().flatMap(([key, entry]) =>
-    isOptInOnlyExperimentKey(key) && !optInOnlyVisibility[key] ? [] : [entry]
-  )
+  return [
+    ...getAvailableExperimentalSearchEntries().flatMap(([key, entry]) =>
+      isOptInOnlyExperimentKey(key) && !optInOnlyVisibility[key] ? [] : [entry]
+    ),
+    getForkWorkspaceNameSearchEntry(),
+    getBrowserVisualZoomSearchEntry()
+  ]
 }

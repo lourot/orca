@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
-import { CancelGenerateJql, GenerateJql } from '../../../shared/rpc-contract/jira-params'
+import { CancelGenerateJql, GenerateJql } from '../../../shared/rpc-contract/jira/jira-params'
 import type { Store } from '../../persistence/loading-store/store'
-import type { CommitMessageAgentEnvironmentResolvers } from '../../text-generation/commit-message-agent-environment'
+import type { CommitMessageAgentEnvironmentResolvers } from '../../text-generation/execution/commit-message-agent-environment'
 import {
   cancelJiraJqlRequest,
   generateJiraJqlRequest

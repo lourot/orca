@@ -44,7 +44,7 @@ import { useWorktreeStatusMutations } from '../drag/use-status-mutations'
 import { shouldFiltersHideAllRows } from './sidebar-empty-state-gate'
 import { useWorkspaceBoardStatuses } from '../../workspace-status/presentation/use-workspace-board-statuses'
 import { ProjectsCollapseAllButton } from '../controls/ProjectsCollapseAllButton'
-import { RevealAgentsButton } from '../controls/RevealAgentsButton'
+import { agentRevealPortal } from '../controls/agent-reveal-portal'
 import { useProjectsCollapseShortcut } from '../controls/use-projects-collapse-shortcut'
 import { useProjectsCollapseAllAnnouncement } from '../controls/use-projects-collapse-all-announcement'
 import {
@@ -114,16 +114,12 @@ const WorktreeList = React.memo(function WorktreeList({
     openSettingsPage,
     openSettingsTarget,
     clearPendingRevealWorktreeId,
-    clearPendingRevealSidebarRow,
-    toggleCollapsedGroup: toggleGroup,
-    setCollapsedGroups
+    clearPendingRevealSidebarRow
   } = getAppStoreState()
   const activeView = useAppStore((s) => s.activeView)
   const activeModal = useAppStore((s) => s.activeModal)
   const pendingRevealWorktree = useAppStore((s) => s.pendingRevealWorktree)
   const pendingRevealSidebarRow = useAppStore((s) => s.pendingRevealSidebarRow)
-  const clearPendingRevealWorktreeId = useAppStore((s) => s.clearPendingRevealWorktreeId)
-  const clearPendingRevealSidebarRow = useAppStore((s) => s.clearPendingRevealSidebarRow)
   const projectGroups = useAppStore((s) => s.projectGroups ?? EMPTY_PROJECT_GROUPS)
   const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
   const settings = useAppStore((s) => s.settings)
@@ -195,6 +191,9 @@ const WorktreeList = React.memo(function WorktreeList({
       setAllProjectsCollapsed(readCollapsedGroups(), projectCollapseKeys, !allCollapsed)
     )
   }, [allCollapsed, projectCollapseKeys, readCollapsedGroups, setCollapsedGroups])
+  // Full-page Tasks/Activity views have no selected worktree card.
+  const activeCardWorktreeId =
+    activeView === 'tasks' || activeView === 'activity' ? null : currentSidebarWorktreeId
   const selection = useSidebarWorktreeSelection({
     sectionRows: rowModel.sectionRows,
     pinnedDisplayPolicy,
@@ -286,10 +285,7 @@ const WorktreeList = React.memo(function WorktreeList({
     [announceProjectCollapse, toggleGroup]
   )
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
-  const agentReveal =
-    agentRevealTarget && groupBy === 'repo'
-      ? createPortal(<RevealAgentsButton visibleRows={rowModel.sectionRows} />, agentRevealTarget)
-      : null
+  const agentReveal = agentRevealPortal(agentRevealTarget, groupBy, rowModel.sectionRows)
   if (rowModel.rows.length === 0 || filtersHideAllRows) {
     return (
       <>

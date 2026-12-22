@@ -10,8 +10,11 @@ export function getLineagePlacementRows<Row>(args: {
   identityOf: (row: Row) => string
   isPinned: (row: Row) => boolean
   duplicatePinned: boolean
+  /** Natural rows nest by this display graph (project trees) when set; pinned rows keep lineage. */
+  naturalChildrenByParentIdentity?: ReadonlyMap<string, readonly Row[]>
 }): LineagePlacementRows<Row> {
   const { rows, childrenByParentIdentity, identityOf } = args
+  const naturalChildren = args.naturalChildrenByParentIdentity ?? childrenByParentIdentity
   let pinnedRoots: Row[] | undefined
   for (let i = 0; i < rows.length; i += 1) {
     const row = rows[i]
@@ -23,11 +26,7 @@ export function getLineagePlacementRows<Row>(args: {
     return {
       pinned: [],
       natural: rows,
-      displayRootByIdentity: getVisibleLineageAncestorRoots(
-        rows,
-        childrenByParentIdentity,
-        identityOf
-      )
+      displayRootByIdentity: getVisibleLineageAncestorRoots(rows, naturalChildren, identityOf)
     }
   }
   const pinnedPlacement = getVisibleLineagePlacement(
@@ -51,11 +50,7 @@ export function getLineagePlacementRows<Row>(args: {
   return {
     pinned,
     natural: naturalRows,
-    displayRootByIdentity: getVisibleLineageAncestorRoots(
-      naturalRows,
-      childrenByParentIdentity,
-      identityOf
-    )
+    displayRootByIdentity: getVisibleLineageAncestorRoots(naturalRows, naturalChildren, identityOf)
   }
 }
 

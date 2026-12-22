@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { OpenFile } from '@/store/slices/editor'
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
 
 const toastMock = vi.hoisted(() => vi.fn())
 vi.mock('sonner', () => ({ toast: toastMock }))
@@ -10,13 +10,10 @@ vi.mock('@/store', () => ({
     getState: vi.fn()
   }
 }))
-vi.mock('@/runtime/runtime-file-client', () => ({
+vi.mock('@/runtime/files/reads/runtime-file-read-client', () => ({
   readRuntimeFileContent: vi.fn()
 }))
-vi.mock('@/runtime/runtime-rpc-client', () => ({
-  settingsForRuntimeOwner: () => null
-}))
-vi.mock('@/lib/connection-context', () => ({
+vi.mock('@/lib/workspace/ownership/connection-context', () => ({
   getConnectionIdForFile: () => undefined
 }))
 
@@ -24,7 +21,7 @@ import { useAppStore } from '@/store'
 import {
   ORCA_EDITOR_REQUEST_FILE_RELOAD_EVENT,
   type EditorRequestFileReloadDetail
-} from './editor-autosave'
+} from './autosave/editor-autosave'
 import { requestEditorTabDiskReload } from './editor-tab-disk-reload'
 
 function makeFile(overrides: Partial<OpenFile> = {}): OpenFile {
@@ -55,6 +52,8 @@ describe('requestEditorTabDiskReload', () => {
       markFileDirty,
       setExternalMutation,
       editorDrafts,
+      editorBufferIdOf: {},
+      editorBufferViews: {},
       openFiles
     } as never)
   }

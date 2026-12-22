@@ -1,5 +1,5 @@
 import type { JiraIssue, JiraSiteSelection } from '../../../../shared/jira/jira-types'
-import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/non-secure-context-uuid'
+import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import type { JiraIssueListResult } from '../../../../shared/jira/jira-issue-list-limit'
 
 type LocalJiraSearchArgs = { jql: string; limit?: number; siteId?: JiraSiteSelection }

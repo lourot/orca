@@ -3,10 +3,12 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { useWorktreeContextMenuCommands } from './use-worktree-context-menu-commands'
+import { useWorktreeContextMenuCommands } from './workspace-actions/context-menu/use-worktree-context-menu-commands'
 
-vi.mock('@/lib/worktree-activation', () => ({ activateAndRevealWorktree: vi.fn() }))
-vi.mock('./sleep-worktree-flow', () => ({ runSleepWorktrees: vi.fn() }))
+vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
+  activateAndRevealWorktree: vi.fn()
+}))
+vi.mock('./workspace-actions/sleep/sleep-worktree-flow', () => ({ runSleepWorktrees: vi.fn() }))
 
 function makeWorktree(id: string, overrides: Partial<Worktree> = {}): Worktree {
   return {
@@ -41,6 +43,7 @@ function renderCommands(activeContextWorktrees: readonly Worktree[]) {
       createGroupDialogActiveRef: { current: false },
       createProjectGroup: vi.fn(),
       folderWorkspaceId: null,
+      getState: () => ({ repos: [] }),
       isMultiContext: activeContextWorktrees.length > 1,
       moveProjectToGroup: vi.fn(),
       openModal: vi.fn(),
@@ -52,9 +55,9 @@ function renderCommands(activeContextWorktrees: readonly Worktree[]) {
       sleepableWorktrees: [],
       subtreeSleepableWorktrees: [],
       updateWorktreeMeta,
-      validParentWorktreeId: null,
+      validParent: null,
       worktree: activeContextWorktrees[0],
-      workspaceStatuses: []
+      statusesForWorktree: () => []
     } as unknown as Parameters<typeof useWorktreeContextMenuCommands>[0])
   )
   return { result, updateWorktreeMeta, setMenuOpenState }

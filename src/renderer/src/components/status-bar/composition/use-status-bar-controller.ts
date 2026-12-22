@@ -30,6 +30,7 @@ import {
 import { useProviderUsageRefresh } from '../usage/UsageRefreshButton'
 import { sortUsageRosterProviders } from '../usage/usage-headline-sections'
 import { useTranslate } from '@/i18n/use-translate'
+import { useStatusBarMonthlyUsage } from './use-status-bar-monthly-usage'
 
 export function useStatusBarController(floatingTerminalOpen: boolean) {
   const t = useTranslate()
@@ -39,6 +40,8 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
   const ownerUsage = useOwnerUsageRateLimits(localRateLimits)
   const { rateLimits, remoteOwner, refreshRemote } = ownerUsage
   const remoteOwned = remoteOwner !== null
+  const monthlyUsage = useStatusBarMonthlyUsage(remoteOwned, rateLimits)
+  const { openCodeMonthlyCost, refresh: refreshMonthlyUsage } = monthlyUsage
   const settings = useAppStore((s) => s.settings)
   const refreshRateLimits = useAppStore((s) => s.refreshRateLimits)
   const refreshProviderUsage = useAppStore((s) => s.refreshProviderUsage)
@@ -109,7 +112,7 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     detectedAgentIds
   })
   const visibleClaude = getVisibleUsageProvider('claude', rateLimits.claude, usageSettings)
-  const visibleCodex = getVisibleUsageProvider('codex', rateLimits.codex, usageSettings)
+  const visibleCodex = getVisibleUsageProvider('codex', monthlyUsage.codex, usageSettings)
   const visibleGemini = getVisibleUsageProvider('gemini', rateLimits.gemini, usageSettings)
   const visibleKimi = getVisibleUsageProvider('kimi', rateLimits.kimi, usageSettings)
   const visibleAntigravity = getVisibleUsageProvider(
@@ -188,11 +191,12 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
       showDeepSeek ? visibleDeepSeek : null
     ].filter((p): p is ProviderRateLimits => p !== null)
   )
-  const hasVisibleUsageMeters = rosterProviders.length > 0
+  const hasVisibleUsageMeters = rosterProviders.length > 0 || openCodeMonthlyCost !== null
   const anyVisible = hasVisibleUsageMeters || showResourceUsage
-  const isEmptyUsageState = isUsageEmptyState(rateLimits, usageSettings)
+  const isEmptyUsageState =
+    openCodeMonthlyCost === null && isUsageEmptyState(rateLimits, usageSettings)
   const showEmptyUsageCta = isEmptyUsageState && !usageEmptyStateDismissed
-  const anyFetching = isAnyUsageProviderFetching(rateLimits)
+  const anyFetching = isAnyUsageProviderFetching(rateLimits) || monthlyUsage.openCodeScanning
 
   const floatingTerminalActionLabel = floatingTerminalOpen
     ? t('auto.components.status.bar.floatingWorkspace.minimize', 'Minimize Floating Workspace')
@@ -216,6 +220,7 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
       () =>
         Promise.all([
           (refreshRemote ?? refreshRateLimits)(displayedAccounts),
+          refreshMonthlyUsage(),
           refreshDetectedAgents(undefined, { wakeWslDistro: true, userInitiated: true })
         ]),
       () => {
@@ -280,6 +285,7 @@ export function useStatusBarController(floatingTerminalOpen: boolean) {
     isRefreshing,
     menuOpen,
     menuPoint,
+    openCodeMonthlyCost,
     ownerUsage,
     petEnabled,
     recordFeatureInteraction,

@@ -4,11 +4,11 @@ import { translate } from '@/i18n/i18n'
 import {
   activateBrowserPagePaletteResult,
   type BrowserPagePaletteActivationTarget
-} from '@/lib/browser-page-palette-activation'
-import { activateAndRevealWorkspace } from '@/lib/worktree-activation'
-import { openFileInBrowserTab } from '@/lib/file-preview'
-import { requestBrowserFocus } from '../browser-pane/host-guest/browser-focus'
-import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/browser-address-bar-suggestions'
+} from '@/lib/browser/palette/browser-page-palette-activation'
+import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
+import { openFileInBrowserTab } from '@/lib/browser/documents/file-preview'
+import { requestBrowserFocus } from '../browser-pane/host-guest/input/browser-focus'
+import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/address-bar/browser-address-bar-suggestions'
 import { buildPaletteWorkspaces } from '@/lib/palette-workspaces'
 import {
   findLocalWorkspaceForFilePath,

@@ -18,7 +18,6 @@ import { browserSessionRegistry } from '../../browser/sessions/profiles/browser-
 import { prepareLocalWorktreeRootsForRepos } from '../../workspaces/creation/worktree-root-preparation'
 import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/creation/worktree-base-directory-watcher'
 import { haveSameDisabledTuiAgents } from '../../../shared/agent-launch/catalog/tui-agent-selection'
-import { normalizeComputerAwakeMode } from '../../../shared/app-lifecycle/computer-awake-mode'
 import { hermesLaunchNeedsPlugin } from '../../hermes/hermes-arguments-profile'
 
 const SETTINGS_CHANGED_WHITELIST_SET = new Set<string>(SETTINGS_CHANGED_WHITELIST)
@@ -27,6 +26,7 @@ const SETTINGS_CHANGED_WHITELIST_SET = new Set<string>(SETTINGS_CHANGED_WHITELIS
 const APPEARANCE_MENU_KEYS: readonly (keyof GlobalSettings)[] = [
   'showTasksButton',
   'showAutomationsButton',
+  'showMessagesButton',
   'showMobileButton',
   'showTitlebarAppName'
 ]
@@ -38,7 +38,8 @@ export async function applySettingsUpdateSideEffects(args: {
   before: GlobalSettings
   result: GlobalSettings
 }): Promise<void> {
-  const { store, agentAwakeService, sanitizedArgs, before, result } = args
+  // Awake mode is applied from the committed change in registerAgentAwakeIpc, not from this possibly stale result.
+  const { store, sanitizedArgs, before, result } = args
 
   if (
     'experimentalAgentDashboardPopout' in sanitizedArgs &&
@@ -65,11 +66,6 @@ export async function applySettingsUpdateSideEffects(args: {
     if (browserSessionsResult.status === 'rejected') {
       console.warn('[settings] failed to apply network proxy settings to browser sessions')
     }
-  }
-  if ('computerAwakeMode' in sanitizedArgs || 'keepComputerAwakeWhileAgentsRun' in sanitizedArgs) {
-    agentAwakeService?.setMode(
-      normalizeComputerAwakeMode(result.computerAwakeMode, result.keepComputerAwakeWhileAgentsRun)
-    )
   }
   const { getClaudeAgentViewService } = await import('../../claude/agent-view/agent-view-service')
   await getClaudeAgentViewService().reconcile(result)

@@ -3,7 +3,9 @@ title: Usage & rate-limit tracking
 description: Track live AI rate limits, reset timers, and credit balances across Claude, Codex, Gemini, Antigravity, Cursor, OpenCode, DeepSeek, and more in Orca.
 ---
 
-Orca fetches usage for Claude Code, Codex, Gemini, OpenCode Go, Kimi Code, MiniMax, Grok, Antigravity, Cursor, and GLM Coding Plan and surfaces it in the status bar, so you know how close you are to a rate limit before an agent stalls. Codex can also report the active account's monthly credit usage.
+Orca tracks usage for Claude Code, Codex, Muse Code, Gemini, Antigravity, OpenCode / OpenCode Go, Kimi Code, MiniMax, Grok, Cursor, DeepSeek, GitHub Copilot CLI, ZCode, and GLM Coding Plans and surfaces it in the status bar, so you know how close you are to a rate limit before an agent stalls. Codex can also report the active account's monthly credit usage.
+
+Antigravity usage is read via `agy -p /usage` (requires `agy` 1.1.11 or newer) and appears by default whenever `agy` is installed. To stop background usage checks, hide Antigravity from the status bar menu (**Settings → Appearance → Status bar**) or disable the agent. The choice applies to the host running Antigravity.
 
 ## What's shown
 
@@ -70,7 +72,7 @@ On the companion app, open the host **Accounts** screen for the same switcher/us
 
 ## Estimated cost (Stats)
 
-The Stats breakdown may show **estimated cost** for known model families (including Claude 5-class and Codex GPT-5.6 rows). Rows marked **• inferred pricing** use Orca’s local price table, not a live bill from the provider. Prefer the provider console for authoritative spend.
+The Stats breakdown may show **estimated cost** for known model families, including Claude Opus 5.5, Fable 5.1, and Codex GPT-5.6 and GPT-6 Astra, Sol, and Luna. Orca uses a local price table, not a live bill from the provider. **• inferred pricing** marks an estimate where Orca inferred the model. A Codex cost marked **• excludes unpriced models** leaves those models out of the estimate; the Overview also flags a partial total. Prefer the provider console for authoritative spend.
 
 OpenCode's monthly estimate comes from local `ccusage` data and uses a configurable USD comparison amount. In **Detailed** mode, the footer and Usage popover show a monthly progress bar; **Compact** mode keeps the amounts without a bar. Bars and percentage labels follow **% used** or **% remaining** in Appearance settings. A narrow footer hides its bar to preserve space. Zero usage is shown as zero; unavailable percentages have no bar. This estimate does not change a provider's billing limit.
 

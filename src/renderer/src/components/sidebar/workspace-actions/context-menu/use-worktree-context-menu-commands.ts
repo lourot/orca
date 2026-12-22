@@ -1,18 +1,11 @@
-import { authorityKey } from '../../../../../../shared/host-authority'
+import { useCallback } from 'react'
 import {
-  parseExecutionHostId,
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
-} from '../../../../../../shared/execution-host'
-import { parseWorkspaceKey } from '../../../../../../shared/workspace-scope'
-import { resolveRecordOwner } from '@/lib/workspace/ownership/workspace-copy-owner'
-import { selectDiffCommentView } from '@/store/slices/diff-comments/diff-comment-owner'
-import { useCallback } from 'react'
-import type { useAppStore } from '@/store'
-import type { Repo } from '../../../../../../shared/repo-types'
-import { getRepoWorkspaceCreationTargetHint } from '@/lib/project-host-workspace-target'
-import { resolveReviewRepository } from '@/lib/review-owner'
-import type { WorkspaceStatusDefinition, Worktree } from '../../../../../../shared/worktree/types'
+} from '../../../../../../shared/execution-host/execution-host'
+import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
+import { resolveReviewRepository } from '@/lib/source-control/review/review-owner'
+import { useWorktreeForkMenuCommands } from './use-worktree-fork-menu-commands'
 import {
   createWorktreeContextMenuDeleteIntent,
   deferWorktreeContextMenuDeleteIntent
@@ -182,47 +175,7 @@ export function useWorktreeContextMenuCommands(args: {
     },
     [args]
   )
-  const handleAssignColorTag = useCallback(
-    (colorTag: string | null) => {
-      args.setMenuOpenState(false)
-      void Promise.all(
-        args.activeContextWorktrees.map((worktree) =>
-          args.updateWorktreeMeta(
-            worktree.id,
-            { colorTag },
-            { executionHostId: worktree.hostId ?? 'local' }
-          )
-        )
-      )
-    },
-    [args]
-  )
-  const handleAddGeneralNote = useCallback(() => {
-    const row = args.worktree
-    if (parseWorkspaceKey(row.id)?.type === 'folder') {
-      const host = parseExecutionHostId(row.hostId)
-      const runtimeEnvironmentId =
-        row.runtimeOwnerEnvironmentId ?? (host?.kind === 'runtime' ? host.environmentId : null)
-      const owner = selectDiffCommentView(args.getState(), row.id, { runtimeEnvironmentId }).owner
-      if (owner?.kind !== 'folder') {
-        return
-      }
-      args.openModal('general-notes', {
-        worktreeId: row.id,
-        noteFolderHost: owner.executionHostId,
-        noteFolderRuntime: owner.runtimeEnvironmentId
-      })
-      return
-    }
-    const copy = resolveRecordOwner(args.getState(), row)
-    if (copy.kind !== 'resolved') {
-      return
-    }
-    args.openModal('general-notes', {
-      worktreeId: row.id,
-      noteOwnerAuthority: authorityKey(copy.owner)
-    })
-  }, [args])
+  const forkCommands = useWorktreeForkMenuCommands(args)
   const handleRename = useCallback(() => {
     args.openModal('edit-meta', {
       worktreeId: args.worktree.id,
@@ -302,7 +255,7 @@ export function useWorktreeContextMenuCommands(args: {
     }
   }, [args.validParent])
   return {
-    handleAssignColorTag,
+    ...forkCommands,
     canCreateChildWorktree: canCreateChildWorktree({
       ...args,
       repo: resolveChildWorktreeRepository(args.getState().repos, args.worktree)
@@ -319,7 +272,6 @@ export function useWorktreeContextMenuCommands(args: {
     handleNewChildWorktree,
     handleOpenParent,
     handleRemoveProjectFromGroup,
-    handleAddGeneralNote,
     handleRename,
     handleSleepSubtree,
     handleSleepSubtreeWithVm,

@@ -1,31 +1,58 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { buildGuestOverlayScript } from './grab-guest-script'
+// @vitest-environment happy-dom
+import { EventEmitter } from 'node:events'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createBrowserGuestPickerAuthority } from '../../preload/browser/element-grab/browser-guest-picker-authority'
+import { executeGrabScript, requestGrabExecution } from './element-grab/grab-guest-execution'
+import { GRAB_GUEST_ARM_SCRIPT } from './element-grab/grab-guest-script'
+import { attachGrabExecutionTransport } from './element-grab/testing/grab-execution-transport-fixture'
 
-const guestAborts: (() => Promise<void>)[] = []
-
-afterEach(async () => {
-  await Promise.all(guestAborts.splice(0).map((abort) => abort()))
+afterEach(() => {
+  document.body.replaceChildren()
+  for (const host of document.querySelectorAll('#__orca-grab-host')) {
+    host.remove()
+  }
 })
 
 describe('grab guest click', () => {
   it('picks the element under the pointer when no animation frame ran since arming', async () => {
-    const { Window } = await import('happy-dom')
-    const window = new Window()
-    guestAborts.push(() => window.happyDOM.abort())
-    const document = window.document
     document.body.innerHTML = '<p id="para">Hello</p><button id="target">Save</button>'
-    window.eval(buildGuestOverlayScript('arm'))
-    const grab: { host: { dispatchEvent: (event: unknown) => void } } =
-      Object.getOwnPropertyDescriptor(window, '__orcaGrab')?.value
     const target = document.getElementById('target')
     document.elementFromPoint = () => target
-    const selection: Promise<{ target: { tagName: string } }> = window.eval(
-      buildGuestOverlayScript('awaitClick')
-    )
+    HTMLElement.prototype.showPopover ??= () => {}
+    HTMLElement.prototype.hidePopover ??= () => {}
+    const authority = createBrowserGuestPickerAuthority(() => true)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture implements the execution transport surface.
+    const guest = attachGrabExecutionTransport(
+      Object.assign(new EventEmitter(), {
+        isDestroyed: () => false,
+        executeJavaScript: async (code: string) =>
+          new Function(code.trim().startsWith('(') ? `return ${code}` : code)()
+      }),
+      authority
+    ) as unknown as Electron.WebContents
+    await expect(
+      executeGrabScript(guest, GRAB_GUEST_ARM_SCRIPT, { overlayControl: true })
+    ).resolves.toBe(true)
 
+    const selection = requestGrabExecution(guest, '', {
+      selection: true,
+      capturePick: 'held',
+      overlayAction: { action: 'awaitClick' }
+    })
+    await vi.waitFor(() => {
+      expect(
+        document.querySelector('#__orca-grab-host')?.getAttribute('data-orca-grab-awaiting')
+      ).toBe('1')
+    })
     // A throttled guest never runs the hover frame, so the click alone must identify the element.
-    grab.host.dispatchEvent(new window.MouseEvent('click', { clientX: 5, clientY: 5 }))
+    const click = new MouseEvent('click', { clientX: 5, clientY: 5, detail: 1 })
+    Object.defineProperty(click, 'isTrusted', { configurable: true, value: true })
+    window.dispatchEvent(click)
 
-    await expect(selection).resolves.toMatchObject({ target: { tagName: 'button' } })
+    await expect(selection).resolves.toMatchObject({
+      ok: true,
+      value: { target: { tagName: 'button' } }
+    })
+    await expect(executeGrabScript(guest, '', { clean: true })).resolves.toBe(true)
   })
 })

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import type { GrabIntent } from '../describe-page/browser-page-types'
+import type { GrabIntent } from '../../../../../shared/browser/element-grab/browser-grab-types'
 
 const grabIdleTimeoutMessage = (intent: GrabIntent): string =>
   intent === 'annotate'

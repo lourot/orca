@@ -1,11 +1,11 @@
 import React from 'react'
 import { Globe } from 'lucide-react'
 import { useAppStore } from '@/store'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { translate } from '@/i18n/i18n'
-import type { GlobalSettings } from '../../../../shared/global-settings-types'
-import { HideSidebarMenu } from './sidebar-nav-controls'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import { HideSidebarMenu } from './chrome/sidebar-nav-controls'
 
 export function shouldShowBrowserTabsButton(
   settings: Partial<Pick<GlobalSettings, 'showBrowserTabsButton'>> | null | undefined

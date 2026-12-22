@@ -19,7 +19,9 @@ export function useAddRepoHostScopedReset({
   resetCreateState,
   resetRemoteState,
   resetNestedImportFlow,
-  resetNestedRepoReviewState
+  resetNestedRepoReviewState,
+  clearBaseReview,
+  resetBaseReview
 }: {
   isOpen: boolean
   hostSelection: { selectedHostId: ExecutionHostId | null; requestedHostId: ExecutionHostId }
@@ -34,6 +36,10 @@ export function useAddRepoHostScopedReset({
   resetRemoteState: Reset
   resetNestedImportFlow: Reset
   resetNestedRepoReviewState: Reset
+  /** Drops a pending Browse base review when the host changes. */
+  clearBaseReview?: Reset
+  /** Ends the Browse base review flow when the dialog resets. */
+  resetBaseReview?: Reset
 }): Reset {
   const resetHostScopedState = useCallback(
     (change?: HostScopedReset) => {
@@ -48,8 +54,10 @@ export function useAddRepoHostScopedReset({
       resetCreateDefaultState()
       resetCreateState()
       resetRemoteState()
+      clearBaseReview?.()
     },
     [
+      clearBaseReview,
       resetCloneFlow,
       resetCreateDefaultState,
       resetCreateState,
@@ -66,9 +74,16 @@ export function useAddRepoHostScopedReset({
     void window.api.repos.cloneAbort()
     setStep('add')
     resetHostScopedState()
+    resetBaseReview?.()
     resetNestedImportFlow()
     resetNestedRepoReviewState()
-  }, [resetHostScopedState, resetNestedImportFlow, resetNestedRepoReviewState, setStep])
+  }, [
+    resetHostScopedState,
+    resetBaseReview,
+    resetNestedImportFlow,
+    resetNestedRepoReviewState,
+    setStep
+  ])
 
   useAddRepoHostChangeReset({
     isOpen,

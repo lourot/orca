@@ -98,6 +98,7 @@ type DefaultedWorktreeCardProp =
   | 'affiliateListMode'
   | 'statusPrDisplay'
   | 'showWorkspaceStatusDot'
+  | 'compactLine'
 
 export type ResolvedWorktreeCardProps = Omit<WorktreeCardProps, DefaultedWorktreeCardProp> & {
   isActiveSurface: boolean
@@ -115,6 +116,7 @@ export type ResolvedWorktreeCardProps = Omit<WorktreeCardProps, DefaultedWorktre
   affiliateListMode: boolean
   statusPrDisplay: WorktreeCardPrDisplay | null
   showWorkspaceStatusDot: boolean
+  compactLine: boolean
 }
 
 export const EMPTY_WORKSPACE_PORTS = []

@@ -101,17 +101,14 @@ import {
   ListAccountsParams,
   RemoveAccountParams,
   RemoveDataAccountParams,
-  RenameSavedAccountParams,
+  RenameAccountParams,
   SelectAccountParams,
   SelectClaudeAccountParams,
   SelectCodexAccountForTargetParams,
-  SelectDataAccountParams
-} from './accounts-params'
-import { AgentActivityClearParams, AgentActivitySetReadParams } from './agent-activity-params'
-import { PrepareCodexForWslPaneParams } from './agent-hooks-params'
-import { AgentLaunch, AgentLaunchReplay } from './agent-launch-params'
-import { AgentLaunchSettingsMutation } from './agent-launch-settings-params'
-import { AgentMessageLogRecord } from './agent-message-log-params'
+  SelectDataAccountParams,
+  UseClaudeResetGrantParams
+} from './accounts/accounts-params'
+import { PrepareCodexForWslPaneParams } from './accounts/agent-hooks-params'
 import {
   AntigravityAccountMutationParams,
   AntigravityAccountRenameParams,
@@ -148,6 +145,7 @@ import {
 import { AgentCredentialBindingRequestParams } from './agent-credential-params'
 import { AgentLaunch, AgentLaunchReplay } from './agent-launch/agent-launch-params'
 import { AgentLaunchSettingsMutation } from './agent-launch/agent-launch-settings-params'
+import { AgentMessageLogRecord } from './agent-message-log-params'
 import {
   AiVaultDeleteSessionParams,
   AiVaultListSessionsParams,
@@ -169,13 +167,165 @@ import {
   AutomationRunCancel,
   AutomationRuns,
   AutomationUpdate
-} from './automation-params'
+} from './automations/automation-params'
 import { BacklogRequest } from './backlog-params'
-import { CertificateProceed } from './browser-core-params'
-import { ExtensionList, ExtensionReload } from './browser-extension-params'
-import { MouseClick } from './browser-extras-params'
-import { BrowserIdentitySet, ProfileCreate } from './browser-identity-params'
-import { Screenshot, Snapshot } from './browser-observation-params'
+import {
+  BotAvatarRead,
+  BotAvatarUpload,
+  BotSlackIconUpload,
+  BotSlackIconWanted
+} from './bot-avatar-params'
+import {
+  BotOfferKey,
+  BotRemoteOfferReceipt,
+  BotRemoteOfferReservation,
+  BotRemoteOfferReserve,
+  BotRemoteOfferSubmit
+} from './bot-remote-offer-params'
+import {
+  ComposioApp,
+  ComposioApps,
+  ComposioBot,
+  ComposioConnect,
+  ComposioDisconnect,
+  ComposioEventsByHand,
+  ComposioEventsCard,
+  ComposioEventsSetUp,
+  ComposioEventsStatus,
+  ComposioKeyDeclined,
+  ComposioRemoveKey,
+  ComposioSetKey,
+  ComposioSetupCard,
+  ComposioStartSetup
+} from './bots-composio-params'
+import {
+  BotGitHubDefaultBot,
+  BotGitHubUnlink,
+  BotGitHubUsers,
+  BotLinearDefaultBot,
+  BotLinearMembers,
+  BotLinearWorkspace,
+  BotLinkedAccount,
+  BotSlackBot,
+  BotSlackGrant,
+  BotSlackMembers,
+  BotSlackPostAs,
+  BotSlackSetUp,
+  BotSlackSetUpForAccount,
+  BotSlackTeam,
+  ConnectorConnectCancel,
+  ConnectorConnectRedeemParams,
+  ConnectorConnectStart,
+  ConnectorConnectWait
+} from './bots-connector-setup-params'
+import { BotImportDoneCard, BotImportPlanCard, BotImportSources } from './bots-import-params'
+import {
+  BotItemsAdd,
+  BotItemsCancel,
+  BotItemsComment,
+  BotItemsDone,
+  BotItemsLink,
+  BotItemsList,
+  BotItemsOwnerComment,
+  BotItemsOwnerList,
+  BotItemsOwnerMark,
+  BotItemsOwnerOpened,
+  BotItemsOwnerReassign,
+  BotItemsOwnerShow,
+  BotItemsOwnerSnooze,
+  BotItemsOwnerStatus,
+  BotItemsReassign,
+  BotItemsSet,
+  BotItemsShow
+} from './bots-items-params'
+import {
+  BotAccessDecide,
+  BotAccessRedeem,
+  BotAgentChoices,
+  BotCreate,
+  BotCreateOfferRequest,
+  BotDelete,
+  BotSkillProjectsScan,
+  BotUpdate,
+  WorktreeReleaseBotHome
+} from './bots-lifecycle-params'
+import {
+  BotConnectorOffer,
+  BotConnectors,
+  BotLookAroundSet,
+  BotLookNow,
+  BotRequestOutcomeParams,
+  BotSuggest,
+  BotSuggestionAct,
+  BotTidyUpAct,
+  BotTidyUpUndo,
+  BotUpNextSeen
+} from './bots-look-around-params'
+import {
+  BotActivityRead,
+  BotChat,
+  BotChatOpen,
+  BotChatReset,
+  BotChatSearch,
+  BotChatTreeRead,
+  BotChats,
+  BotChatsOwn,
+  BotChatsSeen,
+  BotMemoryEdit,
+  BotMemoryForget,
+  BotMemoryUndo,
+  BotRoster,
+  BotRunSendAgainParams,
+  BotSessionStart,
+  BotTakeOverParams
+} from './bots-params'
+import {
+  BotSharePartView,
+  BotSharePrepare,
+  BotSharePublish,
+  BotShareReviewParams,
+  BotShareStatusParams,
+  BotShareStop
+} from './bots-share-params'
+import { BotTeamSharesAdd, BotTeamSharesRemove } from './bots-team-shares-params'
+import {
+  BotToolAdd,
+  BotToolFinishSignIn,
+  BotToolProblems,
+  BotToolSignInFinish,
+  BotToolSignInFlow,
+  BotToolSignInStart,
+  BotToolSignInWait,
+  BotToolTarget,
+  BotToolUpdate,
+  BotToolsList,
+  BotToolsSetHostMcpServers
+} from './bots-tools-params'
+import { BotWorkForget, BotWorkList } from './bots-work-params'
+import { TextSelection } from './browser-text-selection'
+import {
+  AudioMuted,
+  CertificateProceed,
+  FindInPage,
+  PageMenuImage,
+  PageMenuWord,
+  PageZoom,
+  ReadImage,
+  Reload,
+  SiteColorScheme
+} from './browser/browser-core-params'
+import { ExtensionList, ExtensionReload } from './browser/browser-extension-params'
+import { DropFiles, MouseClick } from './browser/browser-extras-params'
+import {
+  GrabAwait,
+  GrabCancel,
+  GrabCaptureSelection,
+  GrabNavigate,
+  GrabPickedPresent,
+  GrabSetMode,
+  GrabViewportBridge
+} from './browser/browser-grab-params'
+import { BrowserIdentitySet, ProfileCreate } from './browser/browser-identity-params'
 import {
   Check,
   Drag,
@@ -208,11 +358,46 @@ import {
   Type,
   Upload,
   Wait
-} from './browser-params'
-import { ScreencastAck, ScreencastUnsubscribe } from './browser-screencast-params'
-import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser-tab-create-params'
-import { TextSelection } from './browser-text-selection'
-import { ClientEventsSubscribeParams, ClientEventsUnsubscribeParams } from './client-events-params'
+} from './browser/browser-interaction-params'
+import { Screenshot, Snapshot } from './browser/browser-observation-params'
+import {
+  ClipboardWrite,
+  CookieDelete,
+  CookieGet,
+  CookieSet,
+  DialogAccept,
+  Geolocation,
+  InterceptEnable,
+  MouseButton,
+  MouseWheel,
+  MouseXY,
+  SetCredentials,
+  SetDevice,
+  SetHeaders,
+  SetMedia,
+  SetOffline,
+  StorageKey,
+  StorageKeyValue,
+  Viewport
+} from './browser/browser-params'
+import {
+  DownloadCopyStream,
+  FileChooserAnswer,
+  PagePromptAnswer,
+  ReadPrintPdf,
+  ReleaseDownloadCopy,
+  ReleasePrintPdf,
+  Screencast,
+  ScreencastAck,
+  ScreencastReclaimForDesktop,
+  ScreencastUnsubscribe
+} from './browser/browser-screencast-params'
+import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser/browser-tab-create-params'
+import {
+  ClaimLegacyJournalRetirementParams,
+  ClientEventsSubscribeParams,
+  ClientEventsUnsubscribeParams
+} from './client-ui/client-events-params'
 import {
   NativeChatSessionOptionsMutation,
   PRBotAuthorOverrideUpdate,
@@ -321,49 +506,10 @@ import {
   TerminalArtifactFile,
   TerminalArtifactFileChunk,
   TerminalArtifactFileWrite
-} from './files-terminal-artifact-params'
-import {
-  FolderWorkspaceCreate,
-  FolderWorkspaceDelete,
-  FolderWorkspacePathStatus,
-  FolderWorkspaceSetColorTag,
-  FolderWorkspaceUpdate
-} from './folder-workspace-params'
-import {
-  GitBranchCompare,
-  GitBranchDiff,
-  GitBulkPaths,
-  GitBulkStage,
-  GitCheckIgnored,
-  GitCheckout,
-  GitCommit,
-  GitCommitAction,
-  GitCommitCompare,
-  GitCommitDiff,
-  GitCreateBranch,
-  GitDiff,
-  GitDiscoverCommitMessageModels,
-  GitFilePath,
-  GitForkSync,
-  GitGenerateCommitMessage,
-  GitGeneratePullRequestFields,
-  GitHistory,
-  GitPush,
-  GitRebaseFromBase,
-  GitRefs,
-  GitRemoteCommitUrl,
-  GitRemoteFileUrl,
-  GitResolveConflict,
-  GitSequencer,
-  GitStatusParams,
-  GitSubmoduleStatus,
-  GitSwitchBranch,
-  GitTargetedRemote,
-  WorktreeSelector as WorktreeSelectorOfGitParams
-} from './git-params'
-import { BindableAccounts, ValidateAccountBinding } from './github-account-binding-params'
-import { UploadGitHubAttachment } from './github-attachment-params'
-import { CreateIssue, Issue, IssueComment, UpdateIssue } from './github-issue-params'
+} from './filesystem/files-terminal-artifact-params'
+import { BindableAccounts, ValidateAccountBinding } from './github/github-account-binding-params'
+import { UploadGitHubAttachment } from './github/github-attachment-params'
+import { CreateIssue, Issue, IssueComment, UpdateIssue } from './github/github-issue-params'
 import {
   ClearProjectItemField,
   GithubProjectListAccessibleParams,
@@ -925,15 +1071,8 @@ import {
   QueuedMessageEditHoldParams,
   QueuedMessageMoveParams,
   QueuedMessageUpdateParams
-} from './structured-agent-session-queued-edit-params'
-import { RenameParams } from './structured-agent-session-rename-params'
-import { SendRecordedParams } from './structured-agent-session-send-recorded-params'
-import { SubscribeParams } from './structured-agent-session-subscribe-params'
-import { TerminalInferCodexQuestionSkip } from './terminal-codex-question-params'
-import { TerminalDaemonRestartSeveredParams } from './terminal-daemon-params'
-import { TerminalLimitUpdateParams } from './terminal-limit-params'
-import { TerminalAdoptOrphans } from './terminal-orphan-params'
-import { TerminalQuickCommandsUpdate } from './terminal-quick-command-params'
+} from './structured-agent-session/structured-agent-session-queued-edit-params'
+import { RenameParams } from './structured-agent-session/structured-agent-session-rename-params'
 import {
   EarlierOperationsParams,
   SendRecordedParams
@@ -1024,6 +1163,7 @@ import {
   FolderWorkspaceDelete,
   FolderWorkspacePathStatus,
   FolderWorkspaceSelector,
+  FolderWorkspaceSetColorTag,
   FolderWorkspaceUpdate
 } from './workspaces/folder-workspace-params'
 import {
@@ -1128,7 +1268,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'accounts.removeClaude': RemoveAccountParams,
   'accounts.removeCodex': RemoveAccountParams,
   'accounts.removeData': RemoveDataAccountParams,
-  'accounts.renameSaved': RenameSavedAccountParams,
+  'accounts.renameClaude': RenameAccountParams,
+  'accounts.renameCodex': RenameAccountParams,
   'accounts.selectClaude': SelectClaudeAccountParams,
   'accounts.selectCodex': SelectAccountParams,
   'accounts.selectCodexForTarget': SelectCodexAccountForTargetParams,
@@ -1258,6 +1399,172 @@ export const RPC_PARAMS_BY_METHOD = {
   'automation.show': AutomationId,
   'automation.update': AutomationUpdate,
   'backlog.execute': BacklogRequest,
+  'bitbucket.connect': BitbucketConnectParams,
+  'bitbucket.disconnect': null,
+  'bitbucket.status': null,
+  'botShare.provisionPhone': BotShareProvisionPhoneParams,
+  'botShare.revokePhone': BotShareRevokePhoneParams,
+  'bots.access.decide': BotAccessDecide,
+  'bots.access.list': null,
+  'bots.access.redeem': BotAccessRedeem,
+  'bots.activity': BotActivityRead,
+  'bots.agentChoices': BotAgentChoices,
+  'bots.avatar.read': BotAvatarRead,
+  'bots.avatar.slackIcon.upload': BotSlackIconUpload,
+  'bots.avatar.slackIcon.wanted': BotSlackIconWanted,
+  'bots.avatar.upload': BotAvatarUpload,
+  'bots.chat.open': BotChat,
+  'bots.chat.reset': BotChatReset,
+  'bots.chatTree': BotChatTreeRead,
+  'bots.chats': BotChats,
+  'bots.chats.open': BotChatOpen,
+  'bots.chats.own': BotChatsOwn,
+  'bots.chats.search': BotChatSearch,
+  'bots.chats.seen': BotChatsSeen,
+  'bots.chats.unseen': null,
+  'bots.composio.add': ComposioBot,
+  'bots.composio.app': ComposioApp,
+  'bots.composio.apps': ComposioApps,
+  'bots.composio.cancelConnect': ComposioApp,
+  'bots.composio.checkLimit': null,
+  'bots.composio.connect': ComposioConnect,
+  'bots.composio.connections': ComposioBot,
+  'bots.composio.declineKey': ComposioKeyDeclined,
+  'bots.composio.disconnect': ComposioDisconnect,
+  'bots.composio.events': ComposioEventsCard,
+  'bots.composio.eventsByHand': ComposioEventsByHand,
+  'bots.composio.eventsStatus': ComposioEventsStatus,
+  'bots.composio.key': null,
+  'bots.composio.remove': ComposioBot,
+  'bots.composio.removeKey': ComposioRemoveKey,
+  'bots.composio.setKey': ComposioSetKey,
+  'bots.composio.setUpEvents': ComposioEventsSetUp,
+  'bots.composio.setup': ComposioSetupCard,
+  'bots.composio.startSetup': ComposioStartSetup,
+  'bots.composio.status': ComposioBot,
+  'bots.connect.cancel': ConnectorConnectCancel,
+  'bots.connect.redeem': ConnectorConnectRedeemParams,
+  'bots.connect.start': ConnectorConnectStart,
+  'bots.connect.wait': ConnectorConnectWait,
+  'bots.connector.offer': BotConnectorOffer,
+  'bots.connectors': BotConnectors,
+  'bots.create': BotCreate,
+  'bots.createOffer': BotCreateOfferRequest,
+  'bots.delete': BotDelete,
+  'bots.github.setDefaultBot': BotGitHubDefaultBot,
+  'bots.github.state': null,
+  'bots.github.unlink': BotGitHubUnlink,
+  'bots.github.users': BotGitHubUsers,
+  'bots.googleSetup.answer': GoogleSetupAnswer,
+  'bots.googleSetup.importHostKey': GoogleSetupImportHostKey,
+  'bots.googleSetup.read': GoogleSetupRead,
+  'bots.googleSetup.start': GoogleSetupStart,
+  'bots.googleSetup.write': GoogleSetupWrite,
+  'bots.groups.create': BotGroupCreate,
+  'bots.groups.delete': BotGroupDelete,
+  'bots.groups.list': null,
+  'bots.groups.newThread': BotGroupNewThread,
+  'bots.groups.read': BotGroupRead,
+  'bots.groups.renameThread': BotGroupRenameThread,
+  'bots.groups.reorder': BotGroupReorder,
+  'bots.groups.send': BotGroupSend,
+  'bots.groups.stop': BotGroupStop,
+  'bots.groups.update': BotGroupUpdate,
+  'bots.import.done': BotImportDoneCard,
+  'bots.import.plan': BotImportPlanCard,
+  'bots.import.sources': BotImportSources,
+  'bots.items.add': BotItemsAdd,
+  'bots.items.cancel': BotItemsCancel,
+  'bots.items.comment': BotItemsComment,
+  'bots.items.done': BotItemsDone,
+  'bots.items.link': BotItemsLink,
+  'bots.items.list': BotItemsList,
+  'bots.items.owner.comment': BotItemsOwnerComment,
+  'bots.items.owner.list': BotItemsOwnerList,
+  'bots.items.owner.mark': BotItemsOwnerMark,
+  'bots.items.owner.opened': BotItemsOwnerOpened,
+  'bots.items.owner.reassign': BotItemsOwnerReassign,
+  'bots.items.owner.show': BotItemsOwnerShow,
+  'bots.items.owner.snooze': BotItemsOwnerSnooze,
+  'bots.items.owner.status': BotItemsOwnerStatus,
+  'bots.items.reassign': BotItemsReassign,
+  'bots.items.set': BotItemsSet,
+  'bots.items.show': BotItemsShow,
+  'bots.kickoff.retry': BotChat,
+  'bots.linear.members': BotLinearMembers,
+  'bots.linear.setDefaultBot': BotLinearDefaultBot,
+  'bots.linear.state': null,
+  'bots.linear.unlink': BotLinearWorkspace,
+  'bots.links.list': null,
+  'bots.links.unlink': BotLinkedAccount,
+  'bots.list': null,
+  'bots.lookAround.lookNow': BotLookNow,
+  'bots.lookAround.set': BotLookAroundSet,
+  'bots.memory.edit': BotMemoryEdit,
+  'bots.memory.forget': BotMemoryForget,
+  'bots.memory.history': BotChat,
+  'bots.memory.undo': BotMemoryUndo,
+  'bots.offer.abandon': BotRemoteOfferReservation,
+  'bots.offer.answer': BotOfferAnswerParams,
+  'bots.offer.create': BotRemoteOfferSubmit,
+  'bots.offer.lookup': BotRemoteOfferReservation,
+  'bots.offer.reservation': BotOfferKey,
+  'bots.offer.reserve': BotRemoteOfferReserve,
+  'bots.offer.settle': BotRemoteOfferReceipt,
+  'bots.request.outcome': BotRequestOutcomeParams,
+  'bots.roster': BotRoster,
+  'bots.sendRunAgain': BotRunSendAgainParams,
+  'bots.session.start': BotSessionStart,
+  'bots.share.prepare': BotSharePrepare,
+  'bots.share.publish': BotSharePublish,
+  'bots.share.review': BotShareReviewParams,
+  'bots.share.status': BotShareStatusParams,
+  'bots.share.stop': BotShareStop,
+  'bots.share.view': BotSharePartView,
+  'bots.skillProjects.scan': BotSkillProjectsScan,
+  'bots.slack.adoptApp': BotSlackSetUp,
+  'bots.slack.forgetGrant': BotSlackTeam,
+  'bots.slack.handOff': BotSlackSetUp,
+  'bots.slack.members': BotSlackMembers,
+  'bots.slack.remove': BotSlackBot,
+  'bots.slack.saveGrant': BotSlackGrant,
+  'bots.slack.setPostAs': BotSlackPostAs,
+  'bots.slack.setUpApp': BotSlackSetUp,
+  'bots.slack.setUpAppForAccount': BotSlackSetUpForAccount,
+  'bots.slack.state': BotSlackBot,
+  'bots.suggest': BotSuggest,
+  'bots.suggestions.dismiss': BotSuggestionAct,
+  'bots.suggestions.start': BotSuggestionAct,
+  'bots.takeOver': BotTakeOverParams,
+  'bots.teamShares.add': BotTeamSharesAdd,
+  'bots.teamShares.remove': BotTeamSharesRemove,
+  'bots.teamShares.resend': BotTeamSharesRemove,
+  'bots.templates.suggest': null,
+  'bots.tidyUp.get': BotTidyUpAct,
+  'bots.tidyUp.now': BotTidyUpAct,
+  'bots.tidyUp.undo': BotTidyUpUndo,
+  'bots.tools.add': BotToolAdd,
+  'bots.tools.cancelProblems': BotToolsList,
+  'bots.tools.connect': BotToolTarget,
+  'bots.tools.context': BotToolsList,
+  'bots.tools.details': BotToolTarget,
+  'bots.tools.finishSignIn': BotToolFinishSignIn,
+  'bots.tools.list': BotToolsList,
+  'bots.tools.problems': BotToolProblems,
+  'bots.tools.remove': BotToolTarget,
+  'bots.tools.setHostMcpServers': BotToolsSetHostMcpServers,
+  'bots.tools.signIn.cancel': BotToolSignInFlow,
+  'bots.tools.signIn.finish': BotToolSignInFinish,
+  'bots.tools.signIn.start': BotToolSignInStart,
+  'bots.tools.signIn.wait': BotToolSignInWait,
+  'bots.tools.signInStatus': BotToolTarget,
+  'bots.tools.update': BotToolUpdate,
+  'bots.upNext.seen': BotUpNextSeen,
+  'bots.upNext.unseen': null,
+  'bots.update': BotUpdate,
+  'bots.work.forget': BotWorkForget,
+  'bots.work.list': BotWorkList,
+  'browser.addWordToDictionary': PageMenuWord,
   'browser.back': ExpectUrlBrowserTarget,
   'browser.capture.start': BrowserTarget,
   'browser.capture.stop': BrowserTarget,
@@ -1494,6 +1801,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'folderWorkspace.getPathStatus': FolderWorkspacePathStatus,
   'folderWorkspace.list': null,
   'folderWorkspace.setColorTag': FolderWorkspaceSetColorTag,
+  'folderWorkspace.show': FolderWorkspaceSelector,
   'folderWorkspace.update': FolderWorkspaceUpdate,
   'git.abortMerge': GitAbortOperation,
   'git.abortRebase': GitAbortOperation,
@@ -2199,6 +2507,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'worktree.prefetchCreateBase': WorktreePrefetchCreateBase,
   'worktree.previewNestedRemoval': WorktreePreviewNestedRemoval,
   'worktree.ps': WorktreePsParams,
+  'worktree.releaseBotHome': WorktreeReleaseBotHome,
   'worktree.resolveActive': null,
   'worktree.resolveCallerParent': WorktreeResolveCallerParent,
   'worktree.resolveMrBase': WorktreeResolveMrBase,

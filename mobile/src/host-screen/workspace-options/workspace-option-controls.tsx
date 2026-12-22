@@ -300,23 +300,11 @@ export const WORKSPACE_OPTION_CONTROLS: Record<WorkspaceViewOptionKey, Workspace
   projects: { kind: 'page', value: projectsValue, Page: ProjectsPage },
   // Never shown: the phone has no tag filter yet (hasTagFilterControl is false here).
   tags: { kind: 'inline', framed: false, Row: () => null },
-  groupBy: {
-    kind: 'inline',
-    framed: false,
-    Row: function GroupByRow({ controller }) {
-      const t = useMobileTranslation()
-      return (
-        <MobileSegmentedControl
-          segments={groupByChoices(t).map(({ id, label }) => ({ value: id, label }))}
-          selected={controller.state.view.groupBy}
-          onSelect={controller.settings.handleGroupChange}
-          fill
-          onSheet
-          style={styles.optionSegmented}
-        />
-      )
-    }
-  },
+  groupBy: choicePage(
+    groupByChoices,
+    (controller) => controller.state.view.groupBy,
+    (controller) => controller.settings.handleGroupChange
+  ),
   sortBy: choicePage(
     sortByChoices,
     (controller) => controller.state.view.sortBy,

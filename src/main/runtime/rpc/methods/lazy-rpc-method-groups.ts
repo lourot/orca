@@ -108,6 +108,17 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   }),
   group(['github.'], async () => (await import('./source-control/github/github')).GITHUB_METHODS),
   group(['stats.'], async () => (await import('./host-management/stats')).STATS_METHODS),
+  group(['backlog.'], async () => (await import('./backlog')).BACKLOG_METHODS),
+  group(
+    ['agentMessageLog.'],
+    async () => (await import('./agent-message-log')).AGENT_MESSAGE_LOG_METHODS
+  ),
+  // Before the 'worktree.' prefix group, which would otherwise claim it.
+  group(
+    [],
+    async () => [(await import('./worktree-resolve-active-method')).WORKTREE_RESOLVE_ACTIVE_METHOD],
+    { exactNames: ['worktree.resolveActive'] }
+  ),
   group(
     ['usage.'],
     async () => (await import('./host-management/usage-analytics')).USAGE_ANALYTICS_METHODS

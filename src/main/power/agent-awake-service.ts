@@ -3,7 +3,7 @@ import {
   normalizeComputerAwakeMode,
   type ComputerAwakeMode,
   type ComputerAwakeStatus
-} from '../../shared/computer-awake-mode'
+} from '../../shared/app-lifecycle/computer-awake-mode'
 import {
   ElectronAwakeBlocker,
   type AwakeBlockerType,
@@ -13,6 +13,9 @@ import { LinuxLidSleepAssertion } from './linux-lid-sleep-assertion'
 import { isOwnSleepLockObeyed } from './linux-sleep-lock-support'
 import { MacosSystemSleepAssertion } from './macos-system-sleep-assertion'
 import { AgentAwakeStatusLease, type AgentAwakeStatus } from './agent-awake-status-lease'
+
+/** A pane working on a WSL host, stamped with this machine's receipt time, never the host's clock. */
+export type WslHostAwakeStatus = { paneKey: string; receivedAt: number }
 
 type PlatformAwakeAssertion = {
   start: (reason: string, keepScreenOn: boolean) => boolean | void
@@ -40,6 +43,9 @@ type AgentAwakeServiceOptions = {
 export class AgentAwakeService {
   private mode: ComputerAwakeMode = 'off'
   private keepScreenOn = false
+  private blockedByTeam = false
+  // Why separate from published active: a failing blocker must not be retried on every hook heartbeat.
+  private blockRequested = false
   private readonly statusListeners = new Set<(status: ComputerAwakeStatus) => void>()
   private lastPublishedStatus: ComputerAwakeStatus | null = null
   private readonly blocker: ElectronAwakeBlocker
@@ -60,6 +66,9 @@ export class AgentAwakeService {
     this.now = options.now ?? Date.now
     this.platform = options.platform ?? process.platform
     this.statusLease = new AgentAwakeStatusLease(this.now, () => this.refresh('stale-expiry'))
+    this.wslHostStatusLease = new AgentAwakeStatusLease(this.now, () =>
+      this.refresh('stale-expiry')
+    )
     const refresh = (reason: string): void => this.refresh(reason)
     // Preventing Windows lid sleep requires changing the user’s global power plan.
     this.linuxAssertion =
@@ -222,16 +231,20 @@ export class AgentAwakeService {
   }
 
   private applyAwakeDecision(reason: string, runningStatusCount: number): void {
-    const shouldBlock = this.mode === 'on' || (this.mode === 'auto' && runningStatusCount > 0)
+    const mode = this.effectiveMode()
+    const shouldBlock = mode === 'on' || (mode === 'auto' && runningStatusCount > 0)
+    this.blockRequested = shouldBlock
     const blockerDetails = { reason, mode: this.mode, runningStatusCount }
+    let held = false
     if (shouldBlock) {
       // First: a failing Linux assertion re-enters refresh, and this call's result must publish last.
       const linuxHeld = this.runAssertion(this.linuxAssertion, 'start', 'Linux lid', reason)
       const macosHeld = this.runAssertion(this.macosAssertion, 'start', 'macOS system', reason)
       if ((this.platform === 'darwin' && macosHeld) || (this.platform === 'linux' && linuxHeld)) {
         this.blocker.stop({ ...blockerDetails, reason: 'native-assertion-active' })
+        held = true
       } else {
-        this.blocker.start(this.blockerType(), blockerDetails)
+        held = this.blocker.start(this.blockerType(), blockerDetails)
       }
     } else {
       this.blocker.stop(blockerDetails)

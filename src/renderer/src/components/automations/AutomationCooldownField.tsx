@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AUTOMATION_EDITOR_SECTION_LABEL_CLASS, Field } from './automation-page-parts'
-import type { AutomationDraft } from './AutomationEditorDialog'
+import type { AutomationDraft } from './authoring/AutomationEditorDialog'
 import { translate } from '@/i18n/i18n'
 
 type AutomationCooldownFieldProps = {

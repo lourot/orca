@@ -1,5 +1,5 @@
 import { useProjectWorktreeParents } from '../../use-project-worktree-parents'
-import { sidebarHasLabelFilter } from '../../sidebar-filter-actions'
+import { sidebarHasLabelFilter } from '../controls/sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useSidebarHostVisibleScope } from './use-host-visible-scope'
@@ -15,17 +15,18 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     useSidebarWorktreeSortOrder({ repoMap, sortBy }),
     sortBy
   )
-  const { visibleWorktrees, pairedDeviceIdsByEnvironment } = useVisibleSidebarWorktrees({
-    filterState,
-    projectParents,
-    sortBy,
-    sortedIds,
-    repoMap,
-    worktreeLineageById: args.worktreeLineageById,
-    defaultHostId,
-    agentSendTargetWorktreeId: args.agentSendTargetWorktreeId,
-    matchesActivity: args.matchesActivity
-  })
+  const { visibleWorktrees, pairedDeviceIdsByEnvironment, botListedWorktreeIdentities } =
+    useVisibleSidebarWorktrees({
+      filterState,
+      projectParents,
+      sortBy,
+      sortedIds,
+      repoMap,
+      worktreeLineageById: args.worktreeLineageById,
+      defaultHostId,
+      agentSendTargetWorktreeId: args.agentSendTargetWorktreeId,
+      matchesActivity: args.matchesActivity
+    })
   const visibleScope = useSidebarHostVisibleScope({
     filterState,
     defaultHostId,
@@ -33,6 +34,7 @@ export function useWindowSidebarListModel(args: SidebarListModelArgs): SidebarLi
     projectGroups: args.projectGroups,
     folderWorkspaces: args.folderWorkspaces,
     pairedDeviceIdsByEnvironment,
+    botListedWorktreeIdentities,
     matchesActivity: args.matchesActivity
   })
   const labelFilterActive = sidebarHasLabelFilter(filterState)

@@ -3,19 +3,21 @@ import { useAppStore } from '@/store/index'
 import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { openUrlInTabBesideBrowserPage } from '@/lib/browser/palette/browser-page-tab-opening'
-import { getRevealInFileManagerLabel, revealInFileManager } from '@/lib/reveal-in-file-manager'
+import {
+  getRevealInFileManagerLabel,
+  revealInFileManager
+} from '@/lib/files/os-open/reveal-in-file-manager'
 import {
   buildSearchUrl,
   DEFAULT_SEARCH_ENGINE,
   normalizeBrowserNavigationUrl,
   SEARCH_ENGINE_LABELS,
   type SearchEngine
-} from '../../../../../shared/browser-url'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host'
-import { browserFileUrlToAbsolutePath } from '../describe-page/browser-artifact-upload'
-import type { BrowserPageContextMenuState } from '../describe-page/browser-page-types'
-import { BrowserPageExtensionMenuItems } from './browser-page-extension-menu-items'
+} from '../../../../../../shared/browser/navigation/browser-url'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import { browserFileUrlToAbsolutePath } from '../../describe-page/browser-artifact-upload'
+import type { BrowserPageContextMenuState } from '../../describe-page/browser-page-types'
+import { BrowserPageExtensionMenuItems } from '../extensions/browser-page-extension-menu-items'
 
 // Programmatic menu focus represents keyboard navigation, so use focus rather than focus-visible.
 const MENU_ITEM_CLASS =

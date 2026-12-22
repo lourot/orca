@@ -7,6 +7,8 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { Section } from '../../worktree/workspace-list/workspace-list-types'
 import type { RepoLook } from '../catalog/host-repo-looks'
 import { HostPendingCreationRow } from './host-pending-creation-row'
+import { GitDots } from '../../worktree/row-presentation/GitDots'
+import type { GitFlags } from '../../worktree/row-presentation/mobile-git-signals'
 import { projectGroupHeaderIndent } from '../../worktree/project-sections/project-group-indent'
 
 // Takes the header's own fields, not the section, so a poll that rebuilds sections skips unchanged headers.
@@ -22,6 +24,8 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
   pending: boolean
   groupByRepo: boolean
   repoLook: RepoLook | null | undefined
+  /** The project's rolled-up Git dots, local worktrees only. */
+  git?: GitFlags
   onToggle: (collapseKey: string) => void
 }) {
   const colors = useMobileColors()
@@ -53,7 +57,12 @@ export const HostSectionHeader = memo(function HostSectionHeader(props: {
           accessibilityLabel={`${props.title}, ${props.count}`}
           icon={icon}
           trailing={
-            props.pending ? <ActivityIndicator size="small" color={colors.textMuted} /> : undefined
+            props.git || props.pending ? (
+              <>
+                {props.git ? <GitDots flags={props.git} /> : null}
+                {props.pending ? <ActivityIndicator size="small" color={colors.textMuted} /> : null}
+              </>
+            ) : undefined
           }
           expanded={!props.collapsed}
           onToggle={() => props.onToggle(props.collapseKey)}

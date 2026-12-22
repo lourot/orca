@@ -1,7 +1,7 @@
 import type {
   DailyAgentActivitySnapshot,
   EstimatedDailyAgentActivity
-} from '../../../../shared/process-stats-types'
+} from '../../../../shared/diagnostics/process-stats-types'
 
 export type DailyActivityDay = EstimatedDailyAgentActivity & {
   coverage: 'measured' | 'estimated' | 'partial' | 'missing'

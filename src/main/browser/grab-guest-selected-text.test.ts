@@ -1,27 +1,31 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { buildGuestOverlayScript } from './grab-guest-script'
+// @vitest-environment happy-dom
+import { EventEmitter } from 'node:events'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createBrowserGuestPickerAuthority } from '../../preload/browser/element-grab/browser-guest-picker-authority'
+import { executeGrabScript, requestGrabExecution } from './element-grab/grab-guest-execution'
+import { GRAB_GUEST_ARM_SCRIPT } from './element-grab/grab-guest-script'
+import { attachGrabExecutionTransport } from './element-grab/testing/grab-execution-transport-fixture'
 
-const guestAborts: (() => Promise<void>)[] = []
+const armedGuests: Electron.WebContents[] = []
 
 afterEach(async () => {
-  await Promise.all(guestAborts.splice(0).map((abort) => abort()))
+  // An overlay left armed keeps its window listeners and would swallow the next test's click.
+  await Promise.all(
+    armedGuests.splice(0).map((guest) => executeGrabScript(guest, '', { clean: true }))
+  )
+  document.body.replaceChildren()
+  window.getSelection()?.removeAllRanges()
+  for (const host of document.querySelectorAll('#__orca-grab-host')) {
+    host.remove()
+  }
 })
 
 /** Arms the real guest script on a page holding a paragraph and an unrelated button. */
 async function armGuestWithText() {
-  const { Window } = await import('happy-dom')
-  const window = new Window()
-  guestAborts.push(() => window.happyDOM.abort())
-  const document = window.document
   document.body.innerHTML =
     '<p id="para">Hello <b>big</b> world</p><button id="other">Save</button>'
-  window.eval(buildGuestOverlayScript('arm'))
-  const grab: {
-    host: { dispatchEvent: (event: unknown) => void }
-    extractPayload: (el: unknown) => { target: { selectedText: string | null } }
-    freezeHighlight: (selectionId: string) => void
-    readSelectedText: () => string | null
-  } = Object.getOwnPropertyDescriptor(window, '__orcaGrab')?.value
+  HTMLElement.prototype.showPopover ??= () => {}
+  HTMLElement.prototype.hidePopover ??= () => {}
   const paragraph = document.getElementById('para')
   const bold = paragraph?.querySelector('b')?.firstChild
   const tail = bold?.parentNode?.nextSibling
@@ -32,51 +36,100 @@ async function armGuestWithText() {
   range.setStart(bold, 0)
   range.setEnd(tail, tail.textContent?.length ?? 0)
   window.getSelection()?.addRange(range)
-  /** Hovers and clicks `el` the way the overlay does, leaving its note open. */
-  const pick = async (el: ReturnType<typeof document.elementFromPoint>): Promise<void> => {
+
+  const authority = createBrowserGuestPickerAuthority(() => true)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture implements the execution transport surface.
+  const guest = attachGrabExecutionTransport(
+    Object.assign(new EventEmitter(), {
+      isDestroyed: () => false,
+      executeJavaScript: async (code: string) =>
+        new Function(code.trim().startsWith('(') ? `return ${code}` : code)()
+    }),
+    authority
+  ) as unknown as Electron.WebContents
+  await expect(
+    executeGrabScript(guest, GRAB_GUEST_ARM_SCRIPT, { overlayControl: true })
+  ).resolves.toBe(true)
+  armedGuests.push(guest)
+
+  /** Hovers `el` the way the overlay does. */
+  const hover = (el: Element | null): void => {
     document.elementFromPoint = () => el
-    grab.host.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 10, clientY: 10 }))
-    await new Promise((resolve) => window.requestAnimationFrame(resolve))
-    grab.freezeHighlight('selection-1')
+    window.dispatchEvent(new MouseEvent('mousemove', { clientX: 10, clientY: 10 }))
   }
-  return { window, document, grab, paragraph, pick }
+  /** Clicks `el`, leaving its note open. */
+  const pick = async (el: Element | null): Promise<void> => {
+    document.elementFromPoint = () => el
+    const picked = requestGrabExecution(guest, '', {
+      selection: true,
+      capturePick: 'held',
+      overlayAction: { action: 'awaitClick' }
+    })
+    await vi.waitFor(() => {
+      expect(
+        document.querySelector('#__orca-grab-host')?.getAttribute('data-orca-grab-awaiting')
+      ).toBe('1')
+    })
+    const click = new MouseEvent('click', { clientX: 10, clientY: 10, detail: 1 })
+    Object.defineProperty(click, 'isTrusted', { configurable: true, value: true })
+    window.dispatchEvent(click)
+    const result = await picked
+    const selectionId =
+      typeof result === 'object' && result !== null && 'value' in result
+        ? (result.value as { page: { selectionId: string } }).page.selectionId
+        : ''
+    await requestGrabExecution(guest, '', { pick: { selectionId, operation: 'present' } })
+  }
+  const extractHover = () =>
+    requestGrabExecution(guest, '', {
+      capturePick: 'hover',
+      overlayAction: { action: 'extractHover' }
+    })
+  const readSelectedText = () =>
+    requestGrabExecution(guest, '', { overlayAction: { action: 'readSelectedText' } })
+  return {
+    guest,
+    paragraph,
+    other: document.getElementById('other'),
+    hover,
+    pick,
+    extractHover,
+    readSelectedText
+  }
 }
 
 describe('grab guest selected text', () => {
   it('records the selection when it lies inside the picked element', async () => {
-    const { grab, paragraph } = await armGuestWithText()
+    const { paragraph, hover, extractHover } = await armGuestWithText()
+    hover(paragraph)
 
-    expect(grab.extractPayload(paragraph).target.selectedText).toBe('big world')
+    await expect(extractHover()).resolves.toMatchObject({
+      ok: true,
+      value: { target: { selectedText: 'big world' } }
+    })
   })
 
   it('ignores a selection elsewhere on the page', async () => {
-    const { grab, document } = await armGuestWithText()
+    const { other, hover, extractHover } = await armGuestWithText()
+    hover(other)
 
-    expect(grab.extractPayload(document.getElementById('other')).target.selectedText).toBeNull()
-  })
-
-  it('keeps the page selection when the overlay is pressed', async () => {
-    const { grab, window } = await armGuestWithText()
-    const press = new window.MouseEvent('mousedown', { bubbles: true, cancelable: true })
-
-    grab.host.dispatchEvent(press)
-
-    expect(press.defaultPrevented).toBe(true)
+    await expect(extractHover()).resolves.toMatchObject({
+      ok: true,
+      value: { target: { selectedText: null } }
+    })
   })
 
   it('reads the selection inside the picked element while its note is open', async () => {
-    const { grab, paragraph, pick } = await armGuestWithText()
-
+    const { paragraph, pick, readSelectedText } = await armGuestWithText()
     await pick(paragraph)
 
-    expect(grab.readSelectedText()).toBe('big world')
+    await expect(readSelectedText()).resolves.toMatchObject({ ok: true, value: 'big world' })
   })
 
   it('reads no selection when it lies outside the picked element', async () => {
-    const { grab, document, pick } = await armGuestWithText()
+    const { other, pick, readSelectedText } = await armGuestWithText()
+    await pick(other)
 
-    await pick(document.getElementById('other'))
-
-    expect(grab.readSelectedText()).toBeNull()
+    await expect(readSelectedText()).resolves.toMatchObject({ ok: true, value: null })
   })
 })

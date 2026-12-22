@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { BrowserHistoryEntry } from '../../../shared/browser-workspace-types'
+import type { BrowserHistoryEntry } from '../../../shared/browser/workspaces/browser-workspace-types'
 import { MAX_BROWSER_HISTORY_ENTRIES } from '../../../shared/workspace-session/workspace-session-browser-history'
-import { buildWorkspaceSessionPayload, type WorkspaceSessionSnapshot } from './workspace-session'
+import {
+  buildWorkspaceSessionPayload,
+  type WorkspaceSessionSnapshot
+} from './workspace/persistence/workspace-session'
 
 function createSnapshot(browserUrlHistory: BrowserHistoryEntry[]): WorkspaceSessionSnapshot {
   return {

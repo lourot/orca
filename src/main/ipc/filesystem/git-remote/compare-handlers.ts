@@ -6,8 +6,8 @@ import type {
   GitCommitCompareResult
 } from '../../../../shared/git/diff/git-diff-compare-types'
 import { getBaseDivergence } from '../../../git/source-control/base-divergence'
-import { getBranchCompare } from '../../../git/source-control/branch-compare'
-import { getCommitCompare } from '../../../git/source-control/commit-compare'
+import { getBranchCompare } from '../../../git/source-control/comparisons/branch-compare'
+import { getCommitCompare } from '../../../git/source-control/comparisons/commit-compare'
 import { resolveRegisteredWorktreePath } from '../../worktrees/removal/registered-worktree-roots-cache'
 import { getLocalGitOptionsForRegisteredWorktree } from '../../worktrees/local-worktree-runtime-options'
 import { validateFullGitObjectId } from '../../../filesystem/local-file-io/filesystem-path-containment'
@@ -23,7 +23,7 @@ export function registerGitRemoteCompareHandlers(
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
   const { store } = context
-  registerWorktreeReintegrationHandlers(store)
+  registerWorktreeReintegrationHandlers(store, ipc)
 
   ipc.handle(
     'git:branchCompare',
@@ -53,7 +53,7 @@ export function registerGitRemoteCompareHandlers(
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'git:baseDivergence',
     async (
       _event,
@@ -73,7 +73,7 @@ export function registerGitRemoteCompareHandlers(
     }
   )
 
-  ipcMain.handle(
+  ipc.handle(
     'git:commitCompare',
     async (
       _event,

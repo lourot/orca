@@ -16,12 +16,9 @@ import {
 import { getRenderRowKey } from '../listing/render-row'
 import type { LineageRowProjection } from '../listing/lineage-row-projection'
 import type { RenderRow } from '../listing/render-row'
-import { WORKTREE_SIDEBAR_REVEAL_TOP_INSET } from '../navigation/worktree-sidebar-reveal'
-import {
-  shouldAdjustWorktreeSidebarMeasuredRowScroll,
-  USER_SCROLL_MEASUREMENT_ADJUSTMENT_SUPPRESS_MS
-} from './use-scroll-suppression'
-import { readMeasuredRowScrollAdjustmentArgs } from './measured-row-scroll-adjustment'
+import { getWorktreeSidebarRevealTopInset } from '../navigation/worktree-sidebar-reveal'
+import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
+import { createSidebarSmoothReveal } from './sidebar-smooth-reveal'
 
 export type WorktreeListVirtualizer = ReturnType<typeof useWorktreeListVirtualizer>
 
@@ -181,16 +178,6 @@ export function useWorktreeListVirtualizer(args: {
     observeElementOffset: smoothReveal.observeOffset,
     getItemKey: getVirtualItemKey
   })
-  // Why: TanStack's default correction writes scrollTop while cards remeasure mid-wheel, which feels like rubber-banding.
-  // TODO(scroll-origin-migration): wall-clock suppression misclassifies under jank; migrate to programmaticScrollMarks + restoreSignal (see CombinedDiffViewer).
-  virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item, _delta, instance) =>
-    shouldAdjustWorktreeSidebarMeasuredRowScroll(
-      readMeasuredRowScrollAdjustmentArgs(item, instance, {
-        now: window.performance.now(),
-        suppressUntil: args.suppressMeasurementAdjustmentUntilRef.current,
-        fallbackScrollOffset: scrollOffsetRef.current
-      })
-    )
 
   return {
     virtualizer,

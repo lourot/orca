@@ -20,8 +20,7 @@ import type {
 import type { WorkspaceSessionState } from '../../../../../shared/workspace-session/workspace-session-state-types'
 import type { WorkspaceDocHistoryEntry } from '../../../../../shared/workspace-session/workspace-doc-history'
 import type { BrowserPageAnnotation } from '../../../../../shared/browser/element-grab/browser-grab-types'
-import type { DetachedBrowserNoteGroup } from '../../../../../shared/browser-detached-annotation-schema'
-import type { BrowserResolvedAnnotationAnchor } from '../../../../../shared/browser-annotation-anchor-resolution'
+import type { BrowserNoteAnchorsAndDetachedNotes } from './browser-slice-note-anchors-contract'
 import type {
   BrowserPageConversionLeg,
   BrowserPageConversionTarget
@@ -139,7 +138,7 @@ export type BrowserPageCookieImportRoute =
   /** A server's page this desktop hosts: its jar depends on the page's profile and network host. */
   | { kind: 'client-host'; environmentId: string; browserPageId: string; hostLabel: string }
 
-export type BrowserSlice = {
+export type BrowserSlice = BrowserNoteAnchorsAndDetachedNotes & {
   browserTabsByWorktree: Record<string, BrowserWorkspace[]>
   browserPagesByWorkspace: Record<string, BrowserPage[]>
   browserCertificateFailuresByPageId: Record<string, BrowserCertificateFailure>
@@ -149,22 +148,6 @@ export type BrowserSlice = {
   browserAudioMutedTabIds: Record<string, true>
   browserAnnotationsByPageId: Record<string, BrowserPageAnnotation[]>
   browserAnnotationMarkerIdsByPageId: Record<string, string[]>
-  /**
-   * Notes re-found by selector in the page's current document, by note id. Present (even empty)
-   * once resolution ran for that document; never persisted.
-   */
-  browserAnnotationAnchorsByPageId: Record<string, Record<string, BrowserResolvedAnnotationAnchor>>
-  setBrowserAnnotationAnchors: (
-    pageId: string,
-    anchors: readonly BrowserResolvedAnnotationAnchor[]
-  ) => void
-  /** Unsent notes of closed pages; only deleting the worktree or an explicit discard drops them. */
-  detachedBrowserAnnotationsByWorktree: Record<string, DetachedBrowserNoteGroup[]>
-  /** Moves a detached group onto a live page, up to the page's cap; the rest stays detached. */
-  reattachDetachedBrowserNotes: (worktreeId: string, groupId: string, pageId: string) => void
-  discardDetachedBrowserNotes: (worktreeId: string, groupId: string) => void
-  /** Opens a tab on the group's origin and moves the notes onto it. */
-  reopenDetachedBrowserNotes: (worktreeId: string, groupId: string) => BrowserWorkspace | null
   remoteBrowserPageHandlesByPageId: Record<string, RemoteBrowserPageHandle>
   /** Persist undelivered client-page closes by environment or runtime restart restores its persisted pages. */
   clientHostedBrowserCloseIntentsByEnvironment: ClientHostedBrowserCloseIntentsByEnvironment

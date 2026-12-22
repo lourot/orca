@@ -5,8 +5,11 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import type { Automation } from '../../../../shared/automations-types'
-import { AutomationListLocalRow, type AutomationListLocalRowProps } from './AutomationListLocalRow'
+import type { Automation } from '../../../../shared/automations/automation-definition'
+import {
+  AutomationListLocalRow,
+  type AutomationListLocalRowProps
+} from './listing/AutomationListLocalRow'
 import { makeAutomation, makeAutomationListRow, makeStoreState } from './automations-page-fixtures'
 
 const NOW = Date.UTC(2026, 10, 1, 12)
@@ -33,7 +36,6 @@ function renderRow(automation = ELIGIBLE, overrides: Partial<AutomationListLocal
     sshConnectionStates: new Map(),
     runtimeStatusByEnvironmentId: new Map(),
     hostTargetFor: () => null,
-    automationSourceHostAvailabilityByRowKey: new Map(),
     onSelect: vi.fn(),
     onRunNow: vi.fn(),
     onEdit: vi.fn(),

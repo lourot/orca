@@ -1,6 +1,6 @@
-import type { PreloadApi } from '../../../../preload/api-types'
+import type { PreloadApi } from '../../../../../preload/api-types'
 import { translate } from '@/i18n/i18n'
-import { noopUnsubscribe } from './web-storage'
+import { noopUnsubscribe } from '../web-storage'
 
 export function createWebAgentStatusApi(): Partial<PreloadApi> {
   return {

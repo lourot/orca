@@ -1,12 +1,10 @@
 import type { AgentStatusIpcPayload } from '../../../../shared/agent-status/contracts/agent-status-ipc-payload'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import { isRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
-import type {
-  RuntimeTerminalProviderSession,
-  RuntimeTerminalSummary
-} from '../../../../shared/runtime-terminal-contracts'
-import { parseAppSshPtyId } from '../../../../shared/ssh-pty-id'
-import type { ObservedAgentStatusPaneIdentity } from '../../../ipc/agent-status-ipc-boundary'
+import type { RuntimeTerminalSummary } from '../../../../shared/terminal/runtime/runtime-terminal-contracts'
+import type { RuntimeTerminalProviderSession } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
+import { parseAppSshPtyId } from '../../../../shared/remote-runtime/ssh/ssh-pty-id'
+import type { ObservedAgentStatusPaneIdentity } from '../../../ipc/agent-hooks/agent-status-ipc-boundary'
 import { isPaneLocalHookRow } from '../../session-lifecycle/projection/hook-row-pane-resume-record'
 
 /**

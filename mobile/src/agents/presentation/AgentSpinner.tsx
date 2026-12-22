@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { activityColors, questionColor } from '../theme/sidebar-status-colors'
-import { Activity, MessageCircleQuestion } from 'lucide-react-native'
+import { Activity } from 'lucide-react-native'
 import { View } from 'react-native'
 import type { AgentWorkingMode } from '../../../../src/shared/agent-status/contracts/agent-status-types'
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
@@ -16,6 +15,20 @@ import { AGENT_FAILURE_COLOR, AgentQuestionIcon, WorkingRing } from './AgentStat
 const STATUS_SLOT_SIZE = 12
 
 export type AgentSpinnerStatus = WorktreeStatus | 'blocked' | 'waiting'
+
+// Match desktop sidebar StatusIndicator colors/sizes for the worktree rollup; palette distinguishes moving/alive/completed states.
+const agentStatusColors = (
+  colors: MobilePalette
+): Record<Exclude<WorktreeStatus, 'permission'>, string> => ({
+  working: colors.agentWorking,
+  monitoring: colors.agentWorking,
+  active: colors.agentDone,
+  done: colors.agentDone,
+  failed: AGENT_FAILURE_COLOR,
+  interrupted: colors.textMuted,
+  unconfirmed: colors.statusAmber,
+  inactive: 'rgba(115,115,115,0.4)'
+})
 
 /** `status` null is a state not known yet (rows from the phone's store): the slot keeps its width, empty. */
 export function AgentSpinner({
@@ -65,20 +78,21 @@ function AgentStatusGlyph({
   workingMode?: AgentWorkingMode
 }) {
   const t = useMobileTranslation()
-  const scheme = useMobileColorScheme()
-  const monitoring =
-    status === 'monitoring' || (status === 'working' && workingMode === 'monitoring')
-
-  if (status === 'permission') {
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
+  if (status === 'blocked' || status === 'waiting' || status === 'permission') {
     return (
-      <View
-        style={styles.wrapper}
-        accessibilityLabel={t('worktree.agentRowDisplay.permission', 'Needs attention')}
-      >
-        <MessageCircleQuestion size={12} color={questionColor(scheme)} />
+      <View accessible style={styles.wrapper} accessibilityLabel={agentStateLabel(status, t)}>
+        <AgentQuestionIcon size={STATUS_SLOT_SIZE} />
       </View>
     )
   }
+
+  const monitoring =
+    status === 'monitoring' || (status === 'working' && workingMode === 'monitoring')
+
+  const palette = agentStatusColors(colors)
+  const color = palette[status] ?? palette.inactive
 
   if (monitoring) {
     return (
@@ -87,7 +101,7 @@ function AgentStatusGlyph({
         style={styles.wrapper}
         accessibilityLabel={t('components.agentSpinner.monitoring', 'Monitoring background tasks')}
       >
-        <Activity size={12} color={activityColors.working} />
+        <Activity size={STATUS_SLOT_SIZE} color={palette.working} />
       </View>
     )
   }
@@ -106,19 +120,11 @@ function AgentStatusGlyph({
   if (status === 'working') {
     return (
       <View style={styles.wrapper}>
-        <WorkingRing color={activityColors.working} style={styles.spinner} />
+        <WorkingRing color={color} style={styles.spinner} />
       </View>
     )
   }
 
-  const color =
-    status === 'interrupted'
-      ? colors.textSecondary
-      : status === 'failed'
-        ? activityColors.failed
-        : status === 'inactive'
-          ? activityColors.idle
-          : activityColors.done
   return (
     <View style={styles.wrapper}>
       <View style={[styles.dot, { backgroundColor: color }]} />
@@ -145,7 +151,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderRadius: radii.pill,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: activityColors.unconfirmed
+    borderColor: agentStatusColors(colors).unconfirmed
   },
   spinner: {
     width: 8,

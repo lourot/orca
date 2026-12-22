@@ -7,6 +7,8 @@ export const TerminalInferCodexQuestionSkip = lazyZodSchema(() =>
   z.object({
     terminal: requiredString('Missing terminal handle'),
     /** The turn prompt the desktop's row showed; fences a keystroke from a later turn. */
-    prompt: z.string().max(100_000)
+    prompt: z.string().max(100_000),
+    /** The question's call id; fences a keystroke from a later question in the same turn. */
+    callId: z.string().max(200).optional()
   })
 )

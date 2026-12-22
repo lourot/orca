@@ -1,8 +1,8 @@
 import { useCallback, useMemo } from 'react'
 import { useAppStore } from '@/store'
-import { getAllWorktreesFromState } from '@/store/selectors'
-import { selectFolderWorkspaces } from '@/store/workspace-record-selectors'
-import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspace-worktree'
+import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
+import { folderWorkspaceToWorktree } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import {
@@ -22,7 +22,7 @@ export type WorkspaceTagCommands = {
 
 /** Tag reads for an open menu, and queued tag writes over git worktrees and folder workspaces alike. */
 export function useWorkspaceTagCommands(): WorkspaceTagCommands {
-  const worktrees = useAppStore(getAllWorktreesFromState)
+  const worktrees = useAllWorktrees()
   const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
 
   const allWorkspaces = useMemo(

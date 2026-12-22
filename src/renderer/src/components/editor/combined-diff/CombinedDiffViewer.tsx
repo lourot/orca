@@ -362,6 +362,7 @@ export default function CombinedDiffViewer({
           commentOwner={notesView.owner}
           diffCommentsForWorktree={notesView.comments}
           file={file}
+          getSectionComparison={getSectionComparison}
           handleSectionSaveRef={handleSectionSaveRef}
           isAllMode={entrySet.isAllMode}
           isBranchMode={entrySet.isBranchMode}
@@ -386,53 +387,6 @@ export default function CombinedDiffViewer({
           toggleSection={toggleSection}
           virtualizer={virtualizer}
         />
-
-        {commitHeader}
-        <div className="flex min-h-0 flex-1">
-          <CombinedDiffFileTree
-            mode={entrySet.treeMode}
-            worktreePath={file.filePath}
-            sourceWorkspaceId={file.worktreeId}
-            entries={entrySet.entries}
-            sectionIndexByKey={treeNavigation.sectionIndexByKey}
-            activeSectionKey={treeNavigation.activeTreeSectionKey}
-            viewedSectionKeys={treeNavigation.viewedSectionKeys}
-            collapsed={preferences.fileTreeCollapsed}
-            onCollapsedChange={preferences.setFileTreeCollapsed}
-            onNavigate={treeNavigation.handleTreeNavigate}
-          />
-          <CombinedDiffSectionList
-            activeGroupId={activeGroupId}
-            canOpenWorkspaceFileBrowserForPath={canOpenWorkspaceFileBrowserForPath}
-            commentOwner={notesView.owner}
-            diffCommentsForWorktree={notesView.comments}
-            file={file}
-            getSectionComparison={getSectionComparison}
-            handleSectionSaveRef={handleSectionSaveRef}
-            isAllMode={entrySet.isAllMode}
-            isBranchMode={entrySet.isBranchMode}
-            isCommitMode={entrySet.isCommitMode}
-            isDark={isDark}
-            loadSection={loadSection}
-            loadDeferredSection={loadDeferredSection}
-            markDirectScrollInput={markDirectScrollInput}
-            modifiedEditorsRef={modifiedEditorsRef}
-            onScrollbarPointerDown={handleScrollbarPointerDown}
-            openSection={openSection}
-            openSectionPreview={openSectionPreview}
-            retrySection={retrySection}
-            scrollThumb={scrollThumb}
-            sectionHeights={sectionHeights}
-            sections={sections}
-            setScrollContainerRef={setScrollContainerRef}
-            setSectionHeights={setSectionHeights}
-            setSections={setSections}
-            sideBySide={preferences.sideBySide}
-            skippedConflictNotice={skippedConflictNotice}
-            toggleSection={toggleSection}
-            virtualizer={virtualizer}
-          />
-        </div>
       </div>
     </div>
   )

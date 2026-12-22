@@ -131,6 +131,7 @@ export function useClientHostedBrowserAnnotate(
     },
     overlays: (
       <BrowserGuestAnnotateOverlays
+        pageId={browserPageId}
         markup={markup}
         grab={annotate.grab}
         annotationSend={annotate.annotationSend}

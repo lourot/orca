@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { translate } from '@/i18n/i18n'
-import type { Repo } from '../../../../../shared/repo-types'
+import type { Repo } from '../../../../../shared/repository/repo-types'
 import { BACKLOG_NOT_SAVED_CODE, type BacklogTask } from '../../../../../shared/backlog-types'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/select'
 import { callBacklog } from '@/lib/backlog-task-source'
 import { useAppStore } from '@/store'
-import { RuntimeRpcCallError } from '@/runtime/runtime-rpc-result'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import {
   BacklogTaskFieldInputs,
   backlogFieldDraft,

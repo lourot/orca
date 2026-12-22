@@ -5,20 +5,21 @@ import {
   clearWorktreeAgentExpansionStateForTests,
   expandWorktreeAgentLists,
   pruneWorktreeAgentExpansions,
-  readExpansionState,
-  useWorktreeAgentExpansionState
+  readWorktreeAgentExpansionState,
+  useWorktreeAgentExpansionState,
+  worktreeAgentExpansionKey
 } from './worktree-card-agents-expansion-state'
 
 afterEach(clearWorktreeAgentExpansionStateForTests)
 
 describe('bulk agent expansion', () => {
   it('updates mounted consumers, survives remount and permits manual collapse', () => {
-    const first = renderHook(() => useWorktreeAgentExpansionState('workspace'))
+    const first = renderHook(() => useWorktreeAgentExpansionState('workspace', undefined))
     act(() =>
       expandWorktreeAgentLists(
         new Map([
           [
-            'workspace',
+            worktreeAgentExpansionKey('workspace', undefined),
             {
               compactRootListExpanded: true,
               expandedLineageParents: new Set(['parent']),
@@ -31,7 +32,7 @@ describe('bulk agent expansion', () => {
     expect(first.result.current.compactRootListExpanded).toBe(true)
     expect([...first.result.current.expandedLineageParents]).toEqual(['parent'])
     first.unmount()
-    const second = renderHook(() => useWorktreeAgentExpansionState('workspace'))
+    const second = renderHook(() => useWorktreeAgentExpansionState('workspace', undefined))
     expect(second.result.current.compactRootListExpanded).toBe(true)
     act(() => second.result.current.toggleCompactRootList())
     expect(second.result.current.compactRootListExpanded).toBe(false)
@@ -44,7 +45,7 @@ describe('bulk agent expansion', () => {
     expandWorktreeAgentLists(
       new Map(
         Array.from({ length: 513 }, (_, index) => [
-          `workspace-${index}`,
+          worktreeAgentExpansionKey(`workspace-${index}`, undefined),
           {
             compactRootListExpanded: true,
             expandedLineageParents: new Set<string>(),
@@ -53,10 +54,18 @@ describe('bulk agent expansion', () => {
         ])
       )
     )
-    expect(readExpansionState('workspace-0').compactRootListExpanded).toBe(true)
-    expect(readExpansionState('workspace-512').compactRootListExpanded).toBe(true)
+    expect(readWorktreeAgentExpansionState('workspace-0', undefined).compactRootListExpanded).toBe(
+      true
+    )
+    expect(
+      readWorktreeAgentExpansionState('workspace-512', undefined).compactRootListExpanded
+    ).toBe(true)
     pruneWorktreeAgentExpansions(new Set(['workspace-512']))
-    expect(readExpansionState('workspace-0').compactRootListExpanded).toBe(false)
-    expect(readExpansionState('workspace-512').compactRootListExpanded).toBe(true)
+    expect(readWorktreeAgentExpansionState('workspace-0', undefined).compactRootListExpanded).toBe(
+      false
+    )
+    expect(
+      readWorktreeAgentExpansionState('workspace-512', undefined).compactRootListExpanded
+    ).toBe(true)
   })
 })

@@ -2,8 +2,8 @@
 import { act, Suspense } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { OpenFile } from '@/store/slices/editor'
-import type { FileContent } from './editor-panel-content-types'
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import type { FileContent } from './loading/editor-panel-content-types'
 
 const monacoMock = vi.hoisted(() => ({
   latestProps: null as { annotationsEnabled?: boolean } | null
@@ -20,7 +20,7 @@ vi.mock('./editor-lazy-views', () => ({
   }
 }))
 
-import { EditorEditFileSurface } from './EditorEditFileSurface'
+import { EditorEditFileSurface } from './panel/EditorEditFileSurface'
 
 function openFile(relativePath: string): OpenFile {
   return {
@@ -49,6 +49,7 @@ async function renderSurface(
           editorViewStateKey="file-1:edit"
           diffViewStateKey="file-1:diff"
           pdfViewStateKey="file-1:pdf"
+          pdfPreferenceKey="file-1:pdf-preference"
           fileContent={FILE_CONTENT}
           diffContent={undefined}
           editBuffer={undefined}

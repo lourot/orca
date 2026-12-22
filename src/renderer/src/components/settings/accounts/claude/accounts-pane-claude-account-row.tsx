@@ -27,6 +27,10 @@ import { AccountCard, AccountCardTag } from '../account-card'
 import { AccountRowActionButton } from '../provider-account-list'
 import { getObservedAccountPlan } from '@/lib/provider-accounts/observed-account-plans'
 import { getClaudeAccountOrganizationLabel } from '@/lib/provider-accounts/claude-account-label'
+import {
+  claudeAccountIdentityLabel,
+  claudeAccountMismatchLabel
+} from '@/lib/claude-account-identity-label'
 
 export function renderClaudeAccountRow(
   account: ClaudeRateLimitAccountsState['accounts'][number],
@@ -65,6 +69,8 @@ export function renderClaudeAccountRow(
   // A named row keeps its sign-in email visible, most of all when it needs signing in.
   const namedEmail = account.displayName ? account.email : null
   const organization = getClaudeAccountOrganizationLabel(account, t)
+  // `/login` inside Claude can re-point a saved profile; show what it found and what was saved.
+  const loginMismatch = claudeAccountMismatchLabel(account)
   const reauthenticate = (copyLink: boolean): Promise<void> =>
     runClaudeAccountAction(
       `reauth:${account.id}`,
@@ -82,6 +88,12 @@ export function renderClaudeAccountRow(
       accountRuntimeView
     )
 
+  // A login that drifted from the saved one names the account the sign-in should restore.
+  const signInLabel = account.addedAs
+    ? t('accounts.claude.signInExpected', 'Sign in again as {{account}}', {
+        account: claudeAccountIdentityLabel(account.addedAs)
+      })
+    : t('accounts.claude.signInAgain', 'Sign in again')
   const subtitle = joinAccountDetails(
     account.needsSignIn
       ? [
@@ -110,7 +122,11 @@ export function renderClaudeAccountRow(
       active={isActive}
       paused={isPaused}
       detail={
-        subtitle ? (
+        loginMismatch ? (
+          <span className="truncate text-destructive" title={loginMismatch}>
+            {loginMismatch}
+          </span>
+        ) : subtitle ? (
           <span className="truncate" title={subtitle}>
             {subtitle}
           </span>
@@ -149,7 +165,7 @@ export function renderClaudeAccountRow(
             <ButtonGroup>
               <AccountRowActionButton
                 icon={<RefreshCw className="size-3.5" />}
-                label={t('accounts.claude.signInAgain', 'Sign in again')}
+                label={signInLabel}
                 onClick={(event) => {
                   event.stopPropagation()
                   void reauthenticate(false)
@@ -167,7 +183,7 @@ export function renderClaudeAccountRow(
           ) : (
             <AccountRowActionButton
               icon={<RefreshCw className="size-3.5" />}
-              label={t('accounts.claude.signInAgain', 'Sign in again')}
+              label={signInLabel}
               onClick={(event) => {
                 event.stopPropagation()
                 void reauthenticate(false)

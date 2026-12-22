@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import {
   getBrowserOverlayAnchor,
+  getPaneCenterOverlayAnchor,
   type BrowserOverlayViewport,
   type OverlayRectSource
 } from '../describe-page/browser-annotation-geometry'
@@ -8,6 +9,7 @@ import {
   PendingBrowserAnnotationCard,
   type BrowserAnnotationDraft
 } from './delivery/pending-browser-annotation-card'
+import type { BrowserAnnotationDraftText } from '@/store/slices/browser/annotations/browser-annotation-drafts'
 import { interceptAnnotateEscape } from './palette/annotate-escape-interceptor'
 import type { BrowserAnnotateTool } from './palette/browser-annotate-tool-types'
 import { BrowserAnnotateSelectionBar } from './palette/palette-selection-bar'
@@ -24,6 +26,7 @@ export function BrowserAnnotateSelectionOverlays({
   guestSurfaceRef,
   browserOverlayViewport,
   pendingDraftKey,
+  unanchored = false,
   initialDraft,
   onDraftChange,
   onClearDraft
@@ -37,8 +40,10 @@ export function BrowserAnnotateSelectionOverlays({
   guestSurfaceRef: RefObject<OverlayRectSource | null>
   browserOverlayViewport: BrowserOverlayViewport
   pendingDraftKey: string | null
+  /** The card's element went away with its document (or a remount); it floats at the pane center. */
+  unanchored?: boolean
   initialDraft: BrowserAnnotationDraft | undefined
-  onDraftChange: (draft: BrowserAnnotationDraft) => void
+  onDraftChange: (draft: BrowserAnnotationDraftText) => void
   onClearDraft: (key: string) => void
 }): React.JSX.Element {
   const {
@@ -105,13 +110,15 @@ export function BrowserAnnotateSelectionOverlays({
           payloads={selectedPayloads.length > 0 ? selectedPayloads : [pendingAnnotationPayload]}
           worktreeId={worktreeId}
           resolveAnchor={(cardHeight) =>
-            getBrowserOverlayAnchor(
-              pendingAnnotationPayload,
-              containerRef.current,
-              guestSurfaceRef.current,
-              browserOverlayViewport,
-              cardHeight
-            )
+            unanchored
+              ? getPaneCenterOverlayAnchor(containerRef.current)
+              : getBrowserOverlayAnchor(
+                  pendingAnnotationPayload,
+                  containerRef.current,
+                  guestSurfaceRef.current,
+                  browserOverlayViewport,
+                  cardHeight
+                )
           }
           portalContainer={portalContainer}
           onAdd={(comment, intent, imagePaths) => {

@@ -6,7 +6,7 @@ import { notShared, defineMethod, defineStreamingMethod, type RpcContext } from 
 import { assertIntegrationCredentialCaller } from '../../../callers/integration-credential-caller'
 import { JIRA_ATTACHMENT_IMAGE_METHODS } from './jira-attachment-image'
 import { JIRA_ISSUE_LIST_METHODS } from './jira-issue-list-methods'
-import { JiraFavouriteFilterParams } from '../../../../../../shared/rpc-contract/jira-favourite-filter-params'
+import { JiraFavouriteFilterParams } from '../../../../../../shared/rpc-contract/jira/jira-favourite-filter-params'
 import {
   AssignableUsers,
   GenerateIssueSummary,
@@ -75,14 +75,14 @@ export const JIRA_METHODS = [
   }),
   defineMethod({
     name: 'jira.generateJql',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: GenerateJql,
     handler: (params, context) =>
       context.runtime.jiraGenerateJql(params, generationOwner(context), context.signal)
   }),
   defineMethod({
     name: 'jira.cancelGenerateJql',
-    permission: 'workspace',
+    ...notShared('workspace'),
     params: CancelGenerateJql,
     handler: (params, context) =>
       context.runtime.jiraCancelGenerateJql(params, generationOwner(context))

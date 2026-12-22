@@ -45,13 +45,11 @@ export const TEXT_GENERATION_FAILURE_COPY = {
     'Choose a supported Source Control AI agent for this action in Settings -> Git -> Source Control AI. Supported agents: {{agents}}, or Custom command.',
   chatNameAgentUnsupported:
     'Choose a supported chat name agent for this action in Settings -> Chat -> Chat names. Supported agents: {{agents}}, or Custom command.',
-  dictationCleanupAgentUnsupported:
-    'Choose a supported dictation cleanup agent for this action in Settings -> Voice -> Cleanup. Supported agents: {{agents}}, or Custom command.',
   sourceControlCustomCommandEmpty:
     'Custom command is empty. Add one in Settings -> Git -> Source Control AI.',
   chatNameCustomCommandEmpty: 'Custom command is empty. Add one in Settings -> Chat -> Chat names.',
-  dictationCleanupCustomCommandEmpty:
-    'Custom command is empty. Add one in Settings -> Voice -> Cleanup.',
+  dictationCleanupAgentUnsupported:
+    'Choose a supported agent for AI cleanup in Settings -> Voice -> Cleanup. Supported agents: {{agents}}, or Custom command.',
   agentCannotGenerateCommitMessage:
     'Agent "{{agent}}" does not support Source Control AI commit messages. Supported agents: {{agents}}, or Custom command.',
   agentCannotGeneratePullRequest:

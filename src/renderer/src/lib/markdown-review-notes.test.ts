@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { DiffComment } from '../../../shared/diff-comment-types'
+import type { DiffComment } from '../../../shared/file-review/diff-comment-types'
 import {
   captureReviewNoteExcerpt,
   formatMarkdownReviewCardQuote,
@@ -9,7 +9,7 @@ import {
   getMarkdownReviewHighlightedText,
   sortMarkdownReviewNotes,
   type MarkdownReviewNote
-} from './markdown-review-notes'
+} from './editor/markdown/review-notes/markdown-review-notes'
 
 afterEach(() => {
   vi.restoreAllMocks()

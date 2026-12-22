@@ -2,8 +2,8 @@ import React, { useMemo } from 'react'
 import { Circle, Eye, EyeOff, Folder, Tag } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { WorktreeTagIcon } from './worktree-tag-color'
-import { getAllWorktreesFromState } from '@/store/selectors'
-import { selectFolderWorkspaces } from '@/store/workspace-record-selectors'
+import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -84,7 +84,7 @@ function TagFilterRows({
   entries: readonly string[]
   setEntries: (entries: readonly string[]) => void
 }): React.JSX.Element {
-  const worktrees = useAppStore(getAllWorktreesFromState)
+  const worktrees = useAllWorktrees()
   const folderWorkspaces = useAppStore((s) => selectFolderWorkspaces(s))
   const repos = useAppStore((s) => s.repos)
   const labels = useMemo(

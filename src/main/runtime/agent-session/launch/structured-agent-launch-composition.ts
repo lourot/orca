@@ -9,7 +9,6 @@ import {
 import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
-import { isNativeLocalLocation } from '../../../../shared/execution-host'
 import { withAgentCredentials } from '../../../agent-credentials/structured-agent-credentials'
 import type { StructuredAgentDefinition } from '../../../native-chat/agent-session-wire/providers/structured-agent-definition'
 import type { StructuredAgentCommandSettings } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
@@ -264,15 +263,11 @@ export function composeStructuredLaunch<L>(
   part: StructuredAgentLaunchPartResolver<L>
 ): StructuredAgentLaunchResolver<L> {
   return async ({ identity, spawnToken, permissionMode }) => {
-    const { launch, cwd, env, inheritedEnvToDelete, cliRuntimeCommand } = await composedPart(
-      definition,
-      sources,
-      part,
-      identity,
-      permissionMode
-    )
+    const { launch, cwd, env, inheritedEnvToDelete, cliRuntimeCommand, commandEnv } =
+      await composedPart(definition, sources, part, identity, permissionMode, spawnToken)
     const record = admittedRecord(definition, sources.store, identity.sessionId)
-    const child = sealStructuredSessionChild({
+    const sessionEnv = sources.resolveSessionEnv ? await sources.resolveSessionEnv(record) : null
+    const child = await sealStructuredSessionChildAsync({
       sessionId: identity.sessionId,
       spawnToken,
       env: sessionEnv && Object.keys(sessionEnv).length > 0 ? { ...sessionEnv, ...env } : env,
@@ -284,7 +279,7 @@ export function composeStructuredLaunch<L>(
       ...launch,
       cwd,
       ...withAgentCredentials(record, child.env, child.envToDelete),
-      commandEnv: child.commandEnv
+      commandEnv: { ...commandEnv, ...child.commandEnv }
     }
   }
 }

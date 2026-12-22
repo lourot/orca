@@ -17,8 +17,8 @@ import {
   readHiddenVmCheckouts,
   subscribeHiddenVmCheckouts,
   withoutHiddenVmCheckouts
-} from '@/lib/vm-create-hidden-checkouts'
-import { getFolderWorkspaceHostId } from '../../../../../../shared/folder-workspaces/folder-workspace-host-id'
+} from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
+import '../../../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import {
   getLocalExecutionHostLabel,
   type ExecutionHostId
@@ -37,10 +37,8 @@ import {
 import {
   filterReposForVisibleHosts,
   getVisibleSidebarHostIdSet
-} from '../../../../../../shared/sidebar-list/host-filtering'
-import { mergeDraggedHostSectionOrder } from '../../../../../../shared/sidebar-list/host-section-order'
-import type { HostSectionRow } from '../../../../../../shared/sidebar-list/host-section-rows'
-import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
+} from '../../../../../../shared/sidebar-list/hosts/host-filtering'
+import { mergeDraggedHostSectionOrder } from '../../../../../../shared/sidebar-list/hosts/host-section-order'
 import { sidebarWorkspaceRowFilters } from '../controls/sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { withWindowCreations } from './window-worktree-creations'
@@ -50,8 +48,14 @@ import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useOrderHeldWhileEngaged, useProjectRecencyHeldWhileEngaged } from './use-order-hold'
 import { useReusedArrayIdentity } from './use-reused-array-identity'
+import {
+  indexFoldersByKey,
+  indexWorktreesByIdentity,
+  overlayWindowSectionRows,
+  windowFolderRecordOf,
+  windowRecordOf
+} from './window-record-overlay'
 import { useProjectWorktreeParents } from '../../use-project-worktree-parents'
-import { folderRecordKey, windowRecordOf, windowFolderRecordOf } from './sidebar-window-records'
 import { buildSidebarQuickFilter } from '../../sidebar-quick-filter'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
@@ -199,13 +203,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     [args.allWorktrees]
   )
   const folderByKey = useMemo(
-    () =>
-      new Map(
-        folderWorkspaces.map((folder) => [
-          folderRecordKey(folder.id, getFolderWorkspaceHostId(folder, args.projectGroups)),
-          folder
-        ])
-      ),
+    () => indexFoldersByKey(folderWorkspaces, args.projectGroups),
     [folderWorkspaces, args.projectGroups]
   )
   const visibleWorktrees = useReusedArrayIdentity(

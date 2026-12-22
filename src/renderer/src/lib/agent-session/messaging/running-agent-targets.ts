@@ -120,31 +120,17 @@ function deriveTerminalAgentSendTargets(
       layoutPtyId && state.ptyIdsByTabId?.[parsed.tabId]?.includes(layoutPtyId) ? layoutPtyId : null
     let disabledReason: string | undefined
 
-    // Shared hookState applies freshness; keep live-title detection local because its strict idle-send gate differs from raw resolver titleStatus.
-    const decision = resolvePaneAgentActivity({
-      explicitEntry: entry,
-      liveTitle: null,
-      hasLivePty: ptyId !== null,
-      now
-    })
-    // Stale hooks can outlive live agents; current PTY titles still prove targetability.
-    const liveTitleStatus = ptyId
-      ? detectLiveAgentPaneStatus(state, parsed.tabId, parsed.leafId, tab.title)
-      : null
-    if (entry.restoredUnconfirmed) {
-      disabledReason = 'Agent status is stale'
-    } else if (!ptyId) {
+    // Idle agents emit no hooks, so row age never disables a live pane; the host's process/screen check gates the send.
+    const liveTitle = ptyId ? resolveLeafTitle(state, parsed.tabId, parsed.leafId, tab.title) : null
+    const liveTitleStatus = liveTitle === null ? null : detectAgentSendTitleStatus(liveTitle)
+    // An unanswered prompt sends no further hooks and idle titles can persist under open dialogs, so only the agent's next report clears it.
+    if (!ptyId) {
       disabledReason = 'Terminal is no longer available'
-    } else if (decision.hookState === null) {
-      if (liveTitleStatus === 'permission') {
-        disabledReason = 'Agent needs permission'
-      } else if (liveTitleStatus === null && entry.state !== 'done' && entry.state !== 'working') {
-        disabledReason = 'Agent status is stale'
-      }
-      // Quiet agents remain candidates; the host verifies presence before paste and Enter.
-    } else if (decision.hookState === 'blocked' || decision.hookState === 'waiting') {
-      disabledReason = 'Agent needs permission'
-    } else if (liveTitleStatus === 'permission') {
+    } else if (
+      entry.state === 'blocked' ||
+      entry.state === 'waiting' ||
+      liveTitleStatus === 'permission'
+    ) {
       disabledReason = 'Agent needs permission'
     } else {
       disabledReason = hookSilentAgentSendRefusal(state, tab, ptyId, entry, liveTitle)
@@ -213,7 +199,8 @@ function resolveLeafTitle(
   const paneTitleResolution = resolveRuntimePaneTitleLeafResolution(layout, paneTitles, leafId)
   const tabTitleIsLeafs =
     !paneTitleResolution.hasAnyPaneTitle && (!layout?.root || layout.root.type === 'leaf')
-  return paneTitleResolution.title ?? (tabTitleIsLeafs ? tabTitle : null)
+  // A persisted tab can lack a title at runtime; absent evidence, not a crash in the title classifiers.
+  return paneTitleResolution.title ?? (tabTitleIsLeafs ? (tabTitle ?? null) : null)
 }
 
 /** launchAgent names the tab's original PTY locally; a paired tab's ptyId follows its active pane, so any pane may be the launched one. */

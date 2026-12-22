@@ -13,13 +13,17 @@ export function routeQuestionAnsweredInference(
     return window.api.agentStatus.inferQuestionAnswered(request)
   }
   // Remote rows mirror the host's under another pane key; only the skip has a host method.
-  if (!request.codexSkip) {
+  if (!request.codexSkip || !request.codexQuestionCallId) {
     return Promise.resolve(false)
   }
   return callRuntimeRpc<{ applied: boolean }>(
     owner.target,
     'terminal.inferCodexQuestionSkip',
-    { terminal: owner.terminal, prompt: request.baselinePrompt },
+    {
+      terminal: owner.terminal,
+      prompt: request.baselinePrompt,
+      callId: request.codexQuestionCallId
+    },
     { timeoutMs: 8000 }
   ).then((result) => result.applied)
 }

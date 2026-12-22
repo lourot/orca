@@ -1,26 +1,26 @@
-import type { BrowserPage } from '../../../../shared/browser-workspace-types'
-import { browserPageDocLocationsEqual } from '../../../../shared/browser-page-doc-location'
-import { fileUriToFilesystemPath } from '../../../../shared/file-uri-path'
+import type { BrowserPage } from '../../../../shared/browser/workspaces/browser-workspace-types'
+import { browserPageDocLocationsEqual } from '../../../../shared/browser/workspaces/browser-page-doc-location'
+import { fileUriToFilesystemPath } from '../../../../shared/file-links/file-uri-path'
 import {
   isPathInsideOrEqual,
   normalizeRuntimePathForComparison,
   relativePathInsideRoot
-} from '../../../../shared/cross-platform-path'
+} from '../../../../shared/file-access/cross-platform-path'
 import {
   getWorktreeExecutionHostId,
   isLocalExecutionHost,
   type ExecutionHostId
-} from '../../../../shared/execution-host'
-import type { Repo } from '../../../../shared/repo-types'
+} from '../../../../shared/execution-host/execution-host'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import {
   isLocalFileHistoryUrl,
   normalizeBrowserHistoryUrl
-} from '../../../../shared/workspace-session-browser-history'
-import type { BrowserPaletteSearchResult } from '@/lib/browser-palette-search'
-import { resolvePaletteRepoForWorktree } from '@/lib/palette-repo-resolution'
-import { getRepoHostIdentity } from '../../../../shared/repo-host-identity'
-import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/browser-address-bar-suggestions'
+} from '../../../../shared/workspace-session/workspace-session-browser-history'
+import type { BrowserPaletteSearchResult } from '@/lib/browser/palette/browser-palette-search'
+import { resolvePaletteRepoForWorktree } from '@/lib/workspace/search/palette-repo-resolution'
+import { getRepoHostIdentity } from '../../../../shared/repository/repo-host-identity'
+import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/address-bar/browser-address-bar-suggestions'
 
 export type OpenBrowserPageTarget = { worktreeId: string; workspaceId: string; pageId: string }
 

@@ -16,6 +16,8 @@ export function SidebarWorktreeListEmptyState({
   const discoveryCompleted = useAppStore((s) => s.startupWorktreeRefreshCompleted)
   const activityOnly = useAppStore((s) => s.workspaceActivityOnly)
   const setActivityOnly = useAppStore((s) => s.setWorkspaceActivityOnly)
+  const repos = useAppStore((s) => s.repos)
+  const everyProjectHidden = useMemo(() => everyUserProjectHidden(repos), [repos])
   return (
     <div
       data-worktree-sidebar-container

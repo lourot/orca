@@ -10,7 +10,7 @@ specific Antigravity transcripts that are still missing and what each one decide
 ## The recorder
 
 ```
-node config/scripts/capture-agent-pty-transcript.mjs --name <fixture-name> [options] -- <command> [args...]
+node config/scripts/diagnostics/terminal-transcripts/capture-agent-pty-transcript.mjs --name <fixture-name> [options] -- <command> [args...]
 ```
 
 It allocates a real PTY, spawns the agent inside it, mirrors the session to your terminal so you
@@ -51,7 +51,7 @@ a screen are not recoverable from the bytes.
 **Prerequisite:** `node-pty` must be built for plain Node:
 
 ```
-node config/scripts/ensure-native-runtime.mjs --runtime=node
+node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node
 ```
 
 Orca itself does not need to be running, and the recorder never touches Orca state.
@@ -86,7 +86,7 @@ The recorder scans the file as soon as the capture ends and prints every hit wit
 column. To scrub:
 
 ```
-node config/scripts/capture-agent-pty-transcript.mjs --scan src/main/runtime/__fixtures__/<name>.txt --redact
+node config/scripts/diagnostics/terminal-transcripts/capture-agent-pty-transcript.mjs --scan src/main/runtime/__fixtures__/<name>.txt --redact
 ```
 
 Redaction replaces each finding with a **same-length** placeholder (`u…u@example.com`, `XXXX…`).
@@ -112,7 +112,7 @@ hundreds of CRs, so a count near zero means the file has already been through a 
 
 ### Verify it is gone
 
-1. `node config/scripts/capture-agent-pty-transcript.mjs --scan src/main/runtime/__fixtures__/<name>.txt`
+1. `node config/scripts/diagnostics/terminal-transcripts/capture-agent-pty-transcript.mjs --scan src/main/runtime/__fixtures__/<name>.txt`
    must print `clean` and exit `0`. It recognises its own placeholders, so a scrubbed file passes.
 2. Grep for the specifics the scanner cannot know:
    `rg -n -i -- "$(whoami)|<your-email>|<your-org>|<your-hostname>" src/main/runtime/__fixtures__/<name>.txt`
@@ -120,7 +120,7 @@ hundreds of CRs, so a count near zero means the file has already been through a 
    The scanner matches shapes; only a human catches a project name.
 4. Check the sidecar too — `--note` text is free-form and is committed.
 
-`config/scripts/pty-transcript-secret-scan.test.mjs` re-scans every committed
+`config/scripts/diagnostics/terminal-transcripts/pty-transcript-secret-scan.test.mjs` re-scans every committed
 `__fixtures__/*.txt`, so a transcript that skips step 1 fails the suite.
 
 ## Consuming a transcript in a test
@@ -140,9 +140,8 @@ Claude transcript. Read `readTerminal(handle, { screen: true })` for those, and 
 empty tail is a finding, run a known-positive control through the same harness: an Antigravity
 fixture and a plain `'hello\n'` both produce a populated tail.
 
-`src/main/runtime/agent-transcript-pane-test-harness.ts` builds the pane;
-`src/main/runtime/terminal-interactive-wait-visibility.test.ts` (cursor-agent) and
-`src/main/runtime/antigravity-readiness-transcripts.test.ts` (Antigravity) are the two consumers.
+`src/main/runtime/terminal/wait/antigravity-readiness-screen.test.ts` (Antigravity) and
+`src/main/runtime/terminal/wait/reused-worker-composer.test.ts` (Claude) replay committed fixtures.
 
 ## Worked example: the Antigravity captures
 

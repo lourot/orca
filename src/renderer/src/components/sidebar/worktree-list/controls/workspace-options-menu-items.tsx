@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { OptionChoiceSubmenu } from './OptionChoiceSubmenu'
 import SidebarRepositoryFilterSection from './SidebarRepositoryFilterSection'
-import SidebarTagFilterSection from './SidebarTagFilterSection'
+import SidebarTagFilterSection from '../../SidebarTagFilterSection'
 import { WorkspaceFilterOptionRow } from './workspace-filter-option-row'
 import {
   getSidebarHostVisibilityLabel,

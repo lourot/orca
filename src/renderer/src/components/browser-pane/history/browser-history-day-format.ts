@@ -1,5 +1,6 @@
 import { getIntlLocale, translate } from '@/i18n/i18n'
-import { startOfLocalDay } from '../../../../../shared/automation-cron-occurrence'
+import type { Translate } from '@/i18n/use-translate'
+import { startOfLocalDay } from '../../../../../shared/automations/scheduling/automation-cron-occurrence'
 
 // Why cached per locale: the UI language can change while the app runs.
 let historyFormats: {
@@ -8,8 +9,10 @@ let historyFormats: {
   timeFormat: Intl.DateTimeFormat
 } | null = null
 
-export function getHistoryFormats(): NonNullable<typeof historyFormats> {
-  const locale = getIntlLocale()
+export function getHistoryFormats(
+  intlLocale: string = getIntlLocale()
+): NonNullable<typeof historyFormats> {
+  const locale = intlLocale
   if (historyFormats?.locale !== locale) {
     historyFormats = {
       locale,
@@ -23,14 +26,15 @@ export function getHistoryFormats(): NonNullable<typeof historyFormats> {
 export function formatDayHeading(
   startsAt: number,
   now: number,
-  dateFormat: Intl.DateTimeFormat
+  dateFormat: Intl.DateTimeFormat,
+  t: Translate = translate
 ): string {
   const today = startOfLocalDay(now)
   if (startsAt === today) {
-    return translate('browser.history.today', 'Today')
+    return t('browser.history.today', 'Today')
   }
   if (startsAt === startOfLocalDay(today - 1)) {
-    return translate('browser.history.yesterday', 'Yesterday')
+    return t('browser.history.yesterday', 'Yesterday')
   }
   return dateFormat.format(startsAt)
 }

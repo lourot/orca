@@ -1,21 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import {
   makeRepo,
   makeWorktree,
   makeTab,
   makeWorkingEntryWithoutHistory,
   PANE_KEY
-} from '../activity/ActivityPrototypePage-test-fixtures'
+} from './sidebar-agent-test-fixtures'
 import {
   selectSidebarActivityWorkspaceKeys,
   createSidebarActivityFilterSelector,
   revealWorktreeInActivityFilter
 } from './sidebar-activity-filter'
-import { buildVisibleWorktreeOptionsFromState } from './visible-worktree-options-from-state'
-import { computeVisibleWorktrees } from './compute-visible-worktrees'
+import { buildVisibleWorktreeOptionsFromState } from './worktree-list/listing/visible-worktree-options-from-state'
+import { computeVisibleWorktrees } from './worktree-list/listing/compute-visible-worktrees'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
-import type { AgentStatusEntry } from '../../../../shared/agent-status-types'
+import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 
 const initialState = useAppStore.getInitialState()
 const now = 10_000
@@ -31,14 +32,17 @@ beforeEach(() => {
     tabsByWorktree: { [worktree.id]: [makeTab()] },
     activeWorktreeId: null,
     activeWorkspaceKey: null,
-    agentStatusByPaneKey: {
-      [PANE_KEY]: {
-        ...makeWorkingEntryWithoutHistory(),
-        updatedAt: now,
-        stateStartedAt: now,
-        connectionId: null
-      }
-    }
+    agentStatusByPaneKey: acceptedAgentStatuses([
+      [
+        PANE_KEY,
+        {
+          ...makeWorkingEntryWithoutHistory(),
+          updatedAt: now,
+          stateStartedAt: now,
+          connectionId: null
+        }
+      ]
+    ])
   })
 })
 
@@ -63,9 +67,11 @@ describe('sidebar activity filtering', () => {
   ])(
     'includes $state with acknowledged=$acknowledged and monitoring=$workingMode: $matches',
     ({ state, acknowledged, matches, workingMode }) => {
-      const current = useAppStore.getState().agentStatusByPaneKey[PANE_KEY]
+      const current = useAppStore.getState().agentStatusByPaneKey.get(PANE_KEY) as AgentStatusEntry
       useAppStore.setState({
-        agentStatusByPaneKey: { [PANE_KEY]: { ...current, state, workingMode } },
+        agentStatusByPaneKey: acceptedAgentStatuses([
+          [PANE_KEY, { ...current, state, workingMode }]
+        ]),
         acknowledgedAgentsByPaneKey: acknowledged ? { [PANE_KEY]: now } : {}
       })
       const select = createSidebarActivityFilterSelector()
@@ -86,8 +92,10 @@ describe('sidebar activity filtering', () => {
 
   it('retains an opened result after acknowledgement until selection changes and resets on disable', () => {
     const select = createSidebarActivityFilterSelector()
-    const current = useAppStore.getState().agentStatusByPaneKey[PANE_KEY]
-    useAppStore.setState({ agentStatusByPaneKey: { [PANE_KEY]: { ...current, state: 'done' } } })
+    const current = useAppStore.getState().agentStatusByPaneKey.get(PANE_KEY) as AgentStatusEntry
+    useAppStore.setState({
+      agentStatusByPaneKey: acceptedAgentStatuses([[PANE_KEY, { ...current, state: 'done' }]])
+    })
     expect([...(select(useAppStore.getState()) ?? [])]).toEqual(['local|wt-1'])
     useAppStore.setState({
       activeWorktreeId: 'wt-1',
@@ -118,6 +126,7 @@ describe('sidebar activity filtering', () => {
     const options = {
       ...buildVisibleWorktreeOptionsFromState(
         state,
+        new Map(),
         repoMap,
         selectSidebarActivityWorkspaceKeys(state)
       ),

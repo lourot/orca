@@ -14,14 +14,28 @@ export function isAbsolutePathLike(value: string): boolean {
  * source mode is raw JSON whose line numbers mean nothing to the reader.
  * Binary content never reaches a Monaco surface, so it is not a case here.
  */
-export function canAnnotateEditorSurface({
-  annotationsEnabled,
-  isNotebook
-}: {
-  annotationsEnabled: boolean
+export function canAnnotateEditorSurface(
+  annotationsEnabled: boolean,
   isNotebook: boolean
-}): boolean {
+): boolean {
   return annotationsEnabled && !isNotebook
+}
+
+/**
+ * Monaco surface props the fork computes: the review-notes gate (any text file, not a notebook's
+ * source) and, for Markdown only, its documents and doc-link opener.
+ */
+export function surfaceProps<D, L>(
+  isMarkdown: boolean,
+  isNotebook: boolean,
+  annotationsEnabled: boolean,
+  docs: { markdownDocuments: D; onOpenDocLink: L }
+): { annotationsEnabled: boolean; markdownDocuments: D | undefined; onOpenDocLink: L | undefined } {
+  return {
+    annotationsEnabled: canAnnotateEditorSurface(annotationsEnabled, isNotebook),
+    markdownDocuments: isMarkdown ? docs.markdownDocuments : undefined,
+    onOpenDocLink: isMarkdown ? docs.onOpenDocLink : undefined
+  }
 }
 
 export function canUseChangesModeForFile(file: OpenFile): boolean {

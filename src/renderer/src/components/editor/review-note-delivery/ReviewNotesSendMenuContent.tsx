@@ -23,9 +23,9 @@ import {
   useWorktreeStructuredChatTabNames,
   getStructuredChatTabNames
 } from '@/runtime/native-chat/naming/structured-chat-name-observation'
-import { QuickLaunchAgentMenuItems } from '@/components/tab-bar/QuickLaunchButton'
+import { QuickLaunchAgentMenuItems } from '@/components/agent/launch-menu/AgentMenuItems'
 import { DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
-import { focusTerminalTabSurface } from '@/lib/focus-terminal-tab-surface'
+import { focusTerminalTabSurface } from '@/components/terminal-pane/input/focus/focus-terminal-tab-surface'
 import '@/lib/agent-session/messaging/terminal/active-agent-note-send'
 import {
   activeAgentNotesSendFailureMessage,
@@ -37,10 +37,10 @@ import {
   type NotesSendAgentTarget
 } from '@/lib/agent-session/messaging/notes-send-agent-targets'
 import { agentKindForAgentType } from '@/lib/agent-status/aggregation/worktree-agent-status'
-import { track } from '@/lib/telemetry'
-import { useNow } from '@/hooks/use-now'
+import { track } from '@/diagnostics/telemetry/telemetry'
+import { useNow } from '@/lib/window-activity/use-now'
 import { useWorktreeAgentRows } from '@/components/sidebar/workspace-card/activity/useWorktreeAgentRows'
-import type { LaunchSource } from '../../../../../shared/telemetry-property-schemas'
+import type { LaunchSource } from '../../../../../shared/telemetry/schemas/telemetry-property-schemas'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { agentSendDisabledReasonLabel } from '@/lib/agent-session/messaging/agent-send-disabled-reason-label'
@@ -199,56 +199,58 @@ export function ReviewNotesSendMenuContent({
     [onPromptHandedOff]
   )
 
-  const sendToAgentTarget = useCallback(
-    // Why: another workspace's agent gets its own worktree id and a headed prompt; delivery
-    // callbacks still settle this workspace's notes.
-    (target: NotesSendAgentTarget, targetWorktreeId = worktreeId, targetPrompt = prompt) => {
-      if (!hasPrompt || target.status !== 'eligible') {
-        return
-      }
+  // Why: another workspace's agent gets its own worktree id and a headed prompt; delivery
+  // callbacks still settle this workspace's notes.
+  const sendToAgentTarget = (
+    target: NotesSendAgentTarget,
+    targetWorktreeId = worktreeId,
+    targetPrompt = prompt
+  ): void => {
+    if (!hasPrompt || target.status !== 'eligible') {
+      return
+    }
 
-      const currentEligibility = resolveCurrentSendTargetEligibility(target, targetWorktreeId)
-      if (currentEligibility.status !== 'eligible') {
-        toast.message(currentEligibility.disabledReason)
-        return
-      }
-      if (mode === 'add-to-chat') {
-        void addQuoteToAgent(targetWorktreeId, target.messageTarget, targetPrompt).then(
-          (result) => {
-            if (result.status !== 'sent') {
-              toast.info(
-                activeAgentNotesSendFailureMessage(result.status, {
-                  explicitTarget: true,
-                  subject: 'selection'
-                })
-              )
-            }
-          }
-        )
-        return
-      }
+    const currentEligibility = resolveCurrentSendTargetEligibility(target, targetWorktreeId)
+    if (currentEligibility.status !== 'eligible') {
+      toast.message(currentEligibility.disabledReason)
+      return
+    }
+    if (mode === 'add-to-chat') {
+      void addQuoteToAgent(targetWorktreeId, target.messageTarget, targetPrompt).then((result) => {
+        if (result.status !== 'sent') {
+          toast.info(
+            activeAgentNotesSendFailureMessage(result.status, {
+              explicitTarget: true,
+              subject: 'selection'
+            })
+          )
+        }
+      })
+      return
+    }
 
-      runNotesSend(
-        () =>
-          sendMessageToAgent({
-            worktreeId: targetWorktreeId,
-            prompt: targetPrompt,
-            target: target.messageTarget
-          }),
-        () => {
-          onPromptDelivered?.()
-          // Match sidebar telemetry for follow-up notes sent through the dropdown.
-          track('agent_prompt_sent', {
-            agent_kind: agentKindForAgentType(target.agentType),
-            launch_source: launchSource,
-            request_kind: 'followup'
-          })
-        },
-        { explicitTarget: true, structured: target.messageTarget.kind === 'structured-session' }
-      )
-    },
-    [hasPrompt, mode, runNotesSend, worktreeId, prompt, onPromptDelivered, launchSource]
-  )
+    if (canSendPrompt && !canSendPrompt()) {
+      return
+    }
+    runNotesSend(
+      () =>
+        sendMessageToAgent({
+          worktreeId: targetWorktreeId,
+          prompt: targetPrompt,
+          target: target.messageTarget
+        }),
+      () => {
+        onPromptDelivered?.()
+        // Match sidebar telemetry for follow-up notes sent through the dropdown.
+        track('agent_prompt_sent', {
+          agent_kind: agentKindForAgentType(target.agentType),
+          launch_source: launchSource,
+          request_kind: 'followup'
+        })
+      },
+      { explicitTarget: true, structured: target.messageTarget.kind === 'structured-session' }
+    )
+  }
 
   return (
     <>

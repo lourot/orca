@@ -2,19 +2,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type { StoreApi } from 'zustand'
-import type { AppState } from '@/store'
-import { editorModelRegistry } from '@/lib/editor-model-registry'
-import { requestEditorFileSave } from './editor-autosave'
-import { attachEditorAutosaveController } from './editor-autosave-controller'
-import { createEditorStore } from './editor-autosave-controller-test-fixture'
-import { editorTabModelUri } from './editor-save-disk-precondition'
-import { openGuardedFile, stubGuardedDisk } from './editor-save-guarded-disk-fixture'
-import { __clearSelfWriteRegistryForTests } from './editor-self-write-registry'
+import type { AppState } from '@/store/types'
+import { editorModelRegistry } from '@/lib/editor/monaco/editor-model-registry'
+import { requestEditorFileSave } from './autosave/editor-autosave'
+import { attachEditorAutosaveController } from './autosave/editor-autosave-controller'
+import { createEditorStore } from './autosave/editor-autosave-controller-test-fixture'
+import { editorTabModelUri } from './save/queue/editor-save-disk-precondition'
+import { openGuardedFile, stubGuardedDisk } from './save/queue/editor-save-guarded-disk-fixture'
+import { __clearSelfWriteRegistryForTests } from './external-changes/editor-self-write-registry'
 import { normalizeSavedText, normalizeTextForSave } from './editor-save-normalization'
 
 const storeRef = vi.hoisted((): { current: StoreApi<AppState> | null } => ({ current: null }))
 
-vi.mock('@/lib/connection-context', () => ({ getConnectionIdForFile: () => null }))
+vi.mock('@/lib/workspace/ownership/connection-context', () => ({
+  getConnectionIdForFile: () => null
+}))
 vi.mock('@/store', () => ({ useAppStore: { getState: () => storeRef.current?.getState() } }))
 vi.mock('@/lib/file-owner-runtime-target', () => ({
   getRuntimeTargetForFileOwner: () => ({ kind: 'local' })

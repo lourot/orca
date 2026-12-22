@@ -119,8 +119,12 @@ export const EXECUTION_HOST_METHODS = [
   // Phone edits of workspace files; the host's disk precondition refuses a save over a newer desktop change.
   'files.writeIfUnchanged',
   'files.writeTerminalArtifact',
-  'folderWorkspace.list',
-  'folderWorkspace.setColorTag',
+  // The Files browser's New Folder, Rename, Duplicate and Delete on the workspace's host; no-clobber, and
+  // owner-fenced like files.createFile. Gated on files.mobile-explorer-mutations.v1. Delete is permanent.
+  'files.copy',
+  'files.createDir',
+  'files.delete',
+  'files.rename',
   'git.abortMerge',
   'git.abortRebase',
   // Read-only: the delete confirm names ignored files (.env) that removing the worktree would lose.

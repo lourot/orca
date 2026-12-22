@@ -9,10 +9,10 @@ import {
 import { resolveGenerationTarget } from '../../agent-hooks/first-work/first-work-generation-target'
 import {
   generateConversationNameFromContext,
-  resolveTextGenerationParams
+  resolveCommitMessageSettings as resolveTextGenerationParams
 } from '../../text-generation/commit-message-text-generation'
 import type { FilesystemHandlerContext } from './filesystem-handler-context'
-import { resolveModelDiscoveryLocalPath } from './filesystem-source-control-ai-targets'
+import { resolveModelDiscoveryLocalPath } from './source-control/filesystem-source-control-ai-targets'
 
 /**
  * Regenerates one agent tab's title from its opening request and recent turns.

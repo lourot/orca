@@ -1,5 +1,5 @@
-import type { Repo } from '../../../../shared/repo-types'
-import { getSidebarLineageParentsByIdentity } from '../../../../shared/sidebar-list/worktree-lineage-projection'
+import type { Repo } from '../../../../shared/repository/repo-types'
+import { getSidebarLineageParentsByIdentity } from '../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
 import type { WorktreeLineage } from '../../../../shared/worktree/lineage-types'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import type { Worktree } from '../../../../shared/worktree/types'
@@ -7,9 +7,9 @@ import {
   getWorkspaceFilterLabels,
   revealWorkspaceTagFilter
 } from '../../../../shared/workspace-view/workspace-tag-filter'
-import { getDesktopWorkspaceTagFacts } from './desktop-workspace-row-facts'
-import { getLineageAncestorIndex } from './visible-worktree-indexes'
-import { selectWorktreesByRepo } from '@/store/workspace-record-selectors'
+import { getDesktopWorkspaceTagFacts } from './worktree-list/listing/desktop-workspace-row-facts'
+import { getLineageAncestorIndex } from './worktree-list/listing/visible-worktree-indexes'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 
 /** Loosens the tag filter just enough to show `worktree`; writes nothing when it already shows. */
 export function revealWorktreeInTagFilter(

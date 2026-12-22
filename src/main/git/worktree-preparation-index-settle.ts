@@ -1,12 +1,12 @@
-import { delayUnlessAborted } from '../../shared/abort-aware-delay'
-import { throwIfSignalAborted } from '../../shared/abort-signal-reason'
-import { windowsLongPathGitArgs } from '../../shared/windows-long-path-git-args'
-import { gitExecFileAsync } from './runner'
+import { delayUnlessAborted } from '../../shared/concurrency/abort-aware-delay'
+import { throwIfSignalAborted } from '../../shared/concurrency/abort-signal-reason'
+import { windowsLongPathGitArgs } from '../../shared/git/compatibility/windows-long-path-git-args'
+import { gitExecFileAsync } from './command-runner/git-exec-file'
 import {
   gitExecOptions,
   resolveWorktreeAddTimeoutMs,
   type GitWorktreeExecOptions
-} from './worktree-operation-options'
+} from './worktrees/worktree-operation-options'
 
 // Elapsed time, not "next wall-clock second": Git may stamp files in another clock domain (WSL).
 const PREPARED_INDEX_SETTLE_DELAY_MS = 1100

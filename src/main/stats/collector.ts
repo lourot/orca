@@ -1,15 +1,15 @@
 import { join } from 'node:path'
-import { getAppEnvironment } from '../../shared/app-environment'
+import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type {
   DailyAgentActivitySnapshot,
   ProjectActivity,
   StatsSummary
-} from '../../shared/process-stats-types'
+} from '../../shared/diagnostics/process-stats-types'
 import type { StatsEvent, StatsAggregates, StatsFile } from './types'
 import { selectRecentAgentStarts, summarizeProjectActivity } from './project-activity'
 import { loadStatsFile, STATS_SCHEMA_VERSION } from './stats-file-loader'
 import { AtomicSnapshotWriter } from '../persistence/atomic-snapshot-writer'
-import { getLocalUsageDay } from '../usage/usage-calendar-range'
+import { getLocalUsageDay } from '../usage/reporting/range-query/usage-calendar-range'
 import {
   loadDailyAgentActivity,
   measuredActivityDay,

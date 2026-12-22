@@ -1,4 +1,4 @@
-import { sliceAtCodeUnitLimit } from './surrogate-safe-text-slice'
+import { sliceAtCodeUnitLimit } from './text/surrogate-safe-text-slice'
 
 export type RollingAgentTitleTurn = { prompt: string; assistantMessage?: string }
 

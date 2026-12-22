@@ -6,7 +6,7 @@ import {
   type WorkspaceCleanupCandidate
 } from './workspace-cleanup'
 import {
-  getNewestWorkspaceCleanupDiffCommentAt,
+  getWorkspaceCleanupNoteContext,
   type WorkspaceCleanupDiffCommentTimes
 } from './workspace-cleanup-candidate-fields'
 
@@ -21,6 +21,7 @@ export type UnreachableHostCleanupWorkspace = {
   lastTerminalUseAt?: number
   createdAt?: number
   diffComments?: WorkspaceCleanupDiffCommentTimes
+  generalNotes?: WorkspaceCleanupDiffCommentTimes
 }
 
 /** A terminal used on any device counts, even while its host is unreachable. Unlike the live scan, createdAt is not counted. */
@@ -61,8 +62,7 @@ export function createUnreachableHostCleanupCandidate(
       terminalTabCount: 0,
       cleanEditorTabCount: 0,
       browserTabCount: 0,
-      diffCommentCount: workspace.diffComments?.length ?? 0,
-      newestDiffCommentAt: getNewestWorkspaceCleanupDiffCommentAt(workspace.diffComments)
+      ...getWorkspaceCleanupNoteContext(workspace)
     },
     git: {
       clean: null,

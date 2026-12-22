@@ -45,46 +45,6 @@ export function createFileSearchActions(
           }
         }
       }),
-    seedFileSearchQuery: (worktreeId, query) =>
-      set((s) => {
-        const current = s.fileSearchStateByWorktree[worktreeId] || defaultFileSearchState()
-        return {
-          fileSearchStateByWorktree: {
-            ...s.fileSearchStateByWorktree,
-            [worktreeId]: {
-              ...current,
-              query,
-              results: null,
-              resultOwner: null,
-              resultsStale: false,
-              loading: false,
-              error: null,
-              collapsedFiles: new Set(),
-              seedRequestId: (current.seedRequestId ?? 0) + 1
-            }
-          }
-        }
-      }),
-    seedFileSearchIncludePattern: (worktreeId, includePattern) =>
-      set((s) => {
-        const current = s.fileSearchStateByWorktree[worktreeId] || defaultFileSearchState()
-        return {
-          fileSearchStateByWorktree: {
-            ...s.fileSearchStateByWorktree,
-            [worktreeId]: {
-              ...current,
-              includePattern,
-              results: null,
-              resultOwner: null,
-              resultsStale: false,
-              loading: false,
-              error: null,
-              collapsedFiles: new Set(),
-              seedRequestId: (current.seedRequestId ?? 0) + 1
-            }
-          }
-        }
-      }),
     consumeFileSearchSeedRequest: (worktreeId, seedRequestId) =>
       set((s) => {
         const current = s.fileSearchStateByWorktree[worktreeId]

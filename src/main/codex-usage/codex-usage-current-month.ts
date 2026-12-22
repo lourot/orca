@@ -1,4 +1,4 @@
-import type { CodexLocalCreditEstimate } from '../../shared/codex-usage-types'
+import type { CodexLocalCreditEstimate } from '../../shared/agent-usage/analytics/codex-usage-types'
 import { estimateCredits } from './codex-credit-pricing'
 import type { CodexUsagePersistedState } from './types'
 

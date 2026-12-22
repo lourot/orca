@@ -10,11 +10,13 @@ import {
   getPairedDeviceIdsByEnvironment
 } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import type { VisibleWorktreeOptions } from './compute-visible-worktrees'
-import { sidebarActivityIdentity } from './sidebar-activity-filter'
+import { sidebarActivityIdentity } from '../../sidebar-activity-identity'
+import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 
 /** Isolate store reads so sidebar, palette and keyboard shortcuts can share the pure visibility filter. */
 export function buildVisibleWorktreeOptionsFromState(
   state: ReturnType<typeof useAppStore.getState>,
+  statuses: RuntimeStatuses,
   repoMap: Map<string, Repo>,
   activityKeys?: ReadonlySet<string> | null
 ): VisibleWorktreeOptions {

@@ -1,7 +1,7 @@
-import { AutomationOwnerConflictNotice } from './AutomationOwnerConflictNotice'
-import type { AutomationListRow } from './automation-list-row-identity'
-import type { AutomationActionNotice } from './automation-row-action-dispatch'
-import type { AutomationHostRecoveryAction } from './automation-host-status-descriptors'
+import { AutomationOwnerConflictNotice } from './hosts/AutomationOwnerConflictNotice'
+import type { AutomationListRow } from './listing/automation-list-row-identity'
+import type { AutomationActionNotice } from './hosts/automation-row-action-dispatch'
+import type { AutomationHostRecoveryAction } from './hosts/automation-host-status-descriptors'
 
 /** Keep failed history reads distinct from automations that have no retained session. */
 export function AutomationListRunNotices({

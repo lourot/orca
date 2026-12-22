@@ -1,5 +1,7 @@
-import type { Repo } from '../../../../shared/repo-types'
-import type { AddRepoExistingWorkspaceSource } from '../../../../shared/telemetry-events'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import type { WslHostWindowsDriveRefusal } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-host-windows-drive-refusal'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
+import type { AddRepoExistingWorkspaceSource } from '../../../../../../shared/telemetry/schemas/telemetry-property-schemas'
 
 export type AddRepoDialogStep =
   | 'add'
@@ -11,10 +13,6 @@ export type AddRepoDialogStep =
   | 'base'
 
 export type BrowseAddedRepo = { repo: Repo; selectedPath: string }
-
-export type LocalPathAddResult =
-  | { status: 'completed'; repo: Repo }
-  | { status: 'cancelled' | 'paused' | 'skipped' }
 
 export type ReviewBrowseBases = (
   projects: BrowseAddedRepo[],

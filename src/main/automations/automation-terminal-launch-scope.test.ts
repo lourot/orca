@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ launch: vi.fn(), stamp: vi.fn() }))
-vi.mock('./automation-terminal-launch', () => ({
+vi.mock('./launch/automation-terminal-launch', () => ({
   launchAutomationTerminalAgent: mocks.launch,
   runOwnHandle: vi.fn()
 }))

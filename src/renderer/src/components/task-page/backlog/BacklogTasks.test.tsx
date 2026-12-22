@@ -5,13 +5,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { BacklogTasks } from './BacklogTasks'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { callBacklog } from '@/lib/backlog-task-source'
-import { getRepoWorkspaceCreationTargetHint } from '@/lib/project-host-workspace-target'
+import { getRepoWorkspaceCreationTargetHint } from '@/lib/workspace/creation/project-host-workspace-target'
 import type * as BacklogSource from '@/lib/backlog-task-source'
-import type { Repo } from '../../../../../shared/repo-types'
-import type { RuntimeEnvironmentStatus } from '../../../../../shared/runtime-host-status'
+import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { BACKLOG_TASKS_CAPABILITY } from '../../../../../shared/backlog-capability'
 import { BACKLOG_NOT_SAVED_CODE, BacklogReply } from '../../../../../shared/backlog-types'
-import { RuntimeRpcCallError } from '@/runtime/runtime-rpc-result'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 
 const mocks = vi.hoisted(
   (): {
@@ -50,7 +50,7 @@ vi.mock('@/lib/backlog-task-source', async (original) => ({
   ...(await original<typeof BacklogSource>()),
   callBacklog: vi.fn()
 }))
-vi.mock('../../task-page-source-context', () => ({
+vi.mock('../task-page-source-context', () => ({
   getTaskPageRepoSourceContext: () => ({
     kind: 'task-source',
     provider: 'backlog',

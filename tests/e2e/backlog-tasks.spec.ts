@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { BACKLOG_CLI_VERSION } from '../../src/shared/backlog-types'
-import { test as base, expect } from './helpers/orca-app'
+import { test as base } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
 
 const test = base.extend({
   /** Isolates real CLI mutations in an unborn repository and removes it after the scenario. */

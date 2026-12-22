@@ -15,8 +15,12 @@ import {
 import { isWorkspaceOwnedBySomeoneElse } from '../../../../../../shared/workspace-view/workspace-creator-visibility'
 import { parseWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import type { Worktree } from '../../../../../../shared/worktree/types'
+import {
+  hiddenProjectRowFacts,
+  type HiddenProjects
+} from '../../../../../../shared/project/catalog/hidden-projects'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
-import { isInactiveWorkspace } from '@/lib/worktree-activity-state'
+import { isInactiveWorkspace } from '@/lib/workspace/activity/worktree-activity-state'
 import {
   deriveWorkspaceFolderLabel,
   type WorkspaceTagFacts
@@ -74,8 +78,13 @@ export function buildDesktopWorkspaceRowFactReader(
 ): WorkspaceRowFactReader<Worktree> {
   const isFolderWorkspace = (worktree: Worktree): boolean =>
     parseWorkspaceKey(worktree.id)?.type === 'folder'
+  const hostId = (worktree: Worktree): ExecutionHostId | null => {
+    const repo = inputs.repoMap.get(worktree.repoId)
+    return repo ? getWorktreeExecutionHostId(worktree, repo, inputs.defaultHostId) : null
+  }
   return {
-    isArchived: (worktree) => worktree.isArchived,
+    isArchived: (worktree) => worktree.isArchived || isWorktreeRetiredByRemoval(worktree),
+    ...hiddenProjectRowFacts(inputs.hiddenProjects),
     isFolderWorkspace,
     repoId: (worktree) => worktree.repoId,
     hostId,

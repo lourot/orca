@@ -9,7 +9,7 @@ import type {
   JiraStatus,
   JiraUser
 } from '../../shared/jira/jira-types'
-import { adfToMarkdownText, textToAdf, type AdfToMarkdownOptions } from './adf-markdown'
+import { adfToMarkdownText, type AdfToMarkdownOptions } from './adf-markdown'
 import { mapBlockedBy, mapIssueLinks, mapSubtasks } from './jira-issue-links'
 import {
   asRecord,

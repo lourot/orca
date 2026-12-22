@@ -33,6 +33,7 @@ export const SLICE_FIELD_SCOPES = {
   activeFileIdByWorktree: 'workspace',
   markdownFrontmatterVisible: { partition: 'keyed by file, never written by pane commands' },
   browserTabsByWorktree: 'workspace',
+  detachedBrowserAnnotationsByWorktree: 'workspace',
   browserPagesByWorkspace: { partition: 'a content fact every load passes through unchanged' },
   activeBrowserTabIdByWorktree: 'workspace',
   clientHostedBrowserPagesByWorktree: 'workspace',

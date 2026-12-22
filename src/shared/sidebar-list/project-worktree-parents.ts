@@ -1,23 +1,23 @@
-import type { Repo } from '../repo-types'
+import type { Repo } from '../repository/repo-types'
 import type { Worktree } from '../worktree/types'
 import type { WorktreeLineage } from '../worktree/lineage-types'
 import {
   getRepoExecutionHostId,
   getWorktreeExecutionHostId,
   type ExecutionHostId
-} from '../execution-host'
+} from '../execution-host/execution-host'
 import { getWorktreeHostIdentity } from '../worktree/host-qualified-identity'
-import { getCyclicLineageChildKeys } from '../resolved-worktree-lineage'
+import { getCyclicLineageChildKeys } from '../worktree/lineage/resolved-worktree-lineage'
 import {
   getSidebarLineageParentsByIdentity,
   getSidebarWorktreeLineage
-} from './worktree-lineage-projection'
-import { createHostScopedRepoOf } from './sidebar-feed-index'
+} from './lineage/worktree-lineage-projection'
+import { createHostScopedRepoOf } from './feed/sidebar-feed-index'
 import {
   buildProjectGroupingIndex,
   getProjectGroupingForRepo,
   type ProjectSectionModel
-} from '../project-section-grouping'
+} from './sections/project-section-grouping'
 import { isFullGitCommitOid } from '../source-control/decisions/source-control-base-ref-resolution'
 
 /** Default-base lookups and branch candidates share the execution host, never just a repo id. */

@@ -87,8 +87,23 @@ export function hasSharedServiceAgentCredentialVariable(): boolean {
   return readBindingsState().data.variables.some((entry) => entry.sharedService)
 }
 
+let writeQueue: Promise<void> = Promise.resolve()
+
+/** One write at a time: each read-modify-write must start from the file the previous one published. */
+function enqueueWrite(write: () => Promise<void>): Promise<void> {
+  const next = writeQueue.then(write)
+  writeQueue = next.catch(() => {})
+  return next
+}
+
 /** Writes start from verified state, so an edit can never silently approve unsigned bindings. */
-function mutate(change: (bindings: BindingsData, secrets: SecretsData) => void): void {
+function mutate(change: (bindings: BindingsData, secrets: SecretsData) => void): Promise<void> {
+  return enqueueWrite(() => mutateNow(change))
+}
+
+async function mutateNow(
+  change: (bindings: BindingsData, secrets: SecretsData) => void
+): Promise<void> {
   if (!protectedStorageAvailable()) {
     throw new Error('Protected secret storage is unavailable on this machine.')
   }
@@ -104,12 +119,12 @@ function mutate(change: (bindings: BindingsData, secrets: SecretsData) => void):
     secretsState.kind === 'ok' ? structuredClone(secretsState.data) : newSecretsData()
   const bindings = structuredClone(bindingsState.data)
   change(bindings, secrets)
-  signAndWrite(bindings, secrets)
+  await signAndWrite(bindings, secrets)
 }
 
-function signAndWrite(bindings: BindingsData, secrets: SecretsData): void {
-  writeSecrets({ ...secrets, bindingsHash: hashPayload(bindingsPayload(bindings)) })
-  writeBindings(bindings, secrets.hmacKey)
+async function signAndWrite(bindings: BindingsData, secrets: SecretsData): Promise<void> {
+  await writeSecrets({ ...secrets, bindingsHash: hashPayload(bindingsPayload(bindings)) })
+  await writeBindings(bindings, secrets.hmacKey)
 }
 
 function requireText(value: unknown, max: number, label: string, allowEmpty: boolean): string {
@@ -127,8 +142,8 @@ function requireText(value: unknown, max: number, label: string, allowEmpty: boo
   return trimmed
 }
 
-export function setAgentCredentialVariables(value: unknown): void {
-  mutate((bindings, secrets) => {
+export async function setAgentCredentialVariables(value: unknown): Promise<void> {
+  await mutate((bindings, secrets) => {
     bindings.variables = normalizeAgentCredentialVariables(value)
     const names = new Set(bindings.variables.map((entry) => entry.variable))
     for (const profile of Object.values(secrets.profiles)) {
@@ -142,11 +157,11 @@ export function setAgentCredentialVariables(value: unknown): void {
   })
 }
 
-export function saveAgentCredentialProfile(input: {
+export async function saveAgentCredentialProfile(input: {
   id?: unknown
   name: unknown
   description: unknown
-}): string {
+}): Promise<string> {
   const name = requireText(input.name, AGENT_CREDENTIAL_MAX_NAME_LENGTH, 'Profile name', false)
   const description = requireText(
     input.description ?? '',
@@ -155,7 +170,7 @@ export function saveAgentCredentialProfile(input: {
     true
   )
   let id = typeof input.id === 'string' ? input.id : ''
-  mutate((bindings, secrets) => {
+  await mutate((bindings, secrets) => {
     const existing = bindings.profiles.find((profile) => profile.id === id)
     if (existing) {
       existing.name = name
@@ -172,8 +187,8 @@ export function saveAgentCredentialProfile(input: {
   return id
 }
 
-export function removeAgentCredentialProfile(profileId: unknown): void {
-  mutate((bindings, secrets) => {
+export async function removeAgentCredentialProfile(profileId: unknown): Promise<void> {
+  await mutate((bindings, secrets) => {
     bindings.profiles = bindings.profiles.filter((profile) => profile.id !== profileId)
     for (const [repoId, bound] of Object.entries(bindings.bindings)) {
       if (bound === profileId) {
@@ -186,11 +201,11 @@ export function removeAgentCredentialProfile(profileId: unknown): void {
   })
 }
 
-export function setAgentCredentialValue(
+export async function setAgentCredentialValue(
   profileId: unknown,
   variable: unknown,
   value: unknown
-): void {
+): Promise<void> {
   if (
     typeof profileId !== 'string' ||
     typeof variable !== 'string' ||
@@ -202,7 +217,7 @@ export function setAgentCredentialValue(
   ) {
     throw new Error('Credential value is invalid.')
   }
-  mutate((bindings, secrets) => {
+  await mutate((bindings, secrets) => {
     if (!bindings.profiles.some((profile) => profile.id === profileId)) {
       throw new Error('Profile not found.')
     }
@@ -219,14 +234,17 @@ export function setAgentCredentialValue(
   })
 }
 
-export function setRepoAgentCredentialBinding(repoId: string, profileId: unknown): void {
+export async function setRepoAgentCredentialBinding(
+  repoId: string,
+  profileId: unknown
+): Promise<void> {
   if (!repoId || repoId === '__proto__' || repoId.length > 512) {
     throw new Error('Repository is invalid.')
   }
   if (profileId !== null && typeof profileId !== 'string') {
     throw new Error('Profile not found.')
   }
-  mutate((bindings) => {
+  await mutate((bindings) => {
     if (profileId === null) {
       delete bindings.bindings[repoId]
       return
@@ -242,7 +260,11 @@ export function setRepoAgentCredentialBinding(repoId: string, profileId: unknown
  * The owner reviewed restored or unsigned bindings: sign them with this machine's key. Signs only
  * the file the owner saw (`payloadHash` from the snapshot), never one changed since.
  */
-export function approveAgentCredentialBindings(payloadHash: unknown): void {
+export function approveAgentCredentialBindings(payloadHash: unknown): Promise<void> {
+  return enqueueWrite(() => approveNow(payloadHash))
+}
+
+async function approveNow(payloadHash: unknown): Promise<void> {
   if (!protectedStorageAvailable()) {
     throw new Error('Protected secret storage is unavailable on this machine.')
   }
@@ -254,18 +276,20 @@ export function approveAgentCredentialBindings(payloadHash: unknown): void {
   if (typeof payloadHash !== 'string' || payloadHash !== hashPayload(bindings.payload)) {
     throw new Error('The bindings changed since you reviewed them. Review them again.')
   }
-  signAndWrite(
+  await signAndWrite(
     structuredClone(bindings.data),
     secretsState.kind === 'ok' ? structuredClone(secretsState.data) : newSecretsData()
   )
 }
 
 /** Drop an encrypted file this machine cannot read; its values must be entered again. */
-export function resetAgentCredentialSecrets(): void {
-  if (readSecretsState().kind !== 'unreadable') {
-    throw new Error('Stored agent credentials are readable; nothing to reset.')
-  }
-  deleteSecretsFile()
+export function resetAgentCredentialSecrets(): Promise<void> {
+  return enqueueWrite(async () => {
+    if (readSecretsState().kind !== 'unreadable') {
+      throw new Error('Stored agent credentials are readable; nothing to reset.')
+    }
+    deleteSecretsFile()
+  })
 }
 
 function variablesDigest(variables: AgentCredentialVariable[]): string {

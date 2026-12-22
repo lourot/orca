@@ -1182,7 +1182,7 @@ final class Provider {
             let record = try element(snapshot, elementIndex)
             try requireEnabled(record, snapshot: snapshot)
             if !foreground {
-                try requireBackgroundClickAllowed(BackgroundInputTransport.classifyPointerHit(record.element))
+                try requireNoForegroundEffect(clickEffect(button: button, modifiers: modifiers, on: record.element))
             }
             let rowSelection = AccessibilityRowSelection()
             let unselectedRow = modifiers.isEmpty && count <= 1 && button == .left
@@ -1835,14 +1835,18 @@ private func currentSyntheticClickRecipient(
     }
 }
 
-private func topmostSyntheticClickRecipient(snapshot: Snapshot, point: CGPoint) -> SyntheticMouseClickDelivery.RecipientObservation {
+/// The window that receives a click at the point, for a target that stayed unfocused: a click goes to the topmost window, focused or not.
+private func topmostSyntheticClickRecipient(
+    snapshot: Snapshot,
+    point: CGPoint
+) -> SyntheticMouseClickDelivery.RecipientObservation {
     let target = syntheticClickRecipient(pid: snapshot.app.pid, windowId: snapshot.windowId)
     let hit = hitTestSyntheticClickRecipient(at: point, targetPID: snapshot.app.pid) {
         WindowCapture.candidates(pid: snapshot.app.pid)
     }
+    // Why: read after the hit test, so a target that closed meanwhile isn't taken as still covered by the window beneath.
     let targetOnScreen = hit == .focused(target)
-        ? true
-        : WindowCapture.isOnScreen(windowId: snapshot.windowId, pid: snapshot.app.pid)
+        || WindowCapture.candidates(pid: snapshot.app.pid).contains { $0.windowId == snapshot.windowId }
     return SyntheticMouseClickDelivery.topmostObservation(hit: hit, target: target, targetOnScreen: targetOnScreen)
 }
 
@@ -3421,35 +3425,15 @@ private struct WindowCapture {
         }
     }
 
-    /// Candidate filtering and failed enumeration cannot prove that a clicked window closed.
-    static func isOnScreen(windowId: CGWindowID, pid: pid_t) -> Bool? {
-        guard let infos = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else {
-            return nil
-        }
-        for info in infos {
-            guard let number = info[kCGWindowNumber as String] as? NSNumber else { return nil }
-            if number.uint32Value == windowId {
-                guard let owner = info[kCGWindowOwnerPID as String] as? pid_t else { return nil }
-                return owner == pid
+    /// Off-screen windows include minimized, hidden and other-Space ones, but also closed windows apps keep; see `windowInventory`.
+    static func candidates(pid: pid_t, includeOffScreen: Bool = false) -> [WindowCandidate] {
+        windowInfos(includeOffScreen: includeOffScreen)
+            .compactMap { info in
+                guard info[kCGWindowOwnerPID as String] as? pid_t == pid else { return nil }
+                return candidate(info, includeOffScreen: includeOffScreen)
             }
-        }
-        return false
-    }
-
-    static func candidates(pid: pid_t) -> [WindowCandidate] {
-        guard let infos = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else {
-            return []
-        }
-        return infos.compactMap { info in
-            guard let ownerPid = info[kCGWindowOwnerPID as String] as? pid_t, ownerPid == pid,
-                  let number = info[kCGWindowNumber as String] as? NSNumber,
-                  let layer = info[kCGWindowLayer as String] as? Int,
-                  let boundsDictionary = info[kCGWindowBounds as String] as? NSDictionary,
-                  let bounds = CGRect(dictionaryRepresentation: boundsDictionary),
-                  bounds.width >= 48,
-                  bounds.height >= 48
-            else {
-                return nil
+            .sorted { lhs, rhs in
+                lhs.score > rhs.score
             }
     }
 
@@ -3593,15 +3577,34 @@ private enum Input {
         }
         let flags = eventFlags(modifiers)
         let target = syntheticClickRecipient(pid: targetWindow.app.pid, windowId: targetWindow.windowId)
-        // Some windows never expose system-wide focus; foreground clicks still require a matching topmost window.
+        // Why: some windows never take focus even when raised (#32040), yet a real click reaches the topmost window at the point.
         let refusedFocus = currentSyntheticClickRecipient(snapshot: targetWindow, point: point) != .focused(target)
         let observe = refusedFocus
             ? { topmostSyntheticClickRecipient(snapshot: targetWindow, point: point) }
             : { currentSyntheticClickRecipient(snapshot: targetWindow, point: point) }
-        if refusedFocus, observe() != .focused(target) {
-            throw ProviderError.coded("window_not_focused", "cannot identify the requested window at the click point although --restore-window was requested; nothing was sent; uncover the target window and run get-app-state again")
+        // Why: only a window its own app doesn't focus refused focus; a target still activating takes this route too but keeps its app in front.
+        let appFocusedWindow = refusedFocus ? focusedWindowId(of: targetWindow.app) : nil
+        let unfocusedClick = refusedFocus && appFocusedWindow != targetWindow.windowId
+            ? UnfocusedTargetClick(
+                focusedWindowID: appFocusedWindow,
+                windowIDs: WindowCapture.onScreenWindowIDs(pid: targetWindow.app.pid)
+            )
+            : nil
+        if refusedFocus {
+            let topmost = observe()
+            guard topmost == .focused(target) else {
+                let cover = if case let .focused(other) = topmost {
+                    "pid \(other.ownerPID) window \(other.windowID) covers the click point"
+                } else {
+                    "Orca can't tell which window is at the click point"
+                }
+                throw ProviderError.coded(
+                    "window_not_focused",
+                    "window \(target.windowID) is not in front at the click point although --restore-window was requested: \(cover), so nothing was sent; ask the user to uncover the window, then run get-app-state again"
+                )
+            }
         }
-        try withRecipientErrors {
+        try hidGesture { post in
             try SyntheticMouseClickDelivery.deliver(
                 clickCount: count,
                 target: target,

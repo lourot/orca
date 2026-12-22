@@ -3,7 +3,8 @@
 import { rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { expect, test } from './helpers/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import { test } from './desktop/electron-fixtures/orca-app'
 import type { Locator, Page } from '@stablyai/playwright-test'
 import {
   ensureTerminalVisible,
@@ -13,13 +14,13 @@ import {
   switchToOtherWorktree,
   waitForActiveWorktree,
   waitForSessionReady
-} from './helpers/store'
+} from './desktop/renderer-probes/store'
 
 const PAGE_TITLE = 'Browser page e2e report'
 
 async function openBrowserPage(page: Page): Promise<Locator> {
-  await page.getByRole('button', { name: 'Browsers', exact: true }).click()
-  const main = page.locator('main').filter({ has: page.getByRole('heading', { name: 'Browsers' }) })
+  await page.getByRole('button', { name: 'Browser', exact: true }).click()
+  const main = page.locator('main').filter({ has: page.getByRole('heading', { name: 'Browser', exact: true }) })
   await expect(main).toBeVisible()
   return main
 }

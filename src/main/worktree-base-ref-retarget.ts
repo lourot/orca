@@ -2,20 +2,20 @@ import {
   getRepoExecutionHostId,
   isRepoOnCatalogHost,
   type ExecutionHostId
-} from '../shared/execution-host'
-import { isFolderRepo } from '../shared/repo-kind'
+} from '../shared/execution-host/execution-host'
+import { isFolderRepo } from '../shared/repository/repo-kind'
 import { planBaseRefRetargets } from '../shared/worktree/base-ref-retarget'
 import {
   hostWorktreeTarget,
   type HostWorktreeTarget
 } from '../shared/worktree/host-qualified-identity'
 import { splitWorktreeId } from '../shared/worktree/id'
-import { areWorktreePathsEqual } from './git/worktree-path-comparison'
+import { areWorktreePathsEqual } from './git/worktrees/catalog/worktree-path-comparison'
 import {
   onLocalBranchDeleted,
   type LocalBranchDeletedEvent
 } from './git/local-branch-deletion-events'
-import type { Repo } from '../shared/repo-types'
+import type { Repo } from '../shared/repository/repo-types'
 import type { WorktreeMeta } from '../shared/worktree/meta-types'
 
 type BaseRefRetargetStore = {

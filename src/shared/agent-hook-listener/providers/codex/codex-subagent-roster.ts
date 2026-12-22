@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs'
 import { prefetchedRolloutSize, rolloutHeadReadDeferred } from './codex-rollout-prefetch-scope'
 
-import { readAgentEffortLevel } from './agent-launch/choices/agent-effort-level'
+import { readAgentEffortLevel } from '../../../agent-launch/choices/agent-effort-level'
 import {
   AGENT_MODEL_MAX_LENGTH,
   AGENT_STATUS_TOOL_INPUT_MAX_LENGTH,

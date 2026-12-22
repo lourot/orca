@@ -1,10 +1,6 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import {
-  AUTOMATION_EDITOR_SEGMENTED_ITEM_CLASS,
-  type AutomationDraft
-} from './AutomationEditorDialog'
-import { AUTOMATION_EDITOR_SEGMENTED_GRID_CLASS } from './automation-page-parts'
-import { AutomationSessionField } from './AutomationSessionField'
+import type { AutomationDraft } from './authoring/AutomationEditorDialog'
+import { AutomationSessionField } from './authoring/AutomationSessionField'
 
 const draft: AutomationDraft = {
   name: '',
@@ -29,7 +25,8 @@ const draft: AutomationDraft = {
   savedSchedule: null,
   minMinutesSinceLastRun: '0',
   skipWhileRunActive: true,
-  scheduleWarning: null
+  scheduleWarning: null,
+  bot: null
 }
 
 /** Four choices in the editor's 320px settings sidebar, which pads 20px on each side. */
@@ -37,12 +34,7 @@ export const skipIfAny = defineFixture({
   width: 320,
   render: () => (
     <div className="px-5 py-5">
-      <AutomationSessionField
-        draft={draft}
-        toggleGroupClassName={AUTOMATION_EDITOR_SEGMENTED_GRID_CLASS}
-        toggleItemClassName={AUTOMATION_EDITOR_SEGMENTED_ITEM_CLASS}
-        onDraftChange={() => undefined}
-      />
+      <AutomationSessionField draft={draft} onDraftChange={() => undefined} />
     </div>
   )
 })

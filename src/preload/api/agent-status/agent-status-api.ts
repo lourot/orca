@@ -3,15 +3,15 @@ import type {
   AgentStatusClearIpcPayload,
   AgentStatusIpcPayload,
   MigrationUnsupportedPtyEntry
-} from '../../shared/agent-status/contracts/agent-status-ipc-payload'
-import type { AgentInterruptInferenceRequest } from '../../shared/agent-status/lifecycle/agent-interrupt-intent'
-import type { AgentQuestionAnsweredInferenceRequest } from '../../shared/agent-status/lifecycle/agent-question-answered-intent'
-import type { ComputerAwakeStatus } from '../../shared/computer-awake-mode'
+} from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
+import type { AgentInterruptInferenceRequest } from '../../../shared/agent-status/lifecycle/agent-interrupt-intent'
+import type { AgentQuestionAnsweredInferenceRequest } from '../../../shared/agent-status/lifecycle/agent-question-answered-intent'
+import type { ComputerAwakeStatus } from '../../../shared/app-lifecycle/computer-awake-mode'
 import type {
   RollingAgentTitleArgs,
   RollingAgentTitleResult
-} from '../../shared/rolling-agent-title'
-import type { AgentListPublication } from '../../shared/agent-status/presentation/agent-list-status'
+} from '../../../shared/rolling-agent-title'
+import type { AgentListVerdictUpdate } from '../../../shared/agent-status/presentation/agent-list-status'
 
 export type AgentStatusApi = {
   /** Listen for agent status updates forwarded from native hook receivers. */
@@ -56,8 +56,8 @@ export type AgentStatusApi = {
   transferPaneAuthority: (args: { fromPaneKey: string; toPaneKey: string; ptyId?: string }) => void
   /** Summarize a finished turn into a short tab title. Spawns the user's own CLI. */
   generateRollingTitle: (args: RollingAgentTitleArgs) => Promise<RollingAgentTitleResult>
-  /** The Agents list's verdicts, for worktree.ps to show paired clients. Fire-and-forget. */
-  publishListVerdicts?: (publication: AgentListPublication | null) => void
+  /** The Agents list's verdicts or their changes, for worktree.ps to show paired clients. Fire-and-forget. */
+  publishListVerdicts?: (update: AgentListVerdictUpdate | null) => void
 }
 
 export type AgentAwakeApi = {

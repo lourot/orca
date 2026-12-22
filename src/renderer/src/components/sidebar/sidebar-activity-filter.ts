@@ -1,75 +1,45 @@
+import { sidebarActivityIdentity } from './sidebar-activity-identity'
+export { sidebarActivityIdentity } from './sidebar-activity-identity'
 import { shallow } from 'zustand/shallow'
 import type { AppState } from '@/store/types'
-import { getRepoMapFromState, getWorktreeMapFromState } from '@/store/selectors'
-import { selectVisibleAgentOrchestration } from '@/runtime/visible-agent-orchestration'
+import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
+import { buildActivityEvents } from '../activity/events/activity-event-builder'
+import { createActivityEventBuildCache } from '../activity/events/activity-event-build-cache'
 import {
-  selectFolderWorkspaces,
-  selectWorktreesByRepo,
-  selectDetectedWorktreesByRepo
-} from '@/store/workspace-record-selectors'
-import {
-  buildActivityEvents,
-  createActivityEventBuildCache
-} from '../activity/activity-event-builder'
-import { projectActivityTabs } from '../activity/activity-tab-projection'
-import {
-  getSettingsFocusedExecutionHostId,
-  getWorktreeExecutionHostId,
-  type ExecutionHostId
-} from '../../../../shared/execution-host'
+  activityEventsArgsFromStoreData,
+  selectAllAgentPaneThreadStoreData
+} from '../activity/threads/use-agent-pane-thread-store-data'
+import { getSettingsFocusedExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { composeWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
-import { getActiveSidebarWorkspaceId } from '../../../../shared/workspace-scope'
-import type { Repo } from '../../../../shared/repo-types'
+import { getActiveSidebarWorkspaceId } from '../../../../shared/workspace/identity/workspace-scope'
 import type { Worktree } from '../../../../shared/worktree/types'
-import type { StructuredChatTabNames } from '@/runtime/structured-chat-tab-name'
+import type { StructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 
 const EMPTY_CHAT_NAMES: StructuredChatTabNames = new Map()
-
-/** Resolve legacy hostless records the same way as the sidebar's host scope. */
-export function sidebarActivityIdentity(
-  worktree: Worktree,
-  repo: Repo | undefined,
-  defaultHostId: ExecutionHostId
-): string {
-  return composeWorktreeHostIdentity(
-    getWorktreeExecutionHostId(worktree, repo, defaultHostId),
-    worktree.id
-  )
-}
 
 /** Reuse Activity's attribution, freshness and read receipts without its list layout or scope. */
 export function createSidebarActivityFilterSelector(): (
   state: AppState
 ) => ReadonlySet<string> | null {
   let inputs: readonly unknown[] = []
+  let storeData: ReturnType<typeof selectAllAgentPaneThreadStoreData> | null = null
   let result: ReadonlySet<string> | null = null
   let retainedSelection: string | null = null
   const cache = createActivityEventBuildCache()
-  let activityTabs: ReturnType<typeof projectActivityTabs> | null = null
   return (state) => {
     if (!state.workspaceActivityOnly) {
       inputs = []
+      storeData = null
       result = null
       retainedSelection = null
       return null
     }
-    activityTabs = projectActivityTabs(state.unifiedTabsByWorktree, activityTabs)
-    const orchestration = selectVisibleAgentOrchestration(state)
+    const selected = selectAllAgentPaneThreadStoreData(state)
+    storeData = storeData && shallow(storeData, selected) ? storeData : selected
     const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
     const nextInputs = [
-      state.agentStatusByPaneKey,
-      state.retainedAgentsByPaneKey,
-      state.migrationUnsupportedByPtyId,
-      state.acknowledgedAgentsByPaneKey,
-      state.activityClearedAtByPaneKey,
+      storeData,
       state.agentStatusEpoch,
-      state.tabsByWorktree,
-      activityTabs,
-      orchestration,
-      state.repos,
-      selectWorktreesByRepo(state),
-      selectFolderWorkspaces(state),
-      selectDetectedWorktreesByRepo(state),
       state.activeWorkspaceKey,
       state.activeWorktreeId,
       state.activeWorkspaceExecutionHostId,
@@ -79,24 +49,8 @@ export function createSidebarActivityFilterSelector(): (
       return result
     }
     inputs = nextInputs
-    const repoMap = getRepoMapFromState(state)
     const { events, liveAgentByPaneKey } = buildActivityEvents(
-      {
-        chatNames: EMPTY_CHAT_NAMES,
-        agentStatusByPaneKey: state.agentStatusByPaneKey,
-        runtimeAgentOrchestrationByPaneKey: orchestration,
-        retainedAgentsByPaneKey: state.retainedAgentsByPaneKey,
-        migrationUnsupportedByPtyId: state.migrationUnsupportedByPtyId,
-        tabsByWorktree: state.tabsByWorktree,
-        unifiedTabsByWorktree: activityTabs,
-        worktreeMap: getWorktreeMapFromState(state),
-        repoMap,
-        repos: state.repos,
-        resolveWorktree: state.getKnownWorktreeById,
-        acknowledgedAgentsByPaneKey: state.acknowledgedAgentsByPaneKey,
-        activityClearedAtByPaneKey: state.activityClearedAtByPaneKey,
-        now: Date.now()
-      },
+      activityEventsArgsFromStoreData(storeData, EMPTY_CHAT_NAMES, Date.now()),
       cache
     )
     const keys = new Set<string>()
@@ -140,7 +94,7 @@ export function revealWorktreeInActivityFilter(state: AppState, worktree: Worktr
     !keys.has(
       sidebarActivityIdentity(
         worktree,
-        getRepoMapFromState(state).get(worktree.repoId),
+        getIndexedRepoMap(state.repos).get(worktree.repoId),
         getSettingsFocusedExecutionHostId(state.settings)
       )
     )

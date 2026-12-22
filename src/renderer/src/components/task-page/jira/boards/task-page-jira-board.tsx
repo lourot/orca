@@ -24,10 +24,10 @@ import {
 } from './task-page-jira-board-sections'
 import { useJiraBoardColumnOrder } from './use-jira-board-column-order'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { getJiraPriorityTone } from './task-page-jira-status-tone'
-import { TaskDueDate } from '../task-due-date-label'
-import { TaskTypeIcon } from '../task-type-icon'
-import { TaskBlockedBy } from '../task-blocked-by'
+import { getJiraPriorityTone } from '../listing/task-page-jira-status-tone'
+import { TaskDueDate } from '../../task-due-date-label'
+import { TaskTypeIcon } from '../../task-type-icon'
+import { TaskBlockedBy } from '../../task-blocked-by'
 
 export function jiraBoardIssueRefKey(issue: Pick<JiraIssue, 'key' | 'siteId'>): string {
   return `${issue.siteId ?? 'site'}:${issue.key}`

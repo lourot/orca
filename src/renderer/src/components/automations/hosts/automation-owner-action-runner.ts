@@ -21,7 +21,7 @@ import type {
 } from '../../../../../shared/automations/ownership/automation-owner-ref'
 import type { AutomationDestination } from '../../../../../shared/automations/ownership/automation-owner-precondition'
 import { translate } from '@/i18n/i18n'
-import { buildAutomationDuplicateInput } from './automation-duplicate-input'
+import { buildAutomationDuplicateInput } from '../automation-duplicate-input'
 import type {
   AutomationActionAvailability,
   AutomationActionBlock

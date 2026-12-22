@@ -9,11 +9,12 @@ import type {
   TerminalTab
 } from '../../../shared/workspace-layout/terminal-tab-types'
 import { makePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
-import { structuredAgentSessionPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey as projectChatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import {
   deriveNotesSendAgentTargets,
   type NotesSendAgentTargetState
-} from './notes-send-agent-targets'
+} from './agent-session/messaging/notes-send-agent-targets'
 
 const WORKTREE_ID = 'wt-1'
 const STATUS_TAB_ID = 'tab-status'
@@ -92,15 +93,16 @@ function state(
     runtimePaneTitlesByTabId: Record<string, Record<number, string>>
   }> = {}
 ): NotesSendAgentTargetState {
-  const terminalLayoutsByTabId = overrides.terminalLayoutsByTabId ?? {}
+  const { agentStatusByPaneKey = {}, ...rest } = overrides
+  const terminalLayoutsByTabId = rest.terminalLayoutsByTabId ?? {}
   return {
-    agentStatusByPaneKey: {},
     tabsByWorktree: { [WORKTREE_ID]: [] },
     unifiedTabsByWorktree: {},
     terminalLayoutsByTabId,
     ptyIdsByTabId: deriveLivePtyIdsByTabId(terminalLayoutsByTabId),
     runtimePaneTitlesByTabId: {},
-    ...overrides
+    ...rest,
+    agentStatusByPaneKey: acceptedAgentStatuses(Object.entries(agentStatusByPaneKey))
   }
 }
 
@@ -753,7 +755,7 @@ describe('notes send agent targets', () => {
 
     expect(targets).toEqual([
       {
-        paneKey: structuredAgentSessionPaneKey(chatTabId, 'claude_1'),
+        paneKey: projectChatPaneKey('claude_1'),
         tabId: chatTabId,
         messageTarget: { kind: 'structured-session', sessionId: 'claude_1' },
         agentType: 'claude',

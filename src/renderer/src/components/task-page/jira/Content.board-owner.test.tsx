@@ -4,14 +4,14 @@ import { useState, type ComponentProps } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { TaskPageComposerActionsModel } from '../use-task-page-composer-actions'
-import type { TaskPageJiraBoardView } from './task-page-jira-board-view'
+import type { TaskPageJiraBoardView } from './boards/task-page-jira-board-view'
 import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
-import { defaultJiraListColumnIds, visibleJiraListColumns } from '../../jira-list-columns'
+import { defaultJiraListColumnIds, visibleJiraListColumns } from './listing/jira-list-columns'
 import { TaskPageJiraContent } from './Content'
 import type * as I18n from '@/i18n/i18n'
 
 type BoardProps = ComponentProps<typeof TaskPageJiraBoardView>
-vi.mock('@/components/task-page/jira/task-page-jira-board-view', () => ({
+vi.mock('@/components/task-page/jira/boards/task-page-jira-board-view', () => ({
   TaskPageJiraBoardView: ({ target, scopeKey, issues }: BoardProps) => {
     const [draft, setDraft] = useState('')
     return (

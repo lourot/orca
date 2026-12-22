@@ -18,7 +18,7 @@ const {
   spawnMock: vi.fn()
 }))
 
-vi.mock('./runtime-client', async () => {
+vi.mock('./runtime/client', async () => {
   const { createRuntimeClientModuleMock } = await import('./index-test-harness.js')
   return createRuntimeClientModuleMock({
     callMock,
@@ -28,7 +28,17 @@ vi.mock('./runtime-client', async () => {
   })
 })
 
-vi.mock('./runtime/environments', () => ({
+vi.mock('./runtime/launch', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  serveOrcaApp: serveOrcaAppMock
+}))
+
+vi.mock('./runtime/profile/metadata', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  getDefaultUserDataPath: getDefaultUserDataPathMock
+}))
+
+vi.mock('./runtime/pairing/environments', () => ({
   addEnvironmentFromPairingCode: addEnvironmentFromPairingCodeMock,
   listEnvironments: listEnvironmentsMock,
   removeEnvironment: vi.fn(),
@@ -43,7 +53,7 @@ vi.mock('child_process', async () => {
 import { main } from './index'
 import { buildWorktree, okFixture } from './test-fixtures'
 import { useWorktreeAwarenessEnvironment } from './index-test-harness'
-import { WORKTREE_TAGS_RUNTIME_CAPABILITY } from '../shared/worktree-runtime-capabilities'
+import { WORKTREE_TAGS_RUNTIME_CAPABILITY } from '../shared/remote-runtime/protocol/worktree-runtime-capabilities'
 
 const target = 'id:repo::/tmp/repo/feature'
 

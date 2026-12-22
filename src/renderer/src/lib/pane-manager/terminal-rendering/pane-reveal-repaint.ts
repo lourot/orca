@@ -1,8 +1,10 @@
 import type { ManagedPaneInternal } from '../pane-manager-types'
 import { reattachWebglIfNeeded } from './pane-webgl-reattach'
-import { presentPaneViewport } from './pane-webgl-renderer'
-import { resetAndRefreshAllTerminalWebglAtlases } from './pane-manager-registry'
-import { isManagedPaneDisplayNone } from './pane-display-visibility'
+import './pane-webgl-renderer'
+import { presentPaneViewport } from './pane-viewport-present'
+import { resetAndRefreshAllTerminalWebglAtlases } from '../pane-manager-registry'
+import { verifyPaneWebglAtlasIntegrity } from './terminal-webgl-atlas-integrity'
+import { isManagedPaneDisplayNone } from '../terminal-fit/pane-display-visibility'
 import { rebuildRendererAtCurrentSize } from './terminal-render-pause-release'
 
 type PaneGetter = () => Iterable<ManagedPaneInternal>

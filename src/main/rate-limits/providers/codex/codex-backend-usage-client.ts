@@ -39,6 +39,7 @@ type BackendSpendControlLimit = {
   limit?: number | string | null
   remaining?: number | string | null
   used_percent?: number | string | null
+  remaining_percent?: number
   reset_at?: number | null
   reset_after_seconds?: number | null
 }
@@ -256,8 +257,9 @@ export async function supplementCodexUsageWindows(
   options?: CodexRateLimitFetchOptions
 ): Promise<ProviderRateLimits> {
   const needsCreditUsage = !limits.creditUsage
-  const needsSession = !limits.session && Boolean(limits.weekly)
-  if (options?.signal?.aborted || (!needsCreditUsage && !needsSession)) {
+  // Why: app-servers that omit individualLimit report no window for spend-capped seats (#8664).
+  const needsWindows = !limits.session && !limits.monthly
+  if (options?.signal?.aborted || limits.status !== 'ok' || (!needsCreditUsage && !needsWindows)) {
     return limits
   }
   try {
@@ -267,17 +269,21 @@ export async function supplementCodexUsageWindows(
     }
     const rateLimitResetCredits = backend.rateLimitResetCredits ?? limits.rateLimitResetCredits
     const creditUsage = backend.creditUsage ?? limits.creditUsage
+    const planType = backend.planType ?? limits.planType
     if (!backend.session) {
-      return rateLimitResetCredits === limits.rateLimitResetCredits &&
+      const monthly = limits.weekly ? null : backend.monthly
+      return !monthly &&
+        rateLimitResetCredits === limits.rateLimitResetCredits &&
+        planType === limits.planType &&
         creditUsage === limits.creditUsage
         ? limits
-        : { ...limits, creditUsage, rateLimitResetCredits }
+        : { ...limits, monthly, creditUsage, rateLimitResetCredits, planType }
     }
     return {
       ...limits,
       session: backend.session,
       weekly: backend.weekly ?? limits.weekly,
-      planType: backend.planType ?? limits.planType,
+      planType,
       creditUsage,
       ...(rateLimitResetCredits !== undefined ? { rateLimitResetCredits } : {}),
       updatedAt: backend.updatedAt

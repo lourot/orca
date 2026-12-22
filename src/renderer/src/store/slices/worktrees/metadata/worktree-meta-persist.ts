@@ -44,6 +44,10 @@ function pendingWriteMatches(
   )
 }
 
+export function hasPendingDisplayNamePersistence(): boolean {
+  return pendingDisplayNameWrites.size > 0
+}
+
 function hasPendingWrite(
   writes: ReadonlySet<PendingMetaWrite>,
   worktreeId: string,

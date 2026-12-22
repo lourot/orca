@@ -1,11 +1,5 @@
-import { getMobileWorkspaceLineageGroupKey } from '../worktree/mobile-workspace-lineage'
-import type { WorkspaceListItem } from '../worktree/workspace-list-types'
-import {
-  filterMobileSections,
-  noVisualFilters,
-  type MobileVisualFilters
-} from '../worktree/workspace-visual-filters'
-import { useMemo, useState } from 'react'
+import { useMemo, useReducer, useState } from 'react'
+import { useHostVisualFilters } from './use-host-visual-filters'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useLocalSearchParams, usePathname } from 'expo-router'
 import { useRouteHandoff } from '../navigation/route-handoff'
@@ -154,28 +148,30 @@ export function useHostScreenController({
     state,
     hostPlatform
   )
-  const [selection, setSelection] = useState({ hostId, filters: noVisualFilters })
-  if (selection.hostId !== hostId) {
-    setSelection({ hostId, filters: noVisualFilters })
-  }
-  const [temporaryCollapse, setTemporaryCollapse] = useState<string[]>([])
-  const visualFilters = selection.hostId === hostId ? selection.filters : noVisualFilters
-  const setVisualFilters = (filters: MobileVisualFilters) => {
-    setTemporaryCollapse([])
-    setSelection({ hostId, filters })
-  }
-  const clearVisualFilters = () => setVisualFilters(noVisualFilters)
-  const activeAgents = connState === 'connected' && visualFilters.activeAgents
-  const visualFilterCount =
-    Number(visualFilters.coloredProjects) + Number(activeAgents) + visualFilters.colors.length
-  const expandedView = useMemo(
-    () => (visualFilterCount ? { ...state.view, collapsedGroups: temporaryCollapse } : state.view),
-    [state.view, visualFilterCount, temporaryCollapse]
+  // Row identities, so a workspace swapped for another of the same count still rereads the bots.
+  const botRowsKey = useMemo(
+    () => displayWorktrees.map((row) => `${row.hostId ?? ''}|${row.worktreeId}`).join('\n'),
+    [displayWorktrees]
   )
-  const toggleTemporary = (key: string) =>
-    setTemporaryCollapse((previous) =>
-      previous.includes(key) ? previous.filter((value) => value !== key) : [...previous, key]
-    )
+  const bots = useHostBots({
+    client,
+    pairedHostId: hostId,
+    connState,
+    hostCapabilities,
+    hostLabel: state.hostName,
+    serverHosts: state.serverWorkspaces.hosts,
+    rowsKey: botRowsKey,
+    changeKey: botsChangeKeys['every-host'],
+    pairedChangeKey:
+      botsChangeKeys.host + botsChangeKeys['host-threads'] + botsChangeKeys['host-own-work'],
+    pairedThreadsKey: botsChangeKeys['host-threads'],
+    pairedOwnWorkKey: botsChangeKeys['host-threads'] + botsChangeKeys['host-own-work']
+  })
+  const visual = useHostVisualFilters({
+    hostId,
+    connected: connState === 'connected',
+    view: state.view
+  })
   const baseSections = useHostListSections({
     client,
     connected: connState === 'connected',
@@ -185,36 +181,13 @@ export function useHostScreenController({
     hostContextOf,
     hostPlatform,
     hostInstallationId,
-    state: { ...state, view: expandedView }
+    hostCapabilities,
+    state: { ...state, view: visual.expandedView },
+    bots,
+    capBots: !embedded && !isWideLayout,
+    refreshGeneration: catalog.refreshGeneration
   })
-  const narrowed = useMemo(() => {
-    if (!visualFilterCount) {
-      return null
-    }
-    const sections = filterMobileSections(
-      baseSections.rawSections,
-      displayWorktrees,
-      { ...visualFilters, activeAgents },
-      state.repoHostIdByRepoId
-    )
-    return {
-      sections: sections.map((section) =>
-        baseSections.collapsedGroups.has(section.collapseKey ?? section.key)
-          ? { ...section, data: [] }
-          : section
-      ),
-      rawSections: sections
-    }
-  }, [
-    baseSections.rawSections,
-    baseSections.collapsedGroups,
-    displayWorktrees,
-    visualFilterCount,
-    visualFilters,
-    activeAgents,
-    state.repoHostIdByRepoId
-  ])
-  const sectionsResult = narrowed ? { ...baseSections, ...narrowed } : baseSections
+  const sectionsResult = visual.narrow(baseSections, displayWorktrees, state.repoHostIdByRepoId)
   const { collapsedGroups, projectOrderBy } = sectionsResult
   const { uniqueRepos, hiddenProjects } = sectionsResult
   const activeFilterCount = useMemo(
@@ -238,11 +211,11 @@ export function useHostScreenController({
 
   return {
     actions,
-    activeFilterCount: activeFilterCount + visualFilterCount,
-    visualFilters,
-    setVisualFilters,
-    clearVisualFilters,
-    visualFilterCount,
+    activeFilterCount: activeFilterCount + visual.visualFilterCount,
+    visualFilters: visual.visualFilters,
+    setVisualFilters: visual.setVisualFilters,
+    clearVisualFilters: visual.clearVisualFilters,
+    visualFilterCount: visual.visualFilterCount,
     activeWorktreeScroll,
     bots,
     catalog,
@@ -274,15 +247,17 @@ export function useHostScreenController({
     router,
     sectionsResult,
     setDismissedNotice,
-    settings: visualFilterCount
-      ? {
-          ...settings,
-          toggleCollapsed: toggleTemporary,
-          toggleWorktreeLineage: ({ row, view }: WorkspaceListItem) =>
-            toggleTemporary(view.lineageGroupKey ?? getMobileWorkspaceLineageGroupKey(row))
-        }
-      : settings,
-    state
+    settings: visual.withTemporaryCollapse(settings),
+    state,
+    newBot: {
+      hostId: newBotHostId,
+      open: setNewBotHostId,
+      // Its Home is a new row too; hosts that don't push rows would leave it to the backstop poll.
+      created: () => {
+        noteBotsChanged('every-host')
+        void catalog.fetchWorktrees()
+      }
+    }
   }
 }
 

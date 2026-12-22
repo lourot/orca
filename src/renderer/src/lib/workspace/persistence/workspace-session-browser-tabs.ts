@@ -1,4 +1,8 @@
-import type { BrowserPage, BrowserWorkspace } from '../../../../../shared/browser-workspace-types'
+import { redactBrowserMetadata } from '../../../../../shared/browser/browser-metadata-redaction'
+import type {
+  BrowserPage,
+  BrowserWorkspace
+} from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { BrowserPageAnnotation } from '../../../../../shared/browser/element-grab/browser-grab-types'
 import type { WorkspaceSessionState } from '../../../../../shared/workspace-session/workspace-session-state-types'
 import type {
@@ -60,10 +64,12 @@ export function buildPersistedBrowserPagesByWorkspace(
   return Object.fromEntries(
     Object.entries(browserPagesByWorkspace).map(([workspaceId, pages]) => [
       workspaceId,
-      pages.map((page) => {
+      pages.map(({ remoteBrowserPagePlacedHere: _stalePlacedHere, ...page }) => {
+        // Placed-here is recomputed from the live handle; a stale saved flag must not outlive it.
+        void _stalePlacedHere
         const annotations = browserAnnotationsByPageId[page.id]
         return {
-          ...page,
+          ...redactBrowserMetadata(page),
           loading: false,
           ...persistedRemoteBrowserPageIdentity(remoteBrowserPageHandlesByPageId[page.id]),
           ...(annotations?.length ? { annotations } : {})

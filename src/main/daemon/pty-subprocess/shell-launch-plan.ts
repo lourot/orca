@@ -210,7 +210,7 @@ export function createPtyShellLaunchPlan(
 
   seedStartupPromptSuppressionEnv(env, {
     hasStartupCommand: Boolean(opts.command),
-    shellPath: shellPath,
+    shellPath,
     envToDelete: opts.envToDelete
   })
   finalizeDaemonPtyEnvironment(env, opts.env, opts.envToDelete)

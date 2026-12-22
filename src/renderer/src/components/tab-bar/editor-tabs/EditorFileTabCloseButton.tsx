@@ -52,7 +52,7 @@ export function EditorFileTabStatusSlot({
       {isDirty && (
         // Gives way to the close button on hover or keyboard focus; pinned tabs have none, so their dot stays.
         <span
-          className={`absolute size-1.5 rounded-full bg-foreground/60${
+          className={`absolute size-1.5 rounded-full bg-destructive${
             isPinned
               ? ''
               : ' group-hover:hidden group-has-[[data-tab-close-button]:focus-visible]:hidden'

@@ -1,4 +1,4 @@
-import type { BrowserGrabRect } from '../../../../../shared/browser-grab-types'
+import type { BrowserGrabRect } from '../../../../../shared/browser/element-grab/browser-grab-types'
 
 type ClientRect = { left: number; top: number; width: number; height: number }
 
@@ -25,4 +25,17 @@ export function grabToastPosition(
     y: below ? elementBottom : offsetY + elementRect.y,
     below
   }
+}
+
+/** `grabToastPosition` for a picked element, measured against the pane's container and webview. */
+export function grabToastPositionIn(
+  payload: { target: { rectViewport: BrowserGrabRect } } | null | undefined,
+  container: { readonly current: Element | null },
+  webview: { readonly current: Element | null }
+): { x: number; y: number; below: boolean } {
+  return grabToastPosition(
+    payload?.target.rectViewport ?? null,
+    container.current?.getBoundingClientRect(),
+    webview.current?.getBoundingClientRect()
+  )
 }

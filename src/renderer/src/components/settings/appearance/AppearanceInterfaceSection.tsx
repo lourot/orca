@@ -12,7 +12,6 @@ import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { ShortcutHintList } from './AppearanceShortcutHintList'
 import { AppFontFamilyControl } from './fonts/AppFontFamilyControl'
 import { SettingsRow, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
-import { DEFAULT_APP_FONT_FAMILY } from '../../../../../shared/constants'
 import { AppearanceTitlebarSetting } from './AppearanceTitlebarSetting'
 import {
   APPEARANCE_EDITOR_THEME_SETTING_ID,
@@ -293,23 +292,30 @@ export function AppearanceInterfaceSection({
       </SearchableSetting>
 
       {showAdvanced ? (
-        <AppearanceAdvancedDisclosure showTopBorder={false}>
-          <div className="divide-y divide-border/40">
-            <AppearanceTitlebarSetting
-              settings={settings}
-              updateSettings={updateSettings}
-              isDesktopMac={isDesktopMac}
-            />
+        <SettingsGroupDisclosure>
+          <AppearanceTitlebarSetting
+            settings={settings}
+            updateSettings={updateSettings}
+            isDesktopMac={isDesktopMac}
+          />
 
-            <ReduceVisualEffectsSetting
-              entry={reduceVisualEffectsEntry}
-              enabled={settings.reduceVisualEffects === true}
-              updateSettings={updateSettings}
-            />
+          <ReduceVisualEffectsSetting
+            entry={reduceVisualEffectsEntry}
+            enabled={settings.reduceVisualEffects === true}
+            updateSettings={updateSettings}
+          />
 
-            {isDesktopWindows ? (
-              <SearchableSetting
-                title={t(
+          {isDesktopWindows ? (
+            <SearchableSetting
+              title={t(
+                'auto.components.settings.AppearancePane.95a5581f66',
+                'Minimize to tray on close'
+              )}
+              description={systemTrayEntry?.description}
+              keywords={systemTrayEntry?.keywords ?? ['tray', 'minimize', 'close']}
+            >
+              <SettingsSwitchRow
+                label={t(
                   'auto.components.settings.AppearancePane.95a5581f66',
                   'Minimize to tray on close'
                 )}

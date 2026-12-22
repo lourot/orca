@@ -12,7 +12,7 @@ import {
   getPanZoomViewOffset,
   panView,
   zoomViewAt
-} from '../shared/pan-zoom-view'
+} from '../shared/document-preview/pan-zoom-view'
 
 /** Keep visual magnification outside the page's main world and its saved page zoom. */
 export function installBrowserVisualZoom(

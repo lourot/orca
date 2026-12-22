@@ -18,6 +18,7 @@ import {
 } from './browser-client-page-retained-elements'
 import { browserClientPageRetainedKey } from './browser-client-page-retained-key'
 import { takeFreedBrowserClientPageRevision } from './browser-client-page-freed-pages'
+import { withBrowserVisualZoomSurface } from '../browser-visual-zoom'
 import { retireBrowserGuestMetadata } from '../metadata/browser-guest-metadata-cache'
 import {
   resolveBrowserClientPageRetainedLimits,
@@ -212,6 +213,8 @@ export class BrowserClientPageRetainedRegistry {
       (this.partitionCounts.get(identity.partition) ?? 0) + 1
     )
     host.appendChild(webview)
+    // Visual zoom magnifies this persistent host, so it survives the page moving between viewports.
+    withBrowserVisualZoomSurface(webview)
     this.root ??= createBrowserClientPageRetainedRoot(this.options.document)
     this.root.appendChild(host)
     return page

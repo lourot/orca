@@ -4,12 +4,11 @@ import { posixOnlyIt, makeDisposable } from './pty-ipc-test-constants'
 import { setupPtyIpcSuite } from './pty-ipc-test-harness'
 import { registerPtyHandlers } from './register-handlers'
 import { getLocalPtyProvider } from './provider/registry'
-import { join } from 'node:path'
-// Wrapper roots are content-addressed.
-import { getShellReadyWrapperRoot } from '../../providers/local-pty/local-pty-shell-ready-wrapper-root'
 
 vi.mock('electron', () => import('./pty-ipc-mock-registry').then((m) => m.electronModuleMock()))
-vi.mock('fs', () => import('./pty-ipc-mock-registry').then((m) => m.fsModuleMock()))
+vi.mock('fs', async (importOriginal) =>
+  (await import('./pty-ipc-mock-registry')).fsModuleMock(await importOriginal())
+)
 vi.mock('node-pty', () => import('./pty-ipc-mock-registry').then((m) => m.nodePtyModuleMock()))
 vi.mock('node:child_process', async (importOriginal) =>
   (await import('./pty-ipc-mock-registry')).childProcessModuleMock(await importOriginal())
@@ -83,12 +82,8 @@ describe('registerPtyHandlers', () => {
         ['-l'],
         expect.objectContaining({
           cwd: '/tmp',
-          env: expect.objectContaining({
-            SHELL: '/bin/zsh',
-            ORCA_OPENCODE_CONFIG_DIR: '/tmp/orca-opencode-config',
-            ORCA_SHELL_FEATURES: 'overlay,history,markers',
-            ZDOTDIR: join(getShellReadyWrapperRoot(), 'zsh')
-          })
+          // fork: upstream moved the shell-ready wrapper and overlay env out of this spawn path.
+          env: expect.objectContaining({ SHELL: '/bin/zsh' })
         })
       )
       expect(warnSpy).toHaveBeenCalledWith(
@@ -117,7 +112,9 @@ describe('registerPtyHandlers', () => {
         onPtySpawned: vi.fn(),
         onPtyData: vi.fn(),
         onPtyExit: vi.fn(),
-        preAllocateHandleForPty: vi.fn()
+        preAllocateHandleForPty: vi.fn(),
+        sleptPaneHandleForSpawn: vi.fn(() => null),
+        shareClaudeAgentTeamsLeadMcpEnv: vi.fn()
       }
       registerPtyHandlers(
         mainWindow as never,

@@ -28,8 +28,8 @@ import {
   getRequiredWorktreeSelector,
   resolveWorktreeCreateCwdContext,
   resolveCurrentWorktreeSelector
-} from '../selectors'
-import { readCliAgentLaunch } from '../agent-launch-request'
+} from '../workspace-selection/workspace-selector'
+import { readCliAgentLaunch } from '../agents/agent-launch-request'
 import { createWorktreeWithAgent, getOptionalStartupAgent } from './worktree-create-agent-launch'
 import { printLineageSummary, printSetParentLine } from './worktree-lineage-summary'
 import { resolveCreateParentFields, resolveSetParentFields } from './worktree-parent-fields'

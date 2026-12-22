@@ -10,6 +10,7 @@ import {
   type WorkspaceRowFactReader,
   type WorkspaceRowFilters
 } from '../../workspace-view/workspace-row-filters'
+import { buildWorkspaceProjectQueryPredicate } from '../../workspace-view/workspace-project-query'
 import {
   getSidebarLineageParentsByIdentity,
   type SidebarLineageParentIdentities
@@ -29,8 +30,14 @@ export type VisibleSidebarWorktreeInputs = {
   lineageParentIdentities?: SidebarLineageParentIdentities
   filterRepoIds: readonly string[]
   injectLineageAncestors?: boolean
+  displayParents?: ReadonlyMap<string, Worktree>
   preserveLineageParentOrder?: boolean
   forcedVisibleWorktreeIds?: readonly string[]
+  /** The sidebar's typed project/tag/title filter (workspace-project-query.ts); never persisted. */
+  projectQuery?: string
+  /** The project header text a row sits under; required for `projectQuery` to apply. */
+  projectLabelOf?: (worktree: Worktree) => string | null
+  matchesActivity?: (worktree: Worktree) => boolean
 }
 
 /** The sidebar's visible worktrees, in display order, before grouping. */
@@ -44,8 +51,12 @@ export function selectVisibleSidebarWorktrees({
   lineageParentIdentities,
   filterRepoIds,
   injectLineageAncestors,
+  displayParents,
   preserveLineageParentOrder,
-  forcedVisibleWorktreeIds
+  forcedVisibleWorktreeIds,
+  projectQuery,
+  projectLabelOf,
+  matchesActivity
 }: VisibleSidebarWorktreeInputs): Worktree[] {
   const facts = withFolderNestedRowsListed(projectFacts, lineageParentIdentities)
   // Keep valid nonarchived ancestors despite ordinary filters so children retain their hierarchy.
@@ -62,6 +73,17 @@ export function selectVisibleSidebarWorktrees({
     ...facts,
     isArchived: (row) => facts.isArchived(row) || isWorktreeRetiredByRemoval(row)
   })
+  if (matchesActivity) {
+    all = all.filter(matchesActivity)
+  }
+  const matchesQuery = projectLabelOf
+    ? buildWorkspaceProjectQueryPredicate(projectQuery ?? '')
+    : null
+  if (matchesQuery && projectLabelOf) {
+    all = all.filter((worktree) =>
+      matchesQuery(projectLabelOf(worktree), worktree.tags, worktree.displayName)
+    )
+  }
 
   if (forcedVisibleWorktreeIds && forcedVisibleWorktreeIds.length > 0) {
     const includedIds = new Set(all.map((worktree) => worktree.id))
@@ -83,7 +105,8 @@ export function selectVisibleSidebarWorktrees({
       ancestorByIdentity,
       worktreeLineageById,
       selectedRepoIds,
-      lineageParentIdentities
+      lineageParentIdentities,
+      displayParents
     )
   }
   all = sortWorktreesByRank(all, rankOf)
@@ -95,7 +118,8 @@ export function selectVisibleSidebarWorktrees({
         ancestorByIdentity,
         worktreeLineageById,
         selectedRepoIds,
-        lineageParentIdentities
+        lineageParentIdentities,
+        displayParents
       )
 }
 
@@ -204,16 +228,15 @@ function addVisibleLineageAncestors(
   ancestorByIdentity: ReadonlyMap<string, Worktree>,
   lineageById: Record<string, WorktreeLineage>,
   selectedRepoIds: ReadonlySet<string> | null,
-  lineageParentIdentities: SidebarLineageParentIdentities | undefined
+  lineageParentIdentities: SidebarLineageParentIdentities | undefined,
+  displayParents?: ReadonlyMap<string, Worktree>
 ): Worktree[] {
   const result: Worktree[] = []
   const included = new Set<string>()
   // Use the same parent for ancestor injection and nesting.
-  const parentByIdentity = getSidebarLineageParentsByIdentity(
-    lineageById,
-    ancestorByIdentity,
-    lineageParentIdentities
-  )
+  const parentByIdentity =
+    displayParents ??
+    getSidebarLineageParentsByIdentity(lineageById, ancestorByIdentity, lineageParentIdentities)
   if (parentByIdentity.size === 0) {
     for (const worktree of worktrees) {
       if (isWorktreeRetiredByRemoval(worktree)) {
@@ -240,7 +263,11 @@ function addVisibleLineageAncestors(
     }
     const parent = parentByIdentity.get(identity)
     // Repository filters are hard boundaries; ordinary filters may retain ancestors.
-    if (parent && (!selectedRepoIds || selectedRepoIds.has(parent.repoId))) {
+    if (
+      parent &&
+      ancestorByIdentity.has(getWorktreeHostIdentity(parent)) &&
+      (!selectedRepoIds || selectedRepoIds.has(parent.repoId))
+    ) {
       if (visiting.has(identity)) {
         return
       }

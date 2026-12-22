@@ -7,12 +7,6 @@ import type { FileSearchResultOwner } from '@/lib/files/search/file-search-resul
 
 export type SearchRow =
   | {
-      type: 'scope'
-      id: string
-      label: string
-      detail: string
-    }
-  | {
       type: 'file'
       fileResult: SearchFileResult
       collapsed: boolean
@@ -29,15 +23,9 @@ export type SearchRow =
   /** Worktree heading of a cross-worktree result group. */
   | { type: 'scope'; id: string; label: string; detail: string }
 
-type SearchRowOptions = {
-  collapseKeyPrefix?: string
-  owner?: FileSearchResultOwner
-}
-
 export function buildSearchRows(
   results: SearchResult | null,
-  collapsedFiles: ReadonlySet<string>,
-  options: SearchRowOptions = {}
+  collapsedFiles: ReadonlySet<string>
 ): SearchRow[] {
   if (!results) {
     return []
@@ -47,17 +35,8 @@ export function buildSearchRows(
   const rows: SearchRow[] = []
 
   for (const fileResult of results.files) {
-    const collapseKey = options.collapseKeyPrefix
-      ? `${options.collapseKeyPrefix}:${fileResult.filePath}`
-      : fileResult.filePath
-    const collapsed = collapsedFiles.has(collapseKey)
-    rows.push({
-      type: 'file',
-      fileResult,
-      collapsed,
-      collapseKey,
-      ...(options.owner ? { owner: options.owner } : {})
-    })
+    const collapsed = collapsedFiles.has(fileResult.filePath)
+    rows.push({ type: 'file', fileResult, collapsed })
 
     // Flatten for virtualization; mounting every ripgrep match at once froze the renderer.
     if (collapsed) {
@@ -69,28 +48,10 @@ export function buildSearchRows(
         type: 'match',
         fileResult,
         match,
-        matchIndex,
-        ...(options.owner ? { owner: options.owner } : {})
+        matchIndex
       })
     }
   }
 
-  return rows
-}
-
-export function buildGroupedSearchRows(
-  groups: readonly FileSearchResultGroup[],
-  collapsedFiles: ReadonlySet<string>
-): SearchRow[] {
-  const rows: SearchRow[] = []
-  for (const group of groups) {
-    rows.push({ type: 'scope', id: group.id, label: group.label, detail: group.detail })
-    rows.push(
-      ...buildSearchRows(group.result, collapsedFiles, {
-        collapseKeyPrefix: group.id,
-        owner: group.owner
-      })
-    )
-  }
   return rows
 }

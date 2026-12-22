@@ -102,9 +102,15 @@ export function getSidebarLineageChildren(
   worktreeMap: ReadonlyMap<string, Worktree>,
   filterRepoIds: readonly string[] = [],
   lineageParentIdentities?: SidebarLineageParentIdentities,
-  folderRows: readonly Worktree[] = []
+  folderRows: readonly Worktree[] = [],
+  /** Same-project display parents; when given, they replace resolved lineage for nesting. */
+  displayParents?: ReadonlyMap<string, Worktree>
 ): Map<string, Worktree[]> {
-  if (!hasAnyLineageSource(worktrees, worktreeMap, lineageById, lineageParentIdentities)) {
+  // Display parents are a nesting source of their own: a Git base needs no Orca lineage.
+  if (
+    !displayParents &&
+    !hasAnyLineageSource(worktrees, worktreeMap, lineageById, lineageParentIdentities)
+  ) {
     return new Map<string, Worktree[]>()
   }
   const rowsByIdentity = getSidebarLineageRowsByIdentityReadonly(
@@ -112,11 +118,9 @@ export function getSidebarLineageChildren(
     worktreeMap,
     lineageParentIdentities ? folderRows : []
   )
-  const parentByIdentity = getSidebarLineageParentsByIdentity(
-    lineageById,
-    rowsByIdentity,
-    lineageParentIdentities
-  )
+  const parentByIdentity =
+    displayParents ??
+    getSidebarLineageParentsByIdentity(lineageById, rowsByIdentity, lineageParentIdentities)
   const childrenByParentIdentity = new Map<string, Worktree[]>()
   if (parentByIdentity.size === 0) {
     return childrenByParentIdentity

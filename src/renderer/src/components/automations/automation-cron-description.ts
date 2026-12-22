@@ -13,9 +13,9 @@ import {
   getAutomationCronExpressionFields,
   isValidAutomationCronSchedule,
   parseCronExpression
-} from '../../../../shared/automation-schedule-parsing'
-import { escapeTerminalControlCharacters } from '../../../../shared/terminal-control-character-escape'
-import { SUPPORTED_UI_LOCALES, type SupportedUiLocale } from '../../../../shared/ui-locale'
+} from '../../../../shared/automations/scheduling/automation-schedule-parsing'
+import { escapeTerminalControlCharacters } from '../../../../shared/terminal/output/terminal-control-character-escape'
+import { SUPPORTED_UI_LOCALES, type SupportedUiLocale } from '../../../../shared/i18n/ui-locale'
 import { i18n } from '@/i18n/i18n'
 
 const CRON_LOCALES = {

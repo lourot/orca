@@ -17,13 +17,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { FooterKey } from '@/components/worktree-jump/worktree-jump-palette-primitives'
+import { FooterKey } from '@/components/worktree-jump/rows/worktree-jump-palette-row-content'
 import { translate } from '@/i18n/i18n'
 import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
-import { getShortcutPlatform } from '@/hooks/useShortcutLabel'
-import { useAppStore } from '@/store'
-import { requestBrowserFocus } from '../host-guest/browser-focus'
-import type { BrowserPageDocLocation } from '../../../../../shared/browser-workspace-types'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
+import { useAppStore } from '@/store/index'
+import { requestBrowserFocus } from '../host-guest/input/browser-focus'
+import type { BrowserPageDocLocation } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import { formatDayHeading, getHistoryFormats } from './browser-history-day-format'
 import { formatKeybinding } from '../../../../../shared/keybindings/formatting'
 import type { RemovedBrowserHistory } from '@/store/slices/browser/browser-slice-contract'

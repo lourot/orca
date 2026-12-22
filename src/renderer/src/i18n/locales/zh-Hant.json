@@ -901,7 +901,6 @@
       },
       "statusBar": {
         "claudeToggleDescription": "顯示目前工作區的 Claude token 用量與費用。",
-        "codexToggleDescription": "顯示目前工作區的 Codex token 用量與費用。",
         "geminiToggleDescription": "顯示目前工作區的 Gemini token 用量與費用。",
         "opencodeGoToggleDescription": "顯示目前工作區的 OpenCode Go token 用量與費用。",
         "kimiToggleDescription": "顯示目前工作區的 Kimi 訂閱用量。",
@@ -5495,9 +5494,6 @@
           },
           "TerminalAgentSessionForkDialog": {
             "17fc841e59": "複製上下文",
-            "0c8a8629b1": "派生工作階段會顯示為獨立工作區，而非巢狀子項。新代理程式會收到一份限定範圍的對話記錄，作為可編輯的草稿。",
-            "620461df22": "最上層派生",
-            "619b5a35d2": "建立最上層的工作區派生，並使用擷取的上下文啟動新的代理程式分頁。",
             "64e292e8e3": "派生代理程式工作階段",
             "9d25de2920": "建立派生",
             "2b10412cfc": "建立中..."
@@ -6134,7 +6130,6 @@
             "3885eb74d8": "Claude 用量",
             "c8857b40f7": "重新整理用量資料",
             "75ded02687": "管理帳戶…",
-            "7657e3db9c": "Codex 帳戶",
             "38b5647724": "Codex 用量執行環境",
             "ba55303942": "開啟 Codex 詳情和帳戶切換器",
             "c35af53b73": "登入",
@@ -8967,7 +8962,7 @@
           "8a0f870153": "重新驗證",
           "3d245ef7d9": "Codex 報告此登入已過時",
           "589eba1eee": "需要重新驗證",
-          "b4c9450319": "{{value0}} 沒有受管理的 Codex 帳戶。Orca 將使用該環境的系統預設 Codex 登入，直到您在此處新增一個。",
+          "b4c9450319": "{{value0}} 沒有受管理的 Codex 帳戶。Orca 將使用該環境的系統預設 Codex 登入，直到你在此處新增一個。",
           "93c47b333a": "需要登入",
           "f2a265f8c7": "系統預設",
           "c0a52abfc5": "正在顯示 {{value0}} 的帳戶。新帳戶會新增到此處。",
@@ -11252,7 +11247,6 @@
             "51f957ce39": "名稱",
             "36e006efc1": "應用程式",
             "bed343b03e": "標題列",
-            "18b4c4c30b": "在標題列中顯示 Orca。",
             "c1bca1885a": "檔案瀏覽器",
             "9f2df826ac": "被忽略",
             "08c86bf58e": "gitignore",
@@ -11310,7 +11304,6 @@
             "7f72de7cbe": "在狀態列中顯示 OpenCode Go 的 token 用量和成本。",
             "97957e374e": "openai",
             "8dfd676c28": "codex",
-            "e9e4412545": "在狀態列中顯示 Codex 的 token 用量和成本。",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
             "de50c6f516": "在狀態列中顯示 Claude 的 token 用量和成本。",
@@ -24542,7 +24535,7 @@
   },
   "dashboard": {
     "sidebar": {
-      "dashboardLabel": "代理程式看板",
+      "dashboardLabel": "代理程式儀表板",
       "projects": "專案",
       "workspaces": "工作區"
     }

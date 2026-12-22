@@ -84,21 +84,6 @@ export function formatAutomationDateTimeWithRelative(
   return relative ? `${absolute} (${relative})` : absolute
 }
 
-export function getAutomationRunStatusVariant(
-  status: AutomationRun['status']
-): React.ComponentProps<typeof Badge>['variant'] {
-  if (status === 'dispatched' || status === 'completed') {
-    return 'secondary'
-  }
-  if (status.startsWith('skipped')) {
-    return 'outline'
-  }
-  if (status === 'dispatch_failed') {
-    return 'destructive'
-  }
-  return 'dot'
-}
-
 /** Reached only for a status this build has never heard of — a newer host on the other
  *  end of the wire. Typed `never` so a member missing from the switch below is still a
  *  compile error rather than a blank badge. */
@@ -152,10 +137,6 @@ export function getAutomationRunStatusLabel(
   }
   return deriveAutomationRunStatusLabel(status)
 }
-
-/** The editor's segmented look on two rows, for choices too wide for one. */
-export const AUTOMATION_EDITOR_SEGMENTED_GRID_CLASS =
-  'grid w-full grid-cols-2 rounded-md bg-muted p-0.5'
 
 export const AUTOMATION_EDITOR_SECTION_LABEL_CLASS =
   'text-[11px] font-semibold uppercase tracking-[0.05em]'

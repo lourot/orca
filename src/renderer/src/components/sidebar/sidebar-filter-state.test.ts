@@ -4,7 +4,7 @@ import {
   sidebarHasActiveFilters,
   type SidebarFilterSetters
 } from './worktree-list/controls/sidebar-filter-actions'
-import { isDefaultBranchWorkspace } from '../../../../shared/worktree/workspace-kinds'
+import { isDefaultBranchWorkspace } from '../../../../shared/worktree/visibility/workspace-kinds'
 import type { Worktree } from '../../../../shared/worktree/types'
 
 const gitRepo = { kind: 'git' } as const
@@ -56,10 +56,12 @@ describe('isDefaultBranchWorkspace', () => {
     expect(isDefaultBranchWorkspace(main, gitRepo)).toBe(true)
   })
 
-  it('returns false for an empty-branch git main (detached HEAD or offline SSH row)', () => {
+  // fork: upstream counts a detached main (blank branch, real head) as the default branch.
+  it('returns false for a blank offline git main row', () => {
     const detached = makeWorktree('detached')
     detached.isMainWorktree = true
     detached.branch = ''
+    detached.head = ''
     expect(isDefaultBranchWorkspace(detached, gitRepo)).toBe(false)
   })
 

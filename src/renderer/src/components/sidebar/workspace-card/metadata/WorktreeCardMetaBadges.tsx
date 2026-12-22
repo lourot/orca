@@ -7,7 +7,7 @@ import {
   SquareTerminal,
   StickyNote
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { JiraIcon } from '@/components/icons/JiraIcon'
 import { MetaIconBadge } from './WorktreeCardMetadataControls'
@@ -31,6 +31,7 @@ function ReviewNotesBadgeContent({ count }: { count: number }): React.JSX.Elemen
     </>
   )
 }
+import { BotAvatar } from '@/components/bots/BotAvatar'
 
 export function hasComment(comment: string | null): boolean {
   return (comment ?? '').trim().length > 0
@@ -80,6 +81,9 @@ export const WorktreeCardMetaBadges = React.forwardRef<
     cliProvenance,
     onOpenReviewNotes,
     detachedBrowserNotes,
+    bot,
+    wrapLinear,
+    wrapTaskStack,
     className,
     ...props
   },

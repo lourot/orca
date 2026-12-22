@@ -9,7 +9,7 @@ import {
 } from './hydrate-shell-path'
 import { shellProbeDetached } from './shell-path-probe'
 import { bindShellProbeLifetime } from './shell-probe-lifetime'
-import { stripManagedAgentCredentials } from '../agent-credentials/agent-credential-launch-env'
+import { stripManagedAgentCredentials } from '../../agent-credentials/agent-credential-launch-env'
 
 const START_MARKER = '__ORCA_LOGIN_SHELL_ENV_START__'
 const END_MARKER = '__ORCA_LOGIN_SHELL_ENV_END__'
@@ -229,12 +229,16 @@ export function captureLoginShellEnvironment(
         spawnShellAndReadEnvironment(probeShell, probeEnv, options.timeoutMs))
     const capture = spawner(shell, probeEnv)
       .then(async (environment): Promise<LoginShellEnvironmentCapture> => {
-        const captured = environment ?? (fallback ? await spawner(fallback, env) : null)
-        if (captured) {
-          // A user rc file may still export them; only a launch's own repository binding may set them.
-          stripManagedAgentCredentials(captured)
+        const captured = environment ?? (fallback ? await spawner(fallback, probeEnv) : null)
+        if (!captured) {
+          return fellBack
         }
-        return captured ? { status: 'captured', env: captured } : fellBack
+        // A user rc file may still export them; only a launch's own repository binding may set them.
+        stripManagedAgentCredentials(captured)
+        return {
+          status: 'captured',
+          env: fromLaunchPath ? keepOrcaPathEntries(captured, env) : captured
+        }
       })
       .catch(() => fellBack)
     entry.running = { capture, startedAt }

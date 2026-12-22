@@ -1,5 +1,6 @@
-import { test, expect } from './helpers/orca-app'
-import { waitForSessionReady } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import { waitForSessionReady } from './desktop/renderer-probes/store'
 
 test('duplicates from the list with independent saved settings and empty history', async ({
   orcaPage
@@ -16,7 +17,7 @@ test('duplicates from the list with independent saved settings and empty history
     setupDecision: 'skip',
     reuseSession: false,
     timezone: 'Pacific/Auckland',
-    rrule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,TH;BYHOUR=17;BYMINUTE=23',
+    rrule: 'FREQ=WEEKLY;BYDAY=TU,TH;BYHOUR=17;BYMINUTE=23',
     dtstart: 1_700_000_000_000,
     enabled: false,
     missedRunGraceMinutes: 19,

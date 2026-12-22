@@ -7,7 +7,7 @@ import {
   CommandItem,
   CommandList
 } from '@/components/ui/command'
-import { FooterKey } from '@/components/worktree-jump/worktree-jump-palette-primitives'
+import { FooterKey } from '@/components/worktree-jump/rows/worktree-jump-palette-row-content'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import {

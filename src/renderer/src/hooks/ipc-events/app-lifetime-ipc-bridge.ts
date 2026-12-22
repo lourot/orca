@@ -16,6 +16,7 @@ import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrom
 import { getTabIdsAwaitingHostHydrationRemount } from '@/components/terminal-pane/mounting/parked-terminal-host-hydration'
 import { emitAutomationsChangedWindowEvent } from '@/components/automations/events/automations-changed-window-event'
 import { emitWorkspaceCleanupRunFinishedWindowEvent } from '@/components/workspace-cleanup/events/workspace-cleanup-run-finished-window-event'
+import { registerAutomationRunSidebarExpansion } from './automation-run-sidebar-expansion'
 import { createBackgroundSleepingAgentWakeDispatcher } from '@/lib/agent-session/resume/wake-sleeping-agents-in-background'
 import { remoteRuntimeTerminalColorPush } from '@/runtime/hosted-terminals/streams/remote-runtime-terminal-color-push'
 import { resetAgentHookCompletionNotificationCoordinators } from '../../components/terminal-pane/agent-completion/hook-lane/agent-hook-completion-notifications'
@@ -89,7 +90,12 @@ export function installAppLifetimeIpcEvents(): () => void {
   const backgroundWakeDispatcher = createBackgroundSleepingAgentWakeDispatcher()
   unsubs.push(backgroundWakeDispatcher.dispose)
   unsubs.push(
-    window.api.automations.onChanged((payload) => emitAutomationsChangedWindowEvent(payload))
+    window.api.automations.onChanged((payload) =>
+      emitAutomationsChangedWindowEvent(
+        payload.startedRun ? { ...payload, startedRunAuthority: { kind: 'desktop' } } : payload
+      )
+    ),
+    registerAutomationRunSidebarExpansion()
   )
   // This app's own runtime's bots; a paired server's arrive on its client-event stream.
   unsubs.push(

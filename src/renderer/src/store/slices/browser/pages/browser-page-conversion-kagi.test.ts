@@ -151,13 +151,14 @@ describe('convertBrowserPage Kagi private initial navigation', () => {
     expect(takeKagiPrivateInitialNavigation(convertedGenerated!.id, convertedGenerated!.url)).toBe(
       'https://kagi.com/search?q=orca+preview+search'
     )
-    const serializedGen = buildBrowserSessionData(
-      useAppStore.getState().browserTabsByWorktree,
-      useAppStore.getState().browserPagesByWorkspace,
-      {},
-      {},
-      {}
-    )
+    const serializedGen = buildBrowserSessionData({
+      browserTabsByWorktree: useAppStore.getState().browserTabsByWorktree,
+      browserPagesByWorkspace: useAppStore.getState().browserPagesByWorkspace,
+      activeBrowserTabIdByWorktree: {},
+      remoteBrowserPageHandlesByPageId: {},
+      browserAnnotationsByPageId: {},
+      detachedBrowserAnnotationsByWorktree: {}
+    })
     expect(JSON.stringify(serializedGen)).not.toContain('tok-gen-1')
 
     seedDocPreview({
@@ -189,13 +190,14 @@ describe('convertBrowserPage Kagi private initial navigation', () => {
     expect(takeKagiPrivateInitialNavigation(convertedPasted!.id, convertedPasted!.url)).toBe(
       'https://kagi.com/search?q=pasted+term#top'
     )
-    const serializedPaste = buildBrowserSessionData(
-      useAppStore.getState().browserTabsByWorktree,
-      useAppStore.getState().browserPagesByWorkspace,
-      {},
-      {},
-      {}
-    )
+    const serializedPaste = buildBrowserSessionData({
+      browserTabsByWorktree: useAppStore.getState().browserTabsByWorktree,
+      browserPagesByWorkspace: useAppStore.getState().browserPagesByWorkspace,
+      activeBrowserTabIdByWorktree: {},
+      remoteBrowserPageHandlesByPageId: {},
+      browserAnnotationsByPageId: {},
+      detachedBrowserAnnotationsByWorktree: {}
+    })
     expect(JSON.stringify(serializedPaste)).not.toContain('tok-paste-2')
   })
 
@@ -285,13 +287,14 @@ describe('convertBrowserPage Kagi private initial navigation', () => {
     expect(takeKagiPrivateInitialNavigation(convertedLocal!.id, convertedLocal!.url)).toBe(
       'https://kagi.com/search?q=remote'
     )
-    const serialized = buildBrowserSessionData(
-      useAppStore.getState().browserTabsByWorktree,
-      useAppStore.getState().browserPagesByWorkspace,
-      {},
-      {},
-      {}
-    )
+    const serialized = buildBrowserSessionData({
+      browserTabsByWorktree: useAppStore.getState().browserTabsByWorktree,
+      browserPagesByWorkspace: useAppStore.getState().browserPagesByWorkspace,
+      activeBrowserTabIdByWorktree: {},
+      remoteBrowserPageHandlesByPageId: {},
+      browserAnnotationsByPageId: {},
+      detachedBrowserAnnotationsByWorktree: {}
+    })
     expect(JSON.stringify(serialized)).not.toContain('tok-remote-5')
 
     seedDocPreview({

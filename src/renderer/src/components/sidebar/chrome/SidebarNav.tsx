@@ -17,14 +17,15 @@ import { useMobileSidebarOnboardingBadge } from './mobile-sidebar-onboarding-bad
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { SetupGuideSidebarEntry } from './SetupGuideSidebarEntry'
-import { SidebarTaskNavButton } from './SidebarTaskNavButton'
-import { SidebarBrowserTabsNavButton } from './SidebarBrowserTabsNavButton'
-import { HideSidebarMenu } from './sidebar-nav-controls'
+import { SetupGuideSidebarEntry } from '../../setup-guide/SetupGuideSidebarEntry'
+import { SidebarBrowserTabsNavButton } from '../SidebarBrowserTabsNavButton'
+import { HideSidebarMenu, SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from './sidebar-nav-controls'
 import { useTranslate } from '@/i18n/use-translate'
-import { lazyWithRetry } from '@/lib/lazy-with-retry'
-import type { GlobalSettings } from '../../../../shared/global-settings-types'
-import { useRecentAgentMessages } from '../messages/recent-agent-messages'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
+import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { useBotsEnabled } from '@/lib/bot-catalog'
+import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
+import { useRecentAgentMessages } from '../../messages/recent-agent-messages'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
@@ -103,7 +104,8 @@ const SidebarNav = React.memo(function SidebarNav() {
   const artifactsActive = activeView === 'artifacts'
   const skillsActive = activeView === 'skills'
   const messagesActive = activeView === 'messages'
-  const mobileOnboardingBadge = useMobileSidebarOnboardingBadge(showMobileButton)
+  // The badge's paired-device lookup runs only while the list shows the Mobile row.
+  const mobileOnboardingBadge = useMobileSidebarOnboardingBadge(showMobileButton && !appRailVisible)
   const hideAutomationsButton = React.useCallback(() => {
     void updateSettings({ showAutomationsButton: false })
   }, [updateSettings])
@@ -276,11 +278,11 @@ const SidebarNav = React.memo(function SidebarNav() {
                 strokeWidth={messagesActive ? 2.25 : 1.75}
               />
               <span className="flex-1">
-                {translate('auto.components.sidebar.SidebarNav.messages', 'Messages')}
+                {t('auto.components.sidebar.SidebarNav.messages', 'Messages')}
               </span>
               {recentMessages ? (
                 <span id={messagesRecencyId} className="sr-only">
-                  {translate('sidebar.messages.recentUnseen', 'Recent unseen messages')}
+                  {t('sidebar.messages.recentUnseen', 'Recent unseen messages')}
                 </span>
               ) : null}
             </button>

@@ -74,6 +74,8 @@ function makeCtx(overrides: Partial<SectionHeaderRowContext> = {}): SectionHeade
     onWorkspacePinDragOver: vi.fn(),
     onWorkspacePinDragLeave: vi.fn(),
     onWorkspaceStatusDrop: vi.fn(),
+    dirtyRepoIds: new Set(),
+    upstreamDivergentRepoIds: new Set(),
     ...overrides
   }
 }

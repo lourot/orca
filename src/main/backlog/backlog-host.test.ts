@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import type { Repo } from '../../shared/repo-types'
+import type { Repo } from '../../shared/repository/repo-types'
 import { routeBacklogOperation } from './backlog-host'
 import { executeBacklogOperation } from './backlog-service'
 

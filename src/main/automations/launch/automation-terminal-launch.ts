@@ -1,3 +1,4 @@
+import { readAutomationLaunchDefaultSettings } from './automation-launch-default-settings'
 import { automationTerminalLaunchInputs } from '../../../shared/automations/launch/automation-launch-setup'
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 // Automations observe PTYs, so launch terminal agents regardless of the chat default.
@@ -14,11 +15,11 @@ import { deliverTerminalAgentLaunchPrompt } from '../../runtime/rpc/methods/agen
 import { AutomationRunLaunchError, type AutomationLaunch } from './automation-launch'
 import { requireWorkspaceId, resolveLocalExistingWorkspace } from './automation-existing-workspace'
 import { buildAutomationWorktreeCreateArgs } from './automation-workspace-create'
-import type { AutomationRunTargetResult } from './run-target-resolution'
-import { tagExistingAutomationWorkspace } from './automation-workspace-tagging'
-import { runOwnHandle } from './automation-run-own-handle'
-
-export { runOwnHandle }
+import type { AutomationLaunchGate } from './automation-launch-gate'
+import type { AutomationRepoRunTarget } from '../ownership/run-target-resolution'
+import { tagExistingAutomationWorkspace } from '../automation-workspace-tagging'
+import { automationRunFailure } from '../../../shared/automations/history/automation-run-failure-copy'
+import { AutomationDispatchRefusedError } from '../dispatch/automation-launch-runner'
 
 const TERMINAL_ONLY_MESSAGE = 'An automation starts a terminal agent only.'
 
@@ -64,7 +65,7 @@ export async function launchAutomationTerminalAgent(
       return reused
     }
   }
-  const automationDefaults = runtime.requireStore().getSettings().automationAgentLaunchChoices
+  const automationDefaults = readAutomationLaunchDefaultSettings(runtime)
   const execution: AgentLaunchSurfaceExecution = {
     runtime,
     signal: gate.signal,
@@ -310,9 +311,6 @@ export type RunOwnHandleRuntime = Pick<
   'getTerminalHandleForPaneKey' | 'getTerminalPtyIdForHandle' | 'getPtyLivenessVerdict'
 >
 
-function requireWorkspaceId(automation: Automation): string {
-  if (!automation.workspaceId) {
-    throw new Error('The target workspace is no longer available.')
-  }
-  return automation.workspaceId
-}
+/** Reject reused pane handles whose PTY no longer belongs to this run, or has exited. */
+import { runOwnHandle } from '../terminal-retention/runtime-run-terminal-retention'
+export { runOwnHandle }

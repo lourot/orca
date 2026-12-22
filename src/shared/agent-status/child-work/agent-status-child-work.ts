@@ -84,6 +84,7 @@ export type AgentChildWorkInput = {
   description?: string
   agentType?: string
   model?: string
+  /** Reasoning effort, in the provider's own words (`high`, `medium`). */
   effort?: string
   totalTokens?: number
   providerTiming?: AgentChildWorkProviderTiming

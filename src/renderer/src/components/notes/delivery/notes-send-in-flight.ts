@@ -2,7 +2,6 @@ import {
   diffCommentOwnerKey,
   type DiffCommentOwner
 } from '@/store/slices/diff-comments/diff-comment-owner'
-import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
 import {
   isGeneralNoteSnapshot,
   type ReviewNoteDeliverySnapshot

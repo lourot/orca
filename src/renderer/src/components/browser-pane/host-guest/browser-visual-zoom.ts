@@ -182,3 +182,11 @@ export function installBrowserVisualZoomSurface(
     // Newly created tags configure on dom-ready; retained client-hosted guests are already attached.
   }
 }
+
+/** Installs the visual-zoom surface on the webview's container when it is a div; returns the webview. */
+export function withBrowserVisualZoomSurface(webview: Electron.WebviewTag): Electron.WebviewTag {
+  if (webview.parentElement instanceof HTMLDivElement) {
+    installBrowserVisualZoomSurface(webview, webview.parentElement)
+  }
+  return webview
+}

@@ -52,6 +52,17 @@ export function buildAutomationEditDraft(automation: Automation): AutomationDraf
     customSchedule: hasCustomSchedule ? automation.rrule : '',
     savedSchedule: scheduled ? automation.rrule : null,
     missedRunGraceMinutes: String(automation.missedRunGraceMinutes),
+    ...(automation.bot
+      ? {
+          savedBotAutomation: {
+            name: automation.name,
+            botId: automation.bot.botId,
+            on: automation.on ?? []
+          }
+        }
+      : {}),
+    eventsOnly: !scheduled,
+    // Why: a preset with a dropped part (e.g. INTERVAL=2) opens as the cadence that runs, but still warns (#45519).
     minMinutesSinceLastRun: String(automation.minMinutesSinceLastRun ?? 0),
     skipWhileRunActive: automation.skipWhileRunActive !== false,
     scheduleWarning:

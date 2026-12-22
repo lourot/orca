@@ -1,4 +1,4 @@
-import type { ClaudeManagedAccountSummary } from '../../../shared/managed-account-types'
+import type { ClaudeManagedAccountSummary } from '../../../shared/agent-accounts/managed-account-types'
 import { translate } from '@/i18n/i18n'
 
 export function claudeSavedAccountPrimaryLabel(account: ClaudeManagedAccountSummary): string {

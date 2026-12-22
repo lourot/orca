@@ -240,59 +240,29 @@ export function renderCodexAccountsSection(
                   account,
                   getProviderAccountRuntime(account)
                 )
-              }
-              disabled={codexAction !== 'idle' || accountRuntimeUnavailable}
-              className={`flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2.5 text-left transition-colors ${
-                systemCodexNeedsSignIn
-                  ? 'border-destructive/50 bg-destructive/5'
-                  : systemCodexActive
-                    ? 'border-foreground/20 bg-accent/15'
-                    : 'border-border/70 hover:border-border hover:bg-accent/8'
-              } disabled:cursor-default disabled:opacity-100`}
-            >
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="truncate text-sm font-medium">
-                    {t('auto.components.settings.AccountsPane.f2a265f8c7', 'System default')}
-                  </span>
-                  {systemCodexActive ? (
-                    <Badge
-                      variant="outline"
-                      className="h-4 shrink-0 rounded px-1.5 text-[10px] font-medium leading-none text-foreground/80"
-                    >
-                      {t('accounts.names.launchDefault', 'Default for new sessions')}
-                    </Badge>
-                  ) : null}
-                  {systemCodexNeedsSignIn ? (
-                    <Badge
-                      variant="destructive"
-                      className="h-4 shrink-0 rounded px-1.5 text-[10px] font-medium leading-none"
-                    >
-                      {t('auto.components.settings.AccountsPane.93c47b333a', 'Needs sign-in')}
-                    </Badge>
-                  ) : null}
-                </div>
-                <span
-                  className={`truncate text-[11px] ${
-                    systemCodexNeedsSignIn ? 'text-destructive' : 'text-muted-foreground'
-                  }`}
-                >
-                  {systemCodexNeedsSignIn
-                    ? systemCodexMissingSignIn
-                      ? t(
-                          'auto.components.settings.AccountsPane.codexSystemDefaultNeedsSignIn',
-                          'No Codex sign-in was found for {{value0}}.',
-                          { value0: accountRuntimeSentenceLabel }
-                        )
-                      : t(
-                          'auto.components.settings.AccountsPane.fd62f37c24',
-                          'Codex reported this {{value0}} login is out of date.',
-                          { value0: accountRuntimeSentenceLabel }
-                        )
-                    : getCodexSystemDefaultSubtitle(
-                        systemCodexIdentity,
-                        accountRuntimeSentenceLabel,
-                        t
+                return [
+                  account.email,
+                  account.displayName,
+                  account.workspaceLabel,
+                  account.id,
+                  plan,
+                  getCodexAccountRuntimeLabel(account, accountRuntime.label)
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+              }}
+              emptyState={
+                <AccountCardPlaceholder>
+                  {isRemoteAccountScope
+                    ? t(
+                        'auto.components.settings.AccountsPane.remoteEmptyCodexAccounts',
+                        'No managed Codex accounts on {{value0}}. It uses its system default Codex login; add accounts on that server.',
+                        { value0: accountRuntimeSentenceLabel }
+                      )
+                    : t(
+                        'auto.components.settings.AccountsPane.b4c9450319',
+                        "No managed Codex accounts for {{value0}}. Orca will use that environment's system default Codex login until you add one here.",
+                        { value0: accountRuntimeSentenceLabel }
                       )}
                 </AccountCardPlaceholder>
               }

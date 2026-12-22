@@ -1,14 +1,29 @@
 // The skip-if-own probe against a real runtime: a fake one hid that desktop tabs read as closed.
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import type { AutomationRun } from '../../shared/automations-types'
-import { getDefaultWorkspaceSession } from '../../shared/constants'
+import type { AutomationRun } from '../../shared/automations/history/automation-run'
+import { getDefaultWorkspaceSession } from '../../shared/orca-profiles/constants'
 import { isRunSessionLive } from './automation-run-guards'
+import { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { partialRuntimeStore } from '../runtime/construction/test-context/runtime-store-partial-fixture'
+import type { WorkspaceSessionState } from '../../shared/workspace-session/workspace-session-state-types'
 
-const { OrcaRuntimeService } = await import('../runtime/orca-runtime-test-mocks.spec')
-await import('../runtime/orca-runtime-test-lifecycle.spec')
-const { TEST_WORKTREE_ID, TEST_WORKTREE_PATH, makeRuntimeStoreWithWorkspaceSession } =
-  await import('../runtime/orca-runtime-test-fixtures.spec')
+const TEST_WORKTREE_PATH = '/tmp/worktree-a'
+const TEST_WORKTREE_ID = `repo-1::${TEST_WORKTREE_PATH}`
+
+/** A runtime store holding one workspace session in memory, as the persisted store would. */
+function makeRuntimeStoreWithWorkspaceSession(initial: WorkspaceSessionState) {
+  let session = initial
+  return {
+    runtimeStore: partialRuntimeStore({
+      getWorkspaceSession: () => session,
+      getWorkspaceSessionHostIds: () => ['local'],
+      setWorkspaceSession: (next: WorkspaceSessionState) => {
+        session = next
+      }
+    })
+  }
+}
 
 const RUN_PTY = `${TEST_WORKTREE_ID}@@run`
 const REMINTED_PTY = `${TEST_WORKTREE_ID}@@reminted`

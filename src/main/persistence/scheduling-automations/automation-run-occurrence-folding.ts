@@ -10,12 +10,26 @@ import {
 } from '../../../shared/automation-event-triggers'
 import type { AutomationRunOperations } from './automation-run-operations'
 
-export function touchAutomation(state: PersistedState, automationId: string, now: number): void {
+/** `dispatched` moves `lastDispatchedAt` too; every other write only touches
+ *  `lastRunAt`, which is what keeps a skip from resetting the cooldown clock. */
+export function touchAutomation(
+  state: PersistedState,
+  automationId: string,
+  now: number,
+  dispatched = false
+): void {
   if (!state.automations.some((entry) => entry.id === automationId)) {
     return
   }
   state.automations = state.automations.map((entry) =>
-    entry.id === automationId ? { ...entry, lastRunAt: now, updatedAt: now } : entry
+    entry.id === automationId
+      ? {
+          ...entry,
+          lastRunAt: now,
+          ...(dispatched ? { lastDispatchedAt: now } : {}),
+          updatedAt: now
+        }
+      : entry
   )
 }
 

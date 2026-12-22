@@ -1,23 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { GRAB_BUDGET } from '../../../../shared/browser-grab-types'
-import { createBrowserMockApi } from './browser-slice-test-harness'
-import { createTestStoreDrawnFromMain } from './browser-slice-drawn-from-main.test-fixture'
-import { makeAnnotation } from './browser-annotation-test-fixture'
-import { createTestStore as createFullTestStore } from './store-test-helpers'
+import { GRAB_BUDGET } from '../../../../shared/browser/element-grab/browser-grab-types'
+import { createBrowserMockApi } from './browser/browser-slice-test-harness'
+import { createTestStoreDrawnFromMain } from './browser/browser-slice-drawn-from-main.test-fixture'
+import { makeAnnotation } from './browser/annotations/browser-annotation-test-fixture'
+import { createTestStore as createFullTestStore } from '../testing/app-store-test-fixture'
 import {
   getBrowserAnnotationDraft,
   setBrowserAnnotationDraftPayload,
   updateBrowserAnnotationDraftText
-} from './browser/browser-annotation-drafts'
+} from './browser/annotations/browser-annotation-drafts'
 
-vi.mock('@/runtime/runtime-rpc-client', async (importOriginal) =>
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) =>
   (
-    await import('@/runtime/layout-apply-test-transport.test-fixture')
+    await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
   ).runtimeRpcClientWithLayoutApply(await importOriginal())
 )
 vi.mock('@/runtime/runtime-layout-client', async (importOriginal) =>
   (
-    await import('@/runtime/layout-apply-test-transport.test-fixture')
+    await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
   ).runtimeLayoutClientWithTestFrames(await importOriginal())
 )
 vi.mock('@/runtime/web-runtime-browser-creation', () => ({
@@ -25,7 +25,13 @@ vi.mock('@/runtime/web-runtime-browser-creation', () => ({
 }))
 
 async function createAnnotatedPage(noteIds = ['annotation-1']) {
-  vi.stubGlobal('window', { api: createBrowserMockApi(vi.fn()) })
+  const api = createBrowserMockApi(vi.fn())
+  vi.stubGlobal('window', {
+    api: {
+      ...api,
+      browser: { ...api.browser, unregisterGuest: vi.fn().mockResolvedValue(undefined) }
+    }
+  })
   const { store, main } = await createTestStoreDrawnFromMain({ repos: [], folderWorkspaces: [] })
   const workspace = store.getState().createBrowserTab('wt-1', 'https://example.com/')
   await main.settle()

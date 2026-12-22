@@ -242,35 +242,9 @@ export function getRunGuardFlags(flags: Map<string, string | boolean>): {
   }
 }
 
-export function getPrecheckFlag(
-  flags: Map<string, string | boolean>
-): AutomationPrecheck | null | undefined {
-  const hasPrecheck = flags.has('precheck')
-  const timeoutSeconds = getOptionalPositiveIntegerFlag(flags, 'precheck-timeout')
-  if (!hasPrecheck) {
-    if (timeoutSeconds !== undefined) {
-      throw new RuntimeClientError('invalid_argument', '--precheck-timeout requires --precheck')
-    }
-    return undefined
-  }
-  const value = flags.get('precheck')
-  if (typeof value !== 'string') {
-    throw new RuntimeClientError('invalid_argument', '--precheck requires a command')
-  }
-  const command = value.trim()
-  if (!command) {
-    return null
-  }
-  if (timeoutSeconds !== undefined && timeoutSeconds > MAX_AUTOMATION_PRECHECK_TIMEOUT_SECONDS) {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      `--precheck-timeout must be at most ${MAX_AUTOMATION_PRECHECK_TIMEOUT_SECONDS} seconds`
-    )
-  }
-  return {
-    command,
-    timeoutSeconds: timeoutSeconds ?? DEFAULT_AUTOMATION_PRECHECK_TIMEOUT_SECONDS
-  }
+export function getBaseBranchFlag(flags: Map<string, string | boolean>): string | null | undefined {
+  const value = getOptionalStringFlagAllowingEmpty(flags, 'base-branch')
+  return value === undefined ? undefined : value.trim() || null
 }
 
 export function getSourceContextFlag(

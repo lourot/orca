@@ -26,12 +26,7 @@ import { RepositoryRemoveProjectSection } from './RepositoryRemoveProjectSection
 import { matchesSettingsSearch } from '../search/settings-search'
 import { useAppStore } from '@/store/index'
 import { getRepositoryPaneSearchMetadata } from './repository-search'
-import { RepositoryHostSetupsSection } from './hosts/RepositoryHostSetupsSection'
-import { RepoSettingsDraftInput } from './RepositorySettingsDraftInput'
-import { RepositoryForkSyncSection } from './source-control/RepositoryForkSyncSection'
-import { RepositoryAgentTrustSection } from './RepositoryAgentTrustSection'
-import { RepositoryAgentCredentialsSection } from './RepositoryAgentCredentialsSection'
-import { RepositoryGitHubAccountSection } from './source-control/RepositoryGitHubAccountSection'
+import type { RepositoryPaneRepoUpdate } from './repository-pane-repo-update'
 import { useTranslate } from '@/i18n/use-translate'
 import { matchesRepositoryIdentitySearch } from './identity/repository-identity-search'
 import { ProjectConfigurationSections } from './project/ProjectConfigurationSections'
@@ -242,69 +237,6 @@ export function RepositoryPane({
           updateProject={updateProject}
           refreshRepoWorktrees={refreshRepoWorktrees}
         />
-
-        <RepositoryAgentTrustSection
-          repo={repo}
-          updateRepo={updateSelectedRepo}
-          forceVisible={forceFullPaneForRepoMatch}
-        />
-
-        <RepositoryAgentCredentialsSection repo={repo} forceVisible={forceFullPaneForRepoMatch} />
-
-        {!isFolder ? (
-          <>
-            <RepositoryHostSetupsSection
-              repo={repo}
-              selectedProjectSetupId={selectedProjectSetupId}
-              settingsSelectionKey={settingsSelectionKey}
-              settingsEntryRepoIds={settingsEntryRepoIds}
-              forceVisible={forceFullPaneForRepoMatch}
-              searchQuery={searchQuery}
-              searchEntries={hostSetupEntries}
-            />
-
-            <RepositoryWindowsRuntimeSection
-              repo={repo}
-              repoDisplayName={repo.displayName}
-              project={project}
-              settings={settings}
-              isLocalWindowsProject={isLocalWindowsProject}
-              wslAvailable={wslAvailable}
-              wslDistros={wslDistros}
-              wslCapabilitiesLoading={wslCapabilitiesLoading}
-              runtimeSessionSummary={runtimeSessionSummary}
-              updateProject={updateProject}
-              forceVisible={forceFullPaneForRepoMatch}
-              searchQuery={searchQuery}
-              searchEntries={projectRuntimeEntries}
-            />
-
-            <RepositoryForkSyncSection
-              repo={repo}
-              updateRepo={updateSelectedRepo}
-              forceVisible={forceFullPaneForRepoMatch}
-            />
-
-            <RepositoryGitHubAccountSection
-              repo={repo}
-              updateRepo={updateSelectedRepo}
-              forceVisible={forceFullPaneForRepoMatch}
-            />
-
-            <RepositoryWorktreeDefaultsSection
-              repo={repo}
-              settings={repoOwnerSettings}
-              updateRepo={updateSelectedRepo}
-              refreshRepo={(repoId) =>
-                fetchWorktrees(repoId, {
-                  executionHostId: selectedHostId,
-                  requireAuthoritative: true
-                })
-              }
-              forceVisible={forceFullPaneForRepoMatch}
-            />
-          </>
-        ) : null}
       </SettingsGroup>
     ) : null,
     <ProjectConfigurationSections

@@ -1,9 +1,9 @@
 import type { BacklogNewTaskSettings } from '../../../../shared/backlog-new-task-settings'
-import type { GlobalSettings } from '../../../../shared/global-settings-types'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { Label } from '@/components/ui/label'
 import { translate } from '@/i18n/i18n'
-import { DebouncedSettingsTextInput } from './DebouncedSettingsTextInput'
-import { TaskSourceStepRow } from './TaskSourceStepRow'
+import { DebouncedSettingsTextInput } from './form-controls/DebouncedSettingsTextInput'
+import { TaskSourceStepRow } from './tasks/TaskSourceStepRow'
 
 type DefaultKey = keyof BacklogNewTaskSettings
 

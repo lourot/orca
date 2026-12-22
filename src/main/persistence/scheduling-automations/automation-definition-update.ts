@@ -40,6 +40,7 @@ import {
   sshTargetGenerationForConnection
 } from './automation-owner-projection'
 import type { AutomationDefinitionOperations } from './automation-definition-operations'
+import * as sessionMode from './automation-session-mode'
 
 export type AutomationBatchUpdate = { id: string; updates: AutomationUpdateInput }
 
@@ -197,13 +198,11 @@ export function mergeAutomationUpdate(
         ? definedUpdates.setupDecision
         : current.setupDecision
     ),
-    reuseSession:
-      workspaceMode === 'existing'
-        ? (updates.reuseSession ?? current.reuseSession ?? false)
-        : false,
+    ...sessionMode.resolveAutomationSessionMode(workspaceMode, updates, current),
     ...updatedAutomationSchedule(current, definedUpdates, operations.storageAuthority),
     updatedAt: Date.now()
   }
+  sessionMode.omitFalseSessionFlags(merged)
   if (retainContexts && !Object.hasOwn(current, 'sourceContext')) {
     delete merged.sourceContext
   }

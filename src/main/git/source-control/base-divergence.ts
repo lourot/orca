@@ -1,8 +1,8 @@
-import type { GitBaseDivergence } from '../../../shared/git-diff-compare-types'
-import { resolveWorktreeAddBaseRef } from '../../../shared/worktree/base-ref'
-import type { GitRuntimeOptions } from '../git-runtime-options'
-import { resolveWorktreeBaseCommitOid } from '../worktree-base-ref-probe'
-import { countCompareDivergence, resolveRefOid } from './compare-ref-oids'
+import type { GitBaseDivergence } from '../../../shared/git/diff/git-diff-compare-types'
+import { resolveWorktreeAddBaseRef } from '../../../shared/worktree/base-refs/base-ref'
+import type { GitRuntimeOptions } from '../command-runner/git-runtime-options'
+import { resolveWorktreeBaseCommitOid } from '../worktrees/creation/worktree-base-ref-probe'
+import { countCompareDivergence, resolveRefOid } from './comparisons/compare-ref-oids'
 
 /**
  * Commits HEAD is ahead of and behind `baseRef`, without the merge-base and file

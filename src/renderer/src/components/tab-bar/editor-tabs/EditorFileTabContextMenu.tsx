@@ -1,4 +1,15 @@
-import { Copy, CopyX, ExternalLink, Eye, ListX, Pencil, Pin, PinOff, X } from 'lucide-react'
+import {
+  Copy,
+  CopyX,
+  ExternalLink,
+  Eye,
+  ListX,
+  Pencil,
+  Pin,
+  PinOff,
+  RotateCw,
+  X
+} from 'lucide-react'
 import {
   ContextMenuItem,
   ContextMenuSeparator,
@@ -22,7 +33,7 @@ import { CopyTabIdMenuItem } from '../pane-actions/CopyTabIdMenuItem'
 import { isVirtualEditorFile } from '@/store/slices/editor/tabs/editor-tab-content-type'
 import { isExternalReloadableEditorTab } from '@/components/editor/autosave/editor-autosave'
 import { requestEditorTabDiskReload } from '@/components/editor/editor-tab-disk-reload'
-import { CloseSplitPaneMenuItem } from './CloseSplitPaneMenuItem'
+import { CloseSplitPaneMenuItem } from '../pane-actions/CloseSplitPaneMenuItem'
 
 type EditorFileTabContextMenuProps = {
   file: OpenFile & { tabId?: string }
@@ -161,7 +172,6 @@ export function EditorFileTabContextMenu({
       {isVirtualEditorFile(file) ? null : <ContextMenuSeparator />}
       {canReloadFromDisk ? (
         <ContextMenuItem
-          inset
           onSelect={() => {
             // Why activate first: a background tab's reload lands lazily on
             // reveal — activating makes the fresh content visible immediately.
@@ -169,12 +179,12 @@ export function EditorFileTabContextMenu({
             requestEditorTabDiskReload(file.id)
           }}
         >
+          <RotateCw className="size-3.5" />
           {t('components.tab.bar.EditorFileTabContextMenu.reloadFromDisk', 'Reload from Disk')}
         </ContextMenuItem>
       ) : null}
       {canShowMarkdownPreview ? (
         <ContextMenuItem
-          inset
           onSelect={() => {
             onActivate()
             onOpenMarkdownPreview(
@@ -189,6 +199,7 @@ export function EditorFileTabContextMenu({
             )
           }}
         >
+          <Eye className="size-3.5" />
           {t(
             'auto.components.tab.bar.EditorFileTabContextMenu.bfd5797ef4',
             'Open Markdown Preview'

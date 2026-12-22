@@ -4,17 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OpenCodeUsagePersistedState } from './types'
 
-const { getPathMock } = vi.hoisted(() => ({
-  getPathMock: vi.fn(() => '/tmp/orca-test-userdata')
-}))
-
-vi.mock('electron', () => ({
-  app: {
-    getPath: getPathMock
-  }
-}))
-
-vi.mock('../usage/usage-scan-worker-spawn', () => ({
+vi.mock('../usage/scan-worker/usage-scan-worker-spawn', () => ({
   scanOpenCodeUsageDatabasesViaWorker: vi.fn(),
   splitUsageCacheFileViaWorker: vi.fn()
 }))
@@ -31,31 +21,20 @@ vi.mock('./ccusage-open-code-monthly-cost', () => ({
   }))
 }))
 
-import { OpenCodeUsageStore, initOpenCodeUsagePath } from './store'
-import { OPENCODE_USAGE_SCHEMA_VERSION } from './opencode-usage-provider'
+import { OpenCodeUsageStore } from './store'
+import { getDefaultState } from './persisted-state-normalization'
 
-function getDefaultState(): OpenCodeUsagePersistedState {
-  return {
-    schemaVersion: OPENCODE_USAGE_SCHEMA_VERSION,
-    worktreeFingerprint: null,
-    processedDatabases: [],
-    sessions: [],
-    dailyAggregates: [],
-    openCodeMonthlyCapUsd: 300,
-    openCodeMonthlyCost: null,
-    scanState: {
-      enabled: false,
-      lastScanStartedAt: null,
-      lastScanCompletedAt: null,
-      lastScanError: null
-    }
-  }
-}
-
-function createStoreWithState(state: Partial<OpenCodeUsagePersistedState>): OpenCodeUsageStore {
+function createStoreWithState(
+  userDataPath: string,
+  state: Partial<OpenCodeUsagePersistedState>
+): OpenCodeUsageStore {
   const store = new OpenCodeUsageStore({
-    getRepos: () => [],
-    getAllWorktreeMeta: () => ({})
+    signal: new AbortController().signal,
+    userDataPath,
+    readCatalog: async () => ({ repoIds: [], worktreesByRepo: [] }),
+    claudeProfileDirs: async () => [],
+    openCodeAccountDataDirs: async () => [],
+    telemetry: { isEnabled: async () => false, capture: async () => false }
   })
 
   ;(store as unknown as { state: OpenCodeUsagePersistedState }).state = {
@@ -71,8 +50,6 @@ describe('OpenCodeUsageStore', () => {
 
   beforeEach(() => {
     tempUserData = mkdtempSync(join(tmpdir(), 'orca-opencode-usage-store-'))
-    getPathMock.mockReturnValue(tempUserData)
-    initOpenCodeUsagePath()
   })
 
   afterEach(() => {
@@ -80,7 +57,7 @@ describe('OpenCodeUsageStore', () => {
   })
 
   it('persists the OpenCode monthly cap and recomputes its percentage', async () => {
-    const store = createStoreWithState({
+    const store = createStoreWithState(tempUserData, {
       openCodeMonthlyCost: {
         status: 'ok',
         month: '2026-04',

@@ -1,6 +1,6 @@
 import { CalendarClock } from 'lucide-react'
 import { translate } from '@/i18n/i18n'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { formatTaskDueDate, isTaskOverdue } from './task-due-date'
 
 /** A task's due date, in the destructive tone once it has passed on an open task. */

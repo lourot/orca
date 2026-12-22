@@ -16,10 +16,10 @@ import {
 import {
   getMonacoSelectionAnnotationTarget,
   type MonacoSelectionAnnotationTarget
-} from './markdown-source-tools/monaco/monaco-selection-annotation'
+} from '../markdown-source-tools/monaco/monaco-selection-annotation'
 import { handleMonacoLargeTextPaste, MONACO_PASTE_MAX_BYTES } from './monaco-large-text-paste'
-import { installMonacoInsertSnippet } from './monaco-snippet-insert'
-import type { EditorCommentPopoverState } from './markdown-source-tools/monaco/use-monaco-editor-annotations'
+import { installMonacoInsertSnippet } from '../monaco-snippet-insert'
+import type { EditorCommentPopoverState } from '../markdown-source-tools/monaco/use-monaco-editor-annotations'
 import type { MonacoEditorPropsRef } from './monaco-editor-mount-params'
 
 type MonacoEditorInputBindingsParams = {

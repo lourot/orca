@@ -20,6 +20,7 @@ import { useShortcutLabel } from '../../lib/keyboard/useShortcutLabel'
 import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
 import { selectAppRailVisible } from '../../components/app-rail/app-rail-layout'
+import { DEFAULT_TITLEBAR_APP_NAME } from '../../../../shared/titlebar-app-name'
 import { hasCustomTitleBar, hasMacTrafficLights } from './app-window-chrome'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 import {
@@ -85,11 +86,19 @@ function useTitlebarControlFocusHandoff(controlsRef: React.RefObject<TitlebarCon
   }, [controlsRef])
 }
 
+const titlebarDate =
+  typeof ORCA_BUILD_CONTRIBUTION_DATE === 'string' ? `-${ORCA_BUILD_CONTRIBUTION_DATE}` : ''
+const titlebarVersion =
+  hasMacTrafficLights && typeof ORCA_BUILD_VERSION === 'string'
+    ? `v${ORCA_BUILD_VERSION}${titlebarDate}`
+    : null
+
 /** Reuse left chrome across full-width and sidebar-width headers so controls/popovers stay consistent. */
 export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const t = useTranslate()
   const toggleSidebar = useAppStore((s) => s.toggleSidebar)
   const updateSettings = useAppStore((s) => s.updateSettings)
+  const titlebarName = useAppStore((s) => s.settings?.titlebarAppName || DEFAULT_TITLEBAR_APP_NAME)
   const canGoBackWorktree = useAppStore(canGoBackWorktreeHistory)
   const canGoForwardWorktree = useAppStore(canGoForwardWorktreeHistory)
   const leftSidebarShortcutLabel = useShortcutLabel('sidebar.left.toggle')
@@ -142,7 +151,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         leftTitlebarChromeLayout.isFloating ? ' w-max' : ' w-full'
       }`}
     >
-      <div className="flex h-full items-center">
+      <div className="flex h-full min-w-0 items-center">
         {hasMacTrafficLights && !isFullScreen ? (
           <div className="titlebar-traffic-light-pad" />
         ) : hasCustomTitleBar ? (
@@ -172,8 +181,17 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
         {showSidebar && !hasCustomTitleBar && showTitlebarAppName && (
           <ContextMenu onOpenChange={setAppNameMenuOpen}>
             <ContextMenuTrigger asChild>
-              <div className="titlebar-app-name" aria-label={t('auto.App.5096cbbc86', 'Orca')}>
-                <span className="titlebar-app-name-main">{t('auto.App.5096cbbc86', 'Orca')}</span>
+              <div
+                className="titlebar-app-name"
+                title={titlebarVersion ? `${titlebarName} ${titlebarVersion}` : undefined}
+              >
+                {titlebarVersion ? (
+                  <span className="titlebar-app-name-branded">
+                    <span>{titlebarName}</span> <span>{titlebarVersion}</span>
+                  </span>
+                ) : (
+                  <span className="titlebar-app-name-main">{t('auto.App.5096cbbc86', 'Orca')}</span>
+                )}
               </div>
             </ContextMenuTrigger>
             {hasOpenedAppNameMenu ? (
@@ -194,7 +212,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             <TooltipTrigger asChild>
               <button
                 ref={sidebarToggleRef}
-                className="sidebar-toggle"
+                className="sidebar-toggle shrink-0"
                 onClick={() => {
                   if (!showWorkspaceListThen(useAppStore)) {
                     toggleSidebar()
@@ -217,7 +235,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
       {/* Show shared workspace/page history wherever its shortcut is available. */}
       {shouldShowWorktreeHistoryControls(activeView) && (
         // Collapsed headers shrink-wrap, so ml-auto alone cannot leave a history-button gutter.
-        <div className="ml-auto mr-3 flex items-center pl-2">
+        <div className="titlebar-history-controls ml-auto mr-3 flex shrink-0 items-center pl-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <button

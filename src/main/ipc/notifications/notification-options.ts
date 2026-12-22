@@ -1,4 +1,4 @@
-import type { NotificationDispatchRequest } from '../../shared/notification-settings-types'
+import type { NotificationDispatchRequest } from '../../../shared/notifications/notification-settings-types'
 
 type NotificationTranslator = (key: string, fallback: string) => string
 
@@ -22,6 +22,11 @@ export function buildNotificationOptions(
   }
 
   return buildWorkspaceNotificationOptions(args, translate)
+}
+
+/** Banners never show agent text, so no Slack mention rewrite is ever needed. */
+export function notificationNeedsSlackReplyCheck(_args: NotificationDispatchRequest): boolean {
+  return false
 }
 
 /** Banner copy is only the project and workspace names: agent text is cut off before it can be read. */

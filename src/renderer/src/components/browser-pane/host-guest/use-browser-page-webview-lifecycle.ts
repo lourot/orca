@@ -14,16 +14,12 @@ import { useAppStore } from '@/store/index'
 import type {
   BrowserLoadError,
   BrowserViewportPresetId
-} from '../../../../../shared/browser-workspace-types'
-import { getBrowserDisplayTitle } from '../describe-page/browser-page-url-display'
-import {
-  EMPTY_BROWSER_ANNOTATIONS,
-  type BrowserOverlayViewport
-} from '../describe-page/browser-annotation-geometry'
-import { syncGuestAnnotationViewportBridge } from '../annotate/guest-annotation-viewport-bridge'
-import { attachBrowserPageWebview } from './attach-browser-page-webview'
-import * as anchorResolution from '../annotate/resolve-browser-annotation-anchors'
-import { setBrowserPageWebviewInputLock } from './browser-page-webview'
+} from '../../../../../shared/browser/workspaces/browser-workspace-types'
+import type { BrowserOverlayViewport } from '../describe-page/browser-annotation-geometry'
+import type { BrowserGuestAnnotationViewportBridge } from '../annotate/use-browser-guest-annotate-tools'
+import { attachBrowserPageWebview } from './lifecycle/attach-browser-page-webview'
+import { webviewRegistry } from './webview-registry'
+import { setBrowserPageWebviewInputLock } from './lifecycle/browser-page-webview'
 import type {
   BrowserPageRecoveryNavigationValidation,
   BrowserPageUrlSetter,
@@ -53,7 +49,7 @@ export function useBrowserPageWebviewLifecycle({
   onUpdatePageState,
   onSetUrl,
   setAddressBarValue,
-  detachPendingBrowserCapture,
+  annotationViewportBridge,
   setBrowserOverlayViewport,
   setFindOpen,
   focusAddressBarNow,
@@ -91,7 +87,7 @@ export function useBrowserPageWebviewLifecycle({
   onUpdatePageState: (tabId: string, updates: BrowserTabPageState) => void
   onSetUrl: BrowserPageUrlSetter
   setAddressBarValue: Dispatch<SetStateAction<string>>
-  detachPendingBrowserCapture: () => void
+  annotationViewportBridge: BrowserGuestAnnotationViewportBridge
   setBrowserOverlayViewport: Dispatch<SetStateAction<BrowserOverlayViewport>>
   setFindOpen: Dispatch<SetStateAction<boolean>>
   focusAddressBarNow: () => boolean
@@ -120,34 +116,17 @@ export function useBrowserPageWebviewLifecycle({
   const addBrowserHistoryEntryRef = useRef(addBrowserHistoryEntry)
   const createBrowserTab = useAppStore((s) => s.createBrowserTab)
   const isPaintableRef = useRef(isPaintable)
-  const annotationViewportBridgeTokenRef = useRef<string>(undefined!)
-  annotationViewportBridgeTokenRef.current ??= createBrowserUuid().replaceAll('-', '')
-  const isActiveRef = useRef(isActive)
-  const pendingAnnotationPayloadRef = useRef(pendingAnnotationPayload)
-  const browserAnnotations = useAppStore(
-    (s) => s.browserAnnotationsByPageId[browserTabId] ?? EMPTY_BROWSER_ANNOTATIONS
-  )
-  const browserAnnotationMarkerIds = useAppStore(
-    (s) => s.browserAnnotationMarkerIdsByPageId[browserTabId]
-  )
-  const invalidatePendingCaptureRef = useRef(detachPendingBrowserCapture)
+  const {
+    tokenRef: annotationViewportBridgeTokenRef,
+    sync: syncBrowserAnnotationViewportBridge,
+    invalidateDocument: invalidateBridgeDocument
+  } = annotationViewportBridge
 
   useLayoutEffect(() => {
     inputLockedRef.current = inputLocked
     viewportPresetIdRef.current = viewportPresetId
-    isActiveRef.current = isActive
-    pendingAnnotationPayloadRef.current = pendingAnnotationPayload
-    invalidatePendingCaptureRef.current = detachPendingBrowserCapture
     isPaintableRef.current = isPaintable
-  }, [
-    browserTabLoading,
-    detachPendingBrowserCapture,
-    inputLocked,
-    isActive,
-    isPaintable,
-    pendingAnnotationPayload,
-    viewportPresetId
-  ])
+  }, [inputLocked, isPaintable, viewportPresetId])
 
   useLayoutEffect(() => {
     const webview = webviewRef.current
@@ -186,30 +165,6 @@ export function useBrowserPageWebviewLifecycle({
     },
     [browserTabId, invalidateBridgeDocument, syncBrowserAnnotationViewportBridge]
   )
-
-  const syncBrowserAnnotationViewportBridge = useCallback((): void => {
-    const state = useAppStore.getState()
-    syncGuestAnnotationViewportBridge({
-      toolTargetId: browserTabId,
-      annotations: state.browserAnnotationsByPageId[browserTabId] ?? EMPTY_BROWSER_ANNOTATIONS,
-      currentDocument: {
-        markerIds: state.browserAnnotationMarkerIdsByPageId[browserTabId] ?? [],
-        url: browserTabUrlRef.current
-      },
-      anchors: state.browserAnnotationAnchorsByPageId[browserTabId],
-      pendingPayload: pendingAnnotationPayloadRef.current,
-      surfaceActive: isActiveRef.current,
-      token: annotationViewportBridgeTokenRef.current
-    })
-  }, [browserTabId, browserTabUrlRef])
-
-  const invalidateBrowserAnnotationDocument = useCallback((): void => {
-    anchorResolution.retireBrowserAnnotationAnchorResolution(browserTabId)
-    useAppStore.getState().invalidateBrowserPageAnnotationGeometry(browserTabId)
-    invalidatePendingCaptureRef.current()
-    pendingAnnotationPayloadRef.current = null
-    syncBrowserAnnotationViewportBridge()
-  }, [browserTabId, syncBrowserAnnotationViewportBridge])
   const invalidateBrowserAnnotationDocumentRef = useRef(invalidateBrowserAnnotationDocument)
   useLayoutEffect(() => {
     invalidateBrowserAnnotationDocumentRef.current = invalidateBrowserAnnotationDocument
@@ -279,28 +234,6 @@ export function useBrowserPageWebviewLifecycle({
     } else if (becamePaintable) {
       validateVisibleGuestRegistrationRef.current()
     }
-  }, [isPaintable])
-
-  const browserAnnotationAnchors = anchorResolution.useBrowserAnnotationAnchorResolution(
-    browserTabId,
-    !browserTabLoading,
-    browserTabUrl
-  )
-
-  useEffect(() => {
-    syncBrowserAnnotationViewportBridge()
-  }, [
-    browserAnnotations,
-    browserAnnotationMarkerIds,
-    browserAnnotationAnchors,
-    browserTabId,
-    browserTabUrl,
-    isActive,
-    pendingAnnotationPayload,
-    syncBrowserAnnotationViewportBridge
-  ])
-
-  return {
-    syncBrowserAnnotationViewportBridge
-  }
+  }, [browserTabId, isPaintable, isMountAdmitted])
+  return { documentGeneration }
 }

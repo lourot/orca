@@ -1,29 +1,30 @@
 import { toast } from 'sonner'
-import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
-import { buildAgentSessionForkPrompt } from '@/lib/agent-session/context/agent-session-fork-context'
+import { buildAgentSessionForkPrompt } from '../../../../../shared/agent-session/conversation-context/agent-session-fork-context'
+import { readTerminalContextText } from '@/lib/agent-session/context/terminal-context-text'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
-import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
-import {
-  toRuntimeExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../shared/execution-host'
-import { useAppStore } from '@/store'
+import { useAppStore } from '@/store/index'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import { TUI_AGENT_CONFIG } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { launchForkAgent } from './terminal-agent-session-fork-launch'
-import { slugifyForWorkspaceName } from '../../../../../shared/workspace-name'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/constants'
-import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
-import type { CodexForkContext } from '../../../../../shared/codex-fork-context'
 import {
-  isResumableTuiAgent,
-  type AgentProviderSessionMetadata
-} from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
-import { getAgentForkResumeArgv } from '../../../../../shared/agent-session-fork-resume-argv'
-import { getLocalProjectExecutionRuntimeContext } from '@/lib/local-preflight-context'
+  forkCreationHostId,
+  getForkResumeAgentArgs,
+  hasForkLaunchContext
+} from './terminal-agent-session-fork-args'
+import { slugifyForWorkspaceName } from '../../../../../shared/workspace/naming/workspace-name'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
+import type { CodexForkContext } from '../../../../../shared/codex-fork-context'
+import type { AgentProviderSessionMetadata } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
+import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { translate } from '@/i18n/i18n'
 import { addWorkspaceTags } from '@/lib/workspace-tag-additions'
 import { inheritableWorktreeTags } from '../../../../../shared/worktree/worktree-tag-inheritance'
+import { confirmWorkspaceSetupDecision } from '@/lib/workspace/creation/setup/workspace-setup-trust'
+import { pickApprovedSetupHashes } from '../../../../../shared/worktree/creation/approved-setup-hashes'
+import { setupHooksCreateSource } from '../../../../../shared/worktree/setup-hooks-create-source'
+
+import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
+import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 
 type ForkAgentSessionFromPaneArgs = {
   pane: ManagedPane
@@ -96,7 +97,7 @@ export function prepareAgentSessionForkFromPane({
 }: ForkAgentSessionFromPaneArgs): PreparedAgentSessionFork | null {
   const paneKey = makePaneKey(tabId, pane.leafId)
   const state = useAppStore.getState()
-  const paneStatus = state.agentStatusByPaneKey[paneKey]
+  const paneStatus = state.agentStatusByPaneKey.get(paneKey)
   const sourceAgent = resolveTuiAgent(paneStatus?.agentType)
   const tabAgent = resolveTuiAgent(
     state.tabsByWorktree[worktreeId]?.find((tab) => tab.id === tabId)?.launchAgent
@@ -139,37 +140,6 @@ export function prepareAgentSessionForkFromPane({
     sourceCodexCommand,
     focusSource: () => pane.terminal.focus()
   }
-}
-
-/** CLI arguments that resume the source conversation into a fresh copy, or null
- *  when this fork is a scrollback capture. */
-function getForkResumeAgentArgs(fork: PreparedAgentSessionFork): string | null {
-  if (fork.mode !== 'full-conversation' || !fork.agent || !isResumableTuiAgent(fork.agent)) {
-    return null
-  }
-  const argv = fork.providerSession
-    ? getAgentForkResumeArgv(fork.agent, fork.providerSession)
-    : null
-  // Safe to join bare: the launcher re-quotes every word for the target shell,
-  // and getAgentForkResumeArgv only returns ids that survive being re-split.
-  return argv ? argv.slice(1).join(' ') : null
-}
-
-function hasForkLaunchContext(fork: PreparedAgentSessionFork): boolean {
-  return fork.agent !== 'codex' || fork.codexForkContext?.status === 'available'
-}
-
-/** The transport that owns the source: its server, else where this app reaches it (local or SSH). */
-function forkCreationHostId(
-  state: Parameters<typeof resolveOwner>[0],
-  worktreeId: string
-): ExecutionHostId | undefined {
-  const owner = resolveOwner(state, { workspaceId: worktreeId })
-  if (owner.kind !== 'resolved') {
-    return undefined
-  }
-  const { endpoint, at } = owner.owner
-  return endpoint.kind === 'environment' ? toRuntimeExecutionHostId(endpoint.environmentId) : at
 }
 
 export async function startAgentSessionFork(
@@ -253,6 +223,19 @@ async function startForkInNewWorkspace(
     return false
   }
   const forkName = customName || buildForkWorkspaceName(sourceWorktree.displayName || sourceBranch)
+  const executionHostId = forkCreationHostId(store, fork.worktreeId)
+  const confirmedSetup = await confirmWorkspaceSetupDecision(
+    useAppStore.getState,
+    sourceWorktree.repoId,
+    'inherit',
+    executionHostId,
+    () => false,
+    undefined,
+    setupHooksCreateSource({ baseBranch: sourceBranch })
+  )
+  if (confirmedSetup === 'cancelled') {
+    return false
+  }
   let created: Awaited<ReturnType<typeof store.createWorktree>>
   try {
     created = await store.createWorktree(
@@ -283,7 +266,8 @@ async function startForkInNewWorkspace(
       undefined,
       // Why: a project two hosts publish refuses a host-less create; the fork belongs on its source's host.
       {
-        executionHostId: forkCreationHostId(store, fork.worktreeId),
+        executionHostId,
+        ...pickApprovedSetupHashes(confirmedSetup),
         // A colliding name must not adopt an existing branch, even at the same commit.
         ...(customName ? { branchIntent: 'create-new', displayNameKind: 'user' } : {})
       }

@@ -5,7 +5,7 @@ import {
   resolveEditorSnippetText
 } from '@/lib/editor/snippets/editor-snippet-text'
 import type { EditorSnippet } from '@/lib/editor/snippets/editor-snippet-file'
-import { editorShortcutMatches } from '../../editor-shortcuts'
+import { editorShortcutMatches } from '../../commands/editor-shortcuts'
 import { flushPendingProseMirrorSelection } from '../review/rich-markdown-selection-flush'
 import type { KeyHandlerContext } from './rich-markdown-key-handler-context'
 

@@ -23,18 +23,23 @@ import os from 'node:os'
 import path from 'node:path'
 import { runProcess } from '@orca/process-host'
 import type { Page } from '@stablyai/playwright-test'
-import { test as base, expect } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test as base } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 import {
   execInTerminal,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './helpers/terminal'
+} from './terminal/layout/terminal-pane-operations'
+import { waitForActivePanePtyId } from './terminal/input/terminal'
 import {
   buildFakeAgentCommandOverride,
   FAKE_AGENT_WINDOWS_SHELL
-} from './helpers/fake-agent-command-override'
+} from './agents/session-fixtures/fake-agent-command-override'
 import { makePaneKey } from '../../src/shared/workspace-layout/stable-pane-id'
 
 const PROVIDER_SESSION_ID = '019fc155-00e1-7102-99a9-e7c72e532a8e'
@@ -177,7 +182,7 @@ async function seedClaudePaneSession(page: Page, worktreeId: string): Promise<vo
   await expect
     .poll(() =>
       page.evaluate(
-        (key) => window.__store?.getState().agentStatusByPaneKey[key]?.providerSession?.id ?? null,
+        (key) => window.__store?.getState().agentStatusByPaneKey.get(key)?.providerSession?.id ?? null,
         paneKey
       )
     )

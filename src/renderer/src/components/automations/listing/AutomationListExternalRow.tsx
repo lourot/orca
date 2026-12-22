@@ -93,8 +93,8 @@ export function AutomationListExternalRow({
   )
   const actionDisabled = disabledMessage !== null
   const schedule = getExternalAutomationScheduleDisplay(entry.manager, entry.job, t, intlLocale)
-  const hostLabel =
-    entry.manager.targetLabel || entry.manager.label || getExternalTargetKindLabel(entry.manager, t)
+  const scheduleLabel = schedule.label
+  const hostLabel = externalAutomationHostLabel(entry, t)
   const projectLabel = entry.job.workdir ?? providerLabel
   const nextRunLabel = entry.job.enabled
     ? formatExternalDate(entry.job.nextRunAt, relativeNow, t, intlLocale, formatAutomationNextRun)
@@ -132,14 +132,23 @@ export function AutomationListExternalRow({
             isSelected && LIST_TABLE_ROW_SELECTED_CLASS
           )}
         >
-          <span className={LIST_TABLE_STICKY_ROW_CELL_CLASS}>
-            <span className="min-w-0 truncate font-medium">{entry.job.name}</span>
-          </span>
-          <span
-            className="min-w-0 truncate text-muted-foreground"
-            title={schedule.title ?? schedule.label}
-          >
-            {schedule.label}
+          <span className={cn(LIST_TABLE_STICKY_ROW_CELL_CLASS, 'gap-2.5')}>
+            <span
+              className="flex size-4 shrink-0 items-center justify-center rounded-sm bg-muted text-3xs font-semibold text-muted-foreground"
+              title={providerLabel}
+              aria-hidden="true"
+            >
+              {providerLabel.slice(0, 1)}
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="min-w-0 truncate font-medium">{entry.job.name}</span>
+              <span
+                className="min-w-0 truncate text-xs text-muted-foreground"
+                title={schedule.title ?? scheduleLabel}
+              >
+                {scheduleLabel}
+              </span>
+            </span>
           </span>
           <span className="min-w-0 truncate text-muted-foreground" title={projectLabel}>
             {projectLabel}

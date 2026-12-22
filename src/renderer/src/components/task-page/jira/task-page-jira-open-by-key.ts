@@ -1,9 +1,9 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { JiraIssue } from '../../../../../shared/jira/jira-types'
-import type { TaskSourceContext } from '../../../../../shared/task-source-context'
-import type { AppState } from '@/store'
-import { findTaskPageJiraIssue } from './task-page-jira-cache-selectors'
+import type { TaskSourceContext } from '../../../../../shared/work-items/task-source-context'
+import type { AppState } from '@/store/types'
+import { findTaskPageJiraIssue } from './listing/task-page-jira-cache-selectors'
 
 /**
  * Opens an issue known only by key (a blocker, a linked issue): from the loaded caches when

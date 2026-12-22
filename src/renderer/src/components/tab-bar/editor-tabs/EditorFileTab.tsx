@@ -285,7 +285,7 @@ export default function EditorFileTab({
         ) : (
           <span
             className={`${TAB_LABEL_WIDTH_CLASSES}${isPreviewTab ? ' italic' : ''}${isMissingFileMutation ? ' line-through' : ''}${file.isDirty ? ' text-destructive' : ''}`}
-            style={tabStatusColor && !file.isDirty ? { color: tabStatusColor } : undefined}
+            style={file.isDirty ? undefined : tabStatusStyle}
             onDoubleClick={(e) => {
               if (isPreviewTab && onMakePermanent) {
                 e.stopPropagation()
@@ -318,19 +318,12 @@ export default function EditorFileTab({
           </span>
         )}
       </span>
-      {/* Share one dot/close slot so autosave cannot change tab width. */}
-      <div className="relative flex items-center justify-center w-4 h-4 shrink-0">
-        {file.isDirty && (
-          <span className="absolute size-1.5 rounded-full bg-destructive group-hover:hidden group-focus-within:hidden" />
-        )}
-        {!isPinned && (
-          <EditorFileTabCloseButton
-            fileIsDirty={file.isDirty}
-            showsSelectionChrome={isActive}
-            onClose={onClose}
-          />
-        )}
-      </div>
+      <EditorFileTabStatusSlot
+        isDirty={file.isDirty}
+        isPinned={isPinned}
+        showsSelectionChrome={isActive}
+        onClose={onClose}
+      />
     </div>
   )
 

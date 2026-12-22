@@ -2,22 +2,22 @@ import {
   getRepoExecutionHostId,
   isRepoOnCatalogHost,
   type ExecutionHostId
-} from '../shared/execution-host'
-import { isFolderRepo } from '../shared/repo-kind'
-import type { Repo } from '../shared/repo-types'
+} from '../shared/execution-host/execution-host'
+import { isFolderRepo } from '../shared/repository/repo-kind'
+import type { Repo } from '../shared/repository/repo-types'
 import {
   hostWorktreeTarget,
   type HostWorktreeTarget
 } from '../shared/worktree/host-qualified-identity'
 import { splitWorktreeId } from '../shared/worktree/id'
 import type { WorktreeMeta } from '../shared/worktree/meta-types'
-import { gitExecFileAsync } from './git/runner'
-import { gitExecOptions } from './git/worktree-operation-options'
+import { gitExecFileAsync } from './git/command-runner/git-exec-file'
+import { gitExecOptions } from './git/worktrees/worktree-operation-options'
 import {
   getLocalProjectWorktreeGitOptions,
   type LocalProjectWorktreeGitOptions
-} from './project-runtime-git-options'
-import type { ProjectRuntimeResolutionStore } from './local-project-runtime-resolution'
+} from './workspaces/execution-host/project-runtime-git-options'
+import type { ProjectRuntimeResolutionStore } from './workspaces/execution-host/local-project-runtime-resolution'
 
 const MISSING_BASE_REF_RECONCILE_INTERVAL_MS = 60_000
 

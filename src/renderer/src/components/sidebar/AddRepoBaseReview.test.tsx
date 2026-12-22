@@ -10,9 +10,9 @@ import {
 import type { ReactNode } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Repo } from '../../../../shared/repo-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree, DetectedWorktreeListResult } from '../../../../shared/worktree/types'
-import { makeWorktree } from '@/store/slices/worktrees-slice-test-fixtures'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { AddRepoBaseReview } from './AddRepoBaseReview'
 import { suggestBrowseProjectBase } from './browse-project-base'
 
@@ -40,11 +40,13 @@ vi.mock('@/store', () => ({
     }
   )
 }))
-vi.mock('@/runtime/runtime-repo-client', () => ({
+vi.mock('@/runtime/source-control/references/runtime-repo-client', () => ({
   searchRuntimeRepoBaseRefs: mocks.search,
   watchRuntimeRepoBaseRefDefault: mocks.watch
 }))
-vi.mock('@/lib/worktree-activation', () => ({ activateAndRevealWorktree: vi.fn() }))
+vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
+  activateAndRevealWorktree: vi.fn()
+}))
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }))
 
 const repo: Repo = {

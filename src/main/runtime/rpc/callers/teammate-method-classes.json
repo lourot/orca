@@ -629,6 +629,15 @@
     "terminal.unsubscribe"
   ],
   "refused": [
+    "worktree.resolveActive",
+    "jira.generateJql",
+    "jira.cancelGenerateJql",
+    "backlog.execute",
+    "stats.dailyActivity",
+    "stats.importDailyActivity",
+    "agentMessageLog.latest",
+    "agentMessageLog.list",
+    "agentMessageLog.record",
     "accounts.addClaudeFromConfigDir",
     "accounts.addCodexFromHome",
     "accounts.addDataFromHome",

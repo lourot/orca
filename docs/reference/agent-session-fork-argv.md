@@ -6,7 +6,7 @@ Orca resumes an agent conversation from three directions, and two of them must r
 
 **A wake or a resume reuses the session id. A fork mints a new one.**
 
-`src/shared/agent-session-resume.ts` has one exported argv builder per side:
+Each side has its own exported argv builder, `getAgentResumeArgv` in `src/shared/agent-launch/startup/agent-resume-argv.ts` and `getAgentForkResumeArgv` in `src/shared/agent-session-fork-resume-argv.ts`:
 
 | Caller                                                                 | Builder                  | Session id |
 | ---------------------------------------------------------------------- | ------------------------ | ---------- |
@@ -17,7 +17,7 @@ They are separate exports on purpose: a caller has to ask for the forking argv, 
 
 ## Why a fork cannot reuse the id
 
-A Claude transcript is keyed by `sessionId` and is **global to the machine** — no worktree owns it. Two panes in different worktrees that both run `claude --resume <sameId>` append to the same `.jsonl` and interleave one conversation, because the dedupe guard in `src/renderer/src/lib/resume-sleeping-agent-session.ts` (`activeOrQueuedResumeClaimsProviderSession`) scopes every branch to a single worktree and cannot see across the boundary.
+A Claude transcript is keyed by `sessionId` and is **global to the machine** — no worktree owns it. Two panes in different worktrees that both run `claude --resume <sameId>` append to the same `.jsonl` and interleave one conversation, because the dedupe guard in `src/renderer/src/lib/agent-session/resume/resume-sleeping-agent-session.ts` (`activeOrQueuedResumeClaimsProviderSession`) scopes every branch to a single worktree and cannot see across the boundary.
 
 `--fork-session` is what avoids it: the child mints its own id at startup, writes into the **new** cwd's project directory, and leaves the parent's transcript untouched. Without the flag, forking would deliberately reproduce that corruption on every use.
 
@@ -25,7 +25,7 @@ A fork into **This workspace** shares the parent's cwd, so there both panes woul
 
 ## Why the default must not change
 
-`getAgentResumeArgv` is on the hibernation path (`agent-hibernation-pane-eligibility.ts`, `resume-sleeping-agent-session.ts`). Waking a sleeping pane is a resume, not a fork — adding a fork flag to the default would branch a new conversation every time any pane woke up, with no user-visible signal. `src/shared/agent-session-resume.test.ts` pins the plain Claude argv against exactly that regression; do not relax it.
+`getAgentResumeArgv` is on the hibernation path (`agent-hibernation-pane-eligibility.ts`, `resume-sleeping-agent-session.ts`). Waking a sleeping pane is a resume, not a fork — adding a fork flag to the default would branch a new conversation every time any pane woke up, with no user-visible signal. `src/shared/agent-session/lifecycle/agent-session-resume.test.ts` pins the plain Claude argv against exactly that regression; do not relax it.
 
 ## Adding a second forkable agent
 
@@ -49,8 +49,8 @@ Read #2026's closed state as "one of three levels shipped", not as "forking is d
 
 ## Launching the fork
 
-The renderer passes the argv through `launchAgentInNewTab`'s `agentArgs` (`src/renderer/src/components/terminal-pane/terminal-agent-session-fork.ts`), which re-tokenizes and re-quotes it for the target shell, and sends no scrollback prompt — the resumed conversation already holds the history.
+The renderer passes the argv through `launchAgentInNewTab`'s `agentArgs` (`src/renderer/src/components/terminal-pane/session-fork/terminal-agent-session-fork-launch.ts`), which re-tokenizes and re-quotes it for the target shell, and sends no scrollback prompt — the resumed conversation already holds the history.
 
 Because the argv travels as one string and is re-split there, `getAgentForkResumeArgv` refuses any session id that is not a single bare word. Re-quoting makes shell metacharacters inert, so this is not an injection guard; it is a correctness one. An id containing a space would split into two argv words and resume the _wrong_ id, and one containing a quote would fail tokenization and silently fall back to the clipboard. `normalizeSessionId` permits both.
 
-Do **not** seed `providerSession` on the launch. The AI Vault resume path does (`src/renderer/src/lib/ai-vault-resume-command.ts`) because it reuses the id; a fork's child mints its own, so seeding the parent's would make Orca believe both panes own one session. Let the agent hooks report the forked id when it arrives.
+Do **not** seed `providerSession` on the launch. The AI Vault resume path does (`src/renderer/src/lib/agent-session/resume/history/launch-ai-vault-session.ts`) because it reuses the id; a fork's child mints its own, so seeding the parent's would make Orca believe both panes own one session. Let the agent hooks report the forked id when it arrives.

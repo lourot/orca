@@ -1,20 +1,22 @@
 import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { getFolderWorkspaceWorktree } from '../../../../shared/folder-workspaces/folder-workspace-worktree'
-import { getFolderWorkspaceHostId } from '../../../../shared/sidebar-list/folder-workspace-host-id'
+import { getFolderWorkspaceHostId } from '../../../../shared/sidebar-list/hosts/folder-workspace-host-id'
 import {
   composeWorktreeHostIdentity,
-  getWorktreeHostIdentity
+  getWorktreeHostIdentity,
+  type HostScopedWorktreeKey
 } from '../../../../shared/worktree/host-qualified-identity'
-import { getSettingsFocusedExecutionHostId } from '../../../../shared/execution-host'
-import type { HostSectionRow } from '../../../../shared/sidebar-list/host-section-rows'
-import { getWorktreeCardDetails } from '../../../../shared/worktree/card-properties'
-import { buildAgentRowLineageTree } from '../dashboard/agent-row-lineage-model'
-import type { DashboardAgentRow } from '../dashboard/useDashboardData'
+import { getSettingsFocusedExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import type { HostSectionRow } from '../../../../shared/sidebar-list/hosts/host-section-rows'
+import { getWorktreeCardDetails } from '../../../../shared/worktree/row-display/card-properties'
+import { buildAgentRowLineageTree } from '../dashboard/rows/agent-row-lineage-model'
+import type { DashboardAgentRow } from '../dashboard/rows/dashboard-agent-row'
 import { partitionIdleChildAgents } from './workspace-card/activity/worktree-card-idle-child-agents'
 import {
   expandWorktreeAgentLists,
-  readExpansionState,
+  readWorktreeAgentExpansionState,
+  worktreeAgentExpansionKey,
   type WorktreeAgentExpansionState
 } from './workspace-card/activity/worktree-card-agents-expansion-state'
 import { clearSidebarFilters } from './worktree-list/controls/sidebar-filter-actions'
@@ -73,7 +75,7 @@ export function sidebarHasHiddenAgents(
       return true
     }
     const requested = agentRevealExpansions(agents, state.agentActivityDisplayMode === 'compact')
-    const current = readExpansionState(worktree.id)
+    const current = readWorktreeAgentExpansionState(worktree.id, worktree.hostId)
     const picking = state.agentSendPopoverTargetMode !== null
     return (
       (!picking && requested.compactRootListExpanded && !current.compactRootListExpanded) ||
@@ -110,12 +112,13 @@ export function revealSidebarAgents(): void {
   if (collapsed.size !== current.collapsedGroups.size) {
     current.setCollapsedGroups(collapsed)
   }
-  const expansions = new Map<string, WorktreeAgentExpansionState>()
+  const expansions = new Map<HostScopedWorktreeKey, WorktreeAgentExpansionState>()
   for (const { worktree, agents } of targets.workspaces) {
     const requested = agentRevealExpansions(agents, state.agentActivityDisplayMode === 'compact')
-    const previous = expansions.get(worktree.id)
+    const key = worktreeAgentExpansionKey(worktree.id, worktree.hostId)
+    const previous = expansions.get(key)
     expansions.set(
-      worktree.id,
+      key,
       previous
         ? {
             compactRootListExpanded:

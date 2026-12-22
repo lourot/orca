@@ -9,9 +9,9 @@ import {
   applyAutomationListView,
   EMPTY_AUTOMATION_LIST_FILTER,
   nextAutomationListSort
-} from './automation-list-view'
-import type { AutomationListRow } from './automation-list-row-identity'
-import type { ExternalAutomationListEntry } from './external-automation-list-entries'
+} from './listing/automation-list-view'
+import type { AutomationListRow } from './listing/automation-list-row-identity'
+import type { ExternalAutomationListEntry } from './external/external-automation-list-entries'
 
 function makeAutomation(overrides: Partial<Automation> = {}): Automation {
   return {

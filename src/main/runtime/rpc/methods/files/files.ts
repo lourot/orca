@@ -83,7 +83,7 @@ export const FILE_METHODS = [
       runtime.openMobileFile(
         params.worktree,
         params.relativePath,
-        params.navigation,
+        params.navigation ?? 'caller',
         params.line === undefined ? undefined : { line: params.line, column: params.column },
         { allowOutsideWorkspace: caller?.kind === 'local-cli' || caller?.kind === 'desktop' }
       )

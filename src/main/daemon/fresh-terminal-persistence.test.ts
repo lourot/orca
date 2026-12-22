@@ -7,13 +7,16 @@ beforeEach(() => {
 type Installed = 'none' | 'degraded' | 'router'
 
 async function persistenceAfter(installed: Installed, settled: boolean) {
-  const state = await import('./daemon-provider-state')
-  const { DegradedDaemonPtyProvider } = await import('./degraded-daemon-pty-provider')
-  const { DaemonPtyRouter } = await import('./daemon-pty-router')
-  const { DaemonSpawner } = await import('./daemon-spawner')
+  const state = await import('./providers/lifecycle/daemon-provider-state')
+  const { DegradedDaemonPtyProvider } =
+    await import('./providers/routing/degraded-daemon-pty-provider')
+  const { DaemonPtyRouter } = await import('./providers/routing/daemon-pty-router')
+  const { DaemonSpawner } = await import('./launch/daemon-spawner')
   const spawner = Object.create(DaemonSpawner.prototype)
   if (installed === 'degraded') {
-    state.installDaemonProvider(spawner, Object.create(DegradedDaemonPtyProvider.prototype))
+    const degraded = Object.create(DegradedDaemonPtyProvider.prototype)
+    Object.defineProperty(degraded, 'routesFreshSpawnsToLocalProvider', { value: true })
+    state.installDaemonProvider(spawner, degraded)
   } else if (installed === 'router') {
     state.installDaemonProvider(spawner, Object.create(DaemonPtyRouter.prototype))
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import type { GitUpstreamStatus } from '../../../../../../shared/git/status/git-status-types'
 import {
   aggregateUpstreamDivergentRepoIds,

@@ -1,14 +1,15 @@
 import {
   collectActiveDashboardWorkspaces,
   type DashboardWorkspaceState
-} from '@/components/dashboard/dashboard-snapshot-workspaces'
-import { getKnownExecutionHostIdForWorktree } from './worktree-runtime-owner'
-import type { WorktreeRuntimeOwnerState } from './worktree-runtime-owner-state'
+} from '@/components/dashboard/snapshot/dashboard-snapshot-workspaces'
+import { getKnownExecutionHostIdForWorktree } from './workspace/ownership/worktree-runtime-owner'
+import type { WorktreeRuntimeOwnerState } from './workspace/ownership/worktree-runtime-owner-state'
 import {
   deriveNotesSendAgentTargets,
   type NotesSendAgentTarget,
   type NotesSendAgentTargetState
-} from './notes-send-agent-targets'
+} from './agent-session/messaging/notes-send-agent-targets'
+import type { StructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-tab-name'
 
 export type NotesSendOtherWorkspacesState = NotesSendAgentTargetState &
   DashboardWorkspaceState &
@@ -32,7 +33,7 @@ export type NotesSendOtherWorkspace = {
 export function deriveNotesSendOtherWorkspaces(
   state: NotesSendOtherWorkspacesState,
   sourceWorktreeId: string,
-  now = Date.now()
+  chatNames: StructuredChatTabNames
 ): { source: NotesSendSourceWorkspace | null; workspaces: NotesSendOtherWorkspace[] } {
   const all = collectActiveDashboardWorkspaces(state, false)
   const sourceEntry = all.find((workspace) => workspace.worktree.id === sourceWorktreeId)
@@ -48,7 +49,7 @@ export function deriveNotesSendOtherWorkspaces(
     ) {
       continue
     }
-    const targets = deriveNotesSendAgentTargets(state, worktree.id, now)
+    const targets = deriveNotesSendAgentTargets(state, worktree.id, chatNames)
     if (targets.length > 0) {
       workspaces.push({
         worktreeId: worktree.id,

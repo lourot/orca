@@ -50,11 +50,7 @@ export function createUiPreferenceActions(set: UISliceSet, get: UISliceGet): Par
   return {
     gitGraphFiltersByWorktree: {},
     sidebarBody: 'workspaces',
-    setSidebarBody: (body) =>
-      set({
-        sidebarBody: 'workspaces',
-        ...(body === 'agents' ? { workspaceActivityOnly: true } : {})
-      }),
+    setSidebarBody: (body) => set({ sidebarBody: body }),
 
     groupBy: 'repo',
     // Why: group keys are mode-specific, so clear collapsed state on mode switch — stale keys are meaningless and accumulate.

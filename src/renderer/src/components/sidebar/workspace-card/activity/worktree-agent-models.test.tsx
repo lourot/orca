@@ -7,7 +7,7 @@ import WorktreeCardAgents from './WorktreeCardAgents'
 import { clearWorktreeAgentExpansionStateForTests } from './worktree-card-agents-expansion-state'
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { normalizeAgentStatusEvent } from '@/hooks/ipc-events/normalize-agent-status-event'
+import { normalizeAgentStatusEvent } from '@/hooks/ipc-events/agent-status/normalize-agent-status-event'
 
 vi.mock('@/components/dashboard/use-agent-row-conversation-name', () => ({
   useAgentRowConversationName: () => null

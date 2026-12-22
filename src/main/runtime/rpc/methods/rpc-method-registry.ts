@@ -33,6 +33,7 @@ import { MANAGED_SERVER_METHODS } from './host-management/managed-server'
 import { AI_VAULT_METHODS } from './history/ai-vault'
 import { MANAGED_RUNTIME_INSTALL_METHODS } from './host-management/managed-runtime-install'
 import { AGENT_CLI_UPDATE_METHODS } from './host-management/agent-cli-update'
+import { BACKLOG_METHODS } from './backlog'
 import { SSH_METHODS } from './ssh/ssh'
 import { PLUGIN_METHODS } from './plugins/plugins'
 import { PLUGIN_VIEW_METHODS } from './plugins/plugin-view'
@@ -62,6 +63,7 @@ import { DESKTOP_BROWSER_BRIDGE_RPC_METHODS } from './browser/desktop-browser-br
 import { BROWSER_CLIENT_FILE_CHANNEL_METHODS } from './browser/browser-client-file-channel'
 import { BROWSER_NETWORK_TUNNEL_METHODS } from './browser/browser-network-tunnel'
 import { STATS_METHODS } from './host-management/stats'
+import { AGENT_MESSAGE_LOG_METHODS } from './agent-message-log'
 import { USAGE_ANALYTICS_METHODS } from './host-management/usage-analytics'
 import { ACCOUNT_METHODS } from './accounts/accounts'
 import { ANTIGRAVITY_ACCOUNT_METHODS } from './accounts/antigravity-accounts'
@@ -88,6 +90,7 @@ import { STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS } from './structured-sessio
 import { STRUCTURED_AGENT_SESSION_VISUAL_METHODS } from './structured-sessions/attachments/structured-agent-session-visual'
 import { STRUCTURED_AGENT_SESSION_AGENTS_METHODS } from './structured-sessions/catalog/structured-agent-session-agents'
 import { STRUCTURED_AGENT_SESSION_METHODS } from './structured-sessions/structured-agent-session'
+import { WORKTREE_RESOLVE_ACTIVE_METHOD } from './worktree-resolve-active-method'
 import { AGENT_ACTIVITY_METHODS } from './workspaces/agent-activity-methods'
 import { TERMINAL_DAEMON_METHODS } from './terminal/terminal-daemon'
 import { CLIENT_UI_METHODS } from './client-state/client-ui'
@@ -124,6 +127,7 @@ const CORE_RPC_METHODS = [
   ...STRUCTURED_AGENT_SESSION_VISUAL_METHODS,
   ...STRUCTURED_AGENT_SESSION_AGENTS_METHODS,
   ...STRUCTURED_AGENT_SESSION_METHODS,
+  WORKTREE_RESOLVE_ACTIVE_METHOD,
   ...AGENT_ACTIVITY_METHODS,
   ...AGENT_LAUNCH_METHODS
 ] as const
@@ -152,6 +156,7 @@ const SERVICE_RPC_METHODS = [
   ...LINK_PREVIEW_METHODS,
   ...DIAGNOSTICS_METHODS,
   ...MANAGED_SERVER_METHODS,
+  ...BACKLOG_METHODS,
   ...SSH_METHODS,
   ...PLUGIN_METHODS,
   ...PLUGIN_VIEW_METHODS,
@@ -179,6 +184,7 @@ const SERVICE_RPC_METHODS = [
   ...BROWSER_CLIENT_FILE_CHANNEL_METHODS,
   ...BROWSER_NETWORK_TUNNEL_METHODS,
   ...STATS_METHODS,
+  ...AGENT_MESSAGE_LOG_METHODS,
   ...USAGE_ANALYTICS_METHODS,
   ...ACCOUNT_METHODS,
   ...ANTIGRAVITY_ACCOUNT_METHODS,

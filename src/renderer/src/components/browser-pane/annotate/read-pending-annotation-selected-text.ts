@@ -1,4 +1,4 @@
-import type { BrowserGrabPayload } from '../../../../../shared/browser-grab-types'
+import type { BrowserGrabPayload } from '../../../../../shared/browser/element-grab/browser-grab-types'
 
 // A busy page must not hold up adding the note.
 const READ_TIMEOUT_MS = 500

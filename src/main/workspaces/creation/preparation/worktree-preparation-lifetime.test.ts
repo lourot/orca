@@ -10,6 +10,11 @@ import {
   consumePreparedWorktreeCreate
 } from './worktree-create-preparation'
 
+// The fork's index settle waits 1.1s on a real timer, which these timing scenarios never advance.
+vi.mock('../../../git/worktree-preparation-index-settle', () => ({
+  settlePreparedWorktreeIndex: async () => {}
+}))
+
 let root: string
 let repoPath: string
 let originalWorktrees: string

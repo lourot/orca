@@ -20,8 +20,6 @@ import {
 } from './automation-format'
 import { printResult } from '../output/command-result-output'
 import {
-  getOptionalNonNegativeIntegerFlag,
-  getOptionalPositiveIntegerFlag,
   getOptionalStringFlag,
   getPresentStringFlag,
   getRequiredStringFlag
@@ -45,7 +43,7 @@ import {
   getPromptFlag,
   getProviderFlag,
   getScheduleFlag,
-  getSkipWhileRunActiveFlag,
+  getRunGuardFlags,
   getSourceContextFlag,
   getWorkspaceModeFlag
 } from './automation-handler-flags'
@@ -162,16 +160,11 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       repo: target.repo,
       workspace: target.workspace,
       workspaceMode,
-      baseBranch: getOptionalStringFlag(flags, 'base-branch'),
+      baseBranch: getBaseBranchFlag(flags) ?? undefined,
       ...getSessionModeFlags(flags),
-      timezone: getOptionalStringFlag(flags, 'timezone'),
+      ...getTimezoneFlags(flags),
       enabled: getEnabledFlag(flags),
-      missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
-      minMinutesSinceLastRun: getOptionalNonNegativeIntegerFlag(
-        flags,
-        'min-minutes-since-last-run'
-      ),
-      skipWhileRunActive: getSkipWhileRunActiveFlag(flags),
+      ...getRunGuardFlags(flags),
       ...schedule
     } satisfies AutomationCreateParams
     await assertAutomationFieldsSupported(client, create)
@@ -220,16 +213,13 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
       repo: target.repo,
       workspace: target.workspace,
       workspaceMode: getWorkspaceModeFlag(flags),
-      baseBranch: getOptionalStringFlag(flags, 'base-branch'),
+      baseBranch: getBaseBranchFlag(flags),
       ...getSessionModeFlags(flags),
-      timezone: getOptionalStringFlag(flags, 'timezone'),
+      ...getTimezoneFlags(flags),
       enabled: getEnabledFlag(flags),
-      missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
-      minMinutesSinceLastRun: getOptionalNonNegativeIntegerFlag(
-        flags,
-        'min-minutes-since-last-run'
-      ),
-      skipWhileRunActive: getSkipWhileRunActiveFlag(flags),
+      ...getRunGuardFlags(flags),
+      ...(on ? { on } : {}),
+      ...(once ? { once } : {}),
       ...schedule
     } satisfies AutomationUpdateParams
     await assertAutomationFieldsSupported(client, updates)

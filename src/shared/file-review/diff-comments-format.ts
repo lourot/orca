@@ -1,5 +1,5 @@
 import { isGeneralNote, type DiffComment, type ReviewNote } from './diff-comment-types'
-import { formatDiffComparisonRange } from './diff-comparison'
+import { formatDiffComparisonRange } from '../diff-comparison'
 
 /** Emitted once per prompt, and only when some note carries a reviewed comparison. */
 export const DIFF_COMMENTS_LINE_NUMBER_NOTE =
@@ -57,7 +57,7 @@ export function formatSelectedTextField(
     return null
   }
   if (selected.length > MAX_SELECTED_TEXT_CHARACTERS) {
-    return `Selected:\n${quoteNoteText(`${selected.slice(0, MAX_SELECTED_TEXT_CHARACTERS)}...`)}`
+    return `Selected:\n${quoteMarkdownNoteExcerpt(`${selected.slice(0, MAX_SELECTED_TEXT_CHARACTERS)}...`)}`
   }
   if (
     quotedExcerpt !== undefined &&
@@ -65,15 +65,15 @@ export function formatSelectedTextField(
   ) {
     return null
   }
-  return `Selected:\n${quoteNoteText(selected)}`
-}
-
-function quoteNoteText(text: string): string {
-  return `> ${text.replace(/\r\n|\r|\n/g, '\n> ')}`
+  return `Selected:\n${quoteMarkdownNoteExcerpt(selected)}`
 }
 
 function collapseWhitespace(text: string): string {
   return text.replace(/\s+/g, ' ').trim()
+}
+
+export function quoteMarkdownNoteExcerpt(text: string): string {
+  return `> ${text.replace(/\r\n|\r|\n/g, '\n> ')}`
 }
 
 export function formatDiffComments(comments: readonly DiffComment[]): string {

@@ -111,6 +111,8 @@ export const TopLevelViewSchema = lazyZodSchema(() =>
       // Bot templates was a view before it became a dialog; an older peer can still send it.
       'botTemplates',
       'artifacts',
+      'messages',
+      'browser-tabs',
       'mobile'
     ])
     .transform((view) => (view === 'botTemplates' ? 'terminal' : view))
@@ -138,7 +140,7 @@ export const UiUpdateFields = lazyZodSchema(() =>
       groupBy: z.enum(['none', 'workspace-status', 'repo', 'pr-status']).optional(),
       showWorkspaceLineage: z.boolean().optional(),
       sortBy: z.enum(['name', 'smart', 'recent', 'repo', 'manual']).optional(),
-      projectOrderBy: z.enum(['manual', 'recent']).optional(),
+      projectOrderBy: z.enum(['manual', 'recent', 'name']).optional(),
       showActiveOnly: z.boolean().optional(),
       hideSleepingWorkspaces: z.boolean().optional(),
       showSleepingWorkspaces: z.boolean().optional(),

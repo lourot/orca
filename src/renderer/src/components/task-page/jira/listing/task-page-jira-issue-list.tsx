@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { ArrowRight, ChevronDown, ChevronRight, ExternalLink } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { VirtualizedList } from '@/components/virtualized-list'
+import { VirtualizedList } from '@/components/ui/virtualized-list'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -13,8 +13,8 @@ import { jiraListColumnVisibility, type JiraListColumn } from './jira-list-colum
 import { JiraIssueCell, JiraPriorityText, unassignedLabel } from './task-page-jira-issue-cells'
 import type { JiraIssue, JiraProjectStatusOrder } from '../../../../../../shared/jira/jira-types'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { TaskTypeIcon } from '../task-type-icon'
-import { TaskBlockedBy } from '../task-blocked-by'
+import { TaskTypeIcon } from '../../task-type-icon'
+import { TaskBlockedBy } from '../../task-blocked-by'
 
 // Why: the measured height of one issue row, so the scrollbar does not jump before rows are measured.
 const JIRA_ISSUE_ROW_HEIGHT_PX = 56
@@ -366,17 +366,17 @@ export function TaskPageJiraIssueList({
               onClick={() => toggleSection(row.section.key)}
               className="h-9 w-full justify-start text-left"
             >
+              <span className="min-w-0 truncate text-[13px] font-medium text-foreground">
+                {row.section.label}
+              </span>
+              <span className="shrink-0 text-2xs font-normal text-muted-foreground">
+                {row.section.issues.length}
+              </span>
               {row.open ? (
                 <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
               ) : (
                 <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
               )}
-              <span className="min-w-0 truncate text-[13px] font-medium text-foreground">
-                {row.section.label}
-              </span>
-              <span className="shrink-0 text-[11px] text-muted-foreground">
-                {row.section.issues.length}
-              </span>
             </Button>
           </div>
         ) : (

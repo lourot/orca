@@ -9,7 +9,9 @@ export function codexAsyncQuestionOutlivesWorkingTitle(
   pty: RuntimePtyWorktreeRecord
 ): boolean {
   return (
+    status.agentType === 'codex' &&
     status.state === 'waiting' &&
+    status.restoredUnconfirmed !== true &&
     status.toolName === CODEX_ASYNC_QUESTION_TOOL &&
     status.interactivePrompt != null &&
     pty.lastAgentStatus === 'working' &&

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { makeAnnotation } from '@/store/slices/browser-annotation-test-fixture'
-import { PendingBrowserAnnotationCard } from './pending-browser-annotation-card'
+import { makeAnnotation } from '@/store/slices/browser/annotations/browser-annotation-test-fixture'
+import { PendingBrowserAnnotationCard } from './delivery/pending-browser-annotation-card'
 
 afterEach(() => {
   cleanup()

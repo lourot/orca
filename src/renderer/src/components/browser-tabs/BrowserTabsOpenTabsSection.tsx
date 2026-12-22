@@ -1,10 +1,10 @@
-import { BrowserFavicon } from '@/components/browser-favicon'
+import { BrowserFavicon } from '@/components/browser-pane/describe-page/browser-favicon'
 import { translate } from '@/i18n/i18n'
 import {
   formatBrowserPaletteUrl,
   type BrowserPaletteSearchResult
-} from '@/lib/browser-palette-search'
-import type { ExecutionHostId } from '../../../../shared/execution-host'
+} from '@/lib/browser/palette/browser-palette-search'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { fileUrlPath, foldByTitle, type LocalFileLocation } from './browser-tabs-page-rows'
 import {
   EmptyNote,

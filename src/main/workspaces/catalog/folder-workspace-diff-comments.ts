@@ -42,3 +42,31 @@ export function collectFolderWorkspaceNotes<F extends FolderWorkspaceNoteField>(
   }
   return kept ? collected : undefined
 }
+
+/** Saved domains holding the relocated note maps, in `FOLDER_WORKSPACE_NOTE_FIELDS` order. */
+export const FOLDER_WORKSPACE_NOTE_DOMAINS = [
+  'folderWorkspaceDiffComments',
+  'folderWorkspaceGeneralNotes'
+] as const
+
+/** The saved form of `folderWorkspaces` (notes relocated out) and of each note map; other domains pass. */
+export function projectSaveDomain(
+  workspaces: readonly FolderWorkspace[] | undefined,
+  domain: string
+): { handled: true; value: unknown } | { handled: false } {
+  if (domain === 'folderWorkspaces') {
+    // Relocate notes without mutating in-memory workspace rows; undefined omits the map when none exist.
+    const value = (workspaces ?? []).map(
+      ({ diffComments: _relocated, generalNotes: _relocatedGeneral, ...rest }) => rest
+    )
+    return { handled: true, value }
+  }
+  const noteDomains: readonly string[] = FOLDER_WORKSPACE_NOTE_DOMAINS
+  const index = noteDomains.indexOf(domain)
+  return index === -1
+    ? { handled: false }
+    : {
+        handled: true,
+        value: collectFolderWorkspaceNotes(workspaces, FOLDER_WORKSPACE_NOTE_FIELDS[index])
+      }
+}

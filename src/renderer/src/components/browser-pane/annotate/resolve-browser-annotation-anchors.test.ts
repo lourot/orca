@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createTestStore } from '@/store/slices/browser-slice-test-harness'
-import { makeAnnotation } from '@/store/slices/browser-annotation-test-fixture'
+import { createTestStore } from '@/store/testing/app-store-test-fixture'
+import { makeAnnotation } from '@/store/slices/browser/annotations/browser-annotation-test-fixture'
 import type { BrowserResolvedAnnotationAnchor } from '../../../../../shared/browser-annotation-anchor-resolution'
 
 const state = vi.hoisted((): { store?: ReturnType<typeof createTestStore> } => ({}))

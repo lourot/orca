@@ -4,21 +4,23 @@ import { OrcaRuntimeWithCloseStructuredAgentSessionTab } from '../chat/structure
 import type {
   AgentLaunchTabPublished,
   AgentLaunchTabPublishRequest
-} from '../../../shared/agent-launch/contracts/agent-launch-tab-publication'
-import type { AgentLaunchPlacementReceipt } from '../../../shared/agent-launch/contracts/agent-launch-intent'
-import type { AgentLaunchPaneAddress } from '../../../shared/agent-launch/contracts/agent-launch-pane-verdict'
-import { parseExecutionHostId } from '../../../shared/execution-host'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../shared/layout-owner-switch'
-import type { RuntimePtyWorktreeRecord } from '../terminal/records/runtime-terminal-state-records'
-import type { WorktreePtyHostFence } from '../workspaces/removal/worktree-pty-host-fence'
+} from '../../../../shared/agent-launch/contracts/agent-launch-tab-publication'
+import type { AgentLaunchPlacementReceipt } from '../../../../shared/agent-launch/contracts/agent-launch-intent'
+import type { AgentLaunchPaneAddress } from '../../../../shared/agent-launch/contracts/agent-launch-pane-verdict'
+import { parseExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
+import type { RuntimePtyWorktreeRecord } from '../../terminal/records/runtime-terminal-state-records'
+import type { WorktreePtyHostFence } from '../../workspaces/removal/worktree-pty-host-fence'
+import type { TeammateTabListKey } from '../../../bots/team-share/teammate-rules'
 import {
   readPaneAgentOpen,
   readWorkspaceAgentOpen,
   type OpenAgentProbeDeps,
   type PaneAgentOpen,
   type WorkspaceAgentOpen
-} from '../workspace-open-agents'
-import type { TerminalIdentityReadContext } from '../terminal/query/terminal-identity-read-context'
+} from '../../workspace-open-agents'
+import type { TerminalIdentityReadContext } from '../../terminal/query/terminal-identity-read-context'
+import { windowOwns } from '../person/person-workspace-target'
 
 /** Where the tab landed against where the launch asked for it, as the window reports it. */
 function placementFallback(
@@ -39,6 +41,7 @@ export abstract class OrcaRuntimeWithMainLayoutAgentLaunchTabs extends OrcaRunti
   ): RuntimePtyWorktreeRecord | null
   protected abstract getLivePtyIdsForWorktree(
     worktreeId: string,
+    list: 'host' | TeammateTabListKey | 'every',
     freshPtyIds?: ReadonlySet<string>,
     hostFence?: WorktreePtyHostFence
   ): Set<string>
@@ -51,18 +54,20 @@ export abstract class OrcaRuntimeWithMainLayoutAgentLaunchTabs extends OrcaRunti
   ): Promise<{ available: boolean; process: string | null }> | null
 
   /** Whether a running process holds this pane now: such a pane is attached to, never launched into. */
-  hasLiveTerminalForPaneKey(paneKey: string): boolean {
-    return this.getLiveTerminalPtyIdForPaneKey(paneKey) !== null
+  hasLiveTerminalForPaneKey(paneKey: string, context?: TerminalIdentityReadContext): boolean {
+    return this.getLivePtyIdForPaneKey(paneKey, context) !== null
   }
 
-  /** The PTY a running process holds this pane with, from desktop tabs and headless panes alike. */
-  getLiveTerminalPtyIdForPaneKey(paneKey: string): string | null {
-    const pty = this.getPtyRecordForPaneKey(paneKey)
+  getLivePtyIdForPaneKey(paneKey: string, context?: TerminalIdentityReadContext): string | null {
+    const pty = this.getPtyRecordForPaneKey(paneKey, context)
+    if (!pty) {
+      return null
+    }
     // Main's bound terminal may survive listing gaps; only certified exit frees its pane.
     const live = ORCA_LAYOUT_OWNER_IS_MAIN
-      ? !!pty && this.getPtyLivenessVerdict(pty.ptyId)?.status !== 'exited'
-      : pty?.connected === true
-    return live && pty ? pty.ptyId : null
+      ? this.getPtyLivenessVerdict(pty.ptyId)?.status !== 'exited'
+      : pty.connected === true
+    return live ? pty.ptyId : null
   }
 
   /** A live agent in the pane, or a sleeping agent conversation there; for automation skip guards. */
@@ -81,10 +86,10 @@ export abstract class OrcaRuntimeWithMainLayoutAgentLaunchTabs extends OrcaRunti
   private openAgentProbeDeps(): OpenAgentProbeDeps {
     return {
       livePtyIdsForWorktree: (worktreeId, connectionId) =>
-        this.getLivePtyIdsForWorktree(worktreeId, undefined, {
+        this.getLivePtyIdsForWorktree(worktreeId, 'every', undefined, {
           resolvedConnectionId: connectionId
         }),
-      livePtyIdForPaneKey: (paneKey) => this.getLiveTerminalPtyIdForPaneKey(paneKey),
+      livePtyIdForPaneKey: (paneKey) => this.getLivePtyIdForPaneKey(paneKey),
       agentIdentityOfPty: (ptyId) => {
         const pty = this.ptysById.get(ptyId)
         return pty?.launchAgent ?? pty?.foregroundAgent ?? pty?.launchCommandAgent ?? null

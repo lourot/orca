@@ -1,6 +1,6 @@
 // Session mode is one stored choice spread over three flags that clients of different ages write.
 import { describe, expect, it } from 'vitest'
-import type { AutomationUpdateInput } from '../../../shared/automations-types'
+import type { AutomationUpdateInput } from '../../../shared/automations/automation-definition'
 import { resolveAutomationSessionMode } from './automation-session-mode'
 
 const SKIP_ANY = { reuseSession: false, skipWhileSessionOpen: false, skipWhileAgentOpen: true }

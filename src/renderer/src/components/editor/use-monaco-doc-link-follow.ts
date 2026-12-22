@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react'
 import type { editor, IPosition, IRange } from 'monaco-editor'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { isMacUserAgent } from '@/components/terminal-pane/pane-helpers'
-import type { MarkdownDocument } from '../../../../shared/filesystem-entry-types'
+import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
+import type { MarkdownDocument } from '../../../../shared/file-listing/file-document'
 import {
-  createMarkdownDocumentIndex,
+  getMarkdownDocumentIndex,
   getMarkdownDocLinkTarget,
   resolveMarkdownDocLink
-} from './markdown-doc-links'
-import { getMarkdownDocLinkDecorationRanges } from './monaco-markdown-doc-link-decorations'
+} from './markdown/documents/markdown-doc-links'
+import { getMarkdownDocLinkDecorationRanges } from './markdown-source-tools/monaco/monaco-markdown-doc-link-decorations'
 
 /**
  * The `[[target]]` under `position`, using the same ranges the source view decorates, so text in
@@ -106,7 +106,7 @@ export function useMonacoDocLinkFollow(
       }
       browserEvent.preventDefault()
       browserEvent.stopPropagation()
-      const resolution = resolveMarkdownDocLink(target, createMarkdownDocumentIndex(documents))
+      const resolution = resolveMarkdownDocLink(target, getMarkdownDocumentIndex(documents))
       if (resolution.status === 'resolved') {
         open(target)
       } else {

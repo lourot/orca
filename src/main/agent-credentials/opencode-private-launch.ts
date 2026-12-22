@@ -1,5 +1,5 @@
-import { findOptionOccurrence } from '../../shared/command-option-occurrence'
-import { getCommandTokenPathBasename } from '../../shared/command-token-scanner'
+import { findOptionOccurrence } from '../../shared/cli/command-option-occurrence'
+import { getCommandTokenPathBasename } from '../../shared/shell/command-resolution/command-token-scanner'
 import {
   tokenizeStartupCommand,
   type AgentStartupShell

@@ -20,6 +20,7 @@ import {
   requiredStringOrEmpty
 } from './orcad-migration-dormant-value-validation'
 import {
+  parseContext,
   parseOutputSnapshot,
   parsePrecheck,
   parsePrecheckResult,
@@ -283,32 +284,6 @@ function isMigratedAutomationRun(value: unknown): value is AutomationRun {
     'orcad_migration_dormant_automation_last_occurrence_invalid'
   )
   return true
-}
-
-function parseContext(value: unknown, kind: 'workspace-run' | 'task-source'): void {
-  if (value === undefined || value === null) {
-    return
-  }
-  const record = requiredRecord(value, 'orcad_migration_dormant_automation_context_invalid')
-  if (record.kind !== kind || record.hostId !== 'local') {
-    throw new Error('orcad_migration_dormant_automation_context_owner_invalid')
-  }
-  requiredString(record.projectId, 'orcad_migration_dormant_automation_context_project_invalid')
-  optionalNullableString(
-    record.projectHostSetupId,
-    'orcad_migration_dormant_automation_context_setup_invalid'
-  )
-  optionalNullableString(record.repoId, 'orcad_migration_dormant_automation_context_repo_invalid')
-  if (kind === 'workspace-run') {
-    requiredString(
-      record.projectHostSetupId,
-      'orcad_migration_dormant_automation_context_setup_invalid'
-    )
-    requiredString(record.repoId, 'orcad_migration_dormant_automation_context_repo_invalid')
-    requiredString(record.path, 'orcad_migration_dormant_automation_context_path_invalid')
-  } else if (!['github', 'gitlab', 'linear', 'jira'].includes(String(record.provider))) {
-    throw new Error('orcad_migration_dormant_automation_context_provider_invalid')
-  }
 }
 
 function contextBelongsToDestination(

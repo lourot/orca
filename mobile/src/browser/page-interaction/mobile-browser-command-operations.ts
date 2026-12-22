@@ -1,8 +1,8 @@
-import { textSelectionReply } from '../../../src/shared/rpc-contract/browser-text-selection'
-import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/rpc-operation'
-import type { RpcMethodName } from '../../../src/shared/rpc-contract/rpc-params-catalog.generated'
-import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
-import type { RpcCompatibleReader } from '../transport/rpc/rpc-operation-contract'
+import { textSelectionReply } from '../../../../src/shared/rpc-contract/browser-text-selection'
+import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
+import type { RpcMethodName } from '../../../../src/shared/rpc-contract/rpc-params-catalog.generated'
+import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reader'
+import type { RpcCompatibleReader } from '../../transport/rpc/rpc-operation-contract'
 import {
   browserPagePromptAnswerReplySchema,
   browserCertificateProceedReplySchema,

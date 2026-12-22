@@ -19,7 +19,11 @@ const SETUP_METHOD_ARMS = hostUnionArms<ProjectHostSetupMethod>({
   provisioned: true
 })
 const REPO_KIND_ARMS = hostUnionArms<RepoKind>({ git: true, folder: true })
-const PROJECT_ORDER_BY_ARMS = hostUnionArms<ProjectOrderBy>({ manual: true, recent: true })
+const PROJECT_ORDER_BY_ARMS = hostUnionArms<ProjectOrderBy>({
+  manual: true,
+  recent: true,
+  name: true
+})
 
 // A host id the desktop spells; normalized, so a spelling this build cannot read drops.
 const hostIdSchema = lazyZodSchema(() =>
@@ -92,6 +96,38 @@ export const ProjectGroupSchema = z.object({
 
 export const ProjectSectionCatalogSchema = lazyZodSchema(() =>
   z.object({
+    localGitSignals: salvagedOptional(
+      'localGitSignals',
+      salvagingArray(
+        z.object({
+          worktreeId: z.string(),
+          instanceId: z.string().optional(),
+          repoId: z.string(),
+          comparison: salvagedOptional(
+            'comparison',
+            z.object({
+              kind: z.enum(['base', 'remote']),
+              target: z.string().trim().min(1),
+              ahead: z.number().int().nonnegative(),
+              behind: z.number().int().nonnegative()
+            })
+          ),
+          dirty: z.boolean(),
+          ahead: z.boolean()
+        })
+      )
+    ),
+    displayParents: salvagedOptional(
+      'displayParents',
+      salvagingArray(
+        z.object({
+          child: z.string(),
+          childInstance: z.string().optional(),
+          parent: z.string().nullable(),
+          parentInstance: z.string().optional()
+        })
+      )
+    ),
     repos: salvagingArray(repoSchema),
     projects: salvagingArray(z.object({ id: z.string(), displayName: z.string() })),
     setups: salvagingArray(setupSchema),

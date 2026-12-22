@@ -41,13 +41,14 @@ const workspace = {
 }
 
 it('redacts tainted browser chrome and conversion URLs on serialization and legacy restore', () => {
-  const serialized = buildBrowserSessionData(
-    { folder: [workspace] },
-    { browser: [page] },
-    {},
-    {},
-    {}
-  )
+  const serialized = buildBrowserSessionData({
+    browserTabsByWorktree: { folder: [workspace] },
+    browserPagesByWorkspace: { browser: [page] },
+    activeBrowserTabIdByWorktree: {},
+    remoteBrowserPageHandlesByPageId: {},
+    browserAnnotationsByPageId: {},
+    detachedBrowserAnnotationsByWorktree: {}
+  })
   expect(JSON.stringify(serialized)).not.toContain('test-only')
   expect(serialized.browserPagesByWorkspace?.browser[0]).toMatchObject({
     url: safe,
@@ -108,7 +109,14 @@ it('cleans admitted schemeless Kagi destinations and titles before saving a cold
     url: 'kagi.com/search?token=test-only&q=one',
     title: 'kagi.com/search?token=test-only&q=one'
   }
-  const serialized = buildBrowserSessionData({}, { browser: [tainted] }, {}, {}, {})
+  const serialized = buildBrowserSessionData({
+    browserTabsByWorktree: {},
+    browserPagesByWorkspace: { browser: [tainted] },
+    activeBrowserTabIdByWorktree: {},
+    remoteBrowserPageHandlesByPageId: {},
+    browserAnnotationsByPageId: {},
+    detachedBrowserAnnotationsByWorktree: {}
+  })
   expect(serialized.browserPagesByWorkspace?.browser[0]).toMatchObject({
     url: 'https://kagi.com/search?q=one',
     title: 'https://kagi.com/search?q=one'
@@ -164,12 +172,13 @@ it('keeps document conversion and both history legs credential-free without repl
   )
   expect(forward?.newPage.url).toBe(safe)
   expect(forward?.newPage.convertedFrom).toEqual({ kind: 'workspace-doc', docLocation })
-  const serialized = buildBrowserSessionData(
-    { folder: [back.nextWorkspace] },
-    { browser: back.nextPages },
-    {},
-    {},
-    {}
-  )
+  const serialized = buildBrowserSessionData({
+    browserTabsByWorktree: { folder: [back.nextWorkspace] },
+    browserPagesByWorkspace: { browser: back.nextPages },
+    activeBrowserTabIdByWorktree: {},
+    remoteBrowserPageHandlesByPageId: {},
+    browserAnnotationsByPageId: {},
+    detachedBrowserAnnotationsByWorktree: {}
+  })
   expect(JSON.stringify(serialized)).not.toContain('test-only')
 })

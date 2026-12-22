@@ -1,3 +1,4 @@
+import type { WorktreeStatus } from '../../../../../src/shared/worktree/row-display/worktree-status-rollup'
 import { agentNoUpdateLabel } from '../../../../../src/shared/agent-status/presentation/agent-row-decay-state'
 import { MobileForkMarkedName } from '../../../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../../../session/fork/mobile-fork-marked-name'
@@ -32,7 +33,7 @@ type Props = {
   // Use workspace’s unvisited signal for agent bold/foreground too, matching desktop.
   unvisited: boolean
   childRow?: AgentChildRowModel
-  workspaceStatus?: import('../../../src/shared/worktree-status-rollup').WorktreeStatus | null
+  workspaceStatus?: WorktreeStatus | null
   isReadOnly?: boolean
   onPress?: (paneKey: string) => void
   onLongPress?: () => void
@@ -66,9 +67,11 @@ function WorktreeAgentRowComponent({
       reply
         ? { ...agent, lastAssistantMessage: withoutNativeChatVisualDirectiveLines(reply) }
         : agent,
-      now
+      now,
+      t
     )
-  const childText = childRow ? mobileAgentChildRowText(childRow, now) : null
+  const forkedLead = agentDisplayForkedLead(agent, label)
+  const childText = childRow ? mobileAgentChildRowText(childRow, now, t) : null
   const timeAt = childRow ? childRow.firstObservedAt : agentRowTimeAt(agent)
   // Like desktop, a silent row reports how long since its last update, not when its turn began.
   const ts =

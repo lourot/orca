@@ -1,60 +1,16 @@
-import { colors, radii, spacing, typography } from '../theme/mobile-theme'
-import { WORKTREE_ROW_LAYOUT } from '../components/worktree-list-row-layout'
+import { StyleSheet } from 'react-native'
+import { radii, spacing, typography } from '../theme/mobile-theme'
+import { WORKTREE_ROW_LAYOUT } from '../worktree/row-presentation/worktree-list-row-layout'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 export const hostScreenSecondaryStylesSheet = themedStyleSheet((colors) => ({
   list: {
     paddingBottom: spacing.lg
   },
-  offlineBanner: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm
-  },
-  // The chevron sits in the rows' status-dot column, so the icon and title start at the row text.
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: WORKTREE_ROW_LAYOUT.indicatorInset,
-    paddingRight: spacing.lg,
-    backgroundColor: colors.bgBase,
-    minHeight: 44,
-    paddingVertical: spacing.sm
-  },
-  sectionChevron: {
-    width: WORKTREE_ROW_LAYOUT.indicatorWidth,
-    alignItems: 'center',
-    marginRight: spacing.sm
-  },
-  sectionIcon: {
-    marginRight: spacing.xs
-  },
-  sectionRepoIcon: {
-    marginRight: spacing.xs
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    flexShrink: 1
-  },
-  sectionCount: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginLeft: 6
-  },
-  sectionPendingSpinner: {
-    marginLeft: spacing.sm
-  },
-  filterModalSubtitle: {
-    fontSize: typography.metaSize,
-    color: colors.textMuted
-  },
-  optionPending: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    marginBottom: spacing.sm
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderSubtle,
+    marginLeft: WORKTREE_ROW_LAYOUT.textInset
   },
   optionSectionGap: {
     height: spacing.xs

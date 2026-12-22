@@ -11,14 +11,17 @@ import { useAppStore } from '@/store/index'
 import { activateTerminalTabOnOwner } from '@/lib/workspace/tabs/terminal-tab-owner-activation'
 import { activateWebRuntimeSessionTab } from '@/runtime/web-session-tabs-sync/actions/web-runtime-session-tab-lifecycle'
 import { resolveWebSessionVisibleTabId } from '@/runtime/web-session-tabs-sync/navigation/web-session-focus-intent'
-import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
-import { parseWorkspaceKey } from '../../../../shared/workspace-scope'
-import { buildAutomationRunOpenLayout } from './automation-run-open-target'
+import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
+import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
+import { parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
+import { buildAutomationRunOpenLayout } from './automation-run-pane-layout'
+import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
+import type { ActivateAndRevealResult } from '@/lib/workspace/activation/worktree-activation-outcome'
 import {
   hasAutomationRunSessionTarget,
   type AutomationRunAcquisition
-} from './automation-run-acquisition'
-import type { AutomationsPageActionContext } from './automations-page-action-context'
+} from '../automation-run-acquisition'
+import type { AutomationsPageActionContext } from '../automations-page-action-context'
 
 let cancelPendingReveal: (() => void) | undefined
 

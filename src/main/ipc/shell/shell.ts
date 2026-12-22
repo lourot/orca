@@ -39,7 +39,7 @@ import {
   validateLocalPathTarget
 } from './shell-owned-path-target'
 import { inspectLinkedFile } from './linked-file-inspection'
-import { registerGitGuiBlameHandler } from './git-gui-blame'
+import { registerGitGuiBlameHandler } from '../git-gui-blame'
 import { registerShellPathExistenceHandlers } from './shell-path-existence-handlers'
 import { registerShellUncConfirmationHandler } from './shell-unc-confirmation-handler'
 
@@ -172,8 +172,8 @@ export function registerShellHandlers(
       openInFileManager(store, path, ownerHostId)
   )
 
-  registerGitGuiBlameHandler()
-  ipcMain.handle(
+  registerGitGuiBlameHandler(ipc)
+  ipc.handle(
     'shell:openInExternalEditor',
     (_event, request: ShellOpenExternalEditorRequest): Promise<ShellOpenExternalEditorResult> =>
       openInExternalEditor(store, request, listRuntimeEnvironments)

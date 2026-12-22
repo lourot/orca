@@ -8,8 +8,8 @@ import { scheduleRuntimeGraphSync } from '@/runtime/sync-runtime-graph/graph-syn
 import { detectAgentStatusFromTitle } from '../../../../../../shared/agent-status/title/agent-title-status'
 import {
   applyGeneratedTabTitleUpdates,
-  applyRollingAgentTitleUpdates,
-  applyTerminalTabTitleUpdates
+  applyTerminalTabTitleUpdates,
+  type TerminalTabTitleUpdate
 } from './terminal-tab-title-batch'
 import {
   enqueueBatchedRuntimePaneTitleWrite,
@@ -25,6 +25,7 @@ import type { TerminalSlice, TerminalStoreGet, TerminalStoreSet } from '../../te
 import { sameAiVaultSessionTitle } from '../../../../../../shared/ai-vault/contracts/ai-vault-session-title'
 import type { StoreApi } from 'zustand'
 import type { AppState } from '../../../types'
+import { applyRollingAgentTitleUpdates } from './terminal-tab-rolling-title'
 
 export function createTerminalTabPresentationActions(
   set: TerminalStoreSet,

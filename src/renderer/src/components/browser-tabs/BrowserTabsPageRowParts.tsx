@@ -4,10 +4,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { RepoBadgeMark } from '@/components/repo/RepoBadgeLabel'
 import { translate } from '@/i18n/i18n'
-import { cn } from '@/lib/utils'
-import type { Repo } from '../../../../shared/repo-types'
+import { cn } from '@/lib/class-names'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import { normalizeWorkspaceColorTag } from '../../../../shared/workspace-color-tag'
-import { resolveRepoHeaderColor } from '../sidebar/project-header-color'
+import { resolveRepoHeaderColor } from '../sidebar/worktree-list/rows/project-header-color'
 import type { LocalFileLocation } from './browser-tabs-page-rows'
 
 /** A list row's main button; `data-current` marks the persistent current row, per the style guide. */

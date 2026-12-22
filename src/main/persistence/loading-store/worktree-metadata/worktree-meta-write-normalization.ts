@@ -14,6 +14,7 @@ import {
   applyDiffCommentWrite,
   type DiffCommentBaseMutation
 } from '../../../../shared/file-review/diff-comment-mutation'
+import { applyNormalizedWorktreeTags } from '../../../../shared/worktree/worktree-tags'
 
 type WorktreeMetaIdentity = {
   instanceId: string
@@ -61,6 +62,7 @@ export function mergeWorktreeMetaForWrite(
   )
     ? sourceContext
     : null
+  applyNormalizedWorktreeTags(updated)
   updated.instanceId ||= randomUUID()
   return updated
 }

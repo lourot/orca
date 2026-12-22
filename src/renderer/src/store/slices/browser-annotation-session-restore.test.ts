@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import '../../../../shared/constants'
-import { parseWorkspaceSession } from '../../../../shared/workspace-session-schema'
-import type { WorkspaceSessionState } from '../../../../shared/workspace-session-state-types'
-import { buildWorkspaceSessionPayload } from '@/lib/workspace-session'
-import { createTestStore, makeWorktree } from './store-test-helpers'
-import { createStoreSessionMockApi, makeBrowserTab } from './store-session-test-harness'
-import { makeAnnotation } from './browser-annotation-test-fixture'
+import { parseWorkspaceSession } from '../../../../shared/workspace-session/workspace-session-schema'
+import type { WorkspaceSessionState } from '../../../../shared/workspace-session/workspace-session-state-types'
+import { buildWorkspaceSessionPayload } from '@/lib/workspace/persistence/workspace-session'
+import { createTestStore } from '../testing/app-store-test-fixture'
+import { makeWorktree } from './worktrees/worktree.test-fixture'
+import { createStoreSessionMockApi } from '../testing/app-store-session-api.test-fixture'
+import { makeBrowserTab } from './browser/browser-tab.test-fixture'
+import { makeAnnotation } from './browser/annotations/browser-annotation-test-fixture'
 
 vi.mock('sonner', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }))
 

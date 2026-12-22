@@ -94,7 +94,8 @@ export async function initializeMainProcessAccountServices(
   // Map first, then the predicate committed with it, so guests never pair a stale map with it.
   browserManager.setSettingsResolver(() => ({
     keybindings: core.keybindings?.getOverrides(),
-    floatingWorkspaceShortcutsActive: core.keybindings?.committedFloatingWorkspaceShortcutsActive()
+    floatingWorkspaceShortcutsActive: core.keybindings?.committedFloatingWorkspaceShortcutsActive(),
+    browserVisualZoomEnabled: store.getSettings().experimentalBrowserVisualZoom === true
   }))
   setAgentBrowserUseEnabledResolver(() => store.getSettings().agentBrowserUseEnabled !== false)
   setGiteaApiBaseUrlResolver(() => store.getSettings().giteaApiBaseUrl)

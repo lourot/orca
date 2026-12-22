@@ -52,6 +52,8 @@ function renderMenu(zcodePlanApiKeyConfigured: boolean): void {
 
 beforeEach(() => {
   mocks.state = {
+    statsHost: { kind: 'local' },
+    fetchOpenCodeUsage: async () => {},
     statusBarVisible: true,
     statusBarItems: ['zcode'],
     // Detection ran and found no ZCode CLI on PATH.

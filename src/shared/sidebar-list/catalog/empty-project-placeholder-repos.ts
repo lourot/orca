@@ -13,12 +13,14 @@ export function getEmptyProjectPlaceholderRepoIds(args: {
   worktreesByRepo: Readonly<Record<string, readonly Worktree[] | undefined>>
   visibleWorktrees: readonly Worktree[]
   filterRepoIds: readonly string[]
+  /** A tag filter or typed query is active: only projects with a matching workspace show. */
+  labelFilterActive?: boolean
   /** Over every loaded repo row: a filter id with no listed copy is ignored, as the row filter does. */
   hiddenProjects: HiddenProjects
   /** Repos whose checkout a VM create in progress has not adopted; its pending row stands for them. */
   pendingVmRepoIds?: ReadonlySet<string>
 }): Set<string> {
-  if (args.groupBy !== 'repo') {
+  if (args.groupBy !== 'repo' || args.labelFilterActive) {
     return new Set()
   }
 

@@ -12,11 +12,16 @@ export const RUNTIME_AUTOMATION_PATCH_KEYS = [
   'setupDecision',
   'setupTrustHash',
   'reuseSession',
+  'skipWhileSessionOpen',
+  'skipWhileAgentOpen',
+  'keepSessionOpen',
   'timezone',
   'rrule',
   'dtstart',
   'enabled',
   'missedRunGraceMinutes',
+  'minMinutesSinceLastRun',
+  'skipWhileRunActive',
   // Set only in process (a plugin's ownership ending); RPC params never carry it.
   'createdBy'
 ] as const

@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 
 import { getProjectSectionCatalogFromState } from '@/runtime/sync-runtime-graph/project-section-catalog'
-import { ProjectSectionCatalogSchema } from '../../../../shared/project-section-catalog-schema'
+import { ProjectSectionCatalogSchema } from '../../../../shared/sidebar-list/catalog/project-section-catalog-schema'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { repo, worktree } from './worktree-list-groups-test-fixtures'
+import { repo, worktree } from './worktree-list/grouping/worktree-list-groups-test-fixtures'
 import { useProjectWorktreeParents } from './use-project-worktree-parents'
 
 const host = vi.hoisted(() => ({
@@ -13,14 +13,14 @@ const host = vi.hoisted(() => ({
   stop: vi.fn(),
   read: vi.fn()
 }))
-vi.mock('@/lib/window-visibility-timeout-poller', () => ({
+vi.mock('@/lib/window-activity/window-visibility-timeout-poller', () => ({
   installWindowVisibilityTimeoutPoller: ({ run }: { run: () => void }) => {
     host.refresh = run
     run()
     return host.stop
   }
 }))
-vi.mock('@/runtime/runtime-repo-client', () => ({
+vi.mock('@/runtime/source-control/references/runtime-repo-client', () => ({
   watchRuntimeRepoBaseRefDefault: (
     _hostId: string,
     repoId: string,
@@ -54,7 +54,8 @@ describe('project default refresh', () => {
           repos: args.repos,
           projects: [],
           projectHostSetups: [],
-          projectOrderBy: 'manual'
+          projectOrderBy: 'manual',
+          projectGroups: []
         })
       ).displayParents?.find((edge) => edge.child === 'local|child')?.parent
     const hook = renderHook(() => useProjectWorktreeParents(args))

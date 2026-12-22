@@ -1,4 +1,5 @@
 import { LEFT_SIDEBAR_MAX_WIDTH } from '../../../components/sidebar/left-sidebar-width'
+import { normalizeStatusBarUsageFormat } from '../../../../../shared/status-bar/status-bar-usage-format'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import type { AppState } from '../../types'
 import { normalizeRightSidebarRoute } from '../right-sidebar/right-sidebar-route'
@@ -50,7 +51,8 @@ import {
   sanitizePersistedSidebarWidth,
   keepUnchangedHydratedFields,
   hydratedFieldsAreState,
-  clampPetSize
+  clampPetSize,
+  hydrateWorkspaceTagFilter
 } from './ui-slice-hydration-sanitizers'
 import {
   hydrateOneShotNoticesSeen,
@@ -127,41 +129,17 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           projectOrderBy: ui.projectOrderBy,
           // Why: Active-only was retired; force the old flag off so an old profile can't invisibly narrow the workspace list.
           showActiveOnly: false,
-          // Why: ignore older positive-form keys so old profiles start from the new default (sleeping workspaces visible).
-          showSleepingWorkspaces: !(ui.hideSleepingWorkspaces ?? DEFAULT_HIDE_SLEEPING_WORKSPACES),
-          workspaceHostScope: normalizeExecutionHostScope(ui.workspaceHostScope),
-          visibleWorkspaceHostIds: normalizeHydratedVisibleWorkspaceHostIds(ui),
-          workspaceHostOrder: normalizeExecutionHostOrder(ui.workspaceHostOrder),
-          // Why: a malformed or legacy filter value must degrade to All hosts, never throw during hydration.
-          automationHostFilter: parsePersistedAutomationHostFilter(ui.automationHostFilter),
-          manualRepoOrder,
-          // Why: apply the desktop-owned overlay immediately since UI state can arrive after a catalog or from another client.
-          repos: orderedRepos,
-          hideDefaultBranchWorkspace: ui.hideDefaultBranchWorkspace ?? false,
-          hideAutomationGeneratedWorkspaces: ui.hideAutomationGeneratedWorkspaces === true,
-          hideCliCreatedWorkspaces: ui.hideCliCreatedWorkspaces === true,
-          hideDetachedHeadWorkspaces: ui.hideDetachedHeadWorkspaces === true,
-          hideWorkspacesFromOtherDevices: ui.hideWorkspacesFromOtherDevices === true,
-          // Why !== false: profiles written before #8873 have no key, and they are
-          // precisely the ones showing the bug, so absence must mean "exempt".
-          alwaysShowDefaultBranchWorkspace: ui.alwaysShowDefaultBranchWorkspace !== false,
-          ...sanitizeExplorerPreferences(ui),
-          gitGraphFiltersByWorktree: ui.gitGraphFiltersByWorktree ?? {},
-          // Why: startup hydrates UI before repo catalogs, so defer repo-filter validation to the all-host refresh.
-          filterRepoIds:
-            validRepoIds.size === 0
-              ? persistedFilterRepoIds
-              : persistedFilterRepoIds.filter((repoId) => validRepoIds.has(repoId)),
-          workspaceTagFilter:
-            preserveStringArrayIdentity(
-              s.workspaceTagFilter,
-              Array.isArray(ui.workspaceTagFilter)
-                ? ui.workspaceTagFilter.filter((entry) => typeof entry === 'string')
-                : []
-            ) ?? [],
-          agentsVisibleHostIds: preserveStringArrayIdentity(
-            s.agentsVisibleHostIds,
-            normalizeVisibleExecutionHostIds(ui.agentsVisibleHostIds)
+          ...hydrateWorkspaceFilters(
+            ui,
+            s,
+            validRepoIds,
+            { persistedFilterRepoIds, persistedAgentsFilterRepoIds },
+            manualRepoOrder,
+            orderedRepos
+          ),
+          workspaceTagFilter: hydrateWorkspaceTagFilter(
+            s.workspaceTagFilter,
+            ui.workspaceTagFilter
           ),
           collapsedGroups: new Set(ui.collapsedGroups ?? []),
           uiZoomLevel: ui.uiZoomLevel ?? 0,

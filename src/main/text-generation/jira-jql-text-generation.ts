@@ -4,9 +4,9 @@ import {
   type JiraJqlGenerationContext,
   type JiraJqlGenerationResult
 } from '../../shared/jira/jira-jql-generation'
-import type { ResolvedSourceControlAiGenerationParams } from '../../shared/source-control-ai'
-import { spawnSourceControlAgent } from './source-control-agent-launch'
-import { cancelLocalGeneration } from './source-control-generation-lanes'
+import type { ResolvedSourceControlAiGenerationParams } from '../../shared/source-control/ai/source-control-ai-operation-resolution'
+import { spawnSourceControlAgent } from './execution/source-control-agent-launch'
+import { cancelLocalGeneration } from './execution/source-control-generation-lanes'
 import { runGenerationRequest } from './agent-generation-request'
 import type {
   CommitMessageGenerationTarget,
@@ -25,7 +25,6 @@ export async function generateJiraJqlFromContext(
     prompt: buildJiraJqlPrompt(context),
     target,
     spawnAgent,
-    emptyResultName: 'JQL',
     operation: 'jira-jql'
   })
   if (!result.success) {

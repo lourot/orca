@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { DiffCommentSchema } from './diff-comment-schema'
-import type { DiffComment } from './diff-comment-types'
+import { DiffCommentSchema } from './file-review/diff-comment-schema'
+import type { DiffComment } from './file-review/diff-comment-types'
 
 function note(overrides: Partial<DiffComment> = {}): DiffComment {
   return {

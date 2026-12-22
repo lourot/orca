@@ -15,11 +15,9 @@ const AUTOMATION_TARGET_FLAGS = [
 ]
 const AUTOMATION_SCHEDULE_FLAGS = ['trigger', 'schedule', 'time', 'day', 'timezone']
 const AUTOMATION_PRECHECK_FLAGS = ['precheck', 'precheck-timeout']
-const AUTOMATION_STATE_FLAGS = [
+const AUTOMATION_STATE_SWITCHES = [
   'enabled',
   'disabled',
-  'missed-run-grace-minutes',
-  'min-minutes-since-last-run',
   'skip-while-run-active',
   'allow-overlapping-runs',
   'reuse-session',
@@ -28,6 +26,11 @@ const AUTOMATION_STATE_FLAGS = [
   'skip-if-agent-open',
   'keep-session-open',
   'close-session-when-done'
+]
+const AUTOMATION_STATE_FLAGS = [
+  ...AUTOMATION_STATE_SWITCHES,
+  'missed-run-grace-minutes',
+  'min-minutes-since-last-run'
 ]
 
 export const AUTOMATION_COMMAND_SPECS: CommandSpec[] = [
@@ -88,7 +91,12 @@ export const AUTOMATION_COMMAND_SPECS: CommandSpec[] = [
       'Use --skip-if-session-open to skip a run, scheduled or manual, while a session this automation started is still open (its agent running or asleep); once it is closed or its agent exits, the next run starts a fresh session. Use --fresh-session to turn it off.',
       'Use --skip-if-agent-open with an existing workspace to skip scheduled runs while any agent, whoever started it (this automation included), is running or asleep in that workspace. Run now still starts. Use --fresh-session to turn it off.',
       'A fresh-session run closes its session when it finishes. Use --keep-session-open to leave it open, and --close-session-when-done to go back. Reuse and both skip modes always leave the session open.',
-      'Use --extra-agent-args="--model opus --effort high" to add arguments after the host\'s default agent Arguments on each fresh run. Only model, effort, and a few safe options are accepted (Antigravity, Claude, Codex, CodeBuddy, Cursor, Grok, OMP, Pi); extras cannot be combined with --reuse-session. On edit, --extra-agent-args= clears them.'
+      "Use --bot <name> to run as a bot, in its folder with its agent; --provider and the project flags do not apply. --runs-in new (default) starts a new conversation each run, except that one made from a chat other than its Home Chat runs in that chat, so its results reach whoever asked there, and one made from a group room runs in that room as its owner's post; chat continues the bot's Chat; chat:<id> (from `orca bot chats`) continues that chat, and a run fails if it was closed. --results-to says where the result goes: chat (the default), thread, none, channel:<channel> (a #name, link or id), or linear:<issue> (a bot on Linear; ENG-123 or a link); keep the default unless asked for another place. thread answers in the Slack thread, pull request or issue the event happened on, where the run can also post updates with `orca bot reply`; it is the default for an automation that only Slack, GitHub or Linear events start, and needs --runs-in new.",
+      'Use --on "<source>.<event> [in=<place>,<place>] [subject=<one>] [contains="<text>"] [from=<people>] [except=<people>]" (repeatable, bots only) to start a run each time the event happens, whoever does it (from= narrows it to some people, by @name or id, and except= leaves some out; project= keeps a Linear rule to issues in those projects; on=mine keeps a slack.reaction to reactions on your own messages); it takes the place of --trigger, and both together are refused (make two automations for a schedule and events). `orca automations trigger-options` lists the events, and `orca bot connectors` the bot\'s workspaces and teams as refs for in=.',
+      "Use --agent <agent> [--model <id>] [--effort <level>] (bots only, with --runs-in new) to run a bot's automation on another agent or model than the bot's own; it keeps the bot's folder, memory, connectors and results. Use it instead of a project automation when a bot's job needs another model. Without --agent, --model and --effort apply to the bot's current agent.",
+      'Use --item <n> (bots only) to link the automation to your item n, so the item shows what will wake you for it.',
+      "Use --once (bots only) for a wait: it runs a single time, on the first matching --on event, and is then deleted. Add --by <ISO time> to also run it at that time if no event came first; the run's prompt then says the deadline came. Without --by it runs only if the event happens, and ends unrun after 30 days. With --runs-in chat or no run target, a wait runs in the chat that made it (or the bot's Chat if made elsewhere, or if that chat is closed when it fires) and reports there. A wait made answering a Slack thread answers in that thread. --results-to channel:<channel> or linear:<issue> adds a copy of the result there; none adds none and doesn't stop that thread answer; thread (with --runs-in new) answers in the event's thread, running in the chat that owns it when one is open. With --by and no --on it is a one-time reminder.",
+      'Use --extra-agent-args="--model opus --effort high" to add arguments after the host\'s default agent Arguments on each fresh run. Only model, effort, and a few safe options are accepted (Antigravity, Claude, Codex, CodeBuddy, Copilot, Cursor, Grok, OMP, Pi); extras cannot be combined with --reuse-session. On edit, --extra-agent-args= clears them.'
     ],
     examples: [
       'orca automations create --name "Daily review" --trigger daily --prompt "Review open changes" --provider codex',

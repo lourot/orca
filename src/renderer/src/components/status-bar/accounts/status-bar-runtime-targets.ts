@@ -35,7 +35,6 @@ export type ClaudeStatusSwitchTarget = {
   detail?: string
   id: string | null
   label: string
-  detail?: string
   mismatch?: string
   active: boolean
   runtimeTarget: CodexStatusRuntimeTarget

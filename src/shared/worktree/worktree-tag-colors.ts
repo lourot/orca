@@ -1,5 +1,5 @@
 import { normalizeHexColor } from '../hex-color'
-import { REPO_COLORS } from '../repo-badge-color'
+import { REPO_COLORS } from '../repository/appearance/repo-badge-color'
 import { worktreeTagKey } from './worktree-tags'
 
 const [, red, orange, yellow, green, teal, purple, pink, , darkBlue, brown] = REPO_COLORS

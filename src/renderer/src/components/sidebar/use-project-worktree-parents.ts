@@ -4,15 +4,17 @@ import {
   getWorktreeHostIdentity,
   composeWorktreeHostIdentity
 } from '../../../../shared/worktree/host-qualified-identity'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
 import { useEffect, useMemo, useState } from 'react'
-import { getRepoExecutionHostId } from '../../../../shared/execution-host'
+import {
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../../shared/execution-host/execution-host'
 import {
   watchRuntimeRepoBaseRefDefault,
   searchRuntimeRepoBaseRefDetails
-} from '@/runtime/runtime-repo-client'
-import { installWindowVisibilityTimeoutPoller } from '@/lib/window-visibility-timeout-poller'
-import { REPO_SEARCH_REFS_MAX_LIMIT } from '../../../../shared/repo-search-limits'
+} from '@/runtime/source-control/references/runtime-repo-client'
+import { installWindowVisibilityTimeoutPoller } from '@/lib/window-activity/window-visibility-timeout-poller'
+import { REPO_SEARCH_REFS_MAX_LIMIT } from '../../../../shared/git/refs/repo-search-limits'
 import {
   readProjectBaseRefCatalog,
   updateProjectBaseRefCatalog,

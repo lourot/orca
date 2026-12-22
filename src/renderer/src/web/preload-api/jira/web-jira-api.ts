@@ -5,12 +5,12 @@ import {
   JIRA_ISSUE_LIST_MAX,
   toJiraIssueListResult,
   type JiraIssueListResult
-} from '../../../../shared/jira/jira-issue-list-limit'
-import type { JiraIssue } from '../../../../shared/jira/jira-types'
-import { readRuntimeJiraPayload } from '../../runtime/jira/runtime-jira-payload-stream'
-import { RuntimeRpcCallError } from '../../runtime/rpc/calls/runtime-rpc-result'
-import { callRuntimeResult } from './web-runtime-calls'
-import { requireActiveEnvironment } from './web-runtime-session'
+} from '../../../../../shared/jira/jira-issue-list-limit'
+import type { JiraIssue } from '../../../../../shared/jira/jira-types'
+import { readRuntimeJiraPayload } from '../../../runtime/jira/runtime-jira-payload-stream'
+import { RuntimeRpcCallError } from '../../../runtime/rpc/calls/runtime-rpc-result'
+import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
+import { requireActiveEnvironment } from '../../runtime/client/web-runtime-session'
 
 const JIRA_NETWORK_TIMEOUT_MS = 30_000
 const JIRA_SETTINGS_TIMEOUT_MS = 15_000

@@ -231,7 +231,7 @@ function openCall(
   const input = hookPayload['tool_input']
   // Codex accepted every question, so parsed indexes match its reply ids.
   const questions = parseCodexAsyncQuestionsInput(input)?.questions
-  if (!callId || !questions) {
+  if (!callId || !questions || !input || typeof input !== 'object') {
     return
   }
   let open = state.codexAsyncQuestionsByPaneKey.get(paneKey)
@@ -240,7 +240,7 @@ function openCall(
     state.codexAsyncQuestionsByPaneKey.set(paneKey, open)
   }
   open.calls.set(callId, {
-    prompt: JSON.stringify(input),
+    prompt: JSON.stringify({ ...input, codexCallId: callId }),
     titles: questions.map((question) => question.question),
     unanswered: new Set(questions.keys())
   })
@@ -254,8 +254,11 @@ function answerCalls(state: HookListenerState, paneKey: string, prompt: string |
     return
   }
   // A plain message answers or abandons them all, as native chat's transcript scan reads it.
-  if (!body?.startsWith(REPLY_OPEN) || !body.endsWith(REPLY_CLOSE)) {
+  if (!body?.startsWith(REPLY_OPEN)) {
     state.codexAsyncQuestionsByPaneKey.delete(paneKey)
+    return
+  }
+  if (!body.endsWith(REPLY_CLOSE)) {
     return
   }
   for (const [callId, index] of readReplyItems(
@@ -279,13 +282,18 @@ function readReplyItems(json: string): [string, number][] {
   }
   return items.flatMap((item): [string, number][] => {
     const id =
-      item && typeof item === 'object' && 'questionItemId' in item
-        ? parseJson(String(item.questionItemId))
+      item &&
+      typeof item === 'object' &&
+      'questionItemId' in item &&
+      typeof item.questionItemId === 'string'
+        ? parseJson(item.questionItemId)
         : null
     return Array.isArray(id) &&
       id[0] === CODEX_ASYNC_QUESTION_TOOL &&
       typeof id[1] === 'string' &&
-      typeof id[2] === 'number'
+      typeof id[2] === 'number' &&
+      Number.isInteger(id[2]) &&
+      id[2] >= 0
       ? [[id[1], id[2]]]
       : []
   })

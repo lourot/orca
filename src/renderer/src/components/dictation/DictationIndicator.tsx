@@ -22,11 +22,8 @@ import { loadSpeechCatalog } from './speech-model-update-check'
 import type { SpeechModelUpdateTarget } from './speech-model-update-target'
 import type { DictationFailureKind } from './dictation-toasts'
 import type { DictationQueuedSendKind } from './use-dictation-queued-send'
-import {
-  DictationPolishActions,
-  dictationPolishStatus,
-  type DictationPolishProps
-} from './DictationPolishActions'
+import type { DictationCleanupNotice } from './use-dictation-cleanup'
+import { DictationCleanupNoticePill } from './DictationCleanupNoticePill'
 
 // The finish button turns into a spinner only when finishing is slow enough to notice.
 const FINISH_SPINNER_DELAY_MS = 200
@@ -41,7 +38,13 @@ type DictationIndicatorProps = {
   failure: DictationFailureKind | null
   /** A send waiting for this dictation's words to land. */
   queued: DictationQueuedSendKind | null
-} & DictationPolishProps
+  cleanup: {
+    /** AI cleanup is running on the finished dictation's words. */
+    cleaning: boolean
+    notice: DictationCleanupNotice | null
+    dismissNotice: () => void
+  }
+}
 
 type DictationSetupProps = {
   /** Set while the pill offers the download the selected model needs instead of recording. */
@@ -177,13 +180,73 @@ function DictationPendingDots() {
   )
 }
 
-function DictationPill({
-  captureLive,
-  anchor,
-  failure,
-  queued,
-  ...polish
-}: DictationIndicatorProps) {
+/** Words heard so far, right-aligned so the newest stay in view; older ones fade off the left edge. */
+export function DictationPillWords({
+  committed,
+  tentative,
+  speechPending
+}: {
+  committed: string
+  tentative: string
+  speechPending: boolean
+}) {
+  return (
+    <span
+      aria-hidden
+      className="flex h-6 min-w-0 flex-1 items-center justify-end overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,transparent,black_24px)]"
+    >
+      <span className="shrink-0">
+        {committed}
+        {dictationSeparators(committed, tentative, '').leading}
+        <span className="text-muted-foreground">{tentative}</span>
+        {speechPending ? <DictationPendingDots /> : null}
+      </span>
+    </span>
+  )
+}
+
+export function DictationPillStatus({ label }: { label: string }) {
+  return (
+    <span aria-hidden className="min-w-0 flex-1 truncate text-muted-foreground">
+      {label}
+    </span>
+  )
+}
+
+export function DictationPillFinishButton({
+  label,
+  showShortcut = true
+}: {
+  label: string
+  /** Hold mode finishes on release, so the toggle shortcut does not apply. */
+  showShortcut?: boolean
+}) {
+  const shortcut = useShortcutKeyDetails('voice.dictation')
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          size="icon-xs-round"
+          aria-label={label}
+          onClick={() => dispatchDictationControl('stop')}
+        >
+          <Check className="size-3.5" strokeWidth={2.5} />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4}>
+        <span className="flex items-center gap-1.5">
+          {label}
+          {showShortcut && shortcut.keys.length > 0 ? (
+            <ShortcutKeyCombo keys={shortcut.keys} doubleTap={shortcut.doubleTap} />
+          ) : null}
+        </span>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+function DictationPill({ captureLive, anchor, failure, queued, cleanup }: DictationIndicatorProps) {
   const t = useTranslate()
   const dictationState = useAppStore((state) => state.dictationState)
   const liveText = useAppStore((state) => state.liveText)
@@ -199,27 +262,26 @@ function DictationPill({
   const failedKind = dictationState === 'error' ? failure : null
   const { committed, speechPending } = liveText
   const tentative = liveText.tentative.trim()
-  const polishStatus = dictationPolishStatus(dictationState, polish.sendPhase ?? 'unavailable', t)
+  const { cleaning } = cleanup
   // While cleaning up, the pill says so; the queued send shows again once the text lands.
-  const queuedStatus =
-    polishStatus !== null
-      ? null
-      : queued === 'chat'
+  const queuedStatus = cleaning
+    ? null
+    : queued === 'chat'
+      ? t(
+          'auto.components.dictation.DictationIndicator.sendsWhenLanded',
+          'Sends when the text lands'
+        )
+      : queued === 'terminal'
         ? t(
-            'auto.components.dictation.DictationIndicator.sendsWhenLanded',
-            'Sends when the text lands'
+            'auto.components.dictation.DictationIndicator.entersWhenLanded',
+            'Presses Enter when the text lands'
           )
-        : queued === 'terminal'
-          ? t(
-              'auto.components.dictation.DictationIndicator.entersWhenLanded',
-              'Presses Enter when the text lands'
-            )
-          : null
-  const status =
-    polishStatus ??
-    (finishing
+        : null
+  const status = cleaning
+    ? t('components.dictation.DictationIndicator.cleaningUp', 'Cleaning up…')
+    : finishing
       ? t('auto.components.dictation.DictationIndicator.finishing', 'Finishing…')
-      : t('auto.components.dictation.DictationIndicator.listening', 'Listening…'))
+      : t('auto.components.dictation.DictationIndicator.listening', 'Listening…')
   const announced = nearCloudLimit
     ? `${status} ${t('auto.components.dictation.DictationIndicator.oneMinuteLeft', 'One minute left.')}`
     : (queuedStatus ?? status)
@@ -252,34 +314,17 @@ function DictationPill({
               )}
               <span className="truncate">{queuedStatus}</span>
             </span>
-          ) : polishStatus === null && (committed || tentative || speechPending) ? (
-            // Right-aligned so the newest words stay in view; older ones fade off the left edge.
-            <span
-              aria-hidden
-              className="flex h-6 min-w-0 flex-1 items-center justify-end overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,transparent,black_24px)]"
-            >
-              <span className="shrink-0">
-                {committed}
-                {dictationSeparators(committed, tentative, '').leading}
-                <span className="text-muted-foreground">{tentative}</span>
-                {speechPending ? <DictationPendingDots /> : null}
-              </span>
-            </span>
+          ) : !cleaning && (committed || tentative || speechPending) ? (
+            <DictationPillWords
+              committed={committed}
+              tentative={tentative}
+              speechPending={speechPending}
+            />
           ) : (
             <DictationPillStatus label={status} />
           )}
-          <span
-            aria-hidden
-            className={cn(
-              'w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground',
-              nearCloudLimit && 'text-status-warning'
-            )}
-          >
-            {formatElapsed(seconds)}
-          </span>
-          {polishStatus !== null ? (
-            <DictationPolishActions {...polish} t={t} />
-          ) : finishing ? (
+          <DictationPillElapsed seconds={seconds} warning={nearCloudLimit} />
+          {finishing ? (
             <span
               aria-hidden
               className="grid size-6 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground"

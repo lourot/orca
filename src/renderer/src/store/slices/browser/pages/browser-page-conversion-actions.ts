@@ -14,25 +14,14 @@ import { getBrowserPageRuntimeEnvironmentId } from '../../../../../../shared/bro
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/workspace-layout/layout-owner-switch'
 import { sendBrowserLayoutCommand } from '../tabs/browser-layout-owner-commands'
+import * as ConversionNotes from './browser-page-conversion-notes'
 import type {
   BrowserSlice,
   BrowserSliceGet,
   BrowserSliceSet,
   RemoteBrowserPageHandle
 } from '../browser-slice-contract'
-import type { BrowserPage } from '../../../../../../shared/browser-workspace-types'
-import { planBrowserPageConversion } from './browser-page-conversion'
-import { findPage, findWorkspace, mirrorWorkspaceFromActivePage } from './browser-page-records'
-import { assertManagedBrowserMaterializationAllowed } from '@/lib/client-creation-action-policy'
-import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import { closeRemoteBrowserPageInOwningEnvironment } from '../hosts/browser-remote-close'
-import { releaseDocPreviewGrant } from '@/lib/browser/documents/doc-preview-grants'
-import { isLocalBrowserPageOwner } from '../hosts/browser-host-state'
-import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../../../shared/layout-owner-switch'
-import { sendBrowserLayoutCommand } from '../tabs/browser-layout-owner-commands'
-import { rehomeBrowserPageAnnotations } from '../annotations/browser-page-annotation'
-import { attachDetachedNoteGroups } from '../annotations/browser-detached-annotations'
-import { omitRecordKeys } from '../../worktrees/teardown/record-key-omission'
+import type { BrowserPage } from '../../../../../../shared/browser/workspaces/browser-workspace-types'
 
 export function createBrowserPageConversionActions(
   set: BrowserSliceSet,
@@ -111,7 +100,11 @@ export function createBrowserPageConversionActions(
             const nextBrowserAnnotationMarkerIdsByPageId = {
               ...s.browserAnnotationMarkerIdsByPageId
             }
-            delete nextBrowserAnnotationsByPageId[plan.oldPage.id]
+            ConversionNotes.moveConvertedPageAnnotations(
+              nextBrowserAnnotationsByPageId,
+              plan.oldPage.id,
+              plan.newPage.id
+            )
             delete nextBrowserAnnotationMarkerIdsByPageId[plan.oldPage.id]
             const nextBrowserCertificateFailuresByPageId = {
               ...s.browserCertificateFailuresByPageId
@@ -141,68 +134,16 @@ export function createBrowserPageConversionActions(
               remoteBrowserPageHandlesByPageId: nextRemoteBrowserPageHandlesByPageId,
               browserCertificateFailuresByPageId: nextBrowserCertificateFailuresByPageId,
               browserAnnotationsByPageId: nextBrowserAnnotationsByPageId,
-              browserAnnotationMarkerIdsByPageId: nextBrowserAnnotationMarkerIdsByPageId
+              browserAnnotationMarkerIdsByPageId: nextBrowserAnnotationMarkerIdsByPageId,
+              ...ConversionNotes.withoutPageAnchors(s, plan.oldPage.id)
             }
           })
         } catch (error) {
           if (queuedKagiPageId) {
             discardKagiPrivateInitialNavigation(queuedKagiPageId)
           }
-          converted = plan.newPage
-          // Collect revocations outside reducers so main executes once even if set retries.
-          if (plan.oldPage.docLocation) {
-            docPageIdToRelease = plan.oldPage.id
-          }
-          const remoteHandle = s.remoteBrowserPageHandlesByPageId[plan.oldPage.id]
-          if (remoteHandle) {
-            remotePageToClose = { worktreeId: plan.oldPage.worktreeId, handle: remoteHandle }
-          }
-          const nextRemoteBrowserPageHandlesByPageId = { ...s.remoteBrowserPageHandlesByPageId }
-          delete nextRemoteBrowserPageHandlesByPageId[plan.oldPage.id]
-          const nextBrowserAnnotationsByPageId = { ...s.browserAnnotationsByPageId }
-          const nextBrowserAnnotationMarkerIdsByPageId = { ...s.browserAnnotationMarkerIdsByPageId }
-          const carriedAnnotations = nextBrowserAnnotationsByPageId[plan.oldPage.id]
-          delete nextBrowserAnnotationsByPageId[plan.oldPage.id]
-          delete nextBrowserAnnotationMarkerIdsByPageId[plan.oldPage.id]
-          // Why: the conversion replaces the page in place, so its unsent notes follow it; badges re-pin on load.
-          if (carriedAnnotations?.length) {
-            nextBrowserAnnotationsByPageId[plan.newPage.id] = rehomeBrowserPageAnnotations(
-              carriedAnnotations,
-              plan.newPage.id
-            )
-          }
-          const nextBrowserCertificateFailuresByPageId = { ...s.browserCertificateFailuresByPageId }
-          delete nextBrowserCertificateFailuresByPageId[plan.oldPage.id]
-          return {
-            browserPagesByWorkspace: {
-              ...s.browserPagesByWorkspace,
-              [plan.workspace.id]: plan.nextPages
-            },
-            browserTabsByWorktree: {
-              ...s.browserTabsByWorktree,
-              [plan.workspace.worktreeId]: (
-                s.browserTabsByWorktree[plan.workspace.worktreeId] ?? []
-              ).map((tab) => (tab.id === plan.workspace.id ? plan.nextWorkspace : tab))
-            },
-            pendingAddressBarFocusByPageId: Object.fromEntries(
-              Object.entries(s.pendingAddressBarFocusByPageId).filter(
-                ([pendingPageId]) => pendingPageId !== plan.oldPage.id
-              )
-            ),
-            pendingAddressBarFocusByTabId: Object.fromEntries(
-              Object.entries(s.pendingAddressBarFocusByTabId).filter(
-                ([pendingPageId]) => pendingPageId !== plan.oldPage.id
-              )
-            ),
-            remoteBrowserPageHandlesByPageId: nextRemoteBrowserPageHandlesByPageId,
-            browserCertificateFailuresByPageId: nextBrowserCertificateFailuresByPageId,
-            browserAnnotationsByPageId: nextBrowserAnnotationsByPageId,
-            browserAnnotationMarkerIdsByPageId: nextBrowserAnnotationMarkerIdsByPageId,
-            browserAnnotationAnchorsByPageId: omitRecordKeys(s.browserAnnotationAnchorsByPageId, [
-              plan.oldPage.id
-            ])
-          }
-        })
+          throw error
+        }
         // Why the casts: the assignments happen inside set()'s callback, which TS's flow analysis does
         // not track, so the initializers' null narrowing would otherwise read these as never.
         const newPage = converted as BrowserPage | null
@@ -301,22 +242,13 @@ export function createBrowserPageConversionActions(
         return null
       }
 
-      const closedPage = pageToRestore
-      const reopened = get().createBrowserPage(workspaceId, closedPage.url, {
-        title: closedPage.title,
+      const reopened = get().createBrowserPage(workspaceId, pageToRestore.url, {
+        title: pageToRestore.title,
         activate: true,
-        browserRuntimeEnvironmentId: closedPage.browserRuntimeEnvironmentId,
-        ...(closedPage.docLocation ? { docLocation: closedPage.docLocation } : {})
+        browserRuntimeEnvironmentId: pageToRestore.browserRuntimeEnvironmentId,
+        ...(pageToRestore.docLocation ? { docLocation: pageToRestore.docLocation } : {})
       })
-      // Only onto a page that exists; otherwise the notes stay detached and visible.
-      if (reopened && findPage(get().browserPagesByWorkspace, reopened.id)) {
-        set(
-          (s) =>
-            attachDetachedNoteGroups(s, closedPage.worktreeId, (group) =>
-              group.origin.pageId === closedPage.id ? reopened.id : null
-            ) ?? s
-        )
-      }
+      ConversionNotes.reattachReopenedPageNotes(set, get, pageToRestore, reopened)
       return reopened
     },
 

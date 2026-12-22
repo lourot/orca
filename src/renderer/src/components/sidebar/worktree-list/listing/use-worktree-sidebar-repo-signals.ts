@@ -1,13 +1,13 @@
-import type { MobileGitComparison } from '../../../../../../shared/mobile-project-sections-contract'
+import type { MobileGitComparison } from '../../../../../../shared/sidebar-list/catalog/mobile-project-sections-contract'
 import { formatSourceControlRefLabel } from '../../../right-sidebar/source-control/panel/branch-context-stats'
 import { scheduleRuntimeGraphSync } from '@/runtime/sync-runtime-graph/graph-sync-scheduler'
 import { updateMobileGitSignals } from '@/runtime/sync-runtime-graph/project-section-catalog'
 import {
   LOCAL_EXECUTION_HOST_ID,
   isRepoOnCatalogHost
-} from '../../../../../../shared/execution-host'
+} from '../../../../../../shared/execution-host/execution-host'
 import { useEffect, useMemo } from 'react'
-import type { Repo } from '../../../../../../shared/repo-types'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { useProjectUncommittedChanges } from './use-project-uncommitted-changes'
 import {

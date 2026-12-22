@@ -1,14 +1,13 @@
 import type { GlobalSettings } from './global-settings-types'
 import { DEFAULT_EXPERIMENTAL_SETTINGS } from './default-experimental-settings'
+import { forkDefaultGlobalSettings } from './fork-default-global-settings'
 import type { NotificationSettings } from '../notifications/notification-settings-types'
 import type { VoiceSettings } from '../speech/speech-types'
 import { DEFAULT_TERMINAL_FONT_WEIGHT_BOLD } from '../terminal/appearance/terminal-fonts'
 import { getDefaultTerminalQuickCommands } from '../terminal/quick-commands/terminal-quick-commands'
 import { TASK_PROVIDERS } from '../work-items/task-providers'
-import {
-  getDefaultCommitMessageAiSettings,
-  getDefaultSourceControlAiSettings
-} from '../source-control/ai/settings/source-control-ai-settings'
+import { projectSourceControlAiToLegacyCommitMessageAi } from '../source-control/ai/settings/source-control-ai-legacy-projection'
+import { getDefaultSourceControlAiSettings } from '../source-control/ai/settings/source-control-ai-settings'
 import { DEFAULT_APP_ICON_ID } from '../app-lifecycle/identity/app-icon'
 import { DEFAULT_OPEN_IN_APPLICATIONS } from '../editor/launch/open-in-applications'
 import { DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES } from '../native-chat/settings/native-chat-idle-stop'
@@ -38,6 +37,7 @@ export function buildDefaultSettings(args: {
   notifications: NotificationSettings
   voice: VoiceSettings
 }): GlobalSettings {
+  const sourceControlAi = getDefaultSourceControlAiSettings()
   return {
     workspaceDir: args.workspaceDir,
     worktreeVisibilityDefaults: { external: 'hide' },
@@ -51,7 +51,6 @@ export function buildDefaultSettings(args: {
     branchPrefix: 'git-username',
     branchPrefixCustom: '',
     jiraIssueKeyCasing: 'lowercase',
-    jiraKeyLinks: { baseUrl: '', projectKeys: [] },
     theme: 'system',
     pluginAppTheme: null,
     pluginAppThemeLight: null,
@@ -71,14 +70,13 @@ export function buildDefaultSettings(args: {
     editorInsertFinalNewline: false,
     editorEndOfLine: 'auto',
     editorAutoSaveDelayMs: args.editorAutoSaveDelayMs,
-    editorNormalizeOnSave: true,
     editorMinimapEnabled: false,
     editorInlineBlame: false,
     // Why empty: the editor keeps following the terminal font unless the user opts in.
     editorFontFamily: '',
     editorWordWrap: true,
     richMarkdownSpellcheckEnabled: true,
-    markdownDefaultViewMode: 'rich',
+    markdownDefaultViewMode: 'source',
     markdownReviewToolsEnabled: true,
     primarySelectionMiddleClickPaste: args.primarySelectionMiddleClickPaste,
     primarySelectionMiddleClickPasteDefaultedForLinux: args.primarySelectionDefaultedForLinux,
@@ -189,9 +187,6 @@ export function buildDefaultSettings(args: {
     linuxTilingWindowMode: false,
     showTasksButton: true,
     showAutomationsButton: true,
-    showMessagesButton: true,
-    showBrowserTabsButton: true,
-    expandProjectOnAutomationStart: true,
     artifactsEnabled: true,
     // New profiles only; stored profiles without the key load as false (normalizeLoadedGlobalSettings).
     artifactSharingEnabled: true,
@@ -271,10 +266,6 @@ export function buildDefaultSettings(args: {
     visibleTaskProvidersDefaultedForJira: true,
     defaultRepoSelection: null,
     defaultLinearTeamSelection: null,
-    defaultBacklogProject: null,
-    backlogNewTaskPriority: '',
-    backlogNewTaskAssignees: '',
-    backlogNewTaskLabels: '',
     opencodeSessionCookie: '',
     opencodeWorkspaceId: '',
     minimaxGroupId: '',
@@ -287,7 +278,6 @@ export function buildDefaultSettings(args: {
     // Arguments hold only the user's own text; the permission flag comes from the choice below.
     agentDefaultArgs: {},
     agentLaunchChoices: {},
-    automationAgentLaunchChoices: {},
     agentDefaultEnv: {},
     agentYoloDefaultsMigrated: true,
     agentPermissionDefault: 'full-access',
@@ -299,7 +289,6 @@ export function buildDefaultSettings(args: {
     codexTerminalServerIsolation: true,
     codexSharedServerWarning: true,
     tabAutoGenerateTitle: false,
-    tabRollingAgentTitle: false,
     confirmClosePinnedTab: true,
     editorPreviewTabsEnabled: true,
     keepComputerAwakeWhileAgentsRun: false,
@@ -319,27 +308,16 @@ export function buildDefaultSettings(args: {
     mobilePairingCustomAddress: null,
     mobilePairingCustomAddresses: [],
     machineName: '',
-    // Why: off keeps the cosmetic overlay unmounted for users who never opt in.
-    experimentalPet: false,
-    experimentalActivity: false,
-    experimentalActivityDefaultedOffForAllUsers: true,
-    experimentalTerminalAttention: false,
-    experimentalAgentHibernation: false,
-    experimentalForkWorkspaceName: false,
-    agentHibernationIdleMs: 30 * 60 * 1000,
-    experimentalNewWorktreeCardStyle: false,
-    experimentalEphemeralVms: false,
-    experimentalConnectors: false,
-    experimentalWslHosts: false,
-    experimentalOrchestrationPanel: false,
+    ...DEFAULT_EXPERIMENTAL_SETTINGS,
+    ...forkDefaultGlobalSettings(),
     compactWorktreeCards: false,
     // Why: local desktop stays the default until the user picks a saved runtime environment.
     activeRuntimeEnvironmentId: null,
     // Why: hydrate a stable empty shape so renderer optional-chained reads never hit undefined.
     githubProjects: { pinned: [], recent: [], lastViewByProject: {}, activeProject: null },
     // Why: keep agent/model maps empty so first use follows the default agent's model, not a frozen stale choice.
-    commitMessageAi: getDefaultCommitMessageAiSettings(),
-    sourceControlAi: getDefaultSourceControlAiSettings(),
+    commitMessageAi: projectSourceControlAiToLegacyCommitMessageAi(sourceControlAi),
+    sourceControlAi,
     voice: args.voice,
     voiceDictationModeDefaultedToAuto: true
   }

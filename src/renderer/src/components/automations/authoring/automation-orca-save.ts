@@ -34,7 +34,8 @@ import {
   saveExistingAutomation
 } from './automation-orca-save-operations'
 import type { AutomationSaveContext } from './automation-save-context'
-import * as runGuards from './automation-guard-save-fields'
+import { completeAutomationSave } from './automation-save-completion'
+import * as runGuards from '../automation-guard-save-fields'
 
 /** Saves an Orca automation, including destination validation and host moves. */
 export async function saveOrcaAutomation(

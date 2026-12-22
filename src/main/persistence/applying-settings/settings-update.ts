@@ -23,10 +23,10 @@ import { normalizeTaskProviderSettings } from '../../../shared/work-items/task-p
 import { normalizeOpenInApplications } from '../../../shared/editor/launch/open-in-applications'
 import { normalizeTerminalShortcutPolicy } from '../../../shared/keybindings/effective'
 import { normalizeSourceControlGroupOrder } from '../../../shared/source-control/listing/source-control-group-order'
-import { normalizeAppIconId } from '../../../shared/app-icon'
+import { normalizeAppIconId } from '../../../shared/app-lifecycle/identity/app-icon'
 import { normalizeTitlebarAppName } from '../../../shared/titlebar-app-name'
-import { normalizeUiLanguage } from '../../../shared/ui-language'
-import { normalizeWorktreeVisibilityDefaults } from '../../../shared/external-worktree-visibility'
+import { normalizeUiLanguage } from '../../../shared/i18n/ui-language'
+import { normalizeWorktreeVisibilityDefaults } from '../../../shared/worktree/visibility/external-worktree-visibility'
 import { normalizePRBotAuthorOverrides } from '../../../shared/source-control/review-comments/pr-bot-author-overrides'
 import { normalizeMachineName } from '../../../shared/remote-runtime/host-metadata/machine-name'
 import { mergeWorkspaceCleanupRulesInput } from '../../../shared/workspace-cleanup/workspace-cleanup-policy'
@@ -94,6 +94,9 @@ export function updateSettings(
   }
   if ('titlebarAppName' in updates) {
     sanitizedUpdates.titlebarAppName = normalizeTitlebarAppName(updates.titlebarAppName)
+  }
+  if ('linuxTilingWindowMode' in updates) {
+    sanitizedUpdates.linuxTilingWindowMode = updates.linuxTilingWindowMode === true
   }
   if ('artifactSharingEnabled' in updates) {
     sanitizedUpdates.artifactSharingEnabled = updates.artifactSharingEnabled === true

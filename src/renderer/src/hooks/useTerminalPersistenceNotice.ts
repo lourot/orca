@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { openTerminalManageSessions } from '@/components/settings/open-terminal-manage-sessions'
+import { openTerminalManageSessions } from '@/components/settings/terminal/session-management/open-terminal-manage-sessions'
 import { freshTerminalPersistenceCopy } from '@/components/settings/TerminalPersistenceNotice'
 import { useUiLocaleReady } from './use-ui-locale-ready'
 

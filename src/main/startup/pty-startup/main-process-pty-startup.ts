@@ -21,7 +21,8 @@ import {
   getProviderProcessHostClient,
   getProviderRelayHostClient,
   getProviderRelayHostClients,
-  listLiveDaemonPtyIds
+  listLiveDaemonPtyIds,
+  markDaemonStartupSettled
 } from '../../daemon/providers/lifecycle/daemon-provider-state'
 import { reportDaemonPtyCwdVerdict } from '../../daemon/observability/daemon-adoption-telemetry-event'
 import { initDaemonPtyProvider } from '../../daemon/providers/lifecycle/daemon-provider-init'
@@ -215,6 +216,7 @@ export function startTerminalRuntimeStartupServices(): WindowsDesktopStartupServ
   )
   void startupServices.localPtyReady.then(() => {
     logStartupMilestone('local-pty-startup-ready')
+    markDaemonStartupSettled()
     void sweepRestoredStatusesAgainstLocalPtys().catch((error) =>
       console.warn('[agent-hooks] restored-status dead-terminal sweep failed:', error)
     )

@@ -2,6 +2,7 @@ import { BrowserWindow, ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
+import { registerAgentAwakeIpc } from '../agent-awake-ipc'
 import {
   isPerfNoticeOff,
   PERF_NOTICE_IDS,
@@ -27,17 +28,7 @@ export function registerSettingsHandlers(
   agentAwakeService?: AgentAwakeService
 ): void {
   registerLazySettingsImportAndAppIconHandlers(store)
-  ipcMain.handle(
-    'agentAwake:getStatus',
-    () => agentAwakeService?.getStatus() ?? { mode: 'off', active: false }
-  )
-  agentAwakeService?.subscribe?.((status) => {
-    for (const window of BrowserWindow.getAllWindows()) {
-      if (!window.isDestroyed()) {
-        window.webContents.send('agentAwake:changed', status)
-      }
-    }
-  })
+  registerAgentAwakeIpc(store, agentAwakeService)
 
   store.onSettingsChanged((updates, settings, originWebContentsId) => {
     if ('automaticUpdateMode' in updates || 'automaticUpdates' in updates) {

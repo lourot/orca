@@ -7,28 +7,19 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { shouldOpenStatusBarContextMenu } from './composition/status-bar-context-menu-policy'
 import { CaffeinateStatusSegment } from './CaffeinateStatusSegment'
-import { PluginsStatusSegment } from './PluginsStatusSegment'
-import { PluginStatusBarItems } from './PluginStatusBarItems'
-import { RemoteServerUpdateStatusSegment } from './RemoteServerUpdateStatusSegment'
-import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/lib/floating-terminal'
-import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/FloatingTerminalIconContextMenu'
-import { ClaudeSwitcherMenu } from './ClaudeSwitcherMenu'
-import { CodexSwitcherMenu } from './CodexSwitcherMenu'
-import { ProviderDetailsMenu } from './ProviderDetailsMenu'
-import { AntigravityUsageMenu } from './AntigravityUsageMenu'
-import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/close-all-context-menus'
-import { ProviderSegment, UsageOverflowChip, getUsageTone } from './StatusBarProviderSegment'
-import {
-  UsageUnitLabel,
-  getUsageUnitLabelState,
-  usageChipShowsPercentage
-} from './usage-unit-label'
-import { OpenCodeMonthlyCostSegment } from './OpenCodeMonthlyCostSegment'
-import { useStatusBarController } from './use-status-bar-controller'
-import { isOwnerNotSetUpPlaceholder } from './owner-usage-rate-limits'
-import { StatusBarVisibilityMenu } from './StatusBarVisibilityMenu'
-import { isPairedWebClientWindow } from '@/lib/desktop-window-chrome'
-import { useAppStore } from '@/store'
+import { PluginStatusBarItems } from './plugins/PluginStatusBarItems'
+import { StatusBarAttentionPill } from './attention/StatusBarAttentionPill'
+import { WorkspaceCleanupStatusChip } from '../workspace-cleanup/removal/run/WorkspaceCleanupStatusChip'
+import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
+import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
+import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
+import { useStatusBarController } from './composition/use-status-bar-controller'
+import { StatusBarUsageArea } from './StatusBarUsageArea'
+import { scrollStripSidewaysOnWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
+import { StatusBarVisibilityMenu } from './composition/StatusBarVisibilityMenu'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { GitBlameStatusSegment } from './GitBlameStatusSegment'
+import { useAppStore } from '@/store/index'
 import { useWorkspaceChromeTintStyle } from '@/lib/workspace-chrome-tint'
 
 const PetStatusSegment = lazyWithRetry(() =>
@@ -84,16 +75,6 @@ export function StatusBarSurface({
   const {
     floatingTerminalActionLabel,
     floatingTerminalShortcut,
-    handleManageAccounts,
-    handleOpenProviderAccounts,
-    handleRefresh,
-    handleUsageDetails,
-    handleUsageMenuOpenChange,
-    hasVisibleUsageMeters,
-    openCodeMonthlyCost,
-    isEmptyUsageState,
-    isRefreshing,
-    overflowing,
     petEnabled,
     setMenuOpen,
     setMenuPoint,
@@ -107,9 +88,11 @@ export function StatusBarSurface({
   return (
     <div
       data-orca-status-bar=""
-      // Why: one line at any width — density steps down first. overflow-clip (not hidden) so focus can't scroll the bar; the clip margin spares focus rings and badge dots.
-      className="flex items-center h-6 min-h-[24px] px-3 gap-4 overflow-clip [overflow-clip-margin:3px] whitespace-nowrap border-t border-border bg-[var(--bg-titlebar,var(--card))] text-xs select-none shrink-0 relative"
-      style={barStyle}
+      // Why: one line at any width. overflow-clip (not hidden) so focus can't scroll the bar; the clip margin spares focus rings and badge dots.
+      // bg-shell-frame: the bar continues the shell frame below the pane card, with or without the rail (AppWorkspaceShell).
+      className="flex items-center h-6 min-h-[24px] px-3.5 gap-4 overflow-clip [overflow-clip-margin:3px] whitespace-nowrap bg-shell-frame text-xs select-none shrink-0 relative"
+      // Why the explicit background: bg-shell-frame ignores --bg-titlebar, so a tagged workspace's tint must paint it.
+      style={barStyle ? { ...barStyle, background: 'var(--bg-titlebar)' } : undefined}
       onContextMenuCapture={(event) => {
         if (!shouldOpenStatusBarContextMenu(event.target)) {
           return
@@ -122,181 +105,7 @@ export function StatusBarSurface({
         setMenuOpen(true)
       }}
     >
-      {/* Why: usage gives way first — what it drops stays one click away in its popover. */}
-      <div
-        className="status-bar-usage-cluster flex min-w-0 flex-1 items-center overflow-clip [overflow-clip-margin:3px]"
-        data-overflowing={overflowing}
-      >
-        <div ref={usageRef} className="flex shrink-0 items-center gap-6">
-          {isEmptyUsageState ? (
-            showEmptyUsageCta ? (
-              <StatusBarUsageEmptyCta remoteOwner={remoteOwner} />
-            ) : null
-          ) : hasVisibleUsageMeters ? (
-            <StatusBarUsageChangeNotices hasVisibleUsageMeters={hasVisibleUsageMeters}>
-              <DropdownMenu
-                open={usageMenuOpen}
-                onOpenChange={handleUsageMenuOpenChange}
-                modal={false}
-              >
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-6 rounded px-1 py-0.5 hover:bg-accent/70"
-                    aria-label={t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
-                  >
-                    {unitLabelState !== 'absent' ? (
-                      <UsageUnitLabel
-                        collapsed={unitLabelState === 'collapsed'}
-                        display={usagePercentageDisplay}
-                      />
-                    ) : null}
-                    {rosterProviders.map((p) => (
-                      // Why: collapsed chips leave the row but stay measurable, so the density hook can bring them back.
-                      <span
-                        key={p.provider}
-                        data-usage-chip={p.provider}
-                        data-usage-urgent={getUsageTone(p) === 'urgent'}
-                        data-usage-percentage={usageChipShowsPercentage(p, usageMode, t)}
-                        data-usage-collapsed={collapsedUsageProviders.includes(p.provider)}
-                        aria-hidden={collapsedUsageProviders.includes(p.provider)}
-                        className="inline-flex data-[usage-collapsed=true]:invisible data-[usage-collapsed=true]:absolute"
-                      >
-                        <ProviderSegment
-                          p={p}
-                          compact={compact}
-                          display={usagePercentageDisplay}
-                          mode={usageMode}
-                        />
-                      </span>
-                    ))}
-                    {collapseUsage ? (
-                      <UsageOverflowChip
-                        providerCount={rosterProviders.length}
-                        hidden={rosterProviders.filter((p) =>
-                          collapsedUsageProviders.includes(p.provider)
-                        )}
-                        display={usagePercentageDisplay}
-                      />
-                    ) : null}
-                    {openCodeMonthlyCost?.status === 'ok' &&
-                    openCodeMonthlyCost.estimatedCostUsd !== null ? (
-                      <OpenCodeMonthlyCostSegment
-                        usage={openCodeMonthlyCost}
-                        compact={compact}
-                        display={usagePercentageDisplay}
-                        mode={usageMode}
-                      />
-                    ) : null}
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-                  side="top"
-                  align="start"
-                  sideOffset={8}
-                  // Reserve footer height so the popover and drill-in submenus stay above the status bar.
-                  collisionPadding={{ top: 8, bottom: 32, left: 8, right: 8 }}
-                  className="w-[360px] p-0"
-                  onPointerDownOutside={usageMenuFocusHandoff.onPointerDownOutside}
-                  onCloseAutoFocus={usageMenuFocusHandoff.onCloseAutoFocus}
-                >
-                  <UsageRosterPanel
-                    providers={rosterProviders}
-                    display={usagePercentageDisplay}
-                    statusBarUsageMode={statusBarUsageMode}
-                    onStatusBarUsageModeChange={setStatusBarUsageMode}
-                    isRefreshing={isRefreshing || anyFetching}
-                    onRefresh={handleRefresh}
-                    onOpenProvider={handleOpenProviderAccounts}
-                    onSignIn={handleOpenProviderAccounts}
-                    canSignIn={canSignInFromUsageRow}
-                    onManageAccounts={handleManageAccounts}
-                    onUsageDetails={handleUsageDetails}
-                    openCodeMonthlyCost={openCodeMonthlyCost}
-                    renderRow={(p, rowNode) => {
-                      // Why: a placeholder has nothing to drill into; its row opens the host's accounts.
-                      if (isOwnerNotSetUpPlaceholder(p)) {
-                        return null
-                      }
-                      // Claude/Codex detail panels also expose account switching and runtime controls.
-                      if (p.provider === 'claude') {
-                        return (
-                          <ClaudeSwitcherMenu
-                            claude={p}
-                            compact={compact}
-                            iconOnly={false}
-                            asSubmenu
-                            triggerContent={rowNode}
-                          />
-                        )
-                      }
-                      if (p.provider === 'antigravity') {
-                        return (
-                          <AntigravityUsageMenu
-                            antigravity={p}
-                            accounts={antigravityAccounts}
-                            compact={compact}
-                            triggerContent={rowNode}
-                            onManageAccounts={() => handleOpenProviderAccounts('antigravity')}
-                          />
-                        )
-                      }
-                      if (p.provider === 'codex') {
-                        return (
-                          <CodexSwitcherMenu
-                            codex={p}
-                            compact={compact}
-                            iconOnly={false}
-                            asSubmenu
-                            triggerContent={rowNode}
-                          />
-                        )
-                      }
-                      return (
-                        <ProviderDetailsMenu
-                          provider={p}
-                          compact={compact}
-                          iconOnly={false}
-                          asSubmenu
-                          triggerContent={rowNode}
-                          ariaLabel={t(
-                            'auto.components.status.bar.UsageRosterPanel.openDetails',
-                            'Open usage details'
-                          )}
-                        />
-                      )
-                    }}
-                  />
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </StatusBarUsageChangeNotices>
-          ) : null}
-          {anyVisible && !isEmptyUsageState && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={handleRefresh}
-                  disabled={isRefreshing}
-                  className="p-0.5 rounded hover:bg-accent text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
-                  aria-label={t(
-                    'auto.components.status.bar.StatusBar.3325d996cb',
-                    'Refresh rate limits'
-                  )}
-                >
-                  <RefreshCw
-                    size={11}
-                    className={isRefreshing || anyFetching ? 'animate-spin' : ''}
-                  />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={6}>
-                {t('auto.components.status.bar.StatusBar.c8857b40f7', 'Refresh usage data')}
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </div>
-      </div>
+      <StatusBarUsageArea controller={controller} />
 
       {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of
           compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}

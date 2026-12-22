@@ -1,10 +1,10 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import type { editor, IRange } from 'monaco-editor'
-import type { useContextualCopySetup } from './useContextualCopySetup'
-import type { MonacoContentSyncMode } from './monaco-content-sync'
-import type { MarkdownDocLinkDecorationController } from './markdown-source-tools/monaco/monaco-markdown-doc-link-decorations'
-import type { MonacoSelectionAnnotationTarget } from './markdown-source-tools/monaco/monaco-selection-annotation'
-import type { EditorCommentPopoverState } from './markdown-source-tools/monaco/use-monaco-editor-annotations'
+import type { useContextualCopySetup } from '../contextual-copy/useContextualCopySetup'
+import type { MonacoContentSyncMode } from '../model-lifetime/buffer-text/monaco-content-sync'
+import type { MarkdownDocLinkDecorationController } from '../markdown-source-tools/monaco/monaco-markdown-doc-link-decorations'
+import type { MonacoSelectionAnnotationTarget } from '../markdown-source-tools/monaco/monaco-selection-annotation'
+import type { EditorCommentPopoverState } from '../markdown-source-tools/monaco/use-monaco-editor-annotations'
 
 export type MonacoEditorPropsRef = MutableRefObject<{
   relativePath: string

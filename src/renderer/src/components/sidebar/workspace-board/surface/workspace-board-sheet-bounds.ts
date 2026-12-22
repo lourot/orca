@@ -32,7 +32,10 @@ export function trackWorkspaceBoardBounds(element: HTMLElement | null): (() => v
   }
 }
 
-/** Ends the sheet at the tracked right edge; without it the width falls back to the viewport. */
-export function workspaceBoardSheetWidth(drawerLeftCss: string): string {
-  return `min(max(var(${BOARD_RIGHT_EDGE}, 100vw) - ${drawerLeftCss}, ${MIN_DOCKED_BOARD_WIDTH}px), 100vw - ${drawerLeftCss}, 1294px)`
+/**
+ * Ends the sheet at the tracked right edge; without it the width falls back to the viewport.
+ * Grows past 1294px to fit every rendered lane, plus the sheet border so a one-pixel overflow cannot add a scrollbar.
+ */
+export function workspaceBoardSheetWidth(drawerLeftCss: string, contentWidth = 0): string {
+  return `min(max(var(${BOARD_RIGHT_EDGE}, 100vw) - ${drawerLeftCss}, ${MIN_DOCKED_BOARD_WIDTH}px), 100vw - ${drawerLeftCss}, ${Math.max(1294, contentWidth + 1)}px)`
 }

@@ -4,6 +4,7 @@ import type { PaneManager } from '@/lib/pane-manager/pane-manager'
 import type { PtyTransport } from '../../pty-transport/pty-transport-types'
 import { handleTerminalProgrammaticTextPaste } from './terminal-programmatic-text-paste'
 import { AGENT_PROMPT_POST_PASTE_SUBMIT_DELAY_MS } from '../../../../../../shared/agent-launch/startup/agent-prompt-injection'
+import { terminalDictationText } from '@/components/dictation/dictation-agent-disclaimer'
 
 export function useTerminalDictationInsertEvent({
   isActiveRef,
@@ -20,14 +21,17 @@ export function useTerminalDictationInsertEvent({
   useEffect(
     () =>
       registerDictationTerminalTarget(tabId, {
-        insert: (text, paneId) =>
+        insert: (text, paneId, agentText) =>
           handleTerminalProgrammaticTextPaste({
             detail: { tabId, text, paneId },
             tabId,
             getManager: () => managerRef.current,
             getPaneTransports: () => paneTransportsRef.current,
             // A hidden tab's terminal must not take focus from where the user went.
-            focusAfterPaste: () => isActiveRef.current
+            focusAfterPaste: () => isActiveRef.current,
+            // Agent-wrapped text only where a bracketed paste keeps it one message.
+            textForPane: (bracketedPasteMode) =>
+              terminalDictationText(text, agentText, bracketedPasteMode)
           }),
         pressEnter: async (paneId, stillQueued) => {
           // Like an agent prompt paste: the TUI must see the bracketed paste end before Enter.

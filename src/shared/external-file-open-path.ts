@@ -1,4 +1,4 @@
-import { isRuntimePathAbsolute, resolveRuntimePath } from './cross-platform-path'
+import { isRuntimePathAbsolute, resolveRuntimePath } from './file-access/cross-platform-path'
 
 /**
  * Validates and normalizes an absolute path handed in as an open target that may

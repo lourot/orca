@@ -70,6 +70,11 @@ import {
 } from '../../../workspaces/creation/preparation/worktree-create-preparation'
 import { computeWorkspaceRootAsync, getWorktreePathSettings } from '../paths/worktree-logic'
 
+// The fork's index settle waits 1.1s on a real timer, which these timing scenarios never advance.
+vi.mock('../../../git/worktree-preparation-index-settle', () => ({
+  settlePreparedWorktreeIndex: async () => {}
+}))
+
 const execFileAsync = promisify(execFile)
 installRealWorkerThreadChildProcesses()
 registerDetectedWorktreeScanInvalidation()

@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { AutomationUpdateFields } from './automation-params'
+import { AutomationUpdateFields } from './automations/automation-params'
 
 const parse = (value: unknown): unknown => AutomationUpdateFields.parse(value)
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { UI_LANGUAGE_ENGLISH, UI_LANGUAGE_SPANISH } from '../../shared/ui-language'
+import { UI_LANGUAGE_ENGLISH, UI_LANGUAGE_SPANISH } from '../../shared/i18n/ui-language'
 import { setMainUiLanguage, translateMain } from '../i18n/main-i18n'
-import { buildNotificationOptions } from './notification-options'
+import { buildNotificationOptions } from './notifications/notification-options'
 
 vi.mock('electron', () => ({ app: { getLocale: () => 'en-US' } }))
 

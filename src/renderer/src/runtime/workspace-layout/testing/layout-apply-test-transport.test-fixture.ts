@@ -3,7 +3,7 @@
 // applying, emits main's frame at the reply's stream position, as main does.
 //
 // Install it in a test file, before any import that reaches the RPC client:
-//   vi.mock('@/runtime/runtime-rpc-client', async (importOriginal) =>
+//   vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) =>
 //     (await import('@/runtime/layout-apply-test-transport.test-fixture'))
 //       .runtimeRpcClientWithLayoutApply(await importOriginal()))
 // and, for frames, `@/runtime/runtime-layout-client` with `runtimeLayoutClientWithTestFrames`.

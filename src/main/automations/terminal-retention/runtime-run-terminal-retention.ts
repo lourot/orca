@@ -4,6 +4,7 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { AutomationService } from '../automation-service'
 import { createRunTerminalRetention, type RunTerminalRetention } from './run-terminal-retention'
 import { runPaneKeepsRunPty, runTabWasFocused } from './run-terminal-workspace-session'
+import { keepsAutomationSessionOpen } from '../../../shared/automations/history/automation-session-keep-open'
 
 export type RunOwnHandleRuntime = Pick<
   OrcaRuntimeService,
@@ -86,6 +87,11 @@ export function createRuntimeRunTerminalRetention(
     },
     inAutomationLane: (automationId, operation) =>
       service.runInAutomationLane(automationId, operation),
+    // A missing definition returns false rather than guessing another host's policy.
+    keepRunSessionOpen: (run) => {
+      const automation = store.listAutomations().find((entry) => entry.id === run.automationId)
+      return automation ? keepsAutomationSessionOpen(automation) : false
+    },
     forgetRunTerminal: async (run, keepPane) => {
       // An idle shell proves a dispatched run exited without a completion result.
       const unfinished = run.status === 'dispatched'

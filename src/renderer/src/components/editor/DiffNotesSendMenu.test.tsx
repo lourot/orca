@@ -1,16 +1,25 @@
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import type { DiffComment, GeneralNote } from '../../../../shared/diff-comment-types'
-import { DiffNotesSendMenu } from './DiffNotesSendMenu'
-import type { NotesSendMenuScope } from './NotesSendMenu'
+import type { DiffComment, GeneralNote } from '../../../../shared/file-review/diff-comment-types'
+import { DiffNotesSendMenu } from './diff/review/DiffNotesSendMenu'
+import type { NotesSendMenuScope } from './review-note-delivery/NotesSendMenu'
 
-vi.mock('react', async () => {
-  const actual = await vi.importActual<object>('react')
-  return {
-    ...actual,
-    useCallback: <T,>(callback: T): T => callback,
-    useMemo: <T,>(factory: () => T): T => factory()
+const captured = vi.hoisted(() => ({ scopes: [] as unknown[] }))
+vi.mock('./review-note-delivery/NotesSendMenu', () => ({
+  NotesSendMenu: (props: { scopes: unknown[] }) => {
+    captured.scopes = props.scopes
+    return null
   }
-})
+}))
+
+vi.mock('@/i18n/use-ui-language-revision', () => ({ useUiLanguageRevision: () => 0 }))
+vi.mock('@/i18n/use-translate', () => ({
+  useTranslate: () => (_key: string, fallback: string) => fallback
+}))
+vi.mock('@/store/retained-views/app-state-view', () => ({
+  useAppStateValue: (selector: (state: { diffNotesSendMenuOpenRequest: null }) => unknown) =>
+    selector({ diffNotesSendMenuOpenRequest: null })
+}))
 
 vi.mock('@/store', () => ({
   useAppStore: (selector: (state: Record<string, unknown>) => unknown) =>
@@ -32,21 +41,17 @@ const fileNote: DiffComment = {
 }
 const general: GeneralNote = { id: 'g-1', worktreeId: 'wt-1', body: 'bump sdk', createdAt: 1 }
 
-function hasScopes(props: unknown): props is { scopes: NotesSendMenuScope<{ id: string }>[] } {
-  return typeof props === 'object' && props !== null && 'scopes' in props
-}
-
 function allScopeNoteIds(props: Partial<Parameters<typeof DiffNotesSendMenu>[0]>): string[] {
-  const element = DiffNotesSendMenu({
-    worktreeId: 'wt-1',
-    groupId: 'wt-1',
-    comments: [fileNote],
-    ...props
-  })
-  if (!hasScopes(element.props)) {
-    throw new Error('DiffNotesSendMenu no longer renders NotesSendMenu')
-  }
-  const { scopes } = element.props
+  renderToStaticMarkup(
+    <DiffNotesSendMenu
+      owner={null}
+      worktreeId="wt-1"
+      groupId="wt-1"
+      comments={[fileNote]}
+      {...props}
+    />
+  )
+  const scopes = captured.scopes as NotesSendMenuScope<{ id: string }>[]
   return scopes.find((scope) => scope.id === 'all')?.notes.map((note) => note.id) ?? []
 }
 

@@ -1,6 +1,6 @@
 // Evidence ladder for "is an agent running here": a wrong `live` skips runs, a wrong `none` duplicates sessions.
 import { describe, expect, it } from 'vitest'
-import { getDefaultWorkspaceSession } from '../../shared/constants'
+import { getDefaultWorkspaceSession } from '../../shared/orca-profiles/constants'
 import {
   readPtyAgentOpen,
   readWorkspaceAgentOpen,

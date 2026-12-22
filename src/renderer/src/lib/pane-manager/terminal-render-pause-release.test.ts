@@ -4,7 +4,7 @@ import {
   forceRepaintThroughRenderPause,
   rebuildRendererAtCurrentSize,
   requestFullViewportPresent
-} from './terminal-render-pause-release'
+} from './terminal-rendering/terminal-render-pause-release'
 
 type FakeRenderService = {
   _isPaused?: boolean

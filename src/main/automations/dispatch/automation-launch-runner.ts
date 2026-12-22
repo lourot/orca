@@ -43,7 +43,10 @@ export type AutomationLaunchContext<Target extends RunTarget = RunTarget> = {
 
 /** Record dispatch refusals as skips. */
 export class AutomationDispatchRefusedError extends Error {
-  constructor(readonly failure: AutomationRunFailure) {
+  constructor(
+    readonly failure: AutomationRunFailure,
+    readonly status: 'skipped_unavailable' | 'skipped_run_active' = 'skipped_unavailable'
+  ) {
     super(failure.error)
   }
 }
@@ -119,7 +122,12 @@ export async function runAutomationLaunch<Target extends RunTarget>(
           ? error.failure
           : heldForStoppedWslDistro(error)
       const failed = ctx.transition({
-        status: refusal ? 'skipped_unavailable' : 'dispatch_failed',
+        status:
+          error instanceof AutomationDispatchRefusedError
+            ? error.status
+            : refusal
+              ? 'skipped_unavailable'
+              : 'dispatch_failed',
         workspaceId: automation.workspaceId,
         ...(error instanceof AutomationRunLaunchError ? error.target : {}),
         // A partial start produced the agent's terminal or session before failing, so it
@@ -234,6 +242,7 @@ function launchRunTargetOf(launch: AutomationLaunch) {
     workspaceDisplayName: launch.workspaceDisplayName ?? null,
     terminalSessionId: launch.terminalSessionId,
     terminalPaneKey: launch.terminalPaneKey ?? null,
-    terminalPtyId: launch.terminalPtyId ?? null
+    terminalPtyId: launch.terminalPtyId ?? null,
+    ...(launch.credentialStamp ? { credentialStamp: launch.credentialStamp } : {})
   }
 }

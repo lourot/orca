@@ -34,6 +34,13 @@ export type AutomationTriggerRunContext = {
   /** The automation's dispatch lane; the operation must not dispatch itself. */
   inLane<T>(automationId: string, operation: () => Promise<T>): Promise<T>
   describeRefusal(target: AutomationRunTargetResult): Promise<AutomationRunFailure | null>
+  /** Records a scheduled occurrence the run guards refuse (overlap, open session, cooldown); true when refused. */
+  refuseOccurrence?(occurrence: {
+    automation: Automation
+    target: AutomationRunTargetResult
+    scheduledFor: number
+    now: number
+  }): Promise<boolean>
   resolveTarget(automation: Automation): AutomationRunTargetResult
   dispatch(
     automation: Automation,
@@ -83,6 +90,11 @@ export async function runScheduledOccurrence(
     return
   }
   if (refusal && (await ctx.runs.repeatSkip(automation.id, refusal.error, scheduledFor))) {
+    await ctx.runs.advanceNextRun(automation.id, now)
+    return
+  }
+
+  if (await ctx.refuseOccurrence?.({ automation, target, scheduledFor, now })) {
     await ctx.runs.advanceNextRun(automation.id, now)
     return
   }

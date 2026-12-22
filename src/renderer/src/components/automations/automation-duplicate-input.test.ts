@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { AutomationCreateInput } from '../../../../shared/automations-types'
+import type { AutomationCreateInput } from '../../../../shared/automations/automation-definition'
 import { makeAutomation } from './automations-page-fixtures'
 import { buildAutomationDuplicateInput } from './automation-duplicate-input'
 
@@ -39,7 +39,22 @@ const configuration = {
   missedRunGraceMinutes: 19,
   minMinutesSinceLastRun: 43,
   skipWhileRunActive: false
-} satisfies Required<Omit<AutomationCreateInput, 'name' | 'creationKey'>>
+  // fork: the guard leaves out what upstream added since (bot target, event triggers, a wait, an explicit
+  // timezone, the creator); the duplicate does not carry them yet, which is a product decision pending.
+} satisfies Required<
+  Omit<
+    AutomationCreateInput,
+    | 'name'
+    | 'creationKey'
+    | 'launchSetupPatch'
+    | 'setupTrustHash'
+    | 'bot'
+    | 'on'
+    | 'once'
+    | 'timezoneExplicit'
+    | 'createdBy'
+  >
+>
 
 describe('automation duplicate input', () => {
   it.each(['existing', 'new_per_run'] as const)(
@@ -69,6 +84,16 @@ describe('automation duplicate input', () => {
       expect(source).toEqual(before)
     }
   )
+
+  it('carries a saved launch surface and its arguments as one launch setup change', () => {
+    const source = makeAutomation({ ...configuration, surface: 'chat' })
+    const { extraAgentArgs, launchSetupPatch } = buildAutomationDuplicateInput(source, [source])
+    expect(extraAgentArgs).toBeUndefined()
+    expect(launchSetupPatch).toEqual({
+      surface: 'chat',
+      arguments: { kind: 'legacy-extras', value: configuration.extraAgentArgs }
+    })
+  })
 
   it('uses the next available copy name from the full host list', () => {
     const source = makeAutomation({ name: 'Nightly <checks>' })

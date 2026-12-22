@@ -18,8 +18,8 @@ import {
   type JudgedRun,
   type IdleRunVerdict
 } from './automation-run-agent-evidence'
-import { readProvenTerminalExit } from '../runtime/terminal/wait/terminal-wait-results'
-import { hostAwakeClock, type AwakeClock } from '../power/host-awake-clock'
+import { readProvenTerminalExit } from '../../runtime/terminal/wait/terminal-wait-results'
+import { hostAwakeClock, type AwakeClock } from '../../power/host-awake-clock'
 
 const TERMINAL_SNAPSHOT_LIMIT = 2_000
 

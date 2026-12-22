@@ -18,6 +18,9 @@ export function HostWorkspaceListStates(
     search: string
     activeFilterCount: number
     bottomInset: number
+    /** A search's paused bots the Bot options hide, when nothing else matched. */
+    pausedBotMatches?: number
+    onShowPausedBots?: () => void
     onClearVisualFilters?: () => void
     onClearSearch: () => void
     onReconnect: (() => void) | null
@@ -116,14 +119,6 @@ export function HostWorkspaceListStates(
     ) : (
       <MobileStateView
         icon={FolderTree}
-        action={
-          props.onClearVisualFilters
-            ? {
-                label: t('hostScreen.visual.clear', 'Clear mobile filters'),
-                onPress: props.onClearVisualFilters
-              }
-            : null
-        }
         title={
           props.activeFilterCount > 0
             ? t('worktree.hostWorkspaceListStates.noFilterMatches', 'No workspaces match filters')
@@ -135,13 +130,19 @@ export function HostWorkspaceListStates(
             ? t('worktree.hostWorkspaceListStates.tapPlusToStart', 'Tap + to start one')
             : undefined
         }
+        // Phone-only filters clear first; the synced ones stay until this phone's own are gone.
         action={
-          props.activeFilterCount > 0
+          props.onClearVisualFilters
             ? {
-                label: t('worktree.hostWorkspaceListStates.clearFilters', 'Clear filters'),
-                onPress: props.onClearFilters
+                label: t('hostScreen.visual.clear', 'Clear mobile filters'),
+                onPress: props.onClearVisualFilters
               }
-            : null
+            : props.activeFilterCount > 0
+              ? {
+                  label: t('worktree.hostWorkspaceListStates.clearFilters', 'Clear filters'),
+                  onPress: props.onClearFilters
+                }
+              : null
         }
         bottomInset={bottomInset}
       />

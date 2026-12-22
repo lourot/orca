@@ -102,6 +102,7 @@ export type KeybindingActionId =
   | 'editor.toggleWordWrap'
   | 'editor.reloadFromDisk'
   | 'editor.copyRelativePathWithLines'
+  | 'editor.toggleChangesView'
   | 'editor.copyContext'
   | 'editor.previousChange'
   | 'editor.nextChange'

@@ -40,7 +40,7 @@ export const BROWSER_ANNOTATION_INTENT_OPTIONS = [
 ] as const
 
 // Why: priority stays in the persisted annotation shape for backwards compat, though the UI no longer exposes urgency choices.
-export { DEFAULT_BROWSER_ANNOTATION_PRIORITY } from '../../../../../shared/browser-grab-types'
+export { DEFAULT_BROWSER_ANNOTATION_PRIORITY } from '../../../../../shared/browser/element-grab/browser-grab-types'
 export const BROWSER_PAGE_ZOOM_FEEDBACK_MS = 1400
 
 export type BrowserOverlayViewport = {

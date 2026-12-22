@@ -1,4 +1,4 @@
-import { getUtf8ByteLength } from '../utf8-byte-limits'
+import { getUtf8ByteLength } from '../text/utf8-byte-limits'
 import type { JiraIssue } from './jira-types'
 
 // Why: lists page through Jira until done; this ceiling keeps one load to about ten requests per site.

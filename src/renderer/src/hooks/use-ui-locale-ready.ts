@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { isPluginUiLanguage } from '../../../shared/ui-language'
+import { isPluginUiLanguage } from '../../../shared/i18n/ui-language'
 import { useAppStore } from '@/store'
-import { usePluginLanguagePackStore, usePluginLanguagePacks } from '@/store/plugin-language-packs'
+import {
+  usePluginLanguagePackStore,
+  usePluginLanguagePacks
+} from '@/store/plugins/localization/plugin-language-packs'
 import { resolveUiLocale } from '@/i18n/supported-languages'
 
 /**

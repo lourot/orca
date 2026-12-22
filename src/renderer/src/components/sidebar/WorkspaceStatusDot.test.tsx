@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WorkspaceStatusDefinition } from '../../../../shared/worktree/types'
-import { DEFAULT_WORKSPACE_STATUSES } from '../../../../shared/workspace-statuses'
+import { cloneDefaultWorkspaceStatuses } from '../../../../shared/workspace/status/workspace-statuses'
 import { WorkspaceStatusDot } from './WorkspaceStatusDot'
 
 const WORKTREE_ID = 'repo-1::/repo/worktrees/feature'
@@ -18,7 +18,8 @@ const mocks = vi.hoisted(() => ({
   workspaceStatuses: [] as WorkspaceStatusDefinition[],
   tabsByWorktree: {} as Record<string, { id: string }[]>,
   ptyIdsByTabId: {} as Record<string, string[]>,
-  browserTabsByWorktree: {} as Record<string, { id: string }[]>
+  browserTabsByWorktree: {} as Record<string, { id: string }[]>,
+  unifiedTabsByWorktree: {} as Record<string, { id: string }[]>
 }))
 
 vi.mock('@/components/ui/tooltip', () => ({
@@ -47,10 +48,11 @@ function renderDot(workspaceStatus?: string): string {
 
 describe('WorkspaceStatusDot', () => {
   beforeEach(() => {
-    mocks.workspaceStatuses = DEFAULT_WORKSPACE_STATUSES.map((status) => ({ ...status }))
+    mocks.workspaceStatuses = cloneDefaultWorkspaceStatuses().map((status) => ({ ...status }))
     mocks.tabsByWorktree = {}
     mocks.ptyIdsByTabId = {}
     mocks.browserTabsByWorktree = {}
+    mocks.unifiedTabsByWorktree = {}
   })
 
   it('paints the whole ramp: todo and review demand attention, done is settled', () => {
@@ -115,7 +117,7 @@ describe('WorkspaceStatusDot', () => {
 
   it('lets a colour the user picked themselves override the ramp', () => {
     withLiveTab()
-    mocks.workspaceStatuses = DEFAULT_WORKSPACE_STATUSES.map((status) =>
+    mocks.workspaceStatuses = cloneDefaultWorkspaceStatuses().map((status) =>
       status.id === 'in-review' ? { ...status, color: 'violet' } : { ...status }
     )
 
@@ -128,7 +130,7 @@ describe('WorkspaceStatusDot', () => {
   it('uses the ramp for a custom status only when it has no colour of its own', () => {
     withLiveTab()
     mocks.workspaceStatuses = [
-      ...DEFAULT_WORKSPACE_STATUSES.map((status) => ({ ...status })),
+      ...cloneDefaultWorkspaceStatuses().map((status) => ({ ...status })),
       { id: 'blocked', label: 'Blocked', color: 'sky', icon: 'ban' },
       { id: 'triage', label: 'Triage' }
     ]
@@ -140,7 +142,7 @@ describe('WorkspaceStatusDot', () => {
   })
 
   it('announces the resolved status label, and the idle state when there is no open tab', () => {
-    mocks.workspaceStatuses = DEFAULT_WORKSPACE_STATUSES.map((status) =>
+    mocks.workspaceStatuses = cloneDefaultWorkspaceStatuses().map((status) =>
       status.id === 'in-review' ? { ...status, label: 'Needs eyes' } : { ...status }
     )
 

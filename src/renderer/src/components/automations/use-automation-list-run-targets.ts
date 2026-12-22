@@ -1,27 +1,30 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { AutomationAuthorityRef } from '../../../../shared/automation-owner-ref'
-import type { AutomationRun } from '../../../../shared/automations-types'
-import { ownerKey } from '../../../../shared/automation-owner-key'
-import { compareAutomationRunsNewestFirst } from '../../../../shared/automation-run-cursor'
-import { capturedAutomationOwner, capturedAutomationOwnerKey } from './automation-captured-owner'
+import type { AutomationAuthorityRef } from '../../../../shared/automations/ownership/automation-owner-ref'
+import type { AutomationRun } from '../../../../shared/automations/history/automation-run'
+import { ownerKey } from '../../../../shared/automations/ownership/automation-owner-key'
+import { compareAutomationRunsNewestFirst } from '../../../../shared/automations/history/automation-run-cursor'
+import {
+  capturedAutomationOwner,
+  capturedAutomationOwnerKey
+} from './hosts/automation-captured-owner'
 import {
   getAutomationHostTargetKey,
   listAutomationRunsForTarget,
   type AutomationHostTarget
-} from './automation-host-client'
-import type { AutomationListRow } from './automation-list-row-identity'
+} from './hosts/automation-host-client'
+import type { AutomationListRow } from './listing/automation-list-row-identity'
 import {
   dispatchAutomationRunHistoryPage,
   type AutomationActionNotice,
   type AutomationDispatchContext
-} from './automation-row-action-dispatch'
+} from './hosts/automation-row-action-dispatch'
 import {
   hasAutomationRunSessionTarget,
   type AutomationRunAcquisition
 } from './automation-run-acquisition'
-import type { resolveAutomationRunTarget } from './automation-run-open-target'
-import { subscribeAutomationHostInvalidation } from './automation-host-invalidation-window-events'
-import { automationAuthorityCatalogKey } from './automation-host-catalog-types'
+import type { resolveAutomationRunTarget } from './runs/automation-run-open-target'
+import { subscribeAutomationHostInvalidation } from './hosts/automation-host-invalidation-window-events'
+import { automationAuthorityCatalogKey } from './hosts/automation-host-catalog-types'
 
 export type AutomationListRunTarget = {
   run: AutomationRun

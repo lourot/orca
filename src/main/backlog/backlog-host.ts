@@ -1,5 +1,8 @@
-import type { Repo } from '../../shared/repo-types'
-import { getRepoExecutionHostId, parseExecutionHostId } from '../../shared/execution-host'
+import type { Repo } from '../../shared/repository/repo-types'
+import {
+  getRepoExecutionHostId,
+  parseExecutionHostId
+} from '../../shared/execution-host/execution-host'
 import type { BacklogOperation, BacklogReply } from '../../shared/backlog-types'
 import { executeBacklogOperation } from './backlog-service'
 

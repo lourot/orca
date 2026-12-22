@@ -90,8 +90,9 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     onChangeBaseRef: () => setBaseRefDialogOpen(true),
     onRefreshBranchCompare: () => void refreshBranchCompare(),
     branchCompareRefreshDisabled: !branchSummary || branchSummary.status === 'loading',
-    diffCommentCount,
+    diffCommentCount: noteCount,
     onExpandNotes: () => setDiffCommentsExpanded(true),
+    onAddGeneralNote: openGeneralNoteComposer,
     onOpenGitGraph: isGitHistoryVisible ? () => openGraph() : undefined,
     gitGraphDisabled: graphSupport.support !== true
   }
@@ -148,15 +149,8 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
             suppressedGitHubPRState?.status === 'matched' ? suppressedGitHubPRState.number : null
           }
           onRelinkSuppressedGitHubPR={handleRelinkSuppressedGitHubPR}
-          sourceControlViewMode={sourceControlViewMode}
-          viewModeToggleDisabled={settings === null}
-          onToggleViewMode={handleToggleSourceControlViewMode}
-          onChangeBaseRef={() => setBaseRefDialogOpen(true)}
-          onRefreshBranchCompare={() => void refreshBranchCompare()}
-          branchCompareRefreshDisabled={!branchSummary || branchSummary.status === 'loading'}
-          diffCommentCount={noteCount}
-          onExpandNotes={() => setDiffCommentsExpanded(true)}
-          onAddGeneralNote={openGeneralNoteComposer}
+          panelActions={panelActions}
+          onRefreshBranchCompare={panelActions.onRefreshBranchCompare}
           branchSummary={branchSummary}
           branchLineTotal={branchLineTotal}
           compareBaseRef={compareBaseRef}

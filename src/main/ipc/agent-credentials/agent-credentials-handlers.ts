@@ -1,5 +1,5 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
-import type { Repo } from '../../../shared/repo-types'
+import type { Repo } from '../../../shared/repository/repo-types'
 import type { AgentCredentialsSnapshot } from '../../../shared/agent-credentials-types'
 import { isTrustedUIRenderer } from '../ui'
 import { stripManagedAgentCredentials } from '../../agent-credentials/agent-credential-launch-env'
@@ -25,14 +25,14 @@ type RepoLookup = { getRepo: (id: string) => Repo | undefined }
 export function registerAgentCredentialsHandlers(store: RepoLookup): void {
   // Helpers inherit process.env; a credential reaches a child only through its own launch.
   stripManagedAgentCredentials(process.env)
-  const handle = (channel: string, run: (args: unknown[]) => void): void => {
+  const handle = (channel: string, run: (args: unknown[]) => unknown): void => {
     // macOS window recreation re-registers repository handlers.
     ipcMain.removeHandler(channel)
-    ipcMain.handle(channel, (event: IpcMainInvokeEvent, ...args: unknown[]) => {
+    ipcMain.handle(channel, async (event: IpcMainInvokeEvent, ...args: unknown[]) => {
       if (!isTrustedUIRenderer(event.sender)) {
         throw new Error('Untrusted sender.')
       }
-      run(args)
+      await run(args)
       return getAgentCredentialsSnapshot()
     })
   }
@@ -44,13 +44,13 @@ export function registerAgentCredentialsHandlers(store: RepoLookup): void {
     }
     return getAgentCredentialsSnapshot()
   })
-  handle('agentCredentials:setVariables', ([variables]) => {
-    setAgentCredentialVariables(variables)
+  handle('agentCredentials:setVariables', async ([variables]) => {
+    await setAgentCredentialVariables(variables)
     stripManagedAgentCredentials(process.env)
   })
-  handle('agentCredentials:saveProfile', ([input]) => {
+  handle('agentCredentials:saveProfile', async ([input]) => {
     const fields = new Map(typeof input === 'object' && input !== null ? Object.entries(input) : [])
-    saveAgentCredentialProfile({
+    await saveAgentCredentialProfile({
       id: fields.get('id'),
       name: fields.get('name'),
       description: fields.get('description')
@@ -60,7 +60,7 @@ export function registerAgentCredentialsHandlers(store: RepoLookup): void {
   handle('agentCredentials:setValue', ([profileId, variable, value]) =>
     setAgentCredentialValue(profileId, variable, value)
   )
-  handle('agentCredentials:setRepoBinding', ([repoId, profileId]) => {
+  handle('agentCredentials:setRepoBinding', async ([repoId, profileId]) => {
     const repo = typeof repoId === 'string' ? store.getRepo(repoId) : undefined
     assertAgentCredentialRepo(repo)
     await setRepoAgentCredentialBinding(repo.id, profileId)

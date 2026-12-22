@@ -1,7 +1,7 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react'
-import type { BrowserOverlayViewport } from '../describe-page/browser-annotation-geometry'
-import { subscribeBrowserPageViewportScroll } from '../host-guest/browser-page-viewport'
-import { BROWSER_VISUAL_ZOOM_CHANGED_EVENT } from '../../../../../shared/browser-visual-zoom'
+import type { BrowserOverlayViewport } from '../../describe-page/browser-annotation-geometry'
+import { subscribeBrowserPageViewportScroll } from '../../host-guest/viewport/browser-page-viewport'
+import { BROWSER_VISUAL_ZOOM_CHANGED_EVENT } from '../../../../../../shared/browser-visual-zoom'
 
 export function useBrowserPageAnnotationViewportTracking({
   isActive,

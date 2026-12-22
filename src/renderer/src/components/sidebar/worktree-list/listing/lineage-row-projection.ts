@@ -4,10 +4,8 @@ import type { ExecutionHostId } from '../../../../../../shared/execution-host/ex
 import { buildRenderRowKeyIndex, type RenderRow } from './render-row'
 import {
   composeWorktreeHostIdentity,
-  getWorktreeHostIdentity,
   getWorktreeIdFromHostIdentity
 } from '../../../../../../shared/worktree/host-qualified-identity'
-import { getFolderWorkspaceHostIdentity } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import {
   getFolderWorkspaceRowGeometry,
@@ -21,6 +19,8 @@ import {
   LINEAGE_CHILDREN_INLINE_OFFSET,
   LEGACY_STATUS_LANE_CENTER
 } from '../rows/indentation'
+import { buildOccurrencesByIdentity } from './lineage-row-occurrences'
+import { projectTreeIndentShift } from './project-tree-indent-shift'
 
 export type LineageRowFrame = {
   parent: number | null
@@ -29,6 +29,8 @@ export type LineageRowFrame = {
   left: number
   right: number
   contentIndent: number
+  /** Extra project-tree indent; the guide stays under the parent's status lane. */
+  shift?: number
   before: number
   after: number
   closing: number
@@ -97,6 +99,7 @@ export function buildLineageRowProjection(
     let left = 0
     let right = 0
     let contentIndent = 0
+    let shift = 0
     let before = 0
     if (isWorkspace) {
       if (row.lineageCollapsed === true) {
@@ -114,6 +117,8 @@ export function buildLineageRowProjection(
         )
         const childInlineOffset = v2 ? 10 : LINEAGE_CHILDREN_INLINE_OFFSET
         left = ancestor.left + WORKTREE_CARD_SURFACE_LEFT_INSET + padding + childInlineOffset
+        shift = projectTreeIndentShift(row, ancestor.left, left)
+        left += shift
         right = ancestor.right
         // Why (fork): classic child cards otherwise sit their status dots against the color strip.
         contentIndent = newCardStyle ? 0 : CLASSIC_CHILD_CONTENT_INDENT
@@ -147,6 +152,7 @@ export function buildLineageRowProjection(
       left,
       right,
       contentIndent,
+      shift,
       before,
       after: rowGap,
       closing: 0,
@@ -169,7 +175,7 @@ export function buildLineageRowProjection(
       frame.after = next?.root === frame.root ? 0 : rowGap
     }
     const guideOffset = statusLane || v2 ? NEW_STYLE_GUIDE_OFFSET : LEGACY_GUIDE_OFFSET
-    const guideX = (index: number) => frames[index].left - guideOffset
+    const guideX = (index: number) => frames[index].left - guideOffset - (frames[index].shift ?? 0)
     for (let index = 0; index < frames.length; index += 1) {
       const frame = frames[index]
       const hasChildren = frame.end > index && frames[index + 1]?.parent === index
@@ -222,27 +228,6 @@ export function buildLineageRowProjection(
       return (rowKeys ??= buildRenderRowKeyIndex(rows)).restoreSignal
     }
   }
-}
-
-function buildOccurrencesByIdentity(rows: readonly RenderRow[]): Map<string, number[]> {
-  const occurrencesByIdentity = new Map<string, number[]>()
-  for (let index = 0; index < rows.length; index += 1) {
-    const row = rows[index]
-    if (row.type !== 'item' && row.type !== 'folder-workspace') {
-      continue
-    }
-    const identity =
-      row.type === 'item'
-        ? getWorktreeHostIdentity(row.worktree)
-        : getFolderWorkspaceHostIdentity(row.folderWorkspace)
-    const occurrences = occurrencesByIdentity.get(identity)
-    if (occurrences) {
-      occurrences.push(index)
-    } else {
-      occurrencesByIdentity.set(identity, [index])
-    }
-  }
-  return occurrencesByIdentity
 }
 
 const EMPTY_SUBTREE_RANGES: readonly { start: number; end: number }[] = []

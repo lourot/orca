@@ -18,6 +18,8 @@ export async function deliverCreatedWebRuntimeAgentSessionPrompt(
     submitPrompt?: boolean
     forcePromptPaste?: boolean
     launchDraft?: string
+    /** The paste was written without ever observing the agent's composer. */
+    onUnconfirmedDelivery?: () => void
   }
 ): Promise<boolean> {
   if (created.outcome.status === 'failed') {
@@ -37,7 +39,8 @@ export async function deliverCreatedWebRuntimeAgentSessionPrompt(
       submit: args.submitPrompt === true,
       forcePaste: args.forcePromptPaste === true,
       beforePaste: args.beforePaste,
-      launchPty: args.launchPty
+      launchPty: args.launchPty,
+      onUnconfirmedDelivery: args.onUnconfirmedDelivery
     }).catch(() => false)
   }
   if (args.launchDraft !== undefined && tabId) {

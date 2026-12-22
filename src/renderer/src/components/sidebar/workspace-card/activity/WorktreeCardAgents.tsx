@@ -1,7 +1,8 @@
-import { useWorktreeAgentActivation } from './use-worktree-agent-activation'
-import React, { useCallback, useMemo } from 'react'
-import { useShallow } from 'zustand/react/shallow'
-import { useAppStore } from '@/store'
+import type { BranchContext } from './worktree-agent-branch-context'
+import { isBulkAgentExpansion } from './worktree-card-agents-expansion-state'
+import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { useAppStore } from '@/store/index'
+import { agentAttentionTurnAt } from '@/attention/agent-attention-acknowledgement'
 import DashboardAgentRow from '@/components/dashboard/DashboardAgentRow'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useAgentPresentation, useWorktreeAgentRow } from './useWorktreeAgentRows'
@@ -11,13 +12,9 @@ import type { ExecutionHostId } from '../../../../../../shared/execution-host/ex
 import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
 import { cn } from '@/lib/class-names'
 import { useFocusedAgentPaneKey } from './focused-agent-row-highlight'
-import {
-  CompactAgentExpansion,
-  CompactAgentSummaryButton,
-  useCompactAgentExpansionReveal
-} from './worktree-card-compact-agents'
+import { CompactAgentExpansion } from './worktree-card-compact-agents'
 import { CompactAgentRow } from './worktree-card-compact-agent-row'
-import { buildAgentRowLineageTree } from '@/components/dashboard/agent-row-lineage-model'
+import { revealCompactAgentCard } from '../../worktree-list/navigation/worktree-sidebar-reveal'
 import { useWorktreeAgentExpansionState } from './worktree-card-agents-expansion-state'
 import { useTranslate } from '@/i18n/use-translate'
 import { useWorktreeAgentActivation } from './use-worktree-agent-activation'
@@ -72,169 +69,45 @@ function WorktreeCardAgentsGate({
   roots,
   hostFiltered,
   className
-}: BodyProps) {
-  const t = useTranslate()
-  const languageRevision = useUiLanguageRevision()
-  const { agentActivityDisplayMode, showAgentModels } = useWorktreeAgentDisplay()
-  const dropAgentStatus = useAppStore((s) => s.dropAgentStatus)
-  const dismissRetainedAgent = useAppStore((s) => s.dismissRetainedAgent)
-  const { targetMode: agentSendPopoverTargetMode, agentStatusEpoch } = useAppStore(
-    useShallow((s) => selectSendTargetControlInputs(s, worktreeId))
-  )
-  const sendTargetInputs = useAppStore(useShallow((s) => selectSendTargetInputs(s, worktreeId)))
-  const sendPromptToSidebarAgentTarget = useAppStore((s) => s.sendPromptToSidebarAgentTarget)
-  const focusedAgentPaneKey = useFocusedAgentPaneKey(worktreeId)
-
-  // Project global acknowledgement state onto this card’s rows to avoid rerenders from other worktrees.
-  const agentRowsUnread = useAppStore(useShallow((s) => selectAgentRowsUnread(s, agents)))
-  const unvisitedByPaneKey = useMemo(() => {
-    const out: Record<string, boolean> = {}
-    for (const [index, agent] of agents.entries()) {
-      out[agent.paneKey] = agentRowsUnread[index] ?? false
+}: Props & { roots: readonly string[]; hostFiltered: boolean }) {
+  const display = useWorktreeAgentDisplay()
+  const compact = display.agentActivityDisplayMode === 'compact'
+  const expansion = useWorktreeAgentExpansionState(worktreeId, executionHostId)
+  const pickingSendTarget = useIsWorktreePickingSendTarget(worktreeId, newCardStyle && compact)
+  const foldedInNewStyle =
+    newCardStyle && compact && !pickingSendTarget && !expansion.compactRootListExpanded
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const previousExpanded = useRef(expansion.compactRootListExpanded)
+  useLayoutEffect(() => {
+    const wasExpanded = previousExpanded.current
+    previousExpanded.current = expansion.compactRootListExpanded
+    // Reveal all agents expands many cards at once; scrolling to each would fight it.
+    if (
+      !wasExpanded &&
+      expansion.compactRootListExpanded &&
+      compact &&
+      !isBulkAgentExpansion(worktreeId, executionHostId)
+    ) {
+      // Defer reveal one frame to avoid synchronous sidebar layout during the opening animation.
+      const handle = requestAnimationFrame(() => revealCompactAgentCard(rootRef.current))
+      return () => cancelAnimationFrame(handle)
     }
-    return out
-  }, [agents, agentRowsUnread])
-
-  const handleDismissAgent = useCallback(
-    (paneKey: string) => {
-      dropAgentStatus(paneKey)
-      dismissRetainedAgent(paneKey)
-    },
-    [dropAgentStatus, dismissRetainedAgent]
-  )
-
-  const isAgentSendTargetModeActive = agentSendPopoverTargetMode !== null
-  const sendTargetsByPaneKey = useMemo(
-    () =>
-      recomputeOn([agentStatusEpoch, languageRevision], () => {
-        if (!isAgentSendTargetModeActive) {
-          return new Map<
-            string,
-            { status: 'eligible' | 'disabled' | 'sending'; disabledReason?: string }
-          >()
-        }
-
-        return new Map(
-          deriveRunningAgentSendTargets(sendTargetInputs, worktreeId).map((target) => [
-            target.paneKey,
-            agentSendPopoverTargetMode?.status === 'sending' &&
-            agentSendPopoverTargetMode.sendingPaneKey === target.paneKey
-              ? {
-                  status: 'sending' as const,
-                  disabledReason: t(
-                    'auto.components.sidebar.WorktreeCardAgents.sendingTarget',
-                    'Sending...'
-                  )
-                }
-              : target.disabledReason
-                ? {
-                    status: target.status,
-                    disabledReason: agentSendDisabledReasonLabel(target.disabledReason)
-                  }
-                : { status: target.status }
-          ])
-        )
-      }),
-    [
-      // Freshness timers advance this epoch without replacing the status map.
-      agentStatusEpoch,
-      languageRevision,
-      agentSendPopoverTargetMode?.sendingPaneKey,
-      agentSendPopoverTargetMode?.status,
-      isAgentSendTargetModeActive,
-      sendTargetInputs,
-      worktreeId,
-      t
-    ]
-  )
-
-  const handleSendTargetClick = useCallback(
-    (paneKey: string) => {
-      void sendPromptToSidebarAgentTarget(paneKey)
-    },
-    [sendPromptToSidebarAgentTarget]
-  )
-
-  const handleActivateAgentTab = useWorktreeAgentActivation(worktreeId)
-  const handleActivateRetainedAgent = useCallback(
-    (tabId: string, paneKey: string) => activateRetainedAgentRow(worktreeId, tabId, paneKey),
-    [worktreeId]
-  )
-
-  const now = useNow(30_000)
-  const lineageTree = useMemo(() => buildAgentRowLineageTree(agents), [agents])
-  const { rootRows: rootAgents, childrenByParentPaneKey } = lineageTree
-  const hasLineage = childrenByParentPaneKey.size > 0
-  const collapsedChildAgentSignalStates = useMemo(
-    () => buildCollapsedChildAgentSignalStates(childrenByParentPaneKey),
-    [childrenByParentPaneKey]
-  )
-  // Persist disclosure outside component state so virtualizer/sibling-triggered remounts cannot reset it.
-  const {
-    expandedLineageParents,
-    expandedIdleChildGroups,
-    compactRootListExpanded,
-    toggleLineageParent: toggleLineageParentState,
-    toggleIdleChildGroup: toggleIdleChildGroupState,
-    toggleCompactRootList
-  } = useWorktreeAgentExpansionState(worktreeId)
-
-  const compactAgentListRootRef = useCompactAgentExpansionReveal(
-    worktreeId,
-    compactRootListExpanded,
-    agentActivityDisplayMode === 'compact',
-    dispatchSuppressScrollAdjustment
-  )
-  const toggleLineageParent = useCallback(
-    (paneKey: string) => {
-      dispatchSuppressScrollAdjustment()
-      toggleLineageParentState(paneKey)
-    },
-    [toggleLineageParentState]
-  )
-  const toggleIdleChildGroup = useCallback(
-    (parentPaneKey: string) => {
-      dispatchSuppressScrollAdjustment()
-      toggleIdleChildGroupState(parentPaneKey)
-    },
-    [toggleIdleChildGroupState]
-  )
-
-  const sendTargetFor = (paneKey: string) =>
-    isAgentSendTargetModeActive
-      ? (sendTargetsByPaneKey.get(paneKey) ?? {
-          status: 'disabled' as const,
-          disabledReason: t(
-            'auto.components.sidebar.WorktreeCardAgents.agentUnavailable',
-            'Agent is not available'
-          )
-        })
-      : undefined
-  // Picker rows are the send targets, so every lineage level stays open while picking.
-  const isLineageExpanded = (paneKey: string): boolean =>
-    isAgentSendTargetModeActive || expandedLineageParents.has(paneKey)
-  const focusedAncestorPaneKeys = useMemo(
-    () => lineageAncestorPaneKeys(childrenByParentPaneKey, focusedAgentPaneKey),
-    [childrenByParentPaneKey, focusedAgentPaneKey]
-  )
-  // A collapsed parent stands in for its hidden focused descendant.
-  const isFocusedOrHidesFocus = (paneKey: string, expanded: boolean): boolean =>
-    paneKey === focusedAgentPaneKey || (!expanded && focusedAncestorPaneKeys.has(paneKey))
-
-  const renderChildAgents = (
-    parent: DashboardAgentRowData,
-    childAgents: DashboardAgentRowData[],
-    renderChild: (childAgent: DashboardAgentRowData, idleGroupExpanded: boolean) => React.ReactNode
-  ): React.ReactNode => (
-    <ChildAgentsWithIdleGroup
-      childAgents={childAgents}
-      // Picking shows every child flat; folding would hide send targets.
-      flat={isAgentSendTargetModeActive}
-      idleExpanded={expandedIdleChildGroups.has(parent.paneKey)}
-      onToggleIdle={() => toggleIdleChildGroup(parent.paneKey)}
-      layout={agentActivityDisplayMode === 'compact' ? 'compact' : 'full'}
-      ariaLevel={(parent.lineage?.depth ?? 0) + 2}
-      renderChild={renderChild}
+    return undefined
+  }, [compact, executionHostId, expansion.compactRootListExpanded, worktreeId])
+  if (foldedInNewStyle) {
+    return null
+  }
+  return (
+    <WorktreeCardAgentsBody
+      worktreeId={worktreeId}
+      executionHostId={executionHostId}
+      newCardStyle={newCardStyle}
+      display={display}
+      expansion={expansion}
+      rootRef={rootRef}
+      roots={roots}
+      hostFiltered={hostFiltered}
+      className={className}
     />
   )
 }

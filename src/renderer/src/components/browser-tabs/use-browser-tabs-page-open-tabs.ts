@@ -1,12 +1,18 @@
 import { useMemo } from 'react'
 import { useAppStore } from '@/store'
-import { selectFolderWorkspaces, selectWorktreesByRepo } from '@/store/workspace-record-selectors'
+import {
+  selectFolderWorkspaces,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
 import { buildPaletteWorkspaces } from '@/lib/palette-workspaces'
-import { buildSearchableBrowserPages } from '@/lib/browser-palette-page-entries'
-import { searchBrowserPages, type BrowserPaletteSearchResult } from '@/lib/browser-palette-search'
+import { buildSearchableBrowserPages } from '@/lib/browser/palette/browser-palette-page-entries'
+import {
+  searchBrowserPages,
+  type BrowserPaletteSearchResult
+} from '@/lib/browser/palette/browser-palette-search'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { getRepoHostIdentity } from '../../../../shared/repo-host-identity'
-import { buildWorktreeJumpPaletteWorktreeMaps } from '../worktree-jump/worktree-jump-palette-worktree-maps'
+import { getRepoHostIdentity } from '../../../../shared/repository/repo-host-identity'
+import { buildWorktreeJumpPaletteWorktreeMaps } from '../worktree-jump/workspaces/worktree-jump-palette-worktree-maps'
 
 /** Every open browser page in every workspace matching the query, built like Cmd+J's list. */
 export function useBrowserTabsPageOpenTabs(query: string): {

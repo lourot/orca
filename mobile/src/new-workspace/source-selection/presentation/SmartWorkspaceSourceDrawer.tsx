@@ -22,21 +22,18 @@ import {
   SMART_MODE_OPTIONS,
   type SmartModeAvailabilityInput,
   type SmartModeOption
-} from '../tasks/mobile-smart-source-modes'
-import type { MrStateFilter, SmartNameMode } from '../tasks/mobile-composer-source-types'
-import {
-  lookupGitHubItemByOwnerRepo,
-  type PasteRepoCandidate
-} from '../tasks/smart-source-paste-intent'
-import { useSmartWorkspaceSource } from '../tasks/use-smart-workspace-source'
-import type { MobileComposerSource } from '../tasks/use-mobile-composer-source'
-import { colors, pressedStyle } from '../theme/mobile-theme'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
-import { useResponsiveLayout } from '../layout/responsive-layout'
-import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { BottomDrawer } from './bottom-drawer/BottomDrawer'
-import { smartWorkspaceSourceDrawerStyles as styles } from './smart-workspace-source-drawer-styles'
-import { TextField } from './composer-input/TextField'
+} from '../mobile-smart-source-modes'
+import type { MrStateFilter } from '../mobile-composer-source-types'
+import { lookupGitHubItemByOwnerRepo, type PasteRepoCandidate } from '../smart-source-paste-intent'
+import { useSmartWorkspaceSource } from '../use-smart-workspace-source'
+import type { MobileComposerSource } from '../use-mobile-composer-source'
+import { pressedStyle } from '../../../theme/mobile-theme'
+import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
+import { useResponsiveLayout } from '../../../layout/responsive-layout'
+import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
+import { BottomDrawer } from '../../../components/bottom-drawer/BottomDrawer'
+import { smartWorkspaceSourceDrawerStylesSheet } from './smart-workspace-source-drawer-styles'
+import { TextField } from '../../../components/composer-input/TextField'
 import { SmartSourceModeIcon } from './SmartSourceModeIcon'
 import { SmartWorkspaceSourceRow } from './SmartWorkspaceSourceRow'
 import { SheetHeader } from '../../../components/nav-bar/SheetHeader'
@@ -220,7 +217,9 @@ export function SmartWorkspaceSourceDrawer({
             onPress={() => setMode(option.id)}
           >
             <SmartSourceModeIcon icon={option.icon} color={tint} />
-            <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{option.label}</Text>
+            <Text style={[styles.tabText, selected && styles.tabTextSelected]}>
+              {option.label(t)}
+            </Text>
           </Pressable>
         )
       })}

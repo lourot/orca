@@ -87,9 +87,10 @@ function computeUnmountedVisibleWorktrees(): Worktree[] {
 
   const visibleHostIds = getVisibleWorkspaceHostIdSet(state)
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
-  return computeVisibleWorktrees(selectWorktreesByRepo(state), sortedKeys, {
+  const visible = computeVisibleWorktrees(selectWorktreesByRepo(state), sortedKeys, {
     ...buildVisibleWorktreeOptionsFromState(
       state,
+      readRuntimeStatuses(),
       repoMap,
       selectSidebarActivityWorkspaceKeys(state)
     ),

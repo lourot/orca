@@ -1,5 +1,5 @@
-import type { MobileDisplayParent } from '../../../src/shared/mobile-project-sections-contract'
-import { composeWorktreeHostIdentity } from '../../../src/shared/worktree/host-qualified-identity'
+import type { MobileDisplayParent } from '../../../../src/shared/sidebar-list/catalog/mobile-project-sections-contract'
+import { composeWorktreeHostIdentity } from '../../../../src/shared/worktree/host-qualified-identity'
 import {
   buildWorktreeOccurrencePlan,
   getExpandedWorktreeOccurrences,
@@ -133,6 +133,9 @@ export function getMobileWorkspaceLineageChildren<Row extends MobileLineageRow>(
   listed: readonly Row[],
   stores?: MobileLineageStores,
   filterRepoIds: readonly string[] = [],
+  /** A host's own folder record for a row that does not report its folder parent itself. */
+  folderRecordOf?: (row: Row) => WorkspaceLineageEdge | undefined,
+  /** The desktop sidebar's display parents, which win for git worktrees whose instances still match. */
   displayParents?: readonly MobileDisplayParent[]
 ): Map<string, Row[]> {
   const rows = getResolutionRows(listed)

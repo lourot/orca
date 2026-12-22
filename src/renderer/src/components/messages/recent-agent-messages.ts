@@ -4,8 +4,8 @@ import type {
   AgentMessageLogCursor,
   AgentMessageLogLatestResult
 } from '../../../../shared/agent-message-log-contract'
-import { useWindowStreamVisible } from '@/hooks/use-window-stream-visibility'
-import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
+import { useWindowStreamVisible } from '@/lib/window-activity/use-window-stream-visibility'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 
 const ACKNOWLEDGED_KEY = 'orca.messages.acknowledged'
 const RECENT_MS = 72 * 60 * 60 * 1000

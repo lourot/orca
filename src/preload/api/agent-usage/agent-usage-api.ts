@@ -8,6 +8,7 @@ import type {
   ClaudeUsageSnapshot
 } from '../../../shared/agent-usage/analytics/claude-usage-types'
 import type {
+  CodexLocalCreditEstimate,
   CodexUsageBreakdownKind,
   CodexUsageSnapshot
 } from '../../../shared/agent-usage/analytics/codex-usage-types'
@@ -64,9 +65,16 @@ export type UsageProviderApi<Snapshot extends UsageProviderSnapshot, BreakdownKi
 
 export type ClaudeUsageApi = UsageProviderApi<ClaudeUsageSnapshot, ClaudeUsageBreakdownKind>
 
-export type CodexUsageApi = UsageProviderApi<CodexUsageSnapshot, CodexUsageBreakdownKind>
+export type CodexUsageApi = UsageProviderApi<CodexUsageSnapshot, CodexUsageBreakdownKind> & {
+  getCurrentMonthCreditEstimate: () => Promise<CodexLocalCreditEstimate | null>
+}
 
-export type OpenCodeUsageApi = UsageProviderApi<OpenCodeUsageSnapshot, OpenCodeUsageBreakdownKind>
+export type OpenCodeUsageApi = UsageProviderApi<
+  OpenCodeUsageSnapshot,
+  OpenCodeUsageBreakdownKind
+> & {
+  setOpenCodeMonthlyCap: (args: { capUsd: number }) => Promise<void>
+}
 
 export type MuseUsageApi = UsageProviderApi<MuseUsageSnapshot, MuseUsageBreakdownKind>
 

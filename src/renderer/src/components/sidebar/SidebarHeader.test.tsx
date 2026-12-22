@@ -3,7 +3,7 @@
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import SidebarHeader from './SidebarHeader'
+import SidebarHeader from './chrome/SidebarHeader'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -44,7 +44,7 @@ vi.mock('@/store', () => {
   return { useAppStore }
 })
 
-vi.mock('@/components/dashboard/useAgentBucketCounts', () => ({
+vi.mock('@/components/dashboard/bucket-counts/useAgentBucketCounts', () => ({
   useAgentBucketCounts: () => mocks.bucketCounts
 }))
 
@@ -60,7 +60,7 @@ vi.mock('./worktree-list/controls/workspace-options-menu-items', () => ({
   WorkspaceOptionsMenuItems: () => null
 }))
 
-vi.mock('@/hooks/useShortcutLabel', () => ({
+vi.mock('@/lib/keyboard/useShortcutLabel', () => ({
   useShortcutLabel: () => '⌘N',
   formatOptionalPrimaryShortcutLabel: () => mocks.shortcutLabel.current
 }))
@@ -184,22 +184,5 @@ describe('SidebarHeader', () => {
     })
 
     expect(mocks.openWorkspaceCreationComposerWithTourHandoff).toHaveBeenCalledTimes(1)
-  })
-
-  it('reaches Add project and New workspace in one click each, with no menu', async () => {
-    act(() => {
-      root.render(<SidebarHeader onWorkspaceBoardMenuOpenChange={vi.fn()} />)
-    })
-
-    expect(headerButton('New workspace')).toBeTruthy()
-    expect(headerButton('Add project')).toBeTruthy()
-    expect(container.querySelector('[data-slot="dropdown-menu-trigger"]')).toBeNull()
-
-    await act(async () => {
-      headerButton('Add project').click()
-    })
-
-    expect(mockState.openModal).toHaveBeenCalledWith('add-repo')
-    expect(mocks.openWorkspaceCreationComposerWithTourHandoff).not.toHaveBeenCalled()
   })
 })

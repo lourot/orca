@@ -46,6 +46,8 @@ export async function storeWith(input: Partial<AutomationCreateInput> = {}) {
     timezone: 'UTC',
     rrule: '*/30 * * * *',
     dtstart: new Date('2026-11-01T00:00:00Z').getTime(),
+    // Upstream's launch scenarios overlap runs; the fork's Overlap guard skips them by default.
+    skipWhileRunActive: false,
     ...input
   })
   vi.spyOn(store, 'getBots').mockReturnValue([bot])

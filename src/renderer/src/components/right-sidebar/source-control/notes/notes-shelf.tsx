@@ -1,3 +1,4 @@
+import { useSourceControlScope, useSourceControlState } from '../panel/worktree-scope'
 import { useDiffCommentView } from '@/components/diff-comments/use-diff-comment-owner'
 import type { AppState } from '@/store/types'
 import React from 'react'
@@ -11,8 +12,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/utils'
-import type { DiffComment, GeneralNote } from '../../../../../../shared/diff-comment-types'
+import { cn } from '@/lib/class-names'
+import type {
+  DiffComment,
+  GeneralNote
+} from '../../../../../../shared/file-review/diff-comment-types'
 import type { PendingDiffCommentsClear } from './diff-comments-clear-dialog-state'
 import { DiffCommentsInlineList } from './diff-comments-list'
 import { GeneralNotesSection } from './general-notes-section'
@@ -50,6 +54,10 @@ export function SourceControlNotesShelf({
   handleOpenComment: (comment: DiffComment) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const scope = useSourceControlScope()
+  const placementGroupId = useSourceControlState((s) =>
+    scope ? s.activeGroupIdByWorktree[scope.placementWorkspaceId] : undefined
+  )
   const { owner } = useDiffCommentView(activeWorktreeId, 'selection')
   return (
     <div className="border-b border-border">
@@ -97,14 +105,14 @@ export function SourceControlNotesShelf({
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
+          {/* Why: the only surface listing general notes, so the only one that may send them. */}
           <DiffNotesSendMenu
             owner={owner}
             worktreeId={activeWorktreeId}
-            groupId={placementGroupId ?? activeGroupId ?? activeWorktreeId}
+            groupId={placementGroupId ?? activeWorktreeId}
             comments={diffCommentsForActive}
             generalNotes={generalNotesForActive}
             triggerClassName="size-6"
-            respondToOpenRequest
           />
           {noteCount > 0 && (
             <TooltipProvider>
@@ -166,7 +174,7 @@ export function SourceControlNotesShelf({
                     kind: 'all',
                     worktreeId: activeWorktreeId,
                     owner,
-                    count: noteCount
+                    ids: [...generalNotesForActive, ...diffCommentsForActive].map((note) => note.id)
                   })
                 }}
               >
@@ -196,10 +204,11 @@ export function SourceControlNotesShelf({
                 setPendingDiffCommentsClear({
                   kind: 'file',
                   owner,
-                  count: diffCommentsForActive.filter((comment) => comment.filePath === filePath)
-                    .length,
                   worktreeId: activeWorktreeId,
-                  filePath
+                  filePath,
+                  ids: diffCommentsForActive
+                    .filter((comment) => comment.filePath === filePath)
+                    .map((comment) => comment.id)
                 })
               }
             />

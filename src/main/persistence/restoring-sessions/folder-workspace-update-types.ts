@@ -1,5 +1,6 @@
-import type { FolderWorkspace } from '../../../shared/folder-workspace-types'
-import type { WorkspaceAttachmentMutation } from '../../../shared/workspace-attachment-mutation'
+import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
+import type { WorkspaceAttachmentMutation } from '../../../shared/workspace-attachments/workspace-attachment-mutation'
+import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-comment-mutation'
 
 /** The folder-workspace fields a persisted update may change. */
 export type FolderWorkspacePersistenceUpdates = Partial<
@@ -29,6 +30,8 @@ export type FolderWorkspacePersistenceUpdates = Partial<
     | 'diffComments'
     | 'externalConversations'
     | 'generalNotes'
+    | 'botOwner'
   >
 > &
-  WorkspaceAttachmentMutation
+  WorkspaceAttachmentMutation &
+  DiffCommentBaseMutation

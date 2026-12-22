@@ -86,6 +86,15 @@ export type Automation = {
   /** Hash of the setup content approved with `run`; a run whose branch content differs skips setup. Older automations omit it. */
   setupTrustHash?: string
   reuseSession: boolean
+  /** Skip a run while a session this automation started is still open. Absent means off;
+   *  ignored when `reuseSession` is on. */
+  skipWhileSessionOpen?: boolean
+  /** Skip a scheduled run while any agent is live or sleeping in the existing workspace. Absent
+   *  means off; exclusive with `reuseSession` and `skipWhileSessionOpen`. */
+  skipWhileAgentOpen?: boolean
+  /** Leave a Fresh run's session open when it finishes. Absent means Orca closes it; Reuse
+   *  and both skip modes always leave it open. */
+  keepSessionOpen?: boolean
   timezone: string
   /**
    * The owner named the zone (`--timezone`), so it holds on every host. Otherwise it is the zone
@@ -97,6 +106,16 @@ export type Automation = {
   enabled: boolean
   nextRunAt: number
   lastRunAt?: number
+  /** Why: `lastRunAt` is stamped by every run-status write including skips, so a
+   *  cooldown built on it resets its own clock. This one moves only on dispatch.
+   *  Host-written — never part of a create/update input. */
+  lastDispatchedAt?: number
+  /** Skip a scheduled occurrence when the last dispatch is newer than this. 0 = off.
+   *  Optional on the record; `normalizeStoredAutomation` gives every read a value. */
+  minMinutesSinceLastRun?: number
+  /** Skip a scheduled occurrence while a previous run of this automation is still
+   *  active. Absent means on — see `normalizeStoredAutomation`. */
+  skipWhileRunActive?: boolean
   missedRunPolicy: AutomationMissedRunPolicy
   missedRunGraceMinutes: number
   createdAt: number
@@ -128,12 +147,17 @@ export type AutomationCreateInput = {
   setupDecision?: SetupDecision
   setupTrustHash?: string
   reuseSession?: boolean
+  skipWhileSessionOpen?: boolean
+  skipWhileAgentOpen?: boolean
+  keepSessionOpen?: boolean
   timezone: string
   timezoneExplicit?: boolean
   rrule: string
   dtstart: number
   enabled?: boolean
   missedRunGraceMinutes?: number
+  minMinutesSinceLastRun?: number
+  skipWhileRunActive?: boolean
   createdBy?: AutomationCreator
 }
 
@@ -157,12 +181,17 @@ export type AutomationUpdateInput = { launchSetupPatch?: AutomationLaunchSetupPa
     | 'setupDecision'
     | 'setupTrustHash'
     | 'reuseSession'
+    | 'skipWhileSessionOpen'
+    | 'skipWhileAgentOpen'
+    | 'keepSessionOpen'
     | 'timezone'
     | 'timezoneExplicit'
     | 'rrule'
     | 'dtstart'
     | 'enabled'
     | 'missedRunGraceMinutes'
+    | 'minMinutesSinceLastRun'
+    | 'skipWhileRunActive'
     | 'createdBy'
   >
 >

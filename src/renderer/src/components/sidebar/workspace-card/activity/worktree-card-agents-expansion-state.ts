@@ -1,4 +1,10 @@
 import { useCallback, useSyncExternalStore } from 'react'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import {
+  composeWorktreeHostIdentity,
+  getWorktreeIdFromHostIdentity,
+  type HostScopedWorktreeKey
+} from '../../../../../../shared/worktree/host-qualified-identity'
 
 export type WorktreeAgentExpansionState = {
   // Child lists start collapsed so spawning subagents cannot grow the card and shift the sidebar.
@@ -17,57 +23,75 @@ const DEFAULT_EXPANSION_STATE: WorktreeAgentExpansionState = {
 
 // Retain disclosures across virtualizer/lineage remounts in a bounded renderer-session cache; reload resets them.
 export const MAX_PERSISTED_WORKTREE_AGENT_EXPANSIONS = 512
-const expansionByWorktreeId = new Map<string, WorktreeAgentExpansionState>()
-let bulkRevealedWorktreeIds = new Set<string>()
-const listeners = new Set<() => void>()
-let revision = 0
+const expansionByKey = new Map<HostScopedWorktreeKey, WorktreeAgentExpansionState>()
+// Cards opened by Reveal all agents, until the user toggles them or they leave the catalog.
+let bulkRevealedKeys = new Set<HostScopedWorktreeKey>()
+const allExpansionListeners = new Set<() => void>()
+let expansionRevision = 0
 
-/** Observe disclosure changes, including changes to virtualized cards. */
-export function subscribeWorktreeAgentExpansions(listener: () => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
+/**
+ * Local and remote copies of a workspace share its id, so disclosure is keyed per host. Unstamped
+ * rows default to local, the same default the card's title status and slot targets use.
+ */
+function expansionKey(
+  worktreeId: string,
+  executionHostId: ExecutionHostId | undefined
+): HostScopedWorktreeKey {
+  return composeWorktreeHostIdentity(executionHostId ?? 'local', worktreeId)
 }
 
-/** A stable snapshot for consumers watching all agent disclosures. */
-export function readWorktreeAgentExpansionRevision(): number {
-  return revision
-}
-
-/** Bulk expansion must not scroll every newly opened compact list into view. */
-export function isBulkAgentExpansion(worktreeId: string): boolean {
-  return bulkRevealedWorktreeIds.has(worktreeId)
-}
-
-function publishExpansionChanges(): void {
-  revision += 1
-  for (const listener of listeners) {
-    listener()
-  }
+/** The cache key of one host copy's agent disclosures. */
+export function worktreeAgentExpansionKey(
+  worktreeId: string,
+  executionHostId: ExecutionHostId | undefined
+): HostScopedWorktreeKey {
+  return expansionKey(worktreeId, executionHostId)
 }
 
 function trimPersistedExpansions(): void {
   // A bulk reveal must survive even when its targets exceed the ordinary LRU limit.
-  const ordinaryKeys = [...expansionByWorktreeId.keys()].filter(
-    (key) => !bulkRevealedWorktreeIds.has(key)
-  )
+  const ordinaryKeys = [...expansionByKey.keys()].filter((key) => !bulkRevealedKeys.has(key))
   for (const key of ordinaryKeys.slice(0, -MAX_PERSISTED_WORKTREE_AGENT_EXPANSIONS)) {
-    expansionByWorktreeId.delete(key)
+    expansionByKey.delete(key)
+    notifyExpansion(key)
   }
 }
 
+/** Observe disclosure changes, including changes to virtualized cards. */
+export function subscribeWorktreeAgentExpansions(listener: () => void): () => void {
+  allExpansionListeners.add(listener)
+  return () => allExpansionListeners.delete(listener)
+}
+
+/** A stable snapshot for consumers watching all agent disclosures. */
+export function readWorktreeAgentExpansionRevision(): number {
+  return expansionRevision
+}
+
+/** Bulk expansion must not scroll every newly opened compact list into view. */
+export function isBulkAgentExpansion(
+  worktreeId: string,
+  executionHostId?: ExecutionHostId
+): boolean {
+  return bulkRevealedKeys.has(expansionKey(worktreeId, executionHostId))
+}
+
 /** Read the same disclosure snapshot mounted agent cards consume. */
-export function readExpansionState(worktreeId: string): WorktreeAgentExpansionState {
-  return expansionByWorktreeId.get(worktreeId) ?? DEFAULT_EXPANSION_STATE
+export function readWorktreeAgentExpansionState(
+  worktreeId: string,
+  executionHostId: ExecutionHostId | undefined
+): WorktreeAgentExpansionState {
+  return readExpansionState(expansionKey(worktreeId, executionHostId))
 }
 
 /** Open requested disclosures without closing any existing ones. */
 export function expandWorktreeAgentLists(
-  expansions: ReadonlyMap<string, WorktreeAgentExpansionState>
+  expansions: ReadonlyMap<HostScopedWorktreeKey, WorktreeAgentExpansionState>
 ): void {
-  bulkRevealedWorktreeIds = new Set(expansions.keys())
-  for (const [worktreeId, requested] of expansions) {
-    const previous = readExpansionState(worktreeId)
-    persistExpansionState(worktreeId, {
+  bulkRevealedKeys = new Set(expansions.keys())
+  for (const [key, requested] of expansions) {
+    const previous = readExpansionState(key)
+    persistExpansionState(key, {
       compactRootListExpanded:
         previous.compactRootListExpanded || requested.compactRootListExpanded,
       expandedLineageParents: new Set([
@@ -79,29 +103,31 @@ export function expandWorktreeAgentLists(
         ...requested.expandedIdleChildGroups
       ])
     })
+    notifyExpansion(key)
   }
-  trimPersistedExpansions()
-  publishExpansionChanges()
 }
 
 /** Release disclosures only after the workspace catalog has settled. */
 export function pruneWorktreeAgentExpansions(worktreeIds: ReadonlySet<string>): void {
-  let changed = false
-  for (const key of expansionByWorktreeId.keys()) {
-    if (!worktreeIds.has(key)) {
-      expansionByWorktreeId.delete(key)
-      changed = true
+  for (const key of expansionByKey.keys()) {
+    if (!worktreeIds.has(getWorktreeIdFromHostIdentity(key))) {
+      expansionByKey.delete(key)
+      notifyExpansion(key)
     }
   }
-  bulkRevealedWorktreeIds = new Set(
-    [...bulkRevealedWorktreeIds].filter((key) => worktreeIds.has(key))
+  bulkRevealedKeys = new Set(
+    [...bulkRevealedKeys].filter((key) => worktreeIds.has(getWorktreeIdFromHostIdentity(key)))
   )
-  if (changed) {
-    publishExpansionChanges()
-  }
 }
 
-function persistExpansionState(worktreeId: string, state: WorktreeAgentExpansionState): void {
+function readExpansionState(key: HostScopedWorktreeKey): WorktreeAgentExpansionState {
+  return expansionByKey.get(key) ?? DEFAULT_EXPANSION_STATE
+}
+
+function persistExpansionState(
+  key: HostScopedWorktreeKey,
+  state: WorktreeAgentExpansionState
+): void {
   // Refresh LRU order and retain only non-default disclosures.
   expansionByKey.delete(key)
   if (
@@ -109,7 +135,8 @@ function persistExpansionState(worktreeId: string, state: WorktreeAgentExpansion
     state.expandedLineageParents.size > 0 ||
     state.expandedIdleChildGroups.size > 0
   ) {
-    expansionByWorktreeId.set(worktreeId, state)
+    expansionByKey.set(key, state)
+    trimPersistedExpansions()
   }
 }
 
@@ -130,7 +157,11 @@ export function expandWorktreeAgentList(
 }
 
 function notifyExpansion(key: HostScopedWorktreeKey): void {
+  expansionRevision += 1
   for (const listener of expansionListeners.get(key) ?? []) {
+    listener()
+  }
+  for (const listener of allExpansionListeners) {
     listener()
   }
 }
@@ -167,17 +198,30 @@ export type WorktreeAgentExpansionControls = {
   toggleCompactRootList: () => void
 }
 
+const noopUnsubscribe = (): void => {}
+const subscribeToNothing = (): (() => void) => noopUnsubscribe
+const getDefaultExpansionState = (): WorktreeAgentExpansionState => DEFAULT_EXPANSION_STATE
+
 /** Restore each worktree’s disclosures across virtualizer and sibling-lineage remounts. */
-export function useWorktreeAgentExpansionState(worktreeId: string): WorktreeAgentExpansionControls {
-  const getSnapshot = useCallback(() => readExpansionState(worktreeId), [worktreeId])
-  const current = useSyncExternalStore(subscribeWorktreeAgentExpansions, getSnapshot, getSnapshot)
+export function useWorktreeAgentExpansionState(
+  worktreeId: string,
+  executionHostId: ExecutionHostId | undefined,
+  enabled = true
+): WorktreeAgentExpansionControls {
+  const key = expansionKey(worktreeId, executionHostId)
+  const subscribe = useCallback((listener: () => void) => subscribeExpansion(key, listener), [key])
+  const getSnapshot = useCallback(() => readExpansionState(key), [key])
+  const current = useSyncExternalStore(
+    enabled ? subscribe : subscribeToNothing,
+    enabled ? getSnapshot : getDefaultExpansionState,
+    enabled ? getSnapshot : getDefaultExpansionState
+  )
 
   const commit = useCallback(
     (next: WorktreeAgentExpansionState) => {
-      bulkRevealedWorktreeIds.delete(worktreeId)
-      persistExpansionState(worktreeId, next)
-      trimPersistedExpansions()
-      publishExpansionChanges()
+      bulkRevealedKeys.delete(key)
+      persistExpansionState(key, next)
+      notifyExpansion(key)
     },
     [key]
   )
@@ -217,13 +261,8 @@ export function useWorktreeAgentExpansionState(worktreeId: string): WorktreeAgen
 }
 
 export function clearWorktreeAgentExpansionStateForTests(): void {
-  expansionByWorktreeId.clear()
-  bulkRevealedWorktreeIds = new Set()
-  publishExpansionChanges()
-}
-
-export function getWorktreeAgentExpansionCountForTests(): number {
-  return expansionByWorktreeId.size
+  expansionByKey.clear()
+  bulkRevealedKeys = new Set()
 }
 
 export function seedWorktreeAgentExpansionStateForTests(
@@ -231,6 +270,5 @@ export function seedWorktreeAgentExpansionStateForTests(
   state: WorktreeAgentExpansionState,
   executionHostId?: ExecutionHostId
 ): void {
-  persistExpansionState(worktreeId, state)
-  trimPersistedExpansions()
+  persistExpansionState(expansionKey(worktreeId, executionHostId), state)
 }

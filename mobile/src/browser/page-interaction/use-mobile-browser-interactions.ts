@@ -33,7 +33,10 @@ type MobileBrowserInteractionArgs = MobileBrowserCommandArgs & {
   dismissRef: { current: () => void }
   expectUrl: string
   clearLongPressTimer: () => void
-  dialogRef: { current: { dialogType: string; message: string } | null }
+  /** True while a dialog or prompt card covers the page, so touches never reach the page under it. */
+  pageCoveredRef: { current: boolean }
+  /** Set when a card covered the page mid-touch; the rest of that touch never reaches the page. */
+  gestureCancelledRef: { current: boolean }
   frameGeometry: BrowserFrameGeometry | null
   longPressTimerRef: { current: ReturnType<typeof setTimeout> | null }
   panRef: { current: PanGesture | null }
@@ -46,7 +49,8 @@ type MobileBrowserInteractionArgs = MobileBrowserCommandArgs & {
 export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs) {
   const {
     clearLongPressTimer,
-    dialogRef,
+    pageCoveredRef,
+    gestureCancelledRef,
     frameGeometry,
     longPressTimerRef,
     onToast,
@@ -63,12 +67,10 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
   const {
     mapTouchPoint,
     measureSelection,
+    pageInput,
     sendDialogCommand,
-    sendKeyboardText,
-    sendKeypress,
     sendPointerClick,
-    sendWheel,
-    togglePointerModifier
+    sendWheel
   } = useMobileBrowserCommands(args)
   const selection = useMobileBrowserSelection({ ...args, measureSelection, sendPointerClick })
   const { actions } = selection
@@ -120,22 +122,14 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
           return
         }
         consumedRef.current = true
-        if (!pointerModifiers.length && actions.begin(point)) {
+        if (actions.begin(point)) {
           return
         }
         void sendPointerClick(point, 'right')
         onToast('Right click')
       }, LONG_PRESS_MS)
     },
-    [
-      actions,
-      pointerModifiers,
-      clearLongPressTimer,
-      frameGeometry,
-      mapTouchPoint,
-      onToast,
-      sendPointerClick
-    ]
+    [actions, clearLongPressTimer, frameGeometry, mapTouchPoint, onToast, sendPointerClick]
   )
 
   const handleResponderMove = useCallback(
@@ -282,12 +276,5 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
     ]
   )
 
-  return {
-    selection,
-    panResponder,
-    sendDialogCommand,
-    sendKeyboardText,
-    sendKeypress,
-    togglePointerModifier
-  }
+  return { selection, panResponder, pageInput, sendDialogCommand }
 }

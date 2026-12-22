@@ -12,6 +12,7 @@ import { WorkspaceAttachmentsSchema } from '../../workspace-attachments/workspac
 import {
   DiffCommentDeliverySnapshotSchema,
   DiffCommentSchema,
+  GeneralNoteSchema,
   MobileDiffReviewSchema
 } from '../../file-review/diff-comment-schema'
 import { TaskSourceContextSchema } from '../../work-items/task-source-context-schema'
@@ -60,8 +61,13 @@ export const WorktreeSet = lazyZodSchema(() =>
     sparseDirectories: z.array(z.string()).optional(),
     sparseBaseRef: OptionalString,
     sparsePresetId: OptionalString,
-    baseRef: OptionalString,
+    // null drops the worktree's own base so the repo default applies.
+    baseRef: z.string().nullable().optional(),
     workspaceStatus: OptionalString,
+    colorTag: z.string().nullable().optional(),
+    tags: z.array(z.string()).optional(),
+    addTags: z.array(z.string()).optional(),
+    removeTags: z.array(z.string()).optional(),
     pushTarget: z
       .object({
         remoteName: z.string(),
@@ -75,6 +81,7 @@ export const WorktreeSet = lazyZodSchema(() =>
     // The list the writer started from; the host applies only its changes so other devices' notes survive.
     diffCommentsBase: z.array(DiffCommentSchema).optional(),
     deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional(),
+    generalNotes: z.array(GeneralNoteSchema).optional(),
     // Older clients may send unsupported review shapes alongside unrelated metadata edits.
     mobileDiffReview: MobileDiffReviewSchema.optional().catch(undefined),
     parentWorktree: OptionalString,

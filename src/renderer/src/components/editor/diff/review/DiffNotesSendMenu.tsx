@@ -7,11 +7,11 @@ import {
   type DiffComment,
   type GeneralNote,
   type ReviewNote
-} from '../../../../../../shared/diff-comment-types'
+} from '../../../../../../shared/file-review/diff-comment-types'
 import {
   formatDiffComments,
   formatReviewNotes
-} from '../../../../../../shared/diff-comments-format'
+} from '../../../../../../shared/file-review/diff-comments-format'
 import { NotesSendMenu, type NotesSendMenuScope } from '../../review-note-delivery/NotesSendMenu'
 import type { SendNotesButtonSize } from '../../review-note-delivery/SendNotesButton'
 import {

@@ -35,32 +35,16 @@ type SourceControlHeaderToolbarProps = SourceControlFileFilterProps & {
   onRelinkSuppressedGitHubPR: () => void
   panelActions: SourceControlPanelActions
   onRefreshBranchCompare: () => void
-  branchCompareRefreshDisabled: boolean
-  diffCommentCount: number
-  onExpandNotes: () => void
-  onAddGeneralNote: () => void
   branchSummary: GitBranchCompareSummary | null
   compareBaseRef: string | null
   headControl?: React.ReactNode
   headDisplay?: WorktreeGitIdentityDisplay | null
   branchLineTotal?: GitBranchLineTotal | null
-}
-
-function renderOverflowMenu(
-  props: Pick<
-    SourceControlHeaderToolbarProps,
-    | 'sourceControlViewMode'
-    | 'viewModeToggleDisabled'
-    | 'onToggleViewMode'
-    | 'onChangeBaseRef'
-    | 'onRefreshBranchCompare'
-    | 'branchCompareRefreshDisabled'
-    | 'diffCommentCount'
-    | 'onExpandNotes'
-    | 'onAddGeneralNote'
-  >
-): React.JSX.Element {
-  return <SourceControlHeaderOverflowMenu {...props} />
+  operationRow?: React.ReactNode
+  /** Labeled Git Graph button; null where the context has no Git history (folders). */
+  graphControl?: React.ReactNode
+  /** The file-list header carries filter, Graph and overflow, so the panel header has no tool row. */
+  toolsInFileListHeader: boolean
 }
 
 export function SourceControlHeaderToolbar({
@@ -76,31 +60,72 @@ export function SourceControlHeaderToolbar({
   onRelinkSuppressedGitHubPR,
   panelActions,
   onRefreshBranchCompare,
-  branchCompareRefreshDisabled,
-  diffCommentCount,
-  onExpandNotes,
-  onAddGeneralNote,
   branchSummary,
   compareBaseRef,
   headDisplay = null,
   headControl,
-  manualReviewUrl,
-  branchLineTotal
-}: SourceControlHeaderToolbarProps): React.JSX.Element {
-  const t = useTranslate()
-  const filterInputRef = useRef<HTMLInputElement>(null)
-  const normalizedFilter = filterQuery.trim()
-  const showCollapsedToolbar = !filterExpanded
-  const overflowProps = {
-    sourceControlViewMode,
-    viewModeToggleDisabled,
-    onToggleViewMode,
-    onChangeBaseRef,
-    onRefreshBranchCompare,
-    branchCompareRefreshDisabled,
-    diffCommentCount,
-    onExpandNotes,
-    onAddGeneralNote
+  branchLineTotal,
+  operationRow,
+  graphControl,
+  toolsInFileListHeader
+}: SourceControlHeaderToolbarProps): React.JSX.Element | null {
+  const embedded = useSourceControlScope() !== null
+  const actionsSlot = useSourceControlHeaderActionsSlot()
+  const { toggleRef, onCollapsed } = useSourceControlFilterToggleFocus()
+  const filterProps = { filterQuery, filterExpanded, onFilterQueryChange, onFilterExpandedChange }
+
+  const reviewControl = hostedReview ? (
+    <HostedReviewToolbarLink
+      review={hostedReview}
+      onOpenHostedReviewInChecks={onOpenHostedReviewInChecks}
+    />
+  ) : suppressedGitHubPRNumber !== null ? (
+    <SuppressedGitHubPRToolbar
+      number={suppressedGitHubPRNumber}
+      onRelink={onRelinkSuppressedGitHubPR}
+    />
+  ) : visibleCreatePrHeaderAction ? (
+    <CreatePrHeaderButton action={visibleCreatePrHeaderAction} onClick={onCreatePrHeaderClick} />
+  ) : null
+
+  const branchContext = (
+    <SourceControlBranchContextRow
+      summary={branchSummary}
+      compareBaseRef={compareBaseRef}
+      headDisplay={headDisplay}
+      headControl={headControl}
+      branchLineTotal={branchLineTotal}
+      reviewControl={reviewControl}
+      operationRow={operationRow}
+      onRetry={onRefreshBranchCompare}
+    />
+  )
+
+  if (embedded) {
+    // The card header owns filter, Graph and overflow; the panel keeps the filter row and branch rows.
+    return (
+      <>
+        {actionsSlot
+          ? createPortal(
+              <>
+                {graphControl}
+                <SourceControlFilterToggle {...filterProps} embedded ref={toggleRef} />
+                <SourceControlViewModeToggle panelActions={panelActions} />
+                <SourceControlHeaderOverflowMenu panelActions={panelActions} />
+              </>,
+              actionsSlot
+            )
+          : null}
+        <SourceControlHeaderBlock>
+          {filterExpanded ? (
+            <div className="mb-1.5 flex min-w-0 items-center gap-1.5 border-b border-border pb-1.5">
+              <SourceControlFilterRow {...filterProps} onCollapsed={onCollapsed} />
+            </div>
+          ) : null}
+          {branchContext}
+        </SourceControlHeaderBlock>
+      </>
+    )
   }
 
   if (toolsInFileListHeader) {

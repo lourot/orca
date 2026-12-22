@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import type { FileContent } from './editor-panel-content-types'
-import { getEditorPanelRenderModel } from './editor-panel-render-model'
+import type { FileContent } from './loading/editor-panel-content-types'
+import { getEditorPanelRenderModel } from './panel/editor-panel-render-model'
 
 function markdownFile(overrides: Partial<OpenFile> = {}): OpenFile {
   return {

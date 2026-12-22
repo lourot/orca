@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { groupBrowserHistoryRowsByDay } from '../browser-pane/history/browser-history-view-rows'
-import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/browser-address-bar-suggestions'
+import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/address-bar/browser-address-bar-suggestions'
 import { LocalFilesSection } from './BrowserTabsPageSections'
 
 const NOW = new Date(2026, 10, 20, 15, 0).getTime()

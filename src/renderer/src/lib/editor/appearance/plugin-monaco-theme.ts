@@ -1,9 +1,9 @@
 import type * as Monaco from 'monaco-editor'
 import type { PluginThemeTokenColorRule } from '../../../../../shared/plugins/artifacts/plugin-theme-artifact'
 import { pluginMonacoTokenRules } from './plugin-monaco-token-rules'
-import type { ColorProbe } from './plugin-theme-tokens'
-import { contrastRatio, type Rgba } from '../../../shared/color/rgba-contrast'
-import { MONACO_FIND_MATCH_COLORS } from './monaco-find-match-colors'
+import type { ColorProbe } from '../../../app-shell/appearance/plugin-theme-tokens'
+import { contrastRatio, over, type Rgba } from '../../../../../shared/color/rgba-contrast'
+import { MONACO_FIND_MATCH_COLORS } from '@/lib/monaco-find-match-colors'
 
 export type PluginMonacoTheme = { name: string; data: Monaco.editor.IStandaloneThemeData }
 

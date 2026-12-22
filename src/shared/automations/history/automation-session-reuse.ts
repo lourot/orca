@@ -79,7 +79,11 @@ export function findReusableAutomationRun<Session>(args: {
 
 function holdsRunPane(run: AutomationRun, worktreeId: string): run is ReusableAutomationRun {
   return (
-    run.workspaceId === worktreeId && Boolean(run.terminalPaneKey) && Boolean(run.terminalPtyId)
+    // Why the key: a run saved under the other drive-separator spelling is still this workspace's.
+    !!run.workspaceId &&
+    windowsDriveSeparatorKey(run.workspaceId) === windowsDriveSeparatorKey(worktreeId) &&
+    Boolean(run.terminalPaneKey) &&
+    Boolean(run.terminalPtyId)
   )
 }
 

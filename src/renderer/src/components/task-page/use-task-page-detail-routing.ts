@@ -11,7 +11,10 @@ import type { LinearIssue } from '../../../../shared/linear/issue-types'
 import type { JiraIssue } from '../../../../shared/jira/jira-types'
 import { useAppStore } from '@/store'
 import { useShallow } from 'zustand/react/shallow'
-import { findTaskPageJiraIssue } from '@/components/task-page/jira/task-page-jira-cache-selectors'
+import {
+  findTaskPageJiraIssue,
+  pickNewerJiraIssue
+} from '@/components/task-page/jira/listing/task-page-jira-cache-selectors'
 import { openJiraIssueByKey as openJiraIssueByKeyFrom } from '@/components/task-page/jira/task-page-jira-open-by-key'
 export function useTaskPageDetailRouting(model: TaskPageGitHubIssueDraftModel) {
   const {

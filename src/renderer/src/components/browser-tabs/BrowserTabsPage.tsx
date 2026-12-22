@@ -2,14 +2,17 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { buildPaletteWorktreeIndex, resolvePaletteWorktree } from '@/lib/palette-repo-resolution'
-import type { ExecutionHostId } from '../../../../shared/execution-host'
+import {
+  buildPaletteWorktreeIndex,
+  resolvePaletteWorktree
+} from '@/lib/workspace/search/palette-repo-resolution'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import {
   groupBrowserHistoryRowsByDay,
   listBrowserHistoryRows
 } from '../browser-pane/history/browser-history-view-rows'
 import { useRemoveHistoryRow } from '../browser-pane/history/browser-history-row-removal'
-import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/browser-address-bar-suggestions'
+import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/address-bar/browser-address-bar-suggestions'
 import {
   findOpenPageForLocalFileRow,
   sortOpenTabsByRecency,

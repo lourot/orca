@@ -1,15 +1,19 @@
-import type { Store } from '../persistence'
-import { isFinalAutomationRunStatus } from '../../shared/automation-run-status'
-import { MAX_AUTOMATION_PRECHECK_TIMEOUT_SECONDS } from '../../shared/automation-precheck'
-import type { Automation, AutomationRun, AutomationRunStatus } from '../../shared/automations-types'
+import type { Store } from '../persistence/loading-store/store'
+import { isFinalAutomationRunStatus } from '../../shared/automations/history/automation-run'
+import { MAX_AUTOMATION_PRECHECK_TIMEOUT_SECONDS } from '../../shared/automations/launch/automation-precheck'
+import type { Automation } from '../../shared/automations/automation-definition'
+import type {
+  AutomationRun,
+  AutomationRunStatus
+} from '../../shared/automations/history/automation-run'
 import {
   automationRunFailure,
   type AutomationRunFailure
-} from '../../shared/automation-run-failure-copy'
-import type { AutomationRunTargetResult } from './run-target-resolution'
-import type { AutomationRunWriter } from './automation-run-writer'
+} from '../../shared/automations/history/automation-run-failure-copy'
+import type { AutomationRunTargetResult } from './ownership/run-target-resolution'
+import type { AutomationRunWriter } from './run-history/run-writer'
 import type { PaneAgentOpen, WorkspaceAgentOpen } from '../runtime/workspace-open-agents'
-import { describeScheduledTickRefusal } from './dispatch-refusal'
+import { describeScheduledTickRefusal } from './dispatch/dispatch-refusal'
 
 export type ScheduledRefusal = { status: AutomationRunStatus } & AutomationRunFailure
 
@@ -225,7 +229,9 @@ export async function recordScheduledSkip(input: {
   refusal: ScheduledRefusal
 }): Promise<boolean> {
   const { runs, automation, scheduledFor, refusal } = input
-  if (await runs.repeatSkip(automation.id, refusal.error, scheduledFor, refusal.status)) {
+  if (
+    await runs.repeatSkip(automation.id, refusal.error, scheduledFor, undefined, refusal.status)
+  ) {
     return true
   }
   const run = await runs.createRun(automation, scheduledFor)

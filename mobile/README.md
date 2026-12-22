@@ -15,8 +15,8 @@ The Node commands `pnpm rpc:diff` and `pnpm rpc:record` use a development depend
 
 In Project grouping, a desktop with the sidebar open shares its display parents with the phone.
 An explicit parent takes priority, followed by the checked-out local base branch and then inferred
-lineage. Older hosts use the saved relationships. The chevron expands children without opening the
-parent. Tree placement does not change Git history or stored parent relationships.
+lineage. Older hosts use the saved relationships. The children pill expands them without opening
+the parent. Tree placement does not change Git history or stored parent relationships.
 
 ## Tags and Git dots
 
@@ -35,7 +35,7 @@ Zero counts are hidden. The dots keep their separate meanings.
 
 ## Workspace colors
 
-Long-press a workspace and choose **Workspace color**. Folder workspaces open the picker directly.
+Long-press a workspace, folder workspaces included, and choose **Workspace color**.
 Picking the same color again removes it. Editing needs a connected host that supports workspace colors.
 
 In Workspace options, **Colored projects** includes uncolored siblings. Choose swatches to narrow
@@ -43,7 +43,7 @@ the list to those colors. **Live agent activity** hides idle workspaces. These f
 on the phone. The stripe shows workspace color. The dot before the title follows the desktop
 sidebar palette. Todo is rose, active In progress is amber, In review is sky blue and Done is
 emerald. Custom colors take priority. Idle dots are hollow and idle In progress is gray.
-The separate indicator in the tree gutter follows terminal and agent activity.
+The separate spinner beside the row follows terminal and agent activity.
 
 ## Prerequisites
 

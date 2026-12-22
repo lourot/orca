@@ -103,9 +103,12 @@ export function appendWorktreeRows(
   }
   const lineageRanges = childIdsByParent ? buildWorktreeLineageRanges(plan) : undefined
   const occurrences =
-    childIdsByParent && options.collapsedGroups.size > 0
-      ? getExpandedWorktreeOccurrences(sectionOccurrences, (worktree) =>
-          options.collapsedGroups.has(getWorktreeLineageGroupKey(worktree))
+    // Project-tree children collapse under their own group key even without lineage links.
+    options.collapsedGroups.size > 0
+      ? getExpandedWorktreeOccurrences(sectionOccurrences, (worktree, occurrence) =>
+          options.collapsedGroups.has(
+            occurrence.childGroupKey ?? getWorktreeLineageGroupKey(worktree)
+          )
         )
       : sectionOccurrences
   const folderPairByIdentity = options.folderPairByIdentity
@@ -141,7 +144,9 @@ export function appendWorktreeRows(
         ? hostContextLabelByWorktreeIdentity!.get(hostIdentity!)
         : undefined) ??
       (hasRepoHostLabels ? hostContextLabelByRepoId!.get(worktree.repoId) : undefined)
-    const lineageGroupKey = hasChildren ? getWorktreeLineageGroupKey(worktree) : undefined
+    const lineageGroupKey = hasChildren
+      ? (occurrence.childGroupKey ?? getWorktreeLineageGroupKey(worktree))
+      : undefined
     if (lineageGroupKey) {
       result.push({
         type: 'item',

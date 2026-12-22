@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AutomationOwnerRef } from '../../../../shared/automation-owner-ref'
-import { AutomationOwnerConflictError } from '../../../../shared/automation-owner-conflict'
-import { automationActionAvailability } from './automation-captured-owner'
+import type { AutomationOwnerRef } from '../../../../shared/automations/ownership/automation-owner-ref'
+import { AutomationOwnerConflictError } from '../../../../shared/automations/ownership/automation-owner-conflict'
+import { automationActionAvailability } from './hosts/automation-captured-owner'
 import {
   duplicateOwnedAutomation,
   type AutomationDuplicateOperation
-} from './automation-owner-action-runner'
+} from './hosts/automation-owner-action-runner'
 import {
   createAutomationForDestination,
   listAutomationsForOwner
-} from './automation-scoped-list-client'
+} from './hosts/automation-scoped-list-client'
 import { makeAutomation } from './automations-page-fixtures'
-import type * as ScopedListClient from './automation-scoped-list-client'
+import type * as ScopedListClient from './hosts/automation-scoped-list-client'
 
-vi.mock('./automation-scoped-list-client', async (importOriginal) => ({
+vi.mock('./hosts/automation-scoped-list-client', async (importOriginal) => ({
   ...(await importOriginal<typeof ScopedListClient>()),
   listAutomationsForOwner: vi.fn(),
   createAutomationForDestination: vi.fn()

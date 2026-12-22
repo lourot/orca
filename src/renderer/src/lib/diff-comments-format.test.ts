@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import type { DiffComment, GeneralNote } from '../../../shared/diff-comment-types'
+import type { DiffComment, GeneralNote } from '../../../shared/file-review/diff-comment-types'
 import type { DiffComparison } from '../../../shared/diff-comparison'
 import {
   DIFF_COMMENTS_LINE_NUMBER_NOTE,
   formatDiffComment,
   formatDiffComments,
   formatReviewNotes
-} from './diff-comments-format'
+} from '../../../shared/file-review/diff-comments-format'
 
 const BRANCH_COMPARISON: DiffComparison = {
   kind: 'branch',

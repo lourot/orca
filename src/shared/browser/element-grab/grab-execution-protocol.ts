@@ -11,6 +11,7 @@ export type GrabOverlayAction =
   | { action: 'extractHover' }
   | { action: 'navigateDom'; argument: BrowserDomNavDirection }
   | { action: 'setLabelAvoidArea'; argument: unknown }
+  | { action: 'readSelectedText' }
 export type GrabExecutionRequest =
   | { kind: 'hello'; id: string }
   | { kind: 'retire'; documentId: string; overlayId: string }

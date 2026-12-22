@@ -2,15 +2,16 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import { waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
   cleanupMarkdownFixture,
   createMarkdownFixture,
   getActiveWorktreeContext,
   openMarkdownFixture,
   waitForRichMarkdownEditor
-} from './helpers/markdown-ordered-list-exit'
+} from './fork-helpers/markdown-ordered-list-exit'
 
 // Synthetic VS Code snippet file: comments, trailing commas, scopes and a body with blank lines.
 const SNIPPET_FILE = `{

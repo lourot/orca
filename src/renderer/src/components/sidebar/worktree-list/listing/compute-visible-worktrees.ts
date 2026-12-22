@@ -9,11 +9,14 @@ import type {
   ExecutionHostScope
 } from '../../../../../../shared/execution-host/execution-host'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
-import { selectVisibleSidebarWorktrees } from '../../../../../../shared/sidebar-list/visible-worktrees'
+import {
+  selectVisibleSidebarWorktrees,
+  withoutBotListedWorktrees
+} from '../../../../../../shared/sidebar-list/selection/visible-worktrees'
 import {
   getSidebarLineageParentsByIdentity,
   type SidebarLineageParentIdentities
-} from '../../../../../../shared/sidebar-list/worktree-lineage-projection'
+} from '../../../../../../shared/sidebar-list/lineage/worktree-lineage-projection'
 import { buildDesktopWorkspaceRowFactReader } from './desktop-workspace-row-facts'
 import { sidebarWorkspaceRowFilters } from '../controls/sidebar-filter-actions'
 import { getLineageAncestorIndex, getSortedWorktreeRankIndex } from './visible-worktree-indexes'
@@ -101,7 +104,12 @@ export function computeVisibleWorktrees(
     ? getWorktreeHostIdentity
     : (worktree: Worktree) => worktree.id
   const ancestorByIdentity = getLineageAncestorIndex(worktreesByRepo)
-  const rows = getIndexedAllWorktrees(worktreesByRepo)
+  const rows = withoutCompanionTaskFolderWorktrees(
+    withoutBotListedWorktrees(
+      getIndexedAllWorktrees(worktreesByRepo),
+      opts.botListedWorktreeIdentities
+    )
+  )
   const matchesProject = opts.workspaceColoredProjectsOnly
     ? buildColoredWorktreeProjectPredicate(rows, opts.repoMap, opts.defaultHostId)
     : null

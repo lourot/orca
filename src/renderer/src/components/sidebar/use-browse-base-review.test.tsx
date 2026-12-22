@@ -2,9 +2,9 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useBrowseBaseReview } from './use-browse-base-review'
-import { useAddRepoLocalFolderFlow } from './useAddRepoLocalFolderFlow'
-import { useAddRepoServerPathFlow } from './useAddRepoServerPathFlow'
-import type { Repo } from '../../../../shared/repo-types'
+import { useAddRepoLocalFolderFlow } from './project-admission/dialog/useAddRepoLocalFolderFlow'
+import { useAddRepoServerPathFlow } from './project-admission/dialog/useAddRepoServerPathFlow'
+import type { Repo } from '../../../../shared/repository/repo-types'
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }))
 const repo: Repo = {
@@ -136,7 +136,7 @@ describe('Browse base review flow routing', () => {
         { browseLocal: vi.fn(), browseRuntime: vi.fn() }
       )
     )
-    act(() => result.current.clearBaseReview())
+    act(() => result.current.resets.clearBaseReview())
     expect(result.current.browseOrigin.current).toBe(true)
     act(() =>
       result.current.reviewBrowseBases([{ repo, selectedPath: repo.path }], 'local_folder_picker')
@@ -144,7 +144,7 @@ describe('Browse base review flow routing', () => {
     expect(setStep).toHaveBeenLastCalledWith('base')
     await act(async () => result.current.baseReview?.onComplete())
     expect(complete).toHaveBeenCalledWith(repo.id, 'local_folder_picker', 'local')
-    act(() => result.current.resetBaseReview())
+    act(() => result.current.resets.resetBaseReview())
     expect(result.current.browseOrigin.current).toBe(false)
     expect(result.current.baseReview).toBeNull()
   })

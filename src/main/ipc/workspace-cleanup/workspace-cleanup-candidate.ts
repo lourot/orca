@@ -22,7 +22,7 @@ import {
 } from './workspace-cleanup-git-evidence'
 import { appendWorkspaceCleanupItems } from './workspace-cleanup-scan-primitives'
 import {
-  getNewestWorkspaceCleanupDiffCommentAt,
+  getWorkspaceCleanupNoteContext,
   shortWorkspaceCleanupBranchName
 } from '../../../shared/workspace-cleanup/workspace-cleanup-candidate-fields'
 import type { WorkspaceCleanupGitRoute } from './workspace-cleanup-git-route'
@@ -186,37 +186,8 @@ export function buildWorkspaceCleanupLocalContext(
     terminalTabCount: 0,
     cleanEditorTabCount: 0,
     browserTabCount: 0,
-    ...getWorkspaceCleanupNoteContext(worktree),
-    retainedDoneAgentCount: 0
+    ...getWorkspaceCleanupNoteContext(worktree)
   }
-}
-
-/** Review notes of both kinds are unsent user prose, so both count in the cleanup row's note context. */
-export function getWorkspaceCleanupNoteContext(
-  worktree: Pick<Worktree, 'diffComments' | 'generalNotes'>
-): Pick<WorkspaceCleanupCandidate['localContext'], 'diffCommentCount' | 'newestDiffCommentAt'> {
-  const diffComments = worktree.diffComments ?? []
-  const generalNotes = worktree.generalNotes ?? []
-  return {
-    diffCommentCount: diffComments.length + generalNotes.length,
-    newestDiffCommentAt: getNewestWorkspaceCleanupNoteAt([diffComments, generalNotes])
-  }
-}
-
-function getNewestWorkspaceCleanupNoteAt(
-  lists: readonly (readonly { createdAt?: number }[])[]
-): number | null {
-  // Large persisted note arrays can exceed JavaScript's spread argument limit.
-  let newest: number | null = null
-  for (const list of lists) {
-    for (const note of list) {
-      const createdAt = note?.createdAt
-      if (createdAt !== undefined && (newest === null || createdAt > newest)) {
-        newest = createdAt
-      }
-    }
-  }
-  return newest
 }
 
 export function isWorkspaceInactiveForCleanup(

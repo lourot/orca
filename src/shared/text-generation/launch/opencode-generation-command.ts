@@ -1,16 +1,22 @@
-import { findOptionOccurrence } from './command-option-occurrence'
-import type { CommitMessagePlan } from './source-control/ai/generation/commit-message-plan'
+import {
+  generationOptionTokens,
+  generationArgumentText,
+  type GenerationArgument
+} from '../../source-control/ai/generation/generation-argument'
+import { findOptionOccurrence } from '../../cli/command-option-occurrence'
+import type { CommitMessagePlan } from '../../source-control/ai/generation/commit-message-plan'
 import {
   OPENCODE_TEXT_ONLY_AGENT,
   OPENCODE_TEXT_ONLY_CONFIG_CONTENT
-} from './opencode-text-only-agent'
+} from '../../opencode-text-only-agent'
 
 /** Reruns on a private server that reads the text-only agent inline, when the background service lacks its file. */
-export function openCodeTextOnlyStandaloneRetryPlan(
-  plan: CommitMessagePlan,
+export function openCodeTextOnlyStandaloneRetryPlan<T extends GenerationArgument>(
+  plan: CommitMessagePlan<T>,
   output: string
-): CommitMessagePlan | null {
-  const runIndex = plan.args.indexOf('run')
+): CommitMessagePlan<T | string> | null {
+  // oxlint-disable-next-line unicorn/prefer-array-index-of -- indexOf('run') does not type-check against a generic T.
+  const runIndex = plan.args.findIndex((arg) => arg === 'run')
   // Why loose: --format json reports it inside a JSON string, so the quotes arrive escaped.
   const missing = output.includes('Agent not found') && output.includes(OPENCODE_TEXT_ONLY_AGENT)
   if (runIndex === -1 || !missing) {

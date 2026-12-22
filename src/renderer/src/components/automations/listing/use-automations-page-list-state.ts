@@ -3,16 +3,7 @@ import { useAppStore } from '@/store/index'
 import {
   resolveAcquiredAutomationRunTarget,
   type AutomationRunAcquisition
-} from './automation-run-acquisition'
-import type { AutomationRun } from '../../../../shared/automations/history/automation-run'
-import { getWorktreePathBasenameFromId } from '../../../../shared/worktree/id'
-import { buildExternalAutomationListEntries } from './external-automation-list-entries'
-import { externalAutomationScopeEntries } from './external-automation-scope-gating'
-import { externalAutomationUncheckedNotice } from './external-automation-unchecked-hosts'
-import {
-  capturedAutomationOwner,
-  capturedAutomationOwnerKey
-} from '../hosts/automation-captured-owner'
+} from '../automation-run-acquisition'
 import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
 import { getWorktreePathBasenameFromId } from '../../../../../shared/worktree/id'
 import {
@@ -151,14 +142,26 @@ export function useAutomationsPageListState({
     selectExternalKey
   })
   const runTargetFor = useCallback(
-    (run: AutomationRun, acquisition: AutomationRunAcquisition = selectedAutomationRuns) =>
-      resolveAcquiredAutomationRunTarget(
+    (run: AutomationRun, acquisition: AutomationRunAcquisition = selectedAutomationRuns) => {
+      const target = resolveAcquiredAutomationRunTarget(
         useAppStore.getState(),
         run,
         acquisition,
         hostCatalog.entries,
         capturedAutomationOwners
-      ),
+      )
+      const acquiredOwner = acquisition.capturedOwner?.owner
+      const catalogAuthority = target.catalogAuthority
+      const workspaceCatalogHostId =
+        catalogAuthority &&
+        (catalogAuthority.kind === 'runtime'
+          ? toRuntimeExecutionHostId(catalogAuthority.environmentId)
+          : (canonicalExecutionHostId(run.runContext?.hostId) ??
+            (acquiredOwner?.selector.kind === 'ssh'
+              ? toSshExecutionHostId(acquiredOwner.selector.targetId)
+              : LOCAL_EXECUTION_HOST_ID)))
+      return { ...target, workspaceCatalogHostId }
+    },
     [capturedAutomationOwners, hostCatalog.entries, selectedAutomationRuns]
   )
   const selectedAutomationRunsWithWorkspaceNames = useMemo(

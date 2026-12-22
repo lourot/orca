@@ -24,6 +24,9 @@ Settings are grouped into panes. Everything here is searchable with `Cmd-,` then
 - **Default Markdown view** — choose how Markdown files open. See [Rich markdown editor](/docs/editing/markdown).
 - **Editor Word Wrap** — default wrap for file editors (on by default). Toggle from a file tab's **⋯** menu or `Alt+Z`. Separate from **Diff Word Wrap**.
 - **Insert Final Newline** — add a missing line break when saving a non-empty file from the code editor; off by default.
+- **End of Line** — line ending for new files and files with no line breaks yet: Auto (follows the system that runs the file's workspace: LF for Linux, macOS, and WSL, CRLF for Windows), LF, or CRLF. Files with line breaks keep theirs.
+- **Reuse a preview tab when browsing files** — on by default. Turn it off to open each single-clicked file in its own tab instead of replacing the current preview tab.
+- **Collapse Unchanged Regions** — fold long unchanged bands in single-file diffs while keeping a little surrounding context visible. Expand a band when you need the full file; **View all changes** keeps its own collapsed layout.
 - **Snippet files** — absolute paths of VS Code snippet files on this computer, offered by **Insert Snippet** (`Cmd-Shift-U` / `Ctrl-Shift-U`) in code and rich Markdown editors. See [Snippets](/docs/editing/monaco#snippets).
 
 ## Appearance
@@ -156,9 +159,11 @@ Choose whether agents open as chats under **Settings → Chat** or **Settings �
   - **Parakeet TDT-CTC JA** — Japanese.
   - **SenseVoice** — ZH / EN / JA / KO / Cantonese with auto language detection.
   - **Whisper Tiny** — 90+ languages, lower accuracy.
-  - **GPT Transcribe** — cloud; needs OpenAI key under the same pane. A saved GPT-4o mini or GPT-4o Transcribe choice moves to it, since OpenAI shuts those down on 2027-02-26.
-- While listening, a **Listening…** pill shows a **Stop** control; in toggle mode the tooltip also shows the dictation shortcut.
-- During **AI cleanup** in a recognized agent terminal, choose **Send when ready** or press **Enter** in that terminal to paste and submit once cleanup finishes. Enter before cleanup stops recording; choose Send when ready during cleanup to submit. The choice applies to this dictation only. Availability follows the captured terminal's live agent, including after a long idle or in a floating pane. **Undo send**, **Esc**, or editing that terminal keeps the text unsent; moving the pointer across it or switching tabs or apps preserves the pending send. **Skip**, cleanup failures and timeouts paste the text as heard without sending. If the original terminal can no longer be verified, the words are copied instead. Ordinary shells and other inputs remain paste-and-wait.
+  - **GPT Transcribe** — cloud; needs an OpenAI key under the same pane. A saved GPT-4o mini or GPT-4o Transcribe choice moves to it, since OpenAI shuts those down on 2027-02-26.
+- You can also configure an OpenAI-compatible transcription service, choose whether to use the GPU for on-device models, add personal or repository vocabulary, and remove filler words.
+- With voice enabled, Orca loads the on-device speech model ahead of your first dictation. Use **Unload Speech Model** to choose when to free that memory.
+- **AI cleanup** is optional and off by default. It can fix punctuation and spoken corrections before insertion, and asks before sending dictated text, vocabulary, and instructions to your selected agent. If cleanup fails or times out, Orca inserts the original words.
+- While listening, the dictation pill shows committed and pending words and lets you finish or cancel (in toggle mode the tooltip also shows the dictation shortcut). On-device dictation inserts phrases as you pause. If transcription fails, you can retry the recording. Pressing Enter or Send while dictating waits for the words before sending. You can also dictate into a focused field in the [browser](/docs/browser/overview) using Toggle or Auto mode; Hold mode cannot detect key release inside a page.
 - **Mark dictated text for agents** (Cleanup group, on by default) wraps dictation bound for an agent terminal or chat in a `<dictated-text>` note. Such text is held in the pill and lands once, when you stop. The note says the text was transcribed from speech, and also cleaned up when **AI cleanup** ran.
 
 ## SSH

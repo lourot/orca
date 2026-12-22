@@ -50,6 +50,7 @@ export const WORKSPACE_CATALOG_SAVE_DOMAINS: readonly string[] = [
   'projectGroups',
   'folderWorkspaces',
   'folderWorkspaceDiffComments',
+  'folderWorkspaceGeneralNotes',
   ...WORKSPACE_LINEAGE_DOMAINS,
   'sparsePresetsByRepo',
   'retiredWorktreeNamesByRepo',

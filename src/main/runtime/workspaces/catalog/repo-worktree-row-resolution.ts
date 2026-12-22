@@ -76,6 +76,12 @@ export type RepoWorktreeRowDeps = {
   listFolderWorkspaces: (repo: Repo, repoOwnerCount: number) => Worktree[]
   /** Runs after a successful scan; must not block the listing. */
   afterScan?: (repo: Repo) => void
+  /** Owned by the catalog so unchanged rows survive between joins. */
+  rowMemo?: WorktreeRowProjectionMemo<RepoWorktreeRow>
+}
+
+export function worktreeRowMemoRepoKey(repo: Repo): string {
+  return `${getRepoExecutionHostId(repo)}\u0000${repo.id}`
 }
 
 /** Publish last-known persisted rows on unreachable/stalled scans, matching disconnected SSH listing behavior. */
@@ -129,7 +135,7 @@ function withoutLocalInFlightCreates(repo: Repo, rows: GitWorktreeInfo[]): GitWo
 
 /** The scan half of `resolveRepoWorktreeRows`: slow, and the only part that awaits. */
 export async function scanRepoWorktreeRows(
-  deps: Pick<RepoWorktreeRowDeps, 'store' | 'scanRepo' | 'afterScan' | 'getCachedSuccessfulScan'>,
+  deps: Omit<RepoWorktreeRowDeps, 'listFolderWorkspaces'>,
   repo: Repo,
   projectRuntimeByRepoId: ReadonlyMap<string, ProjectExecutionRuntimeResolution>,
   repoOwnerCount = deps.store.getRepos().filter((candidate) => candidate.id === repo.id).length
@@ -167,12 +173,10 @@ export async function scanRepoWorktreeRows(
   if (lineage) {
     pruneLineageForMissingRepoWorktrees(store, repo, gitWorktrees, lineage)
   }
-  const gitWorktrees = preserveFolderUpgradeWorktreePath(repo, scan.worktrees)
   if (scan.ok) {
-    pruneLineageForMissingRepoWorktrees(store, repo, gitWorktrees)
     deps.afterScan?.(repo)
   }
-  return { ok: scan.ok, worktrees: gitWorktrees }
+  return { ok: scan.ok, worktrees: gitWorktrees, removals, projectedRemovals: removals }
 }
 
 /** The join half: a repo's rows from a scan and the metadata as it is now. Synchronous. */

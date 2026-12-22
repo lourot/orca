@@ -35,9 +35,9 @@ import { useDocPreviewWebviewHistory } from './doc-preview-webview-history'
 import { useDocPreviewGuestFocus } from './use-doc-preview-guest-focus'
 import { useDocPreviewGuestTools } from './use-doc-preview-guest-tools'
 import { retireBrowserAnnotationAnchorResolution } from '@/components/browser-pane/annotate/resolve-browser-annotation-anchors'
-import { useConfirmationDialog } from '@/components/confirmation-dialog-context'
-import { formatClipboardFilePath } from '@/lib/clipboard-file-path'
-import { getOpenFileRevealOwner } from '@/lib/reveal-in-file-manager'
+import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { formatClipboardFilePath } from '@/lib/clipboard/clipboard-file-path'
+import { getOpenFileRevealOwner } from '@/lib/files/os-open/reveal-in-file-manager'
 import { subscribeDocPreviewExternalLinkConfirmation } from './doc-preview-external-link-confirmation'
 
 type PreviewState = 'loading' | 'ready' | 'unavailable'
@@ -396,6 +396,11 @@ export function HtmlDocPreview({
           browserOverlayViewport={browserOverlayViewport}
           worktreeId={worktreeId}
           pageId={previewId}
+          currentUrl={history.currentUrl}
+          toolSwitch={toolSwitch}
+          canPickElements={state === 'ready' && !isUnavailable}
+          showPaletteKeyHints={true}
+          isActive={isActive}
         />
         {state === 'loading' && failureReason === null ? (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-editor-surface">

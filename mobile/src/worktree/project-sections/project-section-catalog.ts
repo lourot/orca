@@ -53,6 +53,7 @@ export function buildProjectSectionCatalog(
   )
   return {
     repos: shown(repos),
+    ...(served.displayParents ? { displayParents: served.displayParents } : {}),
     grouping: { projects: served.projects, projectHostSetups: served.setups },
     projectGroups,
     // Why: served repos come in the sidebar's header order, cross-host manual order included.

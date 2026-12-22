@@ -3,8 +3,8 @@ import { isPathInsideOrEqual } from '../../../../shared/file-access/cross-platfo
 import { createProjectGroup } from '../../../../shared/project/groups/project-groups'
 import { createNestedProjectGroupResolver } from '../../../project-groups/nested-repo-import'
 
-import type { FolderWorkspaceNoteField } from '../../folder-workspace-diff-comments'
-import type { StoreRuntimeState } from './store-runtime-state'
+import type { FolderWorkspaceNoteField } from '../../../workspaces/catalog/folder-workspace-diff-comments'
+import type { StoreRuntimeState } from '../store-runtime-state'
 
 type LoadedStateAdaptationOperationsRuntime = Pick<StoreRuntimeState, 'loadNeedsSave' | 'state'>
 

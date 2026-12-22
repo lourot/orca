@@ -104,6 +104,7 @@ export function getRenderedLineageChipKeys(
   const visibleWorktrees = computeVisibleWorktrees(selectWorktreesByRepo(state), [], {
     ...buildVisibleWorktreeOptionsFromState(
       state,
+      statuses,
       getIndexedRepoMap(state.repos),
       selectSidebarActivityWorkspaceKeys(state)
     ),

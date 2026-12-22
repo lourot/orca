@@ -156,7 +156,10 @@ export function installBrowserGuestExecution(
             if (action === 'awaitClick') {
               throw new Error('Grab not armed')
             }
-            value = action === 'extractHover' || action === 'navigateDom' ? null : true
+            value =
+              action === 'extractHover' || action === 'navigateDom' || action === 'readSelectedText'
+                ? null
+                : true
           } else {
             const argument =
               'argument' in request.overlayAction ? request.overlayAction.argument : undefined

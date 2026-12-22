@@ -1,18 +1,19 @@
 import type { Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { createRestartSession, attachRepoAndOpenTerminal } from './helpers/orca-restart'
-import { waitForSessionReady } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
 import {
-  addRepoWithWorkspaces,
-  linkWorkspaces,
-  writeWorkspaceMeta
-} from './helpers/repo-with-workspaces'
+  createRestartSession,
+  attachRepoAndOpenTerminal
+} from './desktop/electron-fixtures/orca-restart'
+import { waitForSessionReady } from './desktop/renderer-probes/store'
+import { addRepoWithWorkspaces, writeWorkspaceMeta } from './fork-helpers/repo-with-workspaces'
 
 test.use({ seedTestRepo: false, launchEnv: { ORCA_BACKGROUND_LAUNCH: '1' } })
 
 /** Exercise the actual divider rather than injecting the requested width into the store. */
 async function resizeSidebar(page: Page, width: number): Promise<void> {
   const divider = page.locator('[data-sidebar-resize-handle]').first()
+  await divider.hover()
   const box = await divider.boundingBox()
   if (!box) {
     throw new Error('Sidebar divider is not rendered')
@@ -34,7 +35,7 @@ async function resizeSidebar(page: Page, width: number): Promise<void> {
   await page.mouse.up()
 }
 
-test('project tree follows Git before Orca and supports both card styles', async ({
+test('project tree nests by followed base branch and supports both card styles', async ({
   orcaPage,
   electronApp
 }, testInfo) => {
@@ -70,7 +71,6 @@ test('project tree follows Git before Orca and supports both card styles', async
       }
     }))
   )
-  await linkWorkspaces(orcaPage, [{ childId, parentId: repo.mainId }])
   await orcaPage.evaluate(async () => {
     const store = window.__store
     if (!store) {
@@ -128,23 +128,28 @@ test('project tree follows Git before Orca and supports both card styles', async
       if (!statusBox) {
         throw new Error('The parent activity indicator is missing')
       }
+      // Child has a later sibling, so its connector is a straight trunk plus a tee.
       const branch = child
-        .locator('xpath=ancestor::*[@role="option"][1]')
-        .locator('[data-project-tree-guides] > span')
-        .last()
+        .locator('xpath=ancestor::*[@data-worktree-lineage-row][1]')
+        .locator('[data-worktree-lineage-guide="rail"]')
+        .first()
       await expect
         .poll(() =>
-          branch.evaluate((element) => {
-            const box = element.getBoundingClientRect()
-            return box.x + Number.parseFloat(getComputedStyle(element).borderLeftWidth) / 2
-          })
+          branch.evaluate(
+            (element, center) => {
+              const box = element.getBoundingClientRect()
+              return Math.abs(box.x + box.width / 2 - center)
+            },
+            statusBox.x + statusBox.width / 2
+          )
         )
-        .toBeCloseTo(statusBox.x + statusBox.width / 2, 0)
+        // A 1px rail centres half a pixel off the status slot's centre.
+        .toBeLessThanOrEqual(0.5)
       await expect
         .poll(async () => {
-          const stemBox = await baseRow
-            .locator('[data-project-tree-guides] > span')
-            .first()
+          const stemBox = await base
+            .locator('xpath=ancestor::*[@data-worktree-lineage-row][1]')
+            .locator('[data-worktree-lineage-guide="stem"]')
             .boundingBox()
           const branchBox = await branch.boundingBox()
           return stemBox && branchBox

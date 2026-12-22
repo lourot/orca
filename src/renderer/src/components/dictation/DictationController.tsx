@@ -13,8 +13,8 @@ import {
 import { useDictationRetry } from './use-dictation-retry'
 import { useDictationControls } from './use-dictation-controls'
 import { useDictationQueuedSend } from './use-dictation-queued-send'
-import { useDictationPolishDelivery } from './use-dictation-polish-delivery'
 import { createDictationTranscriptDelivery } from './dictation-transcript-delivery'
+import { dictationAgentMarker } from './dictation-agent-disclaimer'
 import { createDictationStoppedSessions } from './dictation-stopped-sessions'
 import {
   showDictationDisabledToast,
@@ -81,7 +81,8 @@ export function DictationController() {
     useDictationSpeechModelSetup(settings?.voice, isIdle, setPillAnchor)
   const queuedSend = useDictationQueuedSend(sessionRef, keptRef)
   const { clear: clearQueuedSend, release: releaseQueuedSend } = queuedSend
-  const polish = useDictationPolishDelivery(clearQueuedSend)
+  const cleanup = useDictationCleanup(keptRef)
+  const { land: landCleanup, interrupt: interruptCleanup } = cleanup
 
   const dispatch = useCallback(
     (event: DictationSessionEvent): DictationSession => {
@@ -135,9 +136,6 @@ export function DictationController() {
       if (!sessionRef.current.heardFinalText && getCapturedChunkCount() > 0) {
         showNoSpeechDetectedToast()
       }
-      if (!(await polish.finish(sessionId, () => sessionRef.current.run === run))) {
-        return
-      }
       beforeEnd?.()
       await landCleanup()
       await releaseQueuedSend(run)
@@ -145,7 +143,14 @@ export function DictationController() {
         dispatch({ type: 'ended' })
       }
     },
-    [dispatch, finishCapture, getCapturedChunkCount, releaseQueuedSend, polish]
+    [
+      dispatch,
+      finishCapture,
+      getCapturedChunkCount,
+      stoppedSessions,
+      releaseQueuedSend,
+      landCleanup
+    ]
   )
 
   /** The error pill when the recording can be retried; otherwise the toast, as nothing is left to retry. */
@@ -175,14 +180,13 @@ export function DictationController() {
       return
     }
     const previous = sessionRef.current
-    polish.flushRaw()
     if (dispatch({ type: 'cancel' }) === previous || previous.sessionId === null) {
       return
     }
     stopCapture()
     void window.api.speech.cancelDictation(previous.sessionId).catch(() => undefined)
-    drainStoppedSession(previous.sessionId)
-  }, [dispatch, stopCapture, drainStoppedSession, invalidatePendingStart, polish])
+    void stoppedSessions.wait(previous.sessionId)
+  }, [dispatch, stopCapture, stoppedSessions, invalidatePendingStart, interruptCleanup])
 
   const stopDictation = useCallback(async () => {
     invalidatePendingStart()
@@ -225,8 +229,12 @@ export function DictationController() {
     }
     const isCurrent = (): boolean => sessionRef.current.run === run
     const insertionTarget = captureInsertionTarget()
-    const deliver = createDictationTranscriptDelivery()
-    deliverRef.current = polish.begin(settings.voice, insertionTarget, deliver)
+    const markForAgent = dictationAgentMarker(settings.voice, insertionTarget)
+    const deliver = createDictationTranscriptDelivery(
+      shouldHoldForCleanup() || markForAgent !== undefined,
+      markForAgent
+    )
+    deliverRef.current = (text) => deliver(text, insertionTarget)
     const context = captureDictationContext()
     const kept = createDictationKeptRecording(insertionTarget, deliver, context)
     keptRef.current = kept
@@ -260,7 +268,6 @@ export function DictationController() {
         onFrame: kept.keep,
         onCaptureLost: () => {
           if (isCurrent()) {
-            polish.abandon()
             showMicrophoneDisconnectedToast()
             void stopDictation()
           }
@@ -335,8 +342,7 @@ export function DictationController() {
     stoppedSessions,
     recordFeatureInteraction,
     showFailure,
-    readyToRecord,
-    polish
+    readyToRecord
   ])
 
   const retryDictation = useDictationRetry({
@@ -368,8 +374,7 @@ export function DictationController() {
     cancel: cancelDictation,
     toggle: toggleDictation,
     retry: () => void retryDictation(),
-    // While polishing, Enter arms the explicit send instead.
-    enterQueues: (event) => !polish.isPolishing() && queuedSend.queueTerminalEnter(event.target),
+    enterQueues: (event) => queuedSend.queueTerminalEnter(event.target),
     // The error pill leaves Esc to Settings and dialogs; only its ✕ discards the recording.
     escCancels: () => hasPendingStart() || !canStartDictation(sessionRef.current.phase)
   })
@@ -401,7 +406,6 @@ export function DictationController() {
     },
     onStopped: (sessionId) => stoppedSessions.record(sessionId),
     onError: (sessionId, error) => {
-      polish.flushRaw()
       const { run } = dispatch({ type: 'abandon' })
       stopCapture()
       discardBufferedAudio()
@@ -426,7 +430,6 @@ export function DictationController() {
       cleanup={cleanup}
       setup={setupTarget}
       onSetupClose={closeSetup}
-      {...polish.indicator}
     />
   )
 }

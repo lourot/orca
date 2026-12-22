@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { resolveTerminalTabTitle, resolveUnifiedTabLabel } from './tab-title-resolution'
+import {
+  resolveTerminalTabTitle,
+  resolveUnifiedTabLabel
+} from './workspace-layout/tab-groups/tab-title-resolution'
 
 describe('tab title resolution', () => {
   it('uses live terminal titles when generated titles are disabled', () => {
@@ -246,7 +249,7 @@ describe('tab title resolution', () => {
     ).toBe('OC | Native Stable Session')
   })
 
-  it('keeps manual and quick command labels ahead of native OpenCode labels', () => {
+  it('keeps manual labels ahead of native OpenCode labels, which name the session over a quick command', () => {
     expect(
       resolveUnifiedTabLabel(
         {
@@ -268,6 +271,6 @@ describe('tab title resolution', () => {
         },
         true
       )
-    ).toBe('Run build')
+    ).toBe('OC | Native Stable Session')
   })
 })

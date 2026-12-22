@@ -7,12 +7,12 @@ import {
   type RollingAgentTitleResult,
   type RollingAgentTitleTurn
 } from '../../../shared/rolling-agent-title'
-import type { Tab } from '../../../shared/tab-types'
+import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
 import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
-import { getTerminalTabOwnerWorktreeId } from '@/store/terminals/terminal-tab-owner-index'
-import { getTabIdFromPaneKey } from '@/store/terminals/terminal-pty-identities'
+import { getTerminalTabOwnerWorktreeId } from '@/store/terminals/ownership/terminal-tab-owner-index'
+import { getTabIdFromPaneKey } from '@/store/terminals/pty/terminal-pty-identities'
 import type { AppState } from '@/store/types'
 import { getAgentRowPrimaryText } from '../../../shared/agent-status/presentation/agent-row-primary-text'
 
@@ -63,8 +63,8 @@ function collectCompletedTurns(
   previous: RollingAgentTitleSyncState
 ): TurnCandidate[] {
   const candidates: TurnCandidate[] = []
-  for (const [paneKey, entry] of Object.entries(state.agentStatusByPaneKey)) {
-    if (!isFreshCompletedTurn(entry, previous.agentStatusByPaneKey[paneKey])) {
+  for (const [paneKey, entry] of state.agentStatusByPaneKey) {
+    if (!isFreshCompletedTurn(entry, previous.agentStatusByPaneKey.get(paneKey))) {
       continue
     }
     const tabId = entry.tabId ?? getTabIdFromPaneKey(paneKey)

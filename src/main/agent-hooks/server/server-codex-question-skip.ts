@@ -1,10 +1,10 @@
-import { codexRowAfterQuestionSkip } from '../../../shared/agent-hook-listener/providers/codex-question-skip'
-import { AGENT_STATUS_STALE_AFTER_MS } from '../../../shared/agent-status-types'
-import type { AgentQuestionAnsweredInferenceRequest } from '../../../shared/agent-question-answered-intent'
+import { codexRowAfterQuestionSkip } from '../../../shared/agent-hook-listener/providers/codex/codex-question-skip'
+import { AGENT_STATUS_STALE_AFTER_MS } from '../../../shared/agent-status/contracts/agent-status-freshness'
+import type { AgentQuestionAnsweredInferenceRequest } from '../../../shared/agent-status/lifecycle/agent-question-answered-intent'
 import {
   CODEX_ASYNC_QUESTION_TOOL,
   readCodexAsyncQuestionCallId
-} from '../../../shared/codex-async-question-input'
+} from '../../../shared/native-chat/input/questions/codex-async-question-input'
 import { AgentHookServerStatusInference } from './server-status-inference'
 import { isValidPaneKey } from './server-status-identity'
 import type { EnrichedAgentHookEventPayload } from './server-types'
@@ -24,7 +24,8 @@ export abstract class AgentHookServerCodexQuestionSkip extends AgentHookServerSt
       | EnrichedAgentHookEventPayload
       | undefined
     const payload = existing?.payload
-    // Hook clocks advance behind a question; call identity permits quick skips without crossing turns.
+    // Codex keeps emitting hooks behind an open question and a skip may follow a skip, so the
+    // row's clock is no baseline; the prompt still fences a keystroke from a later turn.
     if (
       !existing ||
       existing.providerSessionOnly ||
@@ -33,8 +34,9 @@ export abstract class AgentHookServerCodexQuestionSkip extends AgentHookServerSt
       payload.toolName !== CODEX_ASYNC_QUESTION_TOOL ||
       payload.state !== 'waiting' ||
       payload.prompt !== request.baselinePrompt ||
-      !request.codexQuestionCallId ||
-      readCodexAsyncQuestionCallId(payload.interactivePrompt) !== request.codexQuestionCallId ||
+      // A caller that names the question's call also fences a skip meant for an earlier one.
+      (request.codexQuestionCallId !== undefined &&
+        readCodexAsyncQuestionCallId(payload.interactivePrompt) !== request.codexQuestionCallId) ||
       Date.now() - existing.receivedAt > AGENT_STATUS_STALE_AFTER_MS
     ) {
       return false

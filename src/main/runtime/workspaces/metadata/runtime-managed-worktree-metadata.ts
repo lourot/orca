@@ -28,9 +28,14 @@ import { assertParentInAnotherStore } from '../lineage/cross-store-parent-store-
 import type { CrossStoreParentRef } from '../../../../shared/worktree/lineage-types'
 import { LINEAGE_PARENT_CHANGED } from '../../../../shared/worktree/lineage-parent-changed'
 import type { ResolvedWorktree } from '../catalog/runtime-worktree-path-identity'
+import * as ForkUpdates from './managed-worktree-meta-fork-updates'
 
-type Updates = Omit<Partial<WorktreeMeta>, 'pushTarget'> & {
+export type ManagedWorktreeMetaUpdates = Omit<Partial<WorktreeMeta>, 'pushTarget' | 'baseRef'> & {
   pushTarget?: GitPushTarget | null
+  /** null drops the worktree's own base so the repo default applies. */
+  baseRef?: string | null
+  /** Incremental tag edits, applied against the stored tags at write time. */
+  tagChanges?: { add?: string[]; remove?: string[] }
   handedOverBotOwner?: WorkspaceBotOwner
   lineage?: {
     parentWorktree?: string
@@ -61,12 +66,12 @@ type Ports = {
 
 export async function updateRuntimeManagedWorktreeMetadata(args: {
   selector: string
-  updates: Updates
+  updates: ManagedWorktreeMetaUpdates
   store: RuntimeStore
   ports: Ports
 }): Promise<Worktree> {
   const worktree = await args.ports.resolveWorktree(args.selector)
-  const { lineage, handedOverBotOwner, ...metaUpdates } = args.updates
+  const { lineage, tagChanges, handedOverBotOwner, ...metaUpdates } = args.updates
   const folderParent = lineage?.parentWorktree ? folderParentKey(lineage.parentWorktree) : undefined
   const previousParentRepoId = lineage
     ? splitWorktreeId(args.store.getWorktreeLineage?.(worktree.id)?.parentWorktreeId ?? '')?.repoId
@@ -78,7 +83,7 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
     shouldDropWslMoveProjectUpdate(
       args.store,
       wslMoveProjectRefForWorkspace(worktree.id),
-      lineage ? args.updates : metaUpdates
+      lineage || tagChanges ? args.updates : metaUpdates
     )
   ) {
     return worktree
@@ -93,9 +98,7 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
   }
   const clearPushTarget =
     Object.hasOwn(metaUpdates, 'pushTarget') && metaUpdates.pushTarget === null
-  const normalized: Partial<WorktreeMeta> = clearPushTarget
-    ? { ...metaUpdates, pushTarget: undefined }
-    : (metaUpdates as Partial<WorktreeMeta>)
+  const normalized = ForkUpdates.normalizeManagedMetaUpdates(metaUpdates, clearPushTarget)
   const persisted: Partial<WorktreeMeta> = omitUndefinedProperties(
     normalized.displayName !== undefined
       ? {
@@ -108,6 +111,7 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
   if (clearPushTarget) {
     persisted.pushTarget = undefined
   }
+  ForkUpdates.clearNullBaseRef(persisted, metaUpdates)
   // Checked just before each write, with no await between, so nothing moves it in between.
   const assertParentUnchanged = (): void => {
     if (
@@ -176,6 +180,7 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
       )
     }
   }
+  ForkUpdates.applyTagChangesAtWrite(persisted, tagChanges, args.store, target)
   const metadataUpdates = stripOrcaProvenanceMetaUpdates(persisted)
   if (handedOverBotOwner) {
     metadataUpdates.botOwner = { ...handedOverBotOwner, how: 'handed-over' }

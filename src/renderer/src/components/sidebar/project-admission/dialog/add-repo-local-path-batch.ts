@@ -7,6 +7,7 @@ import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { WslMoveRowRef } from '../../../../../../shared/wsl-move/wsl-move-driver-types'
 import { showSkippedBatchFoldersToast } from '../completion/add-repo-skipped-folders-toast'
 import { worktreeRefreshOptions } from '../host-selection/add-repo-runtime-owner'
+import type { BrowseAddedRepo } from './add-repo-dialog-types'
 
 /** What a paused add added; `imported` lists every repo a nested import added, `repo` included. */
 export type PausedLocalPathAdd = { repo: Repo; imported?: readonly WslMoveRowRef[] }
@@ -31,7 +32,8 @@ export async function addLocalPathsForGeneration({
   isCurrentGen,
   activeRuntimeEnvironmentId,
   addLocalPathForGeneration,
-  onGitRepoReady
+  onGitRepoReady,
+  review
 }: {
   paths: readonly string[]
   source: AddRepoExistingWorkspaceSource
@@ -42,8 +44,11 @@ export async function addLocalPathsForGeneration({
     path: string,
     source: AddRepoExistingWorkspaceSource,
     gen: number,
-    mode: LocalPathAddMode
+    mode: LocalPathAddMode,
+    deferCompletion?: boolean
   ) => Promise<LocalPathAddResult>
+  /** Hands the added Git projects to the default-base review instead of completing the add. */
+  review?: (projects: BrowseAddedRepo[]) => void
   onGitRepoReady: (
     repoId: string,
     source: AddRepoExistingWorkspaceSource,
@@ -51,6 +56,7 @@ export async function addLocalPathsForGeneration({
   ) => Promise<void>
 }): Promise<LocalPathBatchOutcome> {
   const gitRepoIds: string[] = []
+  const reviewed: BrowseAddedRepo[] = []
   const shouldDeferGitRepoReady = paths.length > 1
   let skippedCount = 0
   let sawFailure = false
@@ -59,7 +65,8 @@ export async function addLocalPathsForGeneration({
       path,
       source,
       gen,
-      shouldDeferGitRepoReady ? 'batch' : 'single'
+      shouldDeferGitRepoReady ? 'batch' : 'single',
+      Boolean(review)
     )
     if (result.status === 'skipped') {
       skippedCount++
@@ -77,6 +84,7 @@ export async function addLocalPathsForGeneration({
     }
     if (isGitRepoKind(result.repo)) {
       gitRepoIds.push(result.repo.id)
+      reviewed.push({ repo: result.repo, selectedPath: path })
     }
   }
   if (!isCurrentGen()) {
@@ -84,6 +92,10 @@ export async function addLocalPathsForGeneration({
   }
   if (skippedCount > 0) {
     showSkippedBatchFoldersToast()
+  }
+  if (review && reviewed.length > 0) {
+    review(reviewed)
+    return 'completed'
   }
   if (shouldDeferGitRepoReady && gitRepoIds.length > 0) {
     await onGitRepoReady(

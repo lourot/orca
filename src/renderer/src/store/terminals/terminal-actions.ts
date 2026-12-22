@@ -20,8 +20,9 @@ import type { AiVaultSessionTitle } from '../../../../shared/ai-vault/contracts/
 import type {
   GeneratedTabTitleUpdate,
   RollingAgentTitleUpdate,
+  RuntimePaneTitleOptions,
   TerminalTabTitleUpdate
-} from './terminal-tab-title-batch'
+} from './tabs/presentation/terminal-tab-title-batch'
 import type {
   NativeChatLaunchDraft,
   NativeChatLaunchPrompt

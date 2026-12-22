@@ -1,15 +1,15 @@
-import { consumeCompleteJsonlLines } from '../ai-vault/session-scanner-jsonl-reader'
-import { asRecord } from '../ai-vault/session-scanner-record-value'
+import { consumeCompleteJsonlLines } from '../ai-vault/parsing/session-scanner-jsonl-reader'
+import { asRecord } from '../ai-vault/parsing/session-record-fields'
 import { listClaudeTranscriptFiles } from '../claude-usage/transcript-file-discovery'
 import { listCodexSessionFiles } from '../codex-usage/codex-session-file-discovery'
-import { isDefinitiveAbsence } from '../../shared/definitive-filesystem-absence'
+import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
 import type {
   DailyAgentActivitySnapshot,
   EstimatedDailyAgentActivity
-} from '../../shared/process-stats-types'
-import { getLocalUsageDay } from '../usage/usage-calendar-range'
-import { createUsageWorktreeResolver } from '../usage/usage-worktree-resolver'
-import type { UsageScanWorktreeRef } from '../usage/usage-provider-contract'
+} from '../../shared/diagnostics/process-stats-types'
+import { getLocalUsageDay } from '../usage/reporting/range-query/usage-calendar-range'
+import { createUsageWorktreeResolver } from '../usage/worktree-attribution/usage-worktree-resolver'
+import type { UsageScanWorktreeRef } from '../usage/provider-lifecycle/usage-provider-contract'
 import { splitDailyAgentWork } from './daily-agent-activity'
 import {
   readClaudeHistoricalTurns,

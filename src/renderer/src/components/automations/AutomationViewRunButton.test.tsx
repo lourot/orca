@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { AutomationListLocalRow } from './AutomationListLocalRow'
+import { AutomationListLocalRow } from './listing/AutomationListLocalRow'
 import { makeAutomation, makeAutomationListRow, makeStoreState } from './automations-page-fixtures'
 
 /** Render the actual row to catch accidental detail navigation from the nested control. */
@@ -27,10 +27,9 @@ function renderRow({ enabled = true, session = true } = {}) {
         sshConnectionStates={new Map()}
         runtimeStatusByEnvironmentId={new Map()}
         hostTargetFor={() => null}
-        automationSourceHostAvailabilityByRowKey={new Map()}
         onSelect={onSelect}
         onRunNow={onRunNow}
-        onViewRun={session ? onViewRun : undefined}
+        viewRunFor={() => (session ? onViewRun : undefined)}
         onEdit={vi.fn()}
         onDuplicate={vi.fn()}
         onToggle={vi.fn()}

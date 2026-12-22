@@ -80,7 +80,13 @@ export const activityCenterAppRailConfirm = defineFixture({
 export const visualZoomDisabled = defineFixture({
   width: 760,
   store: { settings, settingsSearchQuery: 'Browser visual zoom' },
-  render: () => <ExperimentalPane settings={settings} updateSettings={() => {}} />
+  render: () => (
+    <ExperimentalPane
+      settings={settings}
+      optInOnlyExperimentRows={getOptInOnlyExperimentVisibility(settings)}
+      updateSettings={() => {}}
+    />
+  )
 })
 
 export const visualZoomEnabled = defineFixture({
@@ -89,6 +95,7 @@ export const visualZoomEnabled = defineFixture({
   render: () => (
     <ExperimentalPane
       settings={{ ...settings, experimentalBrowserVisualZoom: true }}
+      optInOnlyExperimentRows={getOptInOnlyExperimentVisibility(settings)}
       updateSettings={() => {}}
     />
   )

@@ -85,7 +85,6 @@ export function getClaudeAccountSettings(
   }
   const next: ClaudeAccountSettings = {
     claudeManagedAccounts: settings.claudeManagedAccounts,
-    managedAccountDisplayNames: settings.managedAccountDisplayNames,
     activeClaudeManagedAccountId: settings.activeClaudeManagedAccountId,
     activeClaudeManagedAccountIdsByRuntime: settings.activeClaudeManagedAccountIdsByRuntime,
     // Only Claude's names, so a Codex rename leaves Claude consumers untouched.

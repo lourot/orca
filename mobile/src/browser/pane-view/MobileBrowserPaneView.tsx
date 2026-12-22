@@ -35,6 +35,8 @@ import type { MobileBrowserTab } from '../../session/tabs/mobile-session-tabs'
 import type { BrowserDialogState } from '../screencast/mobile-browser-stream-events'
 import type { MobileCertificateProceedFailure } from '../certificate/mobile-browser-certificate-proceed'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { MobileBrowserSelectionOverlay } from './MobileBrowserSelectionOverlay'
+import type { BrowserSelection } from '../page-interaction/use-mobile-browser-selection'
 
 type MobileBrowserPaneViewProps = {
   /** Just the page and typing, for a sign-in: no address, page buttons or ⋯. */
@@ -59,6 +61,7 @@ type MobileBrowserPaneViewProps = {
   keyboardLift: number
   layoutRef: RefObject<BrowserTouchLayout | null>
   navigateToAddress: () => Promise<void>
+  selection: BrowserSelection
   panResponder: PanResponderInstance
   proceedCertificate: (challengeId: string) => Promise<MobileCertificateProceedFailure | null>
   reconnectStream: () => void
@@ -213,6 +216,13 @@ export function MobileBrowserPaneView(props: MobileBrowserPaneViewProps) {
             )}
           </View>
         ) : null}
+        {frameGeometry && props.selection.display && !dialog && !pagePrompt && (
+          <MobileBrowserSelectionOverlay
+            selection={props.selection}
+            geometry={frameGeometry}
+            zoom={zoom}
+          />
+        )}
         {loadFailure ? (
           <MobileBrowserLoadFailure
             failure={loadFailure}

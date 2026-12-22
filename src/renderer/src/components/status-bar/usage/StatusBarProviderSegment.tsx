@@ -41,6 +41,7 @@ import {
 } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { useNow } from '@/lib/window-activity/use-now'
+import { CodexCreditLabel } from './codex-credit-chip-label'
 
 const CALM_STALE_USAGE_MAX_AGE_MS = 30 * 60_000
 
@@ -403,6 +404,12 @@ export function ProviderSegment({
           </React.Fragment>
         ))
       )}
+      {!template && p.creditUsage && (mode === 'verbose' || sections.length === 0) ? (
+        <>
+          {sections.length > 0 ? <span className="text-muted-foreground">·</span> : null}
+          <CodexCreditLabel usage={p.creditUsage} display={display} />
+        </>
+      ) : null}
       {!template && showBalance && p.extraUsage ? (
         <>
           <span className="text-muted-foreground">·</span>

@@ -1,4 +1,4 @@
-import type { DailyAgentActivitySnapshot } from '../../../../shared/process-stats-types'
+import type { DailyAgentActivitySnapshot } from '../../../../shared/diagnostics/process-stats-types'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { DailyAgentActivityPane } from './DailyAgentActivityPane'
 

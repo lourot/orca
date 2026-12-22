@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RailPageScroll } from '@/components/rail-page/RailPage'
 import { toast } from 'sonner'
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import type { TaskPageComposerActionsModel } from '../use-task-page-composer-actions'
@@ -16,8 +17,8 @@ import { TaskPageJiraBoardView } from '@/components/task-page/jira/boards/task-p
 import { TaskPageJiraViewControls } from '@/components/task-page/jira/task-page-jira-view-controls'
 import { formatRelativeTime } from '../task-page-source-context'
 import { TaskPageJiraIssueCount } from './IssueCount'
-import { getJiraStatusTone } from '@/components/task-page/jira/task-page-jira-status-tone'
-import JiraIssueWorkspace from '@/components/JiraIssueWorkspace'
+import { getJiraStatusTone } from '@/components/task-page/jira/listing/task-page-jira-status-tone'
+import JiraIssueWorkspace from '@/components/task-page/jira/issue-workspace/JiraIssueWorkspace'
 import { TaskPageLinearContent } from '../linear/Content'
 import {
   ipcOrRuntimeTargetForHostId,
@@ -140,12 +141,9 @@ export function TaskPageJiraContent({
           </div>
         </div>
 
-        <div
+        <RailPageScroll
           ref={setListScrollElement}
           className="min-h-0 flex-1 overflow-auto scrollbar-sleek"
-          style={{
-            scrollbarGutter: 'stable'
-          }}
         >
           {jiraViewMode === 'list' ? (
             <TaskPageJiraSortControls

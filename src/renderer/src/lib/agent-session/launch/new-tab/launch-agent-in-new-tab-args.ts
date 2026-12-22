@@ -24,6 +24,8 @@ export type LaunchAgentInNewTabArgs = LaunchAgentInNewTabRequest & {
   presentsRefusal?: true
   /** Optional CLI arguments appended to the selected agent command; a chat has no command line. */
   agentArgs?: string | null
+  /** Wins over the agent's default launch env, e.g. a forked Codex keeping its source account's CODEX_HOME. */
+  agentEnvOverride?: Record<string, string>
   /** Raw action Arguments replace configured Arguments while inheriting host permission. */
   actionAgentArgs?: string
   /** The launch's saved choice; a chat seeds it and a terminal applies it as flags. */

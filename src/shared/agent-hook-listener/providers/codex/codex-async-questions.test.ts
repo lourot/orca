@@ -45,7 +45,8 @@ it("names the oldest call's question, as Codex's TUI focuses it", () => {
   ask('call-a', 'SQLite or Postgres?')
   expect(ask('call-b', 'Which port?')).toMatchObject({
     title: 'SQLite or Postgres?',
-    prompt: JSON.stringify({ questions: [{ title: 'Which port?' }] })
+    // The fork carries the call id in the prompt to fence a skip to its own question.
+    prompt: JSON.stringify({ questions: [{ title: 'Which port?' }], codexCallId: 'call-b' })
   })
   expect(skipCodexAsyncQuestion(state, 'pane')).toBe(true)
   expect(pendingCodexAsyncQuestion(state, 'pane')?.title).toBe('Which port?')

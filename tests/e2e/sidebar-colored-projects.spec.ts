@@ -2,8 +2,13 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os'
 import path from 'node:path'
 import { runProcess } from '@orca/process-host'
-import { test, expect } from './helpers/orca-app'
-import { getAllWorktreeIds, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import {
+  getAllWorktreeIds,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 
 test('color filtering keeps uncolored siblings and composes with the text query', async ({
   orcaPage,

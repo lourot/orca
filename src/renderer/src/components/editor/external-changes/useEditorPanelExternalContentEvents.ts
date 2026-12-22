@@ -9,10 +9,10 @@ import {
   type EditorFileSavedDetail,
   type EditorPathMutationTarget
 } from '../autosave/editor-autosave'
-import type { DiffContent, FileContent } from '../editor-panel-content-types'
-import { isReloadableSingleFileDiffTab } from '../editor-panel-diff-reload'
-import { getExternalEventGeneration } from '../editor-external-event-generation'
-import { useEditorPanelReloadRequestEvents } from '../use-editor-panel-reload-request-events'
+import type { DiffContent, FileContent } from '../loading/editor-panel-content-types'
+import { isReloadableSingleFileDiffTab } from '../loading/editor-panel-diff-reload'
+import { getExternalEventGeneration } from './editor-external-event-generation'
+import { useEditorPanelReloadRequestEvents } from './use-editor-panel-reload-request-events'
 import { createEditorWatcherReloadCoalescer } from './editor-watcher-reload-coalescer'
 import { markFileChangedOnDisk } from './editor-changed-on-disk-mark'
 import { hasRecentSelfWrite } from './editor-self-write-registry'

@@ -203,13 +203,29 @@ export function useAddRepoServerPathFlow({
           if (gen !== serverAddGenRef.current) {
             return
           }
-          if (reviewBase && onBrowseReposReady) {
-            onBrowseReposReady([{ repo, selectedPath: path }], 'runtime_server_path')
-          } else {
-            await onGitRepoReady(repo.id, 'runtime_server_path', ownerOptions.executionHostId)
+          if (repo && isGitRepoKind(repo)) {
+            // A persisted repo should still reveal after a transient non-authoritative refresh.
+            const ownerOptions = worktreeRefreshOptions(activeRuntimeEnvironmentId ?? null)
+            await fetchWorktrees(repo.id, ownerOptions)
+            if (gen !== serverAddGenRef.current) {
+              return
+            }
+            if (reviewBase && onBrowseReposReady) {
+              onBrowseReposReady([{ repo, selectedPath: path }], 'runtime_server_path')
+            } else {
+              await onGitRepoReady(repo.id, 'runtime_server_path', ownerOptions.executionHostId)
+            }
+          } else if (repo) {
+            closeModal()
           }
-        } else if (repo) {
-          closeModal()
+        },
+        () => {
+          if (gen === serverAddGenRef.current) {
+            setNestedScanInProgress(false)
+            setActiveNestedScanId(null)
+            setIsAddingServerPath(false)
+            setAddProjectBusyLabel(null)
+          }
         }
       )
     },

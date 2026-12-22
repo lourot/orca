@@ -1,23 +1,28 @@
 import { realpath } from 'node:fs/promises'
 import { ipcMain } from 'electron'
-import { getRepoExecutionHostId, LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
-import { isGitRepoKind } from '../../../../shared/repo-kind'
-import { isFullGitCommitOid } from '../../../../shared/source-control-base-ref-resolution'
-import { resolveWorktreeAddBaseRef } from '../../../../shared/worktree/base-ref'
+import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
+import {
+  getRepoExecutionHostId,
+  getRepoRoutingConnectionId,
+  LOCAL_EXECUTION_HOST_ID
+} from '../../../../shared/execution-host/execution-host'
+import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
+import { isFullGitCommitOid } from '../../../../shared/source-control/decisions/source-control-base-ref-resolution'
+import { resolveWorktreeAddBaseRef } from '../../../../shared/worktree/base-refs/base-ref'
 import { splitWorktreeId } from '../../../../shared/worktree/id'
 import type {
   WorktreeReintegrationResult,
   WorktreeReintegrationSnapshot
 } from '../../../../shared/worktree/reintegrate'
-import { getBaseRefDefault } from '../../../git/repo'
-import { isShowRefNoMatchError } from '../../../../shared/git-show-ref-no-match'
-import { gitExecFileAsync } from '../../../git/runner'
-import { readTranslatedWorktreeGraph } from '../../../git/worktree-list-reader'
-import { areWorktreePathsEqual } from '../../../git/worktree-path-comparison'
+import { getDefaultBaseRefAsync as getBaseRefDefault } from '../../../git/refs/resolution/repo-default-base-ref'
+import { isShowRefNoMatchError } from '../../../../shared/git/refs/git-show-ref-no-match'
+import { gitExecFileAsync } from '../../../git/command-runner/git-exec-file'
+import { readTranslatedWorktreeGraph } from '../../../git/worktrees/catalog/worktree-list-reader'
+import { areWorktreePathsEqual } from '../../../git/worktrees/catalog/worktree-path-comparison'
 import { reintegrateWorktree } from '../../../git/worktree-reintegrate'
-import { getLocalGitOptionsForRepo } from '../../local-worktree-runtime-options'
+import { getLocalGitOptionsForRepo } from '../../worktrees/local-worktree-runtime-options'
 import type { Store } from '../../../persistence/loading-store/store'
-import { blockedWslDistroForPath } from '../../../wsl/wsl-unc-access-gate'
+import { blockedWslDistroForPath } from '../../../wsl/filesystem/wsl-unc-access-gate'
 
 async function resolveReintegration(store: Store, childWorktreeId: string) {
   const parsed = typeof childWorktreeId === 'string' && splitWorktreeId(childWorktreeId)
@@ -30,7 +35,7 @@ async function resolveReintegration(store: Store, childWorktreeId: string) {
       (entry) =>
         entry.id === parsed.repoId && getRepoExecutionHostId(entry) === LOCAL_EXECUTION_HOST_ID
     )
-  if (!repo || !isGitRepoKind(repo) || repo.connectionId) {
+  if (!repo || !isGitRepoKind(repo) || getRepoRoutingConnectionId(repo)) {
     return null
   }
   const options = getLocalGitOptionsForRepo(store, repo)
@@ -117,13 +122,16 @@ async function resolveReintegration(store: Store, childWorktreeId: string) {
 }
 
 /** Keep checkout routing and confirmation validation in main. */
-export function registerWorktreeReintegrationHandlers(store: Store): void {
-  ipcMain.handle(
+export function registerWorktreeReintegrationHandlers(
+  store: Store,
+  ipc: IpcHandleRegistrar = ipcMain
+): void {
+  ipc.handle(
     'git:prepareWorktreeReintegration',
     async (_event, childWorktreeId: string) =>
       (await resolveReintegration(store, childWorktreeId))?.snapshot ?? null
   )
-  ipcMain.handle(
+  ipc.handle(
     'git:reintegrateWorktree',
     async (
       _event,

@@ -3,39 +3,18 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { translate } from '@/i18n/i18n'
-import type { Automation } from '../../../../shared/automations-types'
-import { formatUiAutomationScheduleTitle } from './automation-schedule-label'
+import type { Automation } from '../../../../shared/automations/automation-definition'
 import { AutomationRunAheadButton } from './AutomationRunAheadButton'
 
-/** The schedule column; the title spells out a custom cron rule the label abbreviates. */
-export function AutomationScheduleCell({
-  rrule,
-  label
-}: {
-  rrule: string
-  label: string
-}): React.JSX.Element {
-  return (
-    <span
-      className="min-w-0 truncate text-muted-foreground"
-      title={formatUiAutomationScheduleTitle(rrule, label)}
-    >
-      {label}
-    </span>
-  )
-}
-
-/** The next-run column with direct run and session actions. */
-export function AutomationNextRunCell({
+/** Direct run and session actions beside the next-run label. */
+export function AutomationRowRunControls({
   automation,
-  label,
   now,
   disabled,
   onRun,
   onViewRun
 }: {
   automation: Automation
-  label: string
   now: number
   disabled: boolean
   onRun: () => void | Promise<void>
@@ -43,10 +22,7 @@ export function AutomationNextRunCell({
 }): React.JSX.Element {
   const viewLabel = translate('auto.components.automations.runViewState.viewRun', 'View run')
   return (
-    <span className="flex min-w-0 items-center gap-1">
-      <span className="min-w-0 truncate text-muted-foreground" title={label}>
-        {label}
-      </span>
+    <span className="flex shrink-0 items-center gap-1">
       <AutomationRunAheadButton
         automation={automation}
         now={now}
@@ -92,4 +68,13 @@ export function AutomationDuplicateDropdownItem({
       {translate('automations.duplicate.action', 'Duplicate')}
     </DropdownMenuItem>
   )
+}
+
+/** Context-menu props for Duplicate, in the shape of the row's `MenuItem`. */
+export function duplicateMenuItemProps(duplicate: { disabled: boolean; onSelect: () => void }) {
+  return {
+    ...duplicate,
+    icon: <Copy className="size-3.5" />,
+    label: translate('automations.duplicate.action', 'Duplicate')
+  }
 }

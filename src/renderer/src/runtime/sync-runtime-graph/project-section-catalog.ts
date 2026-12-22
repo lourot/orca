@@ -12,6 +12,7 @@ type CatalogSource = {
   repos: AppState['repos']
   projection: ProjectHostSetupProjection
   projectOrderBy: AppState['projectOrderBy']
+  projectGroups: AppState['projectGroups']
   displayParents: MobileDisplayParent[] | undefined
   localGitSignals: MobileGitSignal[]
   catalog: MobileProjectSectionCatalog
@@ -94,7 +95,12 @@ export function getProjectSectionCatalogFromState(
   ) {
     return cached.catalog
   }
-  const catalog = buildMobileProjectSectionCatalog(state.repos, projection, state.projectOrderBy)
+  const catalog = buildMobileProjectSectionCatalog(
+    state.repos,
+    projection,
+    state.projectOrderBy,
+    state.projectGroups
+  )
   if (displayParents) {
     catalog.displayParents = displayParents
   }

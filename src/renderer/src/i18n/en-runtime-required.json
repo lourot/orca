@@ -241,9 +241,6 @@
           "ddba78647e": "Custom cron",
           "f0202f3a89": "Daily"
         },
-        "AutomationSessionField": {
-          "skipIfAnyHelp": "Skip if any skips scheduled runs while any agent is running or asleep in this workspace, including ones you started and this automation's own previous session. Run now still starts."
-        },
         "AutomationsPage": {
           "moveOriginalKept": "Created on {host}, but the original could not be deleted. Remove it on the old host.",
           "moveOriginalUnverified": "Created on {host}, but the original deletion could not be verified. Check the old host before retrying.",
@@ -900,11 +897,6 @@
             "ff8de8a2ad": "display"
           }
         },
-        "appearance": {
-          "search": {
-            "18b4c4c30b": "Show Orca in the titlebar."
-          }
-        },
         "claudeSubagentNavigation": {
           "search": {
             "mod": "mod",
@@ -1487,7 +1479,6 @@
           "grokBillingUsageMissing": "Grok billing response did not include credit usage",
           "grokBuild2UsageUnsupported": "Grok usage is not available yet for Grok Build 2.0 sign-ins",
           "grokNotSignedIn": "Not signed in to Grok — run grok login",
-          "grokSignInExpired": "Grok sign-in expired — run grok on the computer running Orca; sign in if prompted. No chat message is needed.",
           "grokUsageFailedHttp": "Grok usage request failed (HTTP {{status}})",
           "grokUsageRequestFailed": "Grok usage request failed",
           "grokUsageUnauthorizedHttp": "Grok usage request unauthorized (HTTP {{status}})",
@@ -1623,6 +1614,7 @@
       "remoteSchedulingUnavailable": "Remote-server automation scheduling is not available from this Orca client yet. Run this automation on the remote server or update Orca when durable remote scheduling is available.",
       "repoDetached": "Repository is no longer attached to the selected automation host.",
       "repoUnavailable": "Repository for the selected automation host is no longer available.",
+      "runCancelled": "Cancelled before Orca saw it finish.",
       "skippedAgentOpen": "An agent is still open in this workspace, so the run was skipped.",
       "skippedCooldown": "This automation ran recently, so the scheduled run was skipped.",
       "skippedRunActive": "A previous run was still active, so the scheduled run was skipped.",
@@ -2631,6 +2623,11 @@
       "keywordGateway": "gateway",
       "keywordMcp": "mcp",
       "keywordToken": "token"
+    },
+    "RepositoryBrowserProfileSection": {
+      "keywordCookies": "cookies",
+      "keywordProfile": "browser profile",
+      "keywordSignIn": "sign in"
     },
     "native-chat": {
       "agentMessage": {
@@ -4239,7 +4236,6 @@
         "agentCannotGenerateBranchName": "Agent \"{{agent}}\" does not support Source Control AI branch names. Supported agents: {{agents}}, or Custom command.",
         "agentCannotGenerateChatName": "Agent \"{{agent}}\" does not support chat names. Supported agents: {{agents}}, or Custom command.",
         "agentCannotGenerateCommitMessage": "Agent \"{{agent}}\" does not support Source Control AI commit messages. Supported agents: {{agents}}, or Custom command.",
-        "agentCannotGenerateDictationCleanup": "Agent \"{{agent}}\" does not support dictation cleanup. Supported agents: {{agents}}, or Custom command.",
         "agentCannotGeneratePullRequest": "Agent \"{{agent}}\" does not support Source Control AI pull request details. Supported agents: {{agents}}, or Custom command.",
         "agentCouldNotStart": "{{label}} could not be started. Check the agent command in Settings and try again.",
         "agentFailedToStart": "{{label}} failed to start. Check the agent command in Settings and try again.",
@@ -4256,11 +4252,8 @@
         "commandTemplateEmptyBranchName": "Command template is empty for branch names.",
         "commandTemplateEmptyChatName": "Command template is empty for chat names.",
         "commandTemplateEmptyCommitMessage": "Command template is empty for commit messages.",
-        "commandTemplateEmptyDictationCleanup": "Command template is empty for dictation cleanup.",
         "commandTemplateEmptyPullRequest": "Command template is empty for pull request details.",
         "commitMessageUnparseable": "Generated commit message could not be parsed.",
-        "dictationCleanupAgentUnsupported": "Choose a supported dictation cleanup agent for this action in Settings -> Voice -> Cleanup. Supported agents: {{agents}}, or Custom command.",
-        "dictationCleanupCustomCommandEmpty": "Custom command is empty. Add one in Settings -> Voice -> Cleanup.",
         "emptyCommitMessage": "{{label}} returned an empty message.",
         "emptyCommitMessageWithDetail": "{{label}} returned an empty message. CLI output: {{detail}}",
         "emptyJiraSummary": "{{label}} returned an empty summary.",

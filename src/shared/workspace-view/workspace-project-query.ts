@@ -1,6 +1,9 @@
 import { isWorktreePaletteQueryTooLarge } from '../palette-match/worktree-palette-query-bounds'
-import type { ExecutionHostId } from '../execution-host'
-import { getRepoDisplayLabelKey, getRepoDisplayLabelsByPath } from '../repo-display-labels'
+import type { ExecutionHostId } from '../execution-host/execution-host'
+import {
+  getRepoDisplayLabelKey,
+  getRepoDisplayLabelsByPath
+} from '../repository/appearance/repo-display-labels'
 import { normalizeWorktreeTags } from '../worktree/worktree-tags'
 
 // Whitespace is dropped so `aisetup` finds the tag `AI setup`.

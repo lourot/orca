@@ -8,7 +8,6 @@ import {
 
 import {
   childTurnState,
-  readChildModel,
   readCodexSubagentActivity,
   readTurnEnd,
   reconcileCodexTranscriptTurn,
@@ -19,6 +18,7 @@ import { normalizedTranscriptPath, resolveChildTranscript } from './codex-rollou
 import { isCodexStatusTranscriptLine } from './codex-status-transcript-line'
 
 import { readApprovalsReviewer } from './codex-subagent-reviewer'
+import { readCodexRolloutSessionOptions } from './codex-rollout-session-options'
 import type { CodexApprovalsReviewer } from './codex-subagent-reviewer'
 
 import {
@@ -43,6 +43,7 @@ export type TrackedTranscriptSubagent = JsonlCursor & {
   description?: string
   /** Retain the child’s own model across incremental reads; turn_context appears once per turn. */
   model?: string
+  effort?: string
   startedAt: number
   unresolvedSince?: number
   /** Re-messaged after an interrupt: its interrupted turn ends it, since send_message starts no new turn. */
@@ -53,6 +54,7 @@ export type TrackedTranscriptSubagent = JsonlCursor & {
 
 export type CodexSubagentTranscriptState = {
   parent: JsonlCursor
+  rootOptions?: { model?: string; effort?: string }
   rootTurn: CodexTranscriptTurn
   turnEnds: Map<string, 'completed' | 'failed'>
   subagents: Map<string, TrackedTranscriptSubagent>
@@ -114,6 +116,7 @@ function beginCodexTranscriptReconcile(
     finishCodexSubagent(roster, id)
   }
   state.parent = { filePath: normalizedPath, offset: 0, carry: '' }
+  state.rootOptions = undefined
   state.rootTurn = { interrupted: false }
   state.turnEnds.clear()
   state.subagents.clear()
@@ -130,6 +133,7 @@ export function applyCodexParentTranscript(
   roster: CodexSubagentRoster,
   parentRecords: JsonRecord[] | undefined
 ): boolean {
+  state.rootOptions = readCodexRolloutSessionOptions(parentRecords ?? [], state.rootOptions)
   const changed =
     Boolean(parentRecords?.length) ||
     (parentRecords === undefined && state.approvalsReviewer !== undefined)
@@ -224,9 +228,15 @@ export function applyCodexChildTranscripts(
       if (tracked.filePath) {
         queueCodexSubagentIdentity(roster, id, tracked.filePath)
       }
-      tracked.model = readChildModel(records) ?? tracked.model
+      const options = readCodexRolloutSessionOptions(records, tracked)
+      tracked.model = options.model
+      tracked.effort = options.effort
       // Reapply each poll because parent activity can rebuild the child row and erase its discovered model.
       setCodexSubagentModel(roster, id, tracked.model)
+      const child = roster.get(id)
+      if (child) {
+        child.effort = tracked.effort
+      }
       if (childTurnState(records, tracked.interrupted) !== 'ended') {
         continue
       }

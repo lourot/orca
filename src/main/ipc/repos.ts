@@ -6,12 +6,6 @@ import { registerRepoCatalogHandlers } from './repos/repo-catalog-handlers'
 import { registerProjectWorkspaceHandlers } from './repos/project-workspace-handlers'
 import { registerProjectGroupHandlers } from './repos/project-group-handlers'
 import { registerFolderWorkspaceHandlers } from './repos/folder-workspace-handlers'
-import { registerNestedRepoImportHandler } from './repos/nested-repo-import-handler'
-import { registerRepoUpdateHandler } from './repos/repo-update-handler'
-import { registerSparsePresetHandlers } from './repos/sparse-preset-handlers'
-import { registerRepoFolderPickerHandlers } from './repos/repo-folder-picker-handlers'
-import { registerRepoCloneHandlers } from './repos/repo-clone-lifecycle'
-import { registerBaseRefQueryHandlers } from './repos/base-ref-query-handlers'
 import { registerAgentCredentialsHandlers } from './agent-credentials/agent-credentials-handlers'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 
@@ -113,9 +107,16 @@ export function registerRepoHandlers(
 
   registerRepoCatalogHandlers(mainWindow, store, runtime)
   registerAgentCredentialsHandlers(store)
-  registerProjectHostSetupHandlers(mainWindow, store)
-  registerRepoCreationHandlers(mainWindow, store)
-  registerProjectGroupHandlers(mainWindow, store)
+  registerProjectWorkspaceHandlers(mainWindow, store)
+  const metadata = {
+    enqueueRepositoryMetadata: (
+      repos: Parameters<typeof runtime.repositoryForkBackfill.enqueue>[0]
+    ) => void runtime.repositoryForkBackfill.enqueue(repos),
+    resolveRepositoryMetadata: (
+      repo: Parameters<typeof runtime.repositoryForkBackfill.resolve>[0]
+    ) => runtime.repositoryForkBackfill.resolve(repo)
+  }
+  registerProjectGroupHandlers(mainWindow, store, runtime)
   registerFolderWorkspaceHandlers(mainWindow, store, runtime)
   registerLazyIpcHandleGroup(PROJECT_HOST_SETUP_CHANNELS, async (ipc) => {
     const { registerProjectHostSetupHandlers } = await import('./repos/project-host-setup-handlers')

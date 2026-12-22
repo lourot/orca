@@ -1,10 +1,11 @@
-import { test, expect } from './helpers/orca-app'
-import { waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import { waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 import {
   addRepoWithWorkspaces,
   linkWorkspaces,
   writeWorkspaceMeta
-} from './helpers/repo-with-workspaces'
+} from './fork-helpers/repo-with-workspaces'
 
 test('reveals filtered and folded agents without changing unrelated projects or selection', async ({
   orcaPage,
@@ -83,19 +84,36 @@ test('reveals filtered and folded agents without changing unrelated projects or 
             createdAt: now
           }))
         },
-        agentStatusByPaneKey: Object.fromEntries(entries.map((entry) => [entry.paneKey, entry])),
-        retainedAgentsByPaneKey: {},
         workspaceProjectQuery: 'no matching projects',
         workspaceActivityOnly: true,
         workspaceColoredProjectsOnly: true,
         showSleepingWorkspaces: false
       })
+      for (const entry of entries) {
+        state.setAgentStatus(
+          entry.paneKey,
+          { state: entry.state, agentType: 'codex', prompt: entry.prompt },
+          undefined,
+          { updatedAt: entry.updatedAt, stateStartedAt: entry.stateStartedAt },
+          { tabId: entry.tabId, worktreeId: childId, connectionId: null }
+        )
+      }
+      const orchestration: Record<
+        string,
+        { taskId: string; dispatchId: string; parentPaneKey: string }
+      > = {}
+      for (const entry of entries) {
+        if ('orchestration' in entry && entry.orchestration) {
+          orchestration[entry.paneKey] = entry.orchestration
+        }
+      }
+      state.setRuntimeAgentOrchestrationByPaneKey(orchestration)
       state.setCollapsedGroups(new Set([quietKey, projectKey, parentKey]))
     },
     { childId, quietKey, parentKey, projectKey }
   )
   const button = orcaPage.getByRole('button', { name: 'Reveal all agents', exact: true })
-  const sidebar = orcaPage.locator('#workspace-sidebar-panel')
+  const sidebar = orcaPage.locator('#workspace-list-region')
   await expect(button).toBeVisible()
   await expect(button).toHaveAttribute('data-agents-hidden', 'true')
   expect(await orcaPage.evaluate(() => [...window.__store!.getState().collapsedGroups])).toContain(
@@ -150,7 +168,12 @@ test('reveals filtered and folded agents without changing unrelated projects or 
   }
   await orcaPage.evaluate(() => {
     const store = window.__store!
-    store.setState({ agentStatusByPaneKey: {}, retainedAgentsByPaneKey: {}, tabsByWorktree: {} })
+    const state = store.getState()
+    for (const id of ['root', 'second', 'idle-a', 'idle-b']) {
+      state.removeAgentStatusByTabPrefix(`reveal-${id}`)
+    }
+    state.setRuntimeAgentOrchestrationByPaneKey({})
+    store.setState({ tabsByWorktree: {}, unifiedTabsByWorktree: {} })
   })
   await expect(button).toBeDisabled()
   for (const theme of ['light', 'dark'] as const) {

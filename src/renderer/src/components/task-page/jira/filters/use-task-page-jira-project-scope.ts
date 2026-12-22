@@ -16,6 +16,11 @@ import {
   writeJiraProjectOverride,
   type JiraProjectOverride
 } from './jira-project-override-session'
+import {
+  getJiraProjectFilterScope,
+  loadJiraProjectFilters,
+  saveJiraProjectFilter
+} from '../../../jira-project-filter-storage'
 
 export function useTaskPageJiraProjectScope(
   repos: readonly Repo[],
@@ -46,6 +51,8 @@ export function useTaskPageJiraProjectScope(
   const [overrides, setOverrides] =
     useState<ReadonlyMap<string, JiraProjectOverride>>(readJiraProjectOverrides)
   const override = overrides.get(scopeKey)
+  const [rememberedProjects, setRememberedProjects] = useState(loadJiraProjectFilters)
+  const rememberedScope = getJiraProjectFilterScope(hostId, siteId)
   const defaultProject =
     repo && resolveJiraSourceHostId({ workspaceHostId: getRepoExecutionHostId(repo) }) === hostId
       ? (repo.defaultJiraProject ?? null)
@@ -66,11 +73,18 @@ export function useTaskPageJiraProjectScope(
     !projectsLoading &&
     projects.length > 0 &&
     !projects.some((project) => matchesJiraProject(project, pick))
-  const jiraProjectFilter = pick === undefined || pickUnavailable ? scopedDefaultProject : pick
+  const jiraProjectFilter =
+    pick === undefined || pickUnavailable
+      ? (scopedDefaultProject ?? rememberedProjects[rememberedScope] ?? null)
+      : pick
   const setJiraProjectFilter = (project: JiraProjectReference | null): void => {
     setOverrides(
       writeJiraProjectOverride(scopeKey, { project, defaultProject: scopedDefaultProject })
     )
+    // A repository default stays authoritative on open; only unscoped picks are remembered across restarts.
+    if (!scopedDefaultProject) {
+      setRememberedProjects(saveJiraProjectFilter(rememberedProjects, rememberedScope, project))
+    }
   }
   return { jiraProjectFilter, setJiraProjectFilter }
 }

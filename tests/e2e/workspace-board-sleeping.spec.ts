@@ -1,5 +1,6 @@
-import { test, expect } from './helpers/orca-app'
-import { waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import { waitForActiveWorktree, waitForSessionReady } from './desktop/renderer-probes/store'
 
 test('groups sleeping workspaces without changing status or allowing drags', async ({
   orcaPage,
@@ -16,6 +17,8 @@ test('groups sleeping workspaces without changing status or allowing drags', asy
       throw new Error('Store unavailable')
     }
     const state = store.getState()
+    // The board opens in the centre pane; leave it room for every lane, Sleeping included.
+    state.setRightSidebarOpen(false)
     const repo = state.repos[0]
     const original = repo && state.worktreesByRepo[repo.id]?.[0]
     if (!repo || !original) {

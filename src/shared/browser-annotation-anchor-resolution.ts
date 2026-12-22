@@ -1,5 +1,5 @@
-import { GRAB_BUDGET, type BrowserGrabRect } from './browser-grab-types'
-import { isValidBrowserGrabRect } from './browser-annotation-viewport-report'
+import { GRAB_BUDGET, type BrowserGrabRect } from './browser/element-grab/browser-grab-types'
+import { isValidBrowserGrabRect } from './browser/annotations/browser-annotation-viewport-report'
 
 /** A saved note's element, found again by the selector captured with it. */
 export type BrowserAnnotationAnchorRequest = { id: string; selector: string }

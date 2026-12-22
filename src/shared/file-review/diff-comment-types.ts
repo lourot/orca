@@ -1,5 +1,5 @@
 // Persist line review notes on WorktreeMeta for existing orca-data.json storage and later agent handoff.
-import type { DiffComparison } from './diff-comparison'
+import type { DiffComparison } from '../diff-comparison'
 
 // 'file' = authored in the plain editor on a non-markdown file; 'markdown' keeps
 // its own value because the rendered-markdown surfaces only handle that one.

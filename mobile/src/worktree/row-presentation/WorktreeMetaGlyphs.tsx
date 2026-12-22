@@ -1,5 +1,5 @@
 import { CalendarClock, CircleDot, GitMerge, SquareTerminal, StickyNote } from 'lucide-react-native'
-import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { Text, View } from 'react-native'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -16,7 +16,8 @@ export function prStateColor(state: string, colors: MobilePalette): string {
 
 // Match desktop metadata order; mobile glyphs show presence, with full details reserved for sheet.
 export function WorktreeMetaGlyphs({ presence }: { presence: WorktreeMetaGlyphPresence }) {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   if (!Object.values(presence).some(Boolean)) {
     return null

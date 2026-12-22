@@ -3,8 +3,12 @@ import type {
   ClaudeAccountSignIn,
   ClaudeRateLimitAccountsState,
   ClaudeSignInRequest
-} from '../../shared/managed-account-types'
-import { claudeStateFile, readClaudeFolderLoginAfterSignIn } from './claude-account-folder'
+} from '../../../shared/agent-accounts/managed-account-types'
+import {
+  claudeStateFile,
+  isSameClaudeLogin,
+  readClaudeFolderLoginAfterSignIn
+} from './claude-account-folder'
 import type {
   ClaudeAccountRuntime,
   ClaudeAccountSelection,
@@ -17,7 +21,7 @@ import {
   compareClaudeOrganization,
   describeClaudeLogin,
   isDifferentClaudeLogin
-} from './claude-saved-login'
+} from '../claude-saved-login'
 import {
   getClaudeSelectionTargetForAccount,
   normalizeClaudeAccountSelectionTarget,
@@ -102,28 +106,31 @@ export class ClaudeAccountRegistration {
       managedAuthRuntime: target.runtime ?? 'host',
       wslDistro: target.runtime === 'wsl' ? (target.wslDistro ?? null) : null
     } as const
-    const organizationMatch = saved ? compareClaudeOrganization(saved, login) : 'unknown'
-    const duplicate =
-      (!saved || (organizationMatch === 'unknown' && !!login.organizationUuid)) &&
+    if (
+      // A saved account may sign in again as itself even when another folder now shares its login.
+      !(saved && isSameClaudeLogin(saved, login)) &&
+      // Host rows list their folder login; WSL rows list their saved identity.
       findDuplicateClaudeAccount(
         selection.list().accounts.filter((entry) => entry.id !== signIn.accountId),
-        {
-          email: login.email,
-          organizationUuid: login.organizationUuid,
-          ...scope
-        }
+        { email: login.email, organizationUuid: login.organizationUuid, ...scope }
       )
-    if (!saved && duplicate) {
-      await runtimeAuth.removeAccountFolder(signIn.accountId, target)
-      throw new Error('This Claude account is already added.')
+    ) {
+      if (!saved) {
+        await runtimeAuth.removeAccountFolder(signIn.accountId, target)
+        throw new Error('This Claude account is already added.')
+      }
+      // Claude already wrote this login into the account's folder, so the user must sign in again.
+      throw new Error(
+        `You signed in as ${describeLogin(login)}, which another Claude account already uses. Sign in again as ${describeLogin(saved)}.`
+      )
     }
-    if (saved && (isDifferentClaudeLogin(saved, login) || duplicate)) {
+    if (saved && isDifferentClaudeLogin(saved, login)) {
       // Claude has already written the profile; do not adopt that login as the saved identity.
       throw new Error(
         `Claude signed in as ${describeClaudeLogin(login)}. Sign in again as ${describeClaudeLogin(saved)}.`
       )
     }
-    if (saved?.organizationUuid?.trim() && organizationMatch === 'unknown') {
+    if (saved?.organizationUuid?.trim() && compareClaudeOrganization(saved, login) === 'unknown') {
       throw new Error(
         `Claude did not report an organization. Sign in again as ${describeClaudeLogin(saved)}.`
       )

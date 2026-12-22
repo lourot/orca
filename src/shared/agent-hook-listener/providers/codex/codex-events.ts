@@ -296,24 +296,7 @@ export function normalizeCodexEvent(
     previousLead?.state !== 'done' &&
     turnId !== undefined &&
     codexTranscriptTurnEnd(transcript, turnId) === 'failed'
-  // Why: a compaction inside a running turn keeps that turn; one queued before the next turn follows an ended one.
-  const startsTurn =
-    eventName === 'UserPromptSubmit' ||
-    (eventName === 'SessionStart' &&
-      (readString(hookPayload, 'source') !== 'compact' ||
-        previousLead?.state === 'done' ||
-        !previousLead?.turnId ||
-        codexTranscriptTurnEnd(transcript, previousLead.turnId) !== undefined))
-  // An open async question needs the user even while Codex keeps working.
-  const leadState =
-    trackCodexAsyncQuestions(
-      state,
-      paneKey,
-      eventName === 'SessionStart' && !startsTurn ? undefined : eventName,
-      hookPayload
-    ) && ownedState === 'working'
-      ? 'waiting'
-      : ownedState
+  const startsTurn = activityEventName === 'UserPromptSubmit'
   const record = setCodexMainAgentTurnState(state, paneKey, {
     state: leadState,
     ...(startsTurn &&

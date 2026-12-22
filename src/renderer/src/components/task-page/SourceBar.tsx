@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { supportsBacklog } from '@/lib/backlog-task-source'
-import { LinearScopeSelector } from '@/components/linear-scope-selector'
+import { LinearScopeSelector } from '@/components/task-page/source-selection/linear-scope-selector'
 import {
   Select,
   SelectTrigger,
@@ -63,23 +63,6 @@ export function TaskPageSourceBar({
         className="flex shrink-0 items-center rounded-md border border-border p-0.5"
         data-contextual-tour-target="tasks-source-filters"
       >
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 rounded-full"
-              onClick={closeTaskPage}
-              aria-label={t('auto.components.TaskPage.1a06219d5c', 'Close tasks')}
-            >
-              <X className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" sideOffset={6}>
-            {t('auto.components.TaskPage.4826fd1ad8', 'Close · Esc')}
-          </TooltipContent>
-        </Tooltip>
-        <div className="mx-1 h-5 w-px bg-border/50" aria-hidden />
         {availableSourceOptions.map((source) => {
           const active = taskSource === source.id
           const sourceAvailabilityNotice = taskSourceAvailabilityNoticeByProvider[source.id] ?? null
@@ -134,14 +117,6 @@ export function TaskPageSourceBar({
             </Tooltip>
           )
         })}
-        {taskSource !== 'backlog' ? (
-          <div
-            className="hidden min-w-0 max-w-[min(420px,40vw)] items-center rounded-md border border-border/50 bg-muted/35 px-2 py-1 text-xs text-muted-foreground sm:flex"
-            title={taskSourceContextSummary.title}
-          >
-            <span className="truncate">{taskSourceContextSummary.label}</span>
-          </div>
-        ) : null}
       </div>
       {taskSource === 'linear' && linearConnected ? (
         <div className="flex min-w-0 items-center gap-1.5" title={taskSourceContextSummary.title}>

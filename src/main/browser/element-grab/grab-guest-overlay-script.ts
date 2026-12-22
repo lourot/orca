@@ -3,6 +3,7 @@ import { BROWSER_GRAB_HOVER_ATTRIBUTE } from '../../../shared/browser/annotation
 import { GRAB_GUEST_DOM_NAV_SCRIPT } from './grab-guest-dom-nav-script'
 import { GRAB_GUEST_LABEL_PLACEMENT_SCRIPT } from './grab-guest-overlay-helpers-script'
 import { GRAB_GUEST_SELECTION_TRACKING_SCRIPT } from './grab-guest-selection-tracking-script'
+import { GRAB_GUEST_READ_SELECTED_TEXT_ACTION } from './grab-guest-read-selected-text-action'
 
 export const GRAB_GUEST_OVERLAY_SCRIPT = `  var host = document.createElement('div');
   host.id = '__orca-grab-host';
@@ -90,30 +91,23 @@ ${GRAB_GUEST_DOM_NAV_SCRIPT}
     updateHighlight(hitAt(lastPointer.x, lastPointer.y, boundsCache), boundsCache);
   }
 
-  function hitTest(x, y) {
-    // Exclude the overlay from hit testing to find the page element underneath.
-    var previousPointerEvents = host.style.pointerEvents;
-    host.style.pointerEvents = 'none';
-    var el = document.elementFromPoint(x, y);
-    // Document hit-testing stops at a shadow host; closed roots stay opaque.
-    // Page code can shadow shadowRoot (e.g. a form control named "shadowRoot"); keep the deepest real hit.
-    try {
-      while (el && el.shadowRoot) {
-        var inner = el.shadowRoot.elementFromPoint(x, y);
-        if (!inner || inner === el) break;
-        el = inner;
-      }
-    } catch (err) {
-    } finally {
-      host.style.pointerEvents = previousPointerEvents;
-    }
-    return el;
-  }
-
   function onPointerMove(e) {
-    var el = hitTest(e.clientX, e.clientY);
-    if (el) {
-      requestAnimationFrame(function() { updateHighlight(el); });
+    lastPointer = { x: e.clientX, y: e.clientY };
+    if (navActive) {
+      if (navPointerAnchor) {
+        var dx = e.clientX - navPointerAnchor.x;
+        var dy = e.clientY - navPointerAnchor.y;
+        if (dx * dx + dy * dy < NAV_POINTER_THRESHOLD_SQ) return;
+      }
+      resetDomNav();
+    }
+    if (!hoverFrame) {
+      hoverFrame = requestAnimationFrame(function() {
+        hoverFrame = 0;
+        if (navActive || !lastPointer) return;
+        var boundsCache = new Map();
+        updateHighlight(hitAt(lastPointer.x, lastPointer.y, boundsCache), boundsCache);
+      });
     }
   }
 
@@ -158,45 +152,12 @@ ${GRAB_GUEST_SELECTION_TRACKING_SCRIPT}
   var pendingAdditivePicks = [];
   var hasAdditivePick = false;
 
-  function scheduleFrozenHighlight() {
-    if (!frozenFrame) frozenFrame = requestAnimationFrame(refreshFrozenHighlight);
-  }
-
-  function stopTrackingSelection() {
-    window.removeEventListener('scroll', scheduleFrozenHighlight, true);
-    frozenShadowRoots.forEach(function(root) {
-      root.removeEventListener('scroll', scheduleFrozenHighlight, true);
-    });
-    frozenShadowRoots = [];
-    window.removeEventListener('resize', scheduleFrozenHighlight, true);
-    if (frozenResizeObserver) frozenResizeObserver.disconnect();
-    frozenResizeObserver = null;
-    if (frozenFrame) cancelAnimationFrame(frozenFrame);
-    frozenFrame = 0;
-    if (selectedEl && selectedEl.getAttribute(selectedAttribute) === selectedValue) {
-      try {
-        if (previousSelectedValue === null) selectedEl.removeAttribute(selectedAttribute);
-        else selectedEl.setAttribute(selectedAttribute, previousSelectedValue);
-      } catch(e) {}
-    }
-    selectedEl = null;
-    selectedValue = null;
-    previousSelectedValue = null;
-  }
-
-  var grab = window.__orcaGrab = {
-    host: host,
-    extractPayload: extractPayload,
-    getCurrentElement: function() { return currentEl; },
-    // The hover element is set in requestAnimationFrame, which a throttled guest may never run.
-    pickAt: function(x, y) {
-      var el = hitTest(x, y);
-      if (el) updateHighlight(el);
-      return currentEl;
-    },
-    // Text selected inside the picked element while its note is still open.
-    readSelectedText: function() {
-      return selectedEl && selectedEl.isConnected ? getSelectedText(selectedEl) || null : null;
+  // Never published on window: page code cannot swap the picker, its pick or its cleanup.
+  var grab = {
+    // Orca's palette moved, resized or closed: re-place the label for the hovered element.
+    setLabelAvoidArea: function(area) {
+      labelAvoidArea = area;
+      if (currentEl && selectedEl === null) updateHighlight(currentEl);
     },
     // Release pointer events while preserving the selection outline for the copy menu.
     freezeHighlight: function(selectionId) {
@@ -349,6 +310,7 @@ ${GRAB_GUEST_SELECTION_TRACKING_SCRIPT}
         return null;
       }
     }
+${GRAB_GUEST_READ_SELECTED_TEXT_ACTION}
     if (action === 'setLabelAvoidArea') {
       grab.setLabelAvoidArea(argument);
       return true;

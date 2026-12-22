@@ -1,5 +1,5 @@
 import type * as Monaco from 'monaco-editor'
-import { createMarkdownFenceTracker } from './markdown-fence-scanner'
+import { createMarkdownFenceTracker } from '../../../../shared/markdown/markdown-fence-scanner'
 import { markdownEnterEdit, markdownListIndentEdit } from './markdown-list-editing'
 
 type CodeEditor = Monaco.editor.ICodeEditor

@@ -77,7 +77,6 @@ export function getDefaultVoiceSettings(): VoiceSettings {
     dictationHoldToRecord: true,
     removeFillerWords: true,
     terminalConfirmBeforeInsert: false,
-    transcriptCleanupEnabled: false,
     markDictatedTextForAgents: true,
     openAiApiKeyConfigured: false,
     microphoneDeviceId: null,

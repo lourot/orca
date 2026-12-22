@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { agentHookServer } from '../../agent-hooks/server'
-import { stubRuntime } from './terminal-multiplex-test-harness'
+import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
+import type { OrcaRuntimeService } from '../orca-runtime'
 import { RpcDispatcher } from './dispatcher'
 import { TERMINAL_CODEX_QUESTION_SKIP_METHODS } from './methods/terminal/terminal-codex-question-skip-method'
 
@@ -11,7 +11,11 @@ afterEach(() => {
 })
 
 function dispatch(paneKey: string | null) {
-  const runtime = stubRuntime({ getLiveTerminalPaneKey: () => paneKey })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the skip method reads only the live pane key.
+  const runtime = {
+    getRuntimeId: () => 'test-runtime',
+    getLiveTerminalPaneKey: () => paneKey
+  } as unknown as OrcaRuntimeService
   return new RpcDispatcher({ runtime, methods: TERMINAL_CODEX_QUESTION_SKIP_METHODS }).dispatch({
     id: 'request',
     authToken: 'token',

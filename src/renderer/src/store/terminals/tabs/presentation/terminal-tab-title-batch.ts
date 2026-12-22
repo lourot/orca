@@ -16,6 +16,7 @@ import {
   updateStageUnifiedLabel,
   type GeneratedTabTitleUpdate,
   type OwnerStage,
+  type RollingAgentTitleUpdate,
   type RuntimePaneTitleOptions,
   type TerminalTabTitleUpdate,
   type TitlePatch,
@@ -26,11 +27,12 @@ import {
 export {
   getTabIdFromPaneKey,
   type GeneratedTabTitleUpdate,
+  type RollingAgentTitleUpdate,
   type RuntimePaneTitleOptions,
   type TerminalTabTitleUpdate
 }
 
-function applyStagedTabBuckets(
+export function applyStagedTabBuckets(
   state: TitleState,
   patch: TitlePatch,
   stageEntries: readonly [string, OwnerStage][],

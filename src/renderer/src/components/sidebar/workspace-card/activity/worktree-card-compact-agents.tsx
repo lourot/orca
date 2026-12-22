@@ -1,4 +1,6 @@
-import React, { useCallback, useLayoutEffect, useRef } from 'react'
+import type { AgentGroupSummary } from '@/store/slices/agent-status/projection/agent-row-display-model'
+import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { IconStack } from '@/components/IconStack'

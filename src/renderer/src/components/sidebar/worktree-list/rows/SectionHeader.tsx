@@ -30,9 +30,11 @@ import {
   PINNED_SECTION_HEADER_PADDING_LEFT,
   WORKTREE_SECTION_HEADER_PADDING_LEFT
 } from './indentation'
-import { FolderPathStatusIndicator } from './FolderPathStatusIndicator'
-import { ProjectActivityHeatmap } from '../../ProjectActivityIndicator'
-import { SectionHeaderTitle } from './SectionHeaderTitle'
+import {
+  FolderPathStatusIndicator,
+  isFolderWorkspaceCreateDisabled
+} from './FolderPathStatusIndicator'
+import { ProjectActivityHeatmap, SectionTitle } from './SectionHeaderTitle'
 import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
 import {
   ProjectGroupCreateWorkspaceButton,
@@ -248,7 +250,9 @@ export function renderWorktreeSectionHeaderRow(
             // Keep h-6 in sync with GROUP_HEADER_ROW_HEIGHT; the virtualizer sizes this row
             // from the constant, not from the DOM, so a mismatch overlaps rows permanently.
             'group relative flex h-6 w-full items-center gap-1.5 pr-2 text-left transition-all',
-            !(isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'cursor-pointer',
+            canToggle &&
+              !(isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
+              'cursor-pointer',
             ctx.highlightedRevealRowKey === row.key &&
               'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/50',
             (isDraggingThis || isDraggingThisProjectGroup) &&
@@ -349,7 +353,8 @@ export function renderWorktreeSectionHeaderRow(
 
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5">
-                <SectionHeaderTitle label={label} repo={headerRepo} repoSignals={ctx} />
+                <SectionTitle label={label} repo={headerRepo} ctx={ctx} tone={headerTitleTone} />
+                {isPinnedHeader ? collapseAffordance : null}
                 {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
                 <RepoForkIndicator upstream={row.repo?.upstream} />
                 <FolderPathStatusIndicator status={projectGroupPathStatus} />

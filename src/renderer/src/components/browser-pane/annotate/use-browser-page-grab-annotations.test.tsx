@@ -2,17 +2,17 @@
 import { useLayoutEffect } from 'react'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createTestStore } from '@/store/slices/browser-slice-test-harness'
-import { makeAnnotation } from '@/store/slices/browser-annotation-test-fixture'
+import { createTestStore } from '@/store/slices/browser/browser-slice-test-harness'
+import { makeAnnotation } from '@/store/slices/browser/annotations/browser-annotation-test-fixture'
 import {
   GRAB_BUDGET,
   type BrowserGrabResult,
   type BrowserCaptureSelectionScreenshotResult
-} from '../../../../../shared/browser-grab-types'
-import { useGrabMode } from './useGrabMode'
-import { useBrowserPageGrabAnnotations } from './use-browser-page-grab-annotations'
+} from '../../../../../shared/browser/element-grab/browser-grab-types'
+import { useGrabMode } from './grab/useGrabMode'
+import { useBrowserPageGrabAnnotations } from './grab/use-browser-page-grab-annotations'
 import { useBrowserAnnotationDraftSync } from './use-browser-annotation-draft-sync'
-import { deleteBrowserAnnotationDrafts } from '@/store/slices/browser/browser-annotation-drafts'
+import { deleteBrowserAnnotationDrafts } from '@/store/slices/browser/annotations/browser-annotation-drafts'
 
 const state = vi.hoisted((): { store?: ReturnType<typeof createTestStore> } => ({}))
 vi.mock('@/store', () => ({
@@ -60,12 +60,14 @@ function mount(invalidateBeforePendingEffect = false, browserAnnotationsLength =
         setGrabMode: vi.fn().mockResolvedValue({ ok: true }),
         awaitGrabSelection,
         captureSelectionScreenshot,
-        cancelGrab
+        cancelGrab,
+        grabPickedElementPresent: vi.fn().mockResolvedValue(true),
+        onGuestEscape: vi.fn(() => () => undefined)
       }
     }
   })
   const containerRef = { current: null }
-  const webviewRef = { current: null }
+  const guestSurfaceRef = { current: null }
   const setBrowserOverlayViewport = vi.fn()
   const hook = renderHook(() => {
     const grab = useGrabMode('page-1')
@@ -74,7 +76,7 @@ function mount(invalidateBeforePendingEffect = false, browserAnnotationsLength =
       isActive: false,
       grab,
       containerRef,
-      webviewRef,
+      guestSurfaceRef,
       setBrowserOverlayViewport,
       browserAnnotationsLength
     })
@@ -98,7 +100,12 @@ function mount(invalidateBeforePendingEffect = false, browserAnnotationsLength =
 }
 
 function selected(): BrowserGrabResult {
-  return { opId: 'fixture-op', kind: 'selected', payload: makeAnnotation('page-1').payload }
+  const payload = makeAnnotation('page-1').payload
+  return {
+    opId: 'fixture-op',
+    kind: 'selected',
+    payload: { ...payload, page: { ...payload.page, selectionId: 'selection-1' } }
+  }
 }
 
 describe('capture cancellation on a document boundary', () => {
@@ -129,7 +136,11 @@ describe('capture cancellation on a document boundary', () => {
       h.selection.resolve(selected())
       await h.selection.promise
     })
-    expect(h.cancelGrab).toHaveBeenCalledWith({ browserPageId: 'page-1' })
+    // fork: upstream tags each cancel with the request it belongs to.
+    expect(h.cancelGrab).toHaveBeenCalledWith({
+      browserPageId: 'page-1',
+      requestId: expect.any(String)
+    })
     expect(h.captureSelectionScreenshot).not.toHaveBeenCalled()
     expect(h.result.current.grab.state).toBe('idle')
     expect(h.result.current.annotations.pendingAnnotationPayload).toBeNull()

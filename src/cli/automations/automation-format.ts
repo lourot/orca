@@ -195,7 +195,9 @@ export function formatAutomationShow(result: AutomationShowPayload): string {
           )})`
         : 'none'
     }`,
-    `nextRunAt: ${new Date(automation.nextRunAt).toISOString()}`,
+    ...(hasAutomationSchedule(automation)
+      ? [`nextRunAt: ${new Date(automation.nextRunAt).toISOString()}`]
+      : []),
     // Printed because a silent skip is only diagnosable against these three:
     // the window, the clock it reads, and whether overlap is what is holding it.
     `minMinutesSinceLastRun: ${automation.minMinutesSinceLastRun ?? 0}`,

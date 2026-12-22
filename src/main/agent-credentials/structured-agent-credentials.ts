@@ -1,5 +1,5 @@
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
-import { isNativeLocalLocation } from '../../shared/execution-host'
+import { isNativeLocalLocation } from '../../shared/execution-host/execution-host'
 import {
   agentCredentialLaunchEnv,
   applyAgentCredentialLaunchEnv

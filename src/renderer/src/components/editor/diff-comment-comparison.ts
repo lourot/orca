@@ -1,6 +1,10 @@
-import type { BranchCompareSnapshot, CommitCompareSnapshot, OpenFile } from '@/store/slices/editor'
+import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import type {
+  BranchCompareSnapshot,
+  CommitCompareSnapshot
+} from '../../../../shared/editor/views/editor-tab-view-types'
 import type { DiffComparison } from '../../../../shared/diff-comparison'
-import type { DiffSection } from './diff-section-types'
+import type { DiffSection } from './diff/sections/diff-section-types'
 
 export const CHANGES_MODE_COMPARISON: DiffComparison = {
   kind: 'uncommitted',

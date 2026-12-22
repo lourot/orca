@@ -5,6 +5,7 @@ import type { AppState } from '@/store/types'
 const WorktreeMetaDialog = lazyWithRetry(
   () => import('./workspace-card/metadata/WorktreeMetaDialog')
 )
+const GeneralNotesDialog = lazyWithRetry(() => import('./GeneralNotesDialog'))
 const RemoveFolderDialog = lazyWithRetry(
   () => import('./workspace-actions/deletion/RemoveFolderDialog')
 )
@@ -35,6 +36,7 @@ export function SidebarModalHost({
       {activeModal === 'worktree-visibility' ? <WorktreeVisibilityDialog /> : null}
       {activeModal === 'confirm-orca-yaml-hooks' ? <OrcaYamlTrustDialog /> : null}
       {activeModal === 'forget-ssh-workspace' ? <ForgetSshWorkspaceDialog /> : null}
+      {activeModal === 'general-notes' ? <GeneralNotesDialog /> : null}
     </React.Suspense>
   )
 }

@@ -61,7 +61,7 @@ export type LocalBaseBranchFastForwardOutcome =
 
 // Force a plain fast-forward without hooks, auto-GC, autostash, branch mergeOptions, signature refusal or ignored-file overwrite. Flags override config; older Git ignores unknown keys.
 // /dev/null/<hook> never exists. Git 2.25 has neither ort nor --no-autostash.
-function ownerFastForwardArgs(branch: string, targetOid: string): string[] {
+export function ownerFastForwardArgs(branch: string, targetOid: string): string[] {
   return [
     '-c',
     'core.hooksPath=/dev/null',

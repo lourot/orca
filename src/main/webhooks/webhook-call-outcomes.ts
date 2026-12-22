@@ -49,6 +49,8 @@ export function settledRunOutcome(run: AutomationRun): WebhookCallOutcome | null
     case 'skipped_unavailable':
     case 'skipped_precheck':
     case 'skipped_needs_interactive_auth':
+    case 'skipped_cooldown':
+    case 'skipped_run_active':
       return { state: 'unavailable', runId: run.id, reason }
     case 'pending':
     case 'dispatching':

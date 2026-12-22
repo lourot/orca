@@ -33,8 +33,13 @@ import {
 import { elementSelectionKey, selectedElementChipLabel } from '../grab/browser-multi-selection'
 import { useBrowserAnnotationImages } from './use-browser-annotation-images'
 import { BrowserAnnotationImageStrip } from './browser-annotation-image-strip'
+import type { BrowserAnnotationDraftText } from '@/store/slices/browser/annotations/browser-annotation-drafts'
 
-export type BrowserAnnotationDraft = { comment: string; intent: BrowserAnnotationIntent }
+export type BrowserAnnotationDraft = {
+  comment: string
+  intent: BrowserAnnotationIntent
+  imagePaths?: string[]
+}
 
 export function PendingBrowserAnnotationCard({
   payload,
@@ -42,6 +47,8 @@ export function PendingBrowserAnnotationCard({
   worktreeId,
   resolveAnchor,
   portalContainer,
+  initialDraft,
+  onDraftChange,
   onAdd,
   onCancel,
   onRemoveElement,
@@ -49,8 +56,6 @@ export function PendingBrowserAnnotationCard({
   onCopyElements,
   onCutElements,
   onNavigateElement,
-  initialDraft,
-  onDraftChange,
   onEscape
 }: {
   payload: BrowserGrabPayload
@@ -60,6 +65,9 @@ export function PendingBrowserAnnotationCard({
   /** Anchor for a card of the given measured height; null until the card has rendered once. */
   resolveAnchor: (cardHeight: number | null) => BrowserOverlayAnchor
   portalContainer: HTMLElement | null
+  /** Text typed before the card closed or the pane last unmounted (the worktree went inactive). */
+  initialDraft?: BrowserAnnotationDraft
+  onDraftChange?: (draft: BrowserAnnotationDraftText) => void
   onAdd: (comment: string, intent: BrowserAnnotationIntent, imagePaths: string[]) => void
   onCancel: () => void
   onRemoveElement?: (index: number) => void
@@ -67,9 +75,6 @@ export function PendingBrowserAnnotationCard({
   onCopyElements?: () => void
   onCutElements?: () => void
   onNavigateElement?: (direction: BrowserDomNavDirection) => void
-  /** A comment typed earlier for this element and closed without adding. */
-  initialDraft?: BrowserAnnotationDraft
-  onDraftChange?: (draft: BrowserAnnotationDraft) => void
   /** Asked first on Esc; true means an open surface above the card (the notes list) took it. */
   onEscape?: () => boolean
 }): React.JSX.Element {
@@ -90,13 +95,18 @@ export function PendingBrowserAnnotationCard({
   const anchor = resolveAnchor(cardHeight)
   const [comment, setComment] = useState(initialDraft?.comment ?? '')
   const [intent, setIntent] = useState<BrowserAnnotationIntent>(initialDraft?.intent ?? 'change')
+  const { images, imagePaths, saving, handlePaste, removeImage } = useBrowserAnnotationImages(
+    worktreeId,
+    initialDraft?.imagePaths
+  )
+  const imagePathsKey = imagePaths.join('\n')
   // Closing the card (Esc, outside click, Cancel) keeps what was typed for this element until the mode ends.
   useEffect(() => {
-    onDraftChange?.({ comment, intent })
-  }, [comment, intent, onDraftChange])
-  const { images, imagePaths, saving, handlePaste, removeImage } =
-    useBrowserAnnotationImages(worktreeId)
+    onDraftChange?.({ comment, intent, imagePaths: imagePathsKey ? imagePathsKey.split('\n') : [] })
+  }, [comment, imagePathsKey, intent, onDraftChange])
   const trimmed = comment.trim()
+  // Leaving to copy text from elsewhere must not throw away what was typed; Escape and Cancel still do.
+  const hasDraft = Boolean(trimmed) || imagePaths.length > 0
   const canAdd = Boolean(trimmed) && !saving
   const submitModifierLabel = getScreenSubmitModifierLabel()
   // One Esc does one thing. The card's layer sees an Esc (document capture) before the textarea does (bubble), and
@@ -142,6 +152,13 @@ export function PendingBrowserAnnotationCard({
           'auto.components.browser.pane.BrowserPane.b472c5fe03',
           'Add browser annotation'
         )}
+        // Focus returning to the page (a load, a text selection after the pick) is not a dismissal.
+        onFocusOutside={(event) => event.preventDefault()}
+        onInteractOutside={(event) => {
+          if (hasDraft) {
+            event.preventDefault()
+          }
+        }}
         onEscapeKeyDown={(event) => {
           event.preventDefault()
           // Esc during IME composition only ends the composition.

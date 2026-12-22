@@ -14,6 +14,7 @@ import type { ClientHostedBrowserRow } from '../../../../../shared/browser/clien
 import { useClientHostedBrowserRows } from '@/runtime/browser/client-hosting/client-hosted-browser-row-state'
 import { resolveClientHostedBrowserRowStripGroupId } from '../../tab-bar/browser-tabs/client-hosted-browser-row-strip-placement'
 import { holdTabStripPointerGestureUntilRelease } from '../../tab-bar/strip/tab-strip-pointer-gesture'
+import { useWorkspaceChromeTintStyle } from '@/lib/workspace-chrome-tint'
 
 const EMPTY_GROUPS: readonly TabGroup[] = []
 const EMPTY_CLIENT_HOSTED_ROWS: readonly ClientHostedBrowserRow[] = []
@@ -70,6 +71,9 @@ export function TabGroupHeaderStrip({
     ? worktreeClientHostedRows
     : EMPTY_CLIENT_HOSTED_ROWS
 
+  // Why --card, not the strip's background: tabs paint bg-card themselves and would hide it.
+  const tabStripStyle = useWorkspaceChromeTintStyle(worktreeId, '--card')
+
   const holdTabStripPointerGesture = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const targetWindow = event.currentTarget.ownerDocument.defaultView
     if (!targetWindow) {
@@ -86,6 +90,7 @@ export function TabGroupHeaderStrip({
       className={`flex shrink-0 items-stretch border-b border-sidebar-border ${isTopEdge ? 'h-(--app-header-height)' : 'h-(--split-tab-strip-height)'}`}
       data-tab-group-strip-id={groupId}
       data-worktree-id={worktreeId}
+      style={tabStripStyle}
       onPointerDownCapture={holdTabStripPointerGesture}
     >
       {/* Why: app regions apply in DOM order, ignoring z-index, so the floating header's drag area and no-drag

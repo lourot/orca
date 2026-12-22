@@ -74,6 +74,8 @@ export function AgentChoiceFields({
   optionIds,
   defaultLabels,
   layout = 'stacked',
+  liveCatalog,
+  usesSeedModels,
   hideModel = false,
   onSelect
 }: Omit<AgentChoiceControlsProps, 'onChange'> & {

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { BrowserGrabPayload } from '../../../../../shared/browser-grab-types'
+import type { BrowserGrabPayload } from '../../../../../shared/browser/element-grab/browser-grab-types'
 import {
   deleteBrowserAnnotationDrafts,
   getBrowserAnnotationDraft,
   setBrowserAnnotationDraftPayload,
   updateBrowserAnnotationDraftText,
   type BrowserAnnotationDraftText
-} from '@/store/slices/browser/browser-annotation-drafts'
+} from '@/store/slices/browser/annotations/browser-annotation-drafts'
 import { createBrowserAnnotationPayload } from '../describe-page/browser-annotation-geometry'
 
 /**

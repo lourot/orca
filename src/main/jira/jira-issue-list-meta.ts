@@ -1,4 +1,4 @@
-import { sortByUpdatedAtDescending } from '../../shared/updated-at-order'
+import { sortByUpdatedAtDescending } from '../../shared/collections/updated-at-order'
 import type { JiraIssueListResult } from '../../shared/jira/jira-issue-list-limit'
 import { stripJiraJqlOrderBy } from '../../shared/jira/jira-jql-predicate'
 import { jiraRequest, type JiraClientForSite } from './authenticated-request'

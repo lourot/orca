@@ -169,7 +169,6 @@
       },
       "statusBar": {
         "claudeToggleDescription": "Muestra el consumo de tokens y el costo de Claude para el espacio de trabajo activo.",
-        "codexToggleDescription": "Muestra el consumo de tokens y el costo de Codex para el espacio de trabajo activo.",
         "geminiToggleDescription": "Muestra el consumo de tokens y el costo de Gemini para el espacio de trabajo activo.",
         "opencodeGoToggleDescription": "Muestra el consumo de tokens y el costo de OpenCode Go para el espacio de trabajo activo.",
         "kimiToggleDescription": "Muestra el uso de la suscripción de Kimi para el espacio de trabajo activo.",
@@ -4850,9 +4849,6 @@
           },
           "TerminalAgentSessionForkDialog": {
             "17fc841e59": "Copiar contexto",
-            "0c8a8629b1": "El fork aparece como su propio espacio de trabajo, no como un hijo anidado. El nuevo agente recibe una transcripción acotada como borrador editable.",
-            "620461df22": "Fork de nivel superior",
-            "619b5a35d2": "Crea un fork de espacio de trabajo de nivel superior e inicia una nueva pestaña de agente con el contexto capturado.",
             "64e292e8e3": "Fork de sesión de agente",
             "9d25de2920": "Crear fork",
             "2b10412cfc": "Creando..."
@@ -5519,7 +5515,6 @@
             "3885eb74d8": "Uso de Claude",
             "c8857b40f7": "Actualizar datos de uso",
             "75ded02687": "Administrar cuentas…",
-            "7657e3db9c": "Cuenta del Codex",
             "38b5647724": "Uso de Codex",
             "ba55303942": "Abrir detalles de Codex y cambiar de cuenta",
             "c35af53b73": "Iniciar sesión",
@@ -8517,7 +8512,7 @@
           "8a0f870153": "Volver a autenticar",
           "3d245ef7d9": "Codex informó que este inicio de sesión no está actualizado",
           "589eba1eee": "Necesita volver a autenticarse",
-          "b4c9450319": "No hay cuentas de Codex gestionadas para {{value0}}. Orca usará el login predeterminado de Codex del sistema de ese entorno hasta que agregues una aquí.",
+          "b4c9450319": "No hay cuentas de Codex gestionadas para {{value0}}. Orca usará el inicio de sesión predeterminado de Codex del sistema de ese entorno hasta que agregues una aquí.",
           "93c47b333a": "Necesita iniciar sesión",
           "f2a265f8c7": "Predeterminado del sistema",
           "c0a52abfc5": "Mostrando cuentas para {{value0}}. Las nuevas cuentas se agregan allí.",
@@ -10758,7 +10753,6 @@
             "51f957ce39": "nombre",
             "36e006efc1": "aplicación",
             "bed343b03e": "barra de título",
-            "18b4c4c30b": "Muestra Orca en la barra de título.",
             "c1bca1885a": "explorador de archivos",
             "9f2df826ac": "ignorado",
             "08c86bf58e": ".gitignore",
@@ -10816,7 +10810,6 @@
             "7f72de7cbe": "Muestra el consumo de tokens y el costo de OpenCode Go en la barra de estado.",
             "97957e374e": "openai",
             "8dfd676c28": "codex",
-            "e9e4412545": "Muestra el consumo de tokens y el costo de Codex en la barra de estado.",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
             "de50c6f516": "Muestra el consumo de tokens y el costo de Claude en la barra de estado.",
@@ -14717,8 +14710,8 @@
           "manifestClaim": "Editor declarado por el complemento. La autoría no está verificada.",
           "shownPluginCount_one": "{{count}} complemento coincidente mostrado, incluido este",
           "shownPluginCount_other": "{{count}} complementos coincidentes mostrados, incluido este",
-          "shownPluginCount_many": "{{count}} complementos coincidentes mostrados, incluido este",
-          "samePublisher": "Más elementos incluidos como {{value0}}"
+          "samePublisher": "Más elementos incluidos como {{value0}}",
+          "shownPluginCount_many": "{{count}} complementos coincidentes mostrados, incluido este"
         }
       },
       "right": {

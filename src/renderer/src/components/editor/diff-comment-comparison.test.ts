@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import type { BranchCompareSnapshot, CommitCompareSnapshot } from '@/store/slices/editor'
+import type {
+  BranchCompareSnapshot,
+  CommitCompareSnapshot
+} from '../../../../shared/editor/views/editor-tab-view-types'
 import type { DiffComparison } from '../../../../shared/diff-comparison'
 import {
   diffComparisonForCombinedSection,
   diffComparisonForOpenFile
 } from './diff-comment-comparison'
-import type { DiffSection } from './diff-section-types'
+import type { DiffSection } from './diff/sections/diff-section-types'
 
 const BRANCH: BranchCompareSnapshot = {
   baseRef: 'origin/main',

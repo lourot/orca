@@ -1,10 +1,9 @@
-import { WORKSPACE_COLOR_TAG_CAPABILITY } from '../../../src/shared/worktree-runtime-capabilities'
-import { WorkspaceColorSheet } from './workspace-color-sheet'
+import { WORKSPACE_COLOR_TAG_CAPABILITY } from '../../../src/shared/remote-runtime/protocol/worktree-runtime-capabilities'
+import { WorkspaceColorSheet } from './workspace-actions/workspace-color-sheet'
 import { useState } from 'react'
-import { openExternalLink } from '../platform/external-link'
-import { Pressable, Text, View } from 'react-native'
-import { Palette, Edit3, Moon, Pin, PinOff } from 'lucide-react-native'
-import { buildWorktreeNavigationActions } from '../agent-history/worktree-navigation-actions'
+import { openExternalLink } from '../platform/external-links/external-link'
+import { Text } from 'react-native'
+import { Palette } from 'lucide-react-native'
 import { workspaceRouteHref } from '../navigation/workspace-execution-host'
 import { useWorkspaceServer } from '../worktree/execution-hosts/workspace-server'
 import { ActionSheetContent } from '../components/sheets/ActionSheetModal'
@@ -66,6 +65,13 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
   const repoLookById = useRepoLookById(controller.sectionsResult.repoById)
   // Tied to the menu's row, so a menu closed elsewhere never reopens on the rename sheet.
   const [renameTarget, setRenameTarget] = useState<Worktree | null>(null)
+  const [statusTarget, setStatusTarget] = useState<Worktree | null>(null)
+  // Hand off's two choices, swapped into the drawer when both are offered.
+  const [handOffChoices, setHandOffChoices] = useState<ActionSheetAction[] | null>(null)
+  const handToBot = useWorkspaceHandToBot({
+    controller,
+    closeMenuThen: (then) => menuFollowUp.closeThen(then)
+  })
   const [colorTarget, setColorTarget] = useState<Worktree | null>(null)
   const closeActionSheet = () => {
     setColorTarget(null)
@@ -94,13 +100,29 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
     onChooseHandOff: setHandOffChoices
   })
   const repoLook = actionTarget ? repoLookById.get(actionTarget.repoId) : undefined
-
   const canColor =
     connState === 'connected' &&
     hostCapabilities.includes(WORKSPACE_COLOR_TAG_CAPABILITY) &&
     (!actionServer.server ||
       (actionServer.server.state === 'connected' &&
         actionServer.server.gates.hostCapabilities.includes(WORKSPACE_COLOR_TAG_CAPABILITY)))
+  // Color sits before Rename, as the desktop's context menu orders it.
+  const colorAction: ActionSheetAction | null =
+    actionTarget && canColor
+      ? {
+          id: 'color',
+          label: t('hostScreen.visual.color', 'Workspace color'),
+          icon: Palette,
+          onPress: () => setColorTarget(actionTarget)
+        }
+      : null
+  const renameIndex = rowMenuActions.findIndex((action) => action.id === 'rename')
+  const menuActions = !colorAction
+    ? rowMenuActions
+    : renameIndex === -1
+      ? [...rowMenuActions, colorAction]
+      : [...rowMenuActions.slice(0, renameIndex), colorAction, ...rowMenuActions.slice(renameIndex)]
+
   return (
     <>
       <WorkspaceOptionsSheet controller={controller} />
@@ -115,70 +137,25 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
           {...menuFollowUp.drawerProps}
         >
           {state.confirmDelete ? (
-            <View>
-              <View style={styles.confirmContent}>
-                <Text style={styles.confirmTitle}>
-                  {t('hostScreen.hostScreenOverlays.deleteWorktree', 'Delete Worktree')}
-                </Text>
-                <Text style={styles.confirmMessage}>
-                  {t(
-                    'hostScreen.hostScreenOverlays.deleteConfirmMessage',
-                    'Delete "{{name}}" ({{branch}})?',
-                    {
-                      name: state.confirmDelete.displayName || state.confirmDelete.repo,
-                      branch: state.confirmDelete.branch
-                    }
-                  )}
-                </Text>
-                {state.confirmDelete.recipeEnvironment ? (
-                  <Text style={styles.confirmMessage}>
-                    {state.confirmDelete.recipeEnvironment.destroys === false
-                      ? t(
-                          'hostScreen.hostScreenOverlays.deleteKeepsEnvironment',
-                          'The environment "{{environment}}" that Orca created for it keeps running: its recipe has no destroy step.',
-                          { environment: state.confirmDelete.recipeEnvironment.name }
-                        )
-                      : t(
-                          'hostScreen.hostScreenOverlays.deleteDestroysEnvironment',
-                          'This also destroys the environment "{{environment}}" that Orca created for it, with any uncommitted work and running terminals on it.',
-                          { environment: state.confirmDelete.recipeEnvironment.name }
-                        )}
-                  </Text>
-                ) : null}
-              </View>
-              <View style={styles.confirmButtons}>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.confirmBtn,
-                    styles.confirmBtnCancel,
-                    pressed && styles.confirmBtnPressed
-                  ]}
-                  onPress={() => state.setConfirmDelete(null)}
-                >
-                  <Text style={styles.confirmBtnCancelText}>{t('common.cancel', 'Cancel')}</Text>
-                </Pressable>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.confirmBtn,
-                    styles.confirmBtnDestructive,
-                    pressed && styles.confirmBtnPressed
-                  ]}
-                  onPress={() => {
-                    if (state.confirmDelete) {
-                      void actions.handleDeleteWorktree(state.confirmDelete)
-                    }
-                    state.setConfirmDelete(null)
-                    state.setActionTarget(null)
-                  }}
-                >
-                  <Text style={styles.confirmBtnDestructiveText}>
-                    {t('common.delete', 'Delete')}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : actionTarget &&
-            (actionTarget.workspaceKind === 'folder-workspace' || colorTarget === actionTarget) ? (
+            <WorkspaceDeleteConfirmSheet
+              row={state.confirmDelete}
+              hostId={hostId ?? ''}
+              rowClient={
+                actionServer.routeHost === undefined
+                  ? client
+                  : (actionServer.server?.client ?? null)
+              }
+              routeHost={actionServer.routeHost ?? undefined}
+              onCancel={() => state.setConfirmDelete(null)}
+              onDelete={() => {
+                if (state.confirmDelete) {
+                  void actions.handleDeleteWorktree(state.confirmDelete)
+                }
+                state.setConfirmDelete(null)
+                state.setActionTarget(null)
+              }}
+            />
+          ) : actionTarget && colorTarget === actionTarget ? (
             canColor ? (
               <WorkspaceColorSheet
                 controller={controller}
@@ -187,7 +164,7 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
                 onClose={closeActionSheet}
               />
             ) : (
-              <Text style={styles.confirmTitle}>
+              <Text style={{ color: colors.textSecondary, padding: 16, textAlign: 'center' }}>
                 {t('hostScreen.visual.unavailable', 'Color editing unavailable on this host')}
               </Text>
             )
@@ -222,78 +199,17 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
             />
           ) : (
             <ActionSheetContent
-              actions={
-                actionTarget
-                  ? [
-                      ...buildWorktreeNavigationActions({
-                        hostId,
-                        worktreeId: actionTarget.worktreeId,
-                        worktreeName: actionTarget.displayName || actionTarget.repo,
-                        executionHost: actionServer.routeHost,
-                        hostCapabilities:
-                          actionServer.server?.gates.hostCapabilities ?? hostCapabilities,
-                        navigate: actions.navigateFromHostList,
-                        onDone: () => state.setActionTarget(null)
-                      }),
-                      ...(canColor
-                        ? [
-                            {
-                              id: 'color',
-                              label: t('hostScreen.visual.color', 'Workspace color'),
-                              icon: Palette,
-                              onPress: () => setColorTarget(actionTarget)
-                            }
-                          ]
-                        : []),
-                      {
-                        id: 'rename',
-                        label: t('hostScreen.hostScreenOverlays.rename', 'Rename'),
-                        icon: Edit3,
-                        onPress: () => setRenameTarget(actionTarget)
-                      },
-                      // Server sleep is not offered yet; the desktop would sleep its own id.
-                      ...(actionServer.server
-                        ? []
-                        : [
-                            {
-                              id: 'sleep',
-                              label: t('hostScreen.hostScreenOverlays.sleep', 'Sleep'),
-                              icon: Moon,
-                              onPress: () => {
-                                actions.putWorktreeToSleep(actionTarget)
-                                state.setActionTarget(null)
-                              }
-                            }
-                          ]),
-                      {
-                        id: 'togglePin',
-                        label: isWorktreePinned(actionTarget, state.pinnedIds)
-                          ? t('hostScreen.hostScreenOverlays.unpin', 'Unpin')
-                          : t('hostScreen.hostScreenOverlays.pin', 'Pin'),
-                        icon: isWorktreePinned(actionTarget, state.pinnedIds) ? PinOff : Pin,
-                        onPress: () => {
-                          actions.togglePin(actionTarget)
-                          state.setActionTarget(null)
-                        }
-                      },
-                      {
-                        id: 'delete',
-                        label: t('common.delete', 'Delete'),
-                        destructive: true,
-                        onPress: () => state.setConfirmDelete(actionTarget),
-                        // Like desktop, git can't remove a primary checkout; older hosts omit the flag.
-                        ...(actionTarget.isMainWorktree === true
-                          ? {
-                              disabled: true,
-                              hint: t(
-                                'hostScreen.hostScreenOverlays.primaryWorktreeDeleteHint',
-                                "Primary worktree — can't be deleted. Remove the project instead."
-                              )
-                            }
-                          : {})
-                      }
-                    ]
-                  : []
+              actions={menuActions}
+              title={actionTarget ? actionTarget.displayName || actionTarget.repo : undefined}
+              message={actionTarget ? workspaceSubjectLine(actionTarget) : undefined}
+              headerIcon={
+                actionTarget ? (
+                  <MobileRepoIcon
+                    repoIcon={repoLook?.icon ?? null}
+                    size={17}
+                    color={repoLook?.color ?? colors.textSecondary}
+                  />
+                ) : undefined
               }
             >
               {actionTarget ? (

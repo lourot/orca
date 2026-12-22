@@ -1,9 +1,12 @@
-import { addLocalDays, startOfLocalDay } from '../../shared/automation-cron-occurrence'
+import {
+  addLocalDays,
+  startOfLocalDay
+} from '../../shared/automations/scheduling/automation-cron-occurrence'
 import type {
   DailyAgentActivitySnapshot,
   DailyAgentActivityTotals
-} from '../../shared/process-stats-types'
-import { getLocalUsageDay } from '../usage/usage-calendar-range'
+} from '../../shared/diagnostics/process-stats-types'
+import { getLocalUsageDay } from '../usage/reporting/range-query/usage-calendar-range'
 
 export type StoredDailyAgentActivity = {
   startedAt: number

@@ -15,6 +15,7 @@ const CODEX_ACCOUNT_IPC_CHANNELS = [
   'codexAccounts:reauthenticate',
   'codexAccounts:remove',
   'codexAccounts:rename',
+  'codexAccounts:getForkContext',
   'codexAccounts:select'
 ] as const
 

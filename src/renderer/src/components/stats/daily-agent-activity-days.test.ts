@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DailyAgentActivitySnapshot } from '../../../../shared/process-stats-types'
+import type { DailyAgentActivitySnapshot } from '../../../../shared/diagnostics/process-stats-types'
 import { dailyActivityDays } from './daily-agent-activity-days'
 
 describe('daily activity chart dates', () => {

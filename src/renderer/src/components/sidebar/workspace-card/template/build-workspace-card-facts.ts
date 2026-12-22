@@ -1,6 +1,6 @@
 import { normalizeWorktreeTags } from '../../../../../../shared/worktree/worktree-tags'
-import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
-import type { WorktreeCardProperty } from '../../../../../../shared/ui-chrome-types'
+import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
+import type { WorktreeCardProperty } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import type {
   WorkspaceCardFacts,
   WorkspaceCardShowOptions

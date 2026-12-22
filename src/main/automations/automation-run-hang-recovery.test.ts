@@ -89,6 +89,8 @@ async function storeWithAutomation(bot?: AutomationBotTarget) {
     timezone: 'UTC',
     rrule: HALF_HOUR,
     dtstart: new Date('2026-11-01T00:00:00Z').getTime(),
+    // Upstream's launch scenarios overlap runs; the fork's Overlap guard skips them by default.
+    skipWhileRunActive: false,
     ...(bot ? { bot } : {})
   })
   return { store, automation }

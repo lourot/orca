@@ -24,6 +24,10 @@ import {
   getRollingAgentTitleDescription,
   getRollingAgentTitleTitle
 } from '../rolling-agent-title-copy'
+import {
+  getAgentCliUpdateCheckDescription,
+  getAgentCliUpdateCheckTitle
+} from './behavior/agent-cli-update-check-copy'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { AgentLaunchSettingsSection } from './launch/AgentLaunchSettingsSection'

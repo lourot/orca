@@ -1,7 +1,13 @@
 import type { Page } from '@stablyai/playwright-test'
-import { test, expect } from './helpers/orca-app'
-import { getAllWorktreeIds, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { worktreeRow } from './worktree-row-locators'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import {
+  getAllWorktreeIds,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { writeWorkspaceMeta } from './fork-helpers/repo-with-workspaces'
+import { worktreeRow } from './workspaces/sidebar/worktree-row-locators'
 
 async function openWorkspaceTagsSubmenu(page: Page, worktreeId: string): Promise<void> {
   await worktreeRow(page, worktreeId).click({ button: 'right' })
@@ -41,6 +47,12 @@ test.describe('Sidebar tag filter', () => {
   test.beforeEach(async ({ orcaPage }) => {
     await waitForSessionReady(orcaPage)
     await waitForActiveWorktree(orcaPage)
+    // A base no workspace checks out keeps the second workspace out of the main checkout's project
+    // tree, where a filter would keep a matching child's parent visible.
+    const [, secondId] = await getAllWorktreeIds(orcaPage)
+    await writeWorkspaceMeta(orcaPage, [
+      { worktreeId: secondId, updates: { baseRef: 'refs/heads/filter-spec-unrelated-base' } }
+    ])
   })
 
   test('tags a workspace, shows its chip, and cycles the Workspace options tag filter', async ({

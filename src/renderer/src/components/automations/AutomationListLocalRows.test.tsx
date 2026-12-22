@@ -4,17 +4,17 @@ import React from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Automation } from '../../../../shared/automations/automation-definition'
+import type { AutomationRun } from '../../../../shared/automations/history/automation-run'
 import type {
-  Automation,
-  AutomationRun,
   ExternalAutomationJob,
   ExternalAutomationManager
-} from '../../../../shared/automations-types'
-import type { AutomationListRow } from './automation-list-row-identity'
-import type { ExternalAutomationScope } from './external-automation-scope-client'
-import { AutomationListLocalRows } from './AutomationListLocalRows'
-import { AutomationListExternalRows } from './AutomationListExternalRows'
-import { indexLatestAutomationRuns } from './automation-list-last-run'
+} from '../../../../shared/automations/external/external-automation'
+import type { AutomationListRow } from './listing/automation-list-row-identity'
+import type { ExternalAutomationScope } from './external/external-automation-scope-client'
+import { AutomationListLocalRows } from './listing/AutomationListLocalRows'
+import { AutomationListExternalRows } from './listing/AutomationListExternalRows'
+import { indexLatestAutomationRuns } from '../../../../shared/automation-last-run'
 import { useAppStore } from '@/store'
 
 // Why: Tooltip needs a provider in the app; stub so rows render standalone.
@@ -94,7 +94,8 @@ function makeRun(overrides: Partial<AutomationRun> = {}): AutomationRun {
     id: 'run-1',
     automationId: 'automation-1',
     title: 'test',
-    scheduledFor: 1,
+    // fork: upstream lists a scheduled run at its slot, so the slot carries the age.
+    scheduledFor: Date.now() - 8 * 60 * 60 * 1000,
     status: 'dispatch_failed',
     trigger: 'scheduled',
     workspaceId: 'worktree-1',
@@ -272,7 +273,8 @@ describe('Automation list row selection', () => {
 
   it('shows an ordinary local automation as enabled', () => {
     renderLocalRows({ onSelect: vi.fn() })
-    expect(screen.getByText('Enabled')).toBeTruthy()
+    // fork: upstream drops the "Enabled" word; an enabled row shows its next run.
+    expect(screen.getByText(/^in \d+m$/)).toBeTruthy()
     expect(screen.queryByText(/Runs on the .* host/)).toBeNull()
   })
 

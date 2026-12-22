@@ -141,6 +141,20 @@ const FIELDS: {
         createdAt: NOW
       }
     ]),
+  detachedBrowserAnnotationsByWorktree: (ws) =>
+    byWorkspace(ws, (w) => [
+      {
+        id: `${w.n}-detached`,
+        detachedAt: NOW,
+        origin: {
+          pageId: `${w.n}-page`,
+          workspaceId: `${w.n}-bw`,
+          url: 'https://example.com/',
+          title: 'Example'
+        },
+        annotations: []
+      }
+    ]),
   clientHostedBrowserPagesByWorktree: (ws) =>
     byWorkspace(ws, (w) => [
       {

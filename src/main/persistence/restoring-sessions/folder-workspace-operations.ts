@@ -16,8 +16,11 @@ import { removeWorkspaceSessionOwnerEverywhere } from './session-owner-removal'
 import { findRepoRowForHostScopedWrite } from '../tracking-repos/repo-update-operations'
 import type { FolderWorkspacePersistenceUpdates } from './folder-workspace-update-types'
 import { normalizeWorkspaceAttachmentUpdate } from '../../../shared/workspace-attachments/workspace-attachments'
-import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-inputs-switch'
-import { FOLDER_WORKSPACE_NOTE_FIELDS } from '../../workspaces/catalog/folder-workspace-diff-comments'
+import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-list/feed/sidebar-inputs-switch'
+import { folderWorkspaceWriteOptions } from './folder-workspace-write-options'
+import type { StateWriteOptions } from '../loading-store/profile-writing/write-scheduling'
+import { findFolderWorkspace } from './folder-workspace-index'
+import { applyDiffCommentWrite } from '../../../shared/file-review/diff-comment-mutation'
 import { applyWorkspaceColorTagUpdate } from '../../../shared/workspace-color-tag'
 import { applyNormalizedWorktreeTags } from '../../../shared/worktree/worktree-tags'
 
@@ -228,8 +231,11 @@ export class FolderWorkspacePersistenceOperations {
     if (updates.lastTerminalUseAt !== undefined && Number.isFinite(updates.lastTerminalUseAt)) {
       workspace.lastTerminalUseAt = updates.lastTerminalUseAt
     }
-    for (const field of FOLDER_WORKSPACE_NOTE_FIELDS) {
-      Object.assign(workspace, updates[field] === undefined ? {} : { [field]: updates[field] })
+    if (updates.diffComments !== undefined || updates.deliveredDiffCommentSnapshots !== undefined) {
+      workspace.diffComments = applyDiffCommentWrite(workspace.diffComments, updates)
+    }
+    if (updates.generalNotes !== undefined) {
+      workspace.generalNotes = updates.generalNotes
     }
     for (const key of ['externalConversations', 'botOwner'] as const) {
       if (updates[key] !== undefined) {

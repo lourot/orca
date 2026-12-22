@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getRepoExecutionHostId, type ParsedExecutionHost } from '../../../../shared/execution-host'
-import { routeAddRepoBrowse, type AddRepoBrowseAuthorityActions } from './add-repo-browse-authority'
-import type { AddRepoExistingWorkspaceSource } from '../../../../shared/telemetry-events'
-import type { AddRepoDialogStep, BrowseAddedRepo, ReviewBrowseBases } from './add-repo-dialog-types'
-import type { CompleteGitRepoAdd } from './use-complete-git-repo-add'
-import type { DroppedHostPath } from './add-repo-wsl-host-folder-picker'
+import {
+  getRepoExecutionHostId,
+  type ParsedExecutionHost
+} from '../../../../shared/execution-host/execution-host'
+import {
+  routeAddRepoBrowse,
+  type AddRepoBrowseAuthorityActions
+} from './project-admission/dialog/add-repo-browse-authority'
+import type { AddRepoExistingWorkspaceSource } from '../../../../shared/telemetry/schemas/telemetry-property-schemas'
+import type {
+  AddRepoDialogStep,
+  BrowseAddedRepo,
+  ReviewBrowseBases
+} from './project-admission/dialog/add-repo-dialog-types'
+import type { CompleteGitRepoAdd } from './project-admission/completion/use-complete-git-repo-add'
+import type { DroppedHostPath } from './project-admission/host-selection/add-repo-wsl-host-folder-picker'
+
+export { AddRepoBaseReview } from './AddRepoBaseReview'
 
 /** Pause Browse folder completion without affecting other import entry points. */
 export function useBrowseBaseReview(
@@ -48,12 +60,17 @@ export function useBrowseBaseReview(
       await complete(first.repo.id, pending.source, getRepoExecutionHostId(first.repo))
     }
   }
+  /** Adds the Browse origin to a local-path add, so a Browse pick still gets its base review. */
+  const withOrigin =
+    <A, S, R>(add: (path: A, source: S, browseOrigin: boolean) => R) =>
+    (path: A, source: S) =>
+      add(path, source, browseOrigin.current)
   return {
     baseReview: pending ? { projects: pending.projects, onComplete } : null,
     browseOrigin,
     browse,
     reviewBrowseBases,
-    clearBaseReview,
-    resetBaseReview
+    withOrigin,
+    resets: { clearBaseReview, resetBaseReview }
   }
 }

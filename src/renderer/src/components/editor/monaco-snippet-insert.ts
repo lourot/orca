@@ -1,10 +1,10 @@
 import { KeyCode, KeyMod, type editor, type IDisposable } from 'monaco-editor'
 import { requestEditorSnippet } from '@/lib/editor/snippets/editor-snippet-picker-request'
-import { getShortcutPlatform } from '@/lib/shortcut-platform'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { translate } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
+import { useAppStore } from '@/store/index'
 import { getEffectiveKeybindingsForAction } from '../../../../shared/keybindings/effective'
-import { editorShortcutMatches } from './editor-shortcuts'
+import { editorShortcutMatches } from './commands/editor-shortcuts'
 import { monacoKeybindingFromOrca } from './monaco-keybinding-from-orca'
 
 type MonacoSnippetController = { insert: (template: string) => void }

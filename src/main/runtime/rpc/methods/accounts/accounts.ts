@@ -19,7 +19,6 @@ import {
   ConsumeCodexResetCreditParams,
   type ExplicitUsageRefreshProvider,
   ListAccountsParams,
-  RenameSavedAccountParams,
   RemoveAccountParams,
   SelectAccountParams,
   SelectClaudeAccountParams,
@@ -199,15 +198,6 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     params: SelectClaudeAccountParams,
     handler: async ({ accountId, ...options }, { runtime }) =>
       runtime.selectClaudeAccount(accountId, options)
-  }),
-  defineMethod({
-    name: 'accounts.renameSaved',
-    permission: 'accounts-admin',
-    params: RenameSavedAccountParams,
-    handler: async (params, { runtime }) => {
-      runtime.renameSavedAccount(params.provider, params.accountId, params.displayName)
-      return {}
-    }
   }),
   defineMethod({
     name: 'accounts.selectCodex',

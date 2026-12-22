@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { listQuickOpenFiles } from './filesystem-list-files'
-import { QUICK_OPEN_EXCLUDE_PATTERN_MAX_CODE_UNITS } from '../../../shared/quick-open-listing-limits'
+import { QUICK_OPEN_EXCLUDE_PATTERN_MAX_CODE_UNITS } from '../../../../shared/quick-open/quick-open-listing-limits'
 import {
   isFileNameFilterQueryTooLarge,
   splitFileNameFilterTokens

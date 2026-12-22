@@ -1,4 +1,4 @@
-import React, { Suspense, useId } from 'react'
+import React, { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
@@ -6,20 +6,11 @@ import { SidebarHeaderActions } from './sidebar-header-actions'
 import { SidebarSectionHeader } from '../SidebarSectionHeader'
 import { PROJECTS_SECTION_GROUP_KEY } from '../../../../../shared/sidebar-list/sections/group-keys'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverAnchor } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Bell } from 'lucide-react'
 import { cn } from '@/lib/class-names'
-import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
-import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
-
-const LazyAgentsSidebarIntroPopoverContent = lazyWithRetry(
-  () =>
-    import('./AgentsSidebarIntroPopoverContent').then((module) => ({
-      default: module.AgentsSidebarIntroPopoverContent
-    })),
-  { reloadKey: 'agents-sidebar-intro-popover-content' }
-)
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
+import { useAgentBucketCounts } from '@/components/dashboard/bucket-counts/useAgentBucketCounts'
 
 type SidebarHeaderProps = {
   /** Rail on: Activity opens from the rail, so the header has no bell and is titled Activity while it shows. */
@@ -34,39 +25,34 @@ type SidebarHeaderProps = {
   /** Only with Bots present, so the sidebar never folds down to nothing. */
   collapsible?: boolean
   projectsCollapseTarget?: React.Ref<HTMLDivElement>
+  agentRevealTarget?: React.Ref<HTMLDivElement>
 }
 
 const SidebarHeader = React.memo(function SidebarHeader({
   activityInbox = false,
-  activityBadgeTarget,
-  activityTooltipTarget,
   onWorkspaceBoardMenuOpenChange,
   activityOptionsTarget,
   activityCountTarget,
   collapsible = false,
-  projectsCollapseTarget
+  projectsCollapseTarget,
+  agentRevealTarget
 }: SidebarHeaderProps) {
   const t = useTranslate()
   // Subscribe this memoized header to locale changes before using translate().
   useTranslation()
   const sidebarBody = useAppStore((s) => s.sidebarBody ?? 'workspaces')
   const groupBy = useAppStore((s) => s.groupBy)
-  const setSidebarBody = useAppStore((s) => s.setSidebarBody)
-  const updateSettings = useAppStore((s) => s.updateSettings)
   const agentsViewActive = sidebarBody === 'agents'
   const activityBadgeId = useId()
-  const agentsSidebarIntroShown = useAppStore((s) => s.settings?.agentsSidebarIntroShown === true)
-  const migratedFromExperimental = useAppStore(
-    (s) => s.settings?.agentsSidebarMigratedFromExperimental === true
-  )
-  const introTitleId = useId()
-  const introDescriptionId = useId()
-  // Existing users who opted into the former Experimental Agents view get one explanation.
-  const introOpen = migratedFromExperimental && !agentsSidebarIntroShown && !activityInbox
-  const hasOpenedIntro = useLatchedOpen(introOpen)
-  const acknowledgeIntro = React.useCallback(() => {
-    void updateSettings?.({ agentsSidebarIntroShown: true })
-  }, [updateSettings])
+  const activityOnly = useAppStore((s) => s.workspaceActivityOnly === true)
+  const setActivityOnly = useAppStore((s) => s.setWorkspaceActivityOnly)
+  const counts = useAgentBucketCounts()
+  const activityCount = counts.attention || counts.working
+  const activityStatusLabel = counts.attention
+    ? t('dashboardPopout.bucket.attention', 'Needs You')
+    : counts.working
+      ? t('dashboardPopout.bucket.working', 'Working')
+      : t('dashboardPopout.bucket.idle', 'Idle')
   const projectsCollapsed = useAppStore(
     (s) => collapsible && s.collapsedGroups.has(PROJECTS_SECTION_GROUP_KEY)
   )
@@ -77,10 +63,9 @@ const SidebarHeader = React.memo(function SidebarHeader({
     : groupBy === 'repo'
       ? t('dashboard.sidebar.projects', 'Projects')
       : t('dashboard.sidebar.workspaces', 'Workspaces')
-  const activityLabel = t(
-    agentsViewActive ? 'dashboard.sidebar.closeActivity' : 'dashboard.sidebar.openActivity',
-    agentsViewActive ? 'Turn off activity view' : 'View activity'
-  )
+  const activityLabel = activityOnly
+    ? t('workspace.activityFilter.off', 'Turn off activity filter')
+    : t('workspace.activityFilter.on', 'Filter workspaces with activity')
 
   const fold = collapsible
     ? {

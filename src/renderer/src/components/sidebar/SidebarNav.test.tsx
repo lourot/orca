@@ -4,9 +4,9 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { getDefaultSettings } from '../../../../shared/constants'
-import type { GlobalSettings } from '../../../../shared/global-settings-types'
-import type { Repo } from '../../../../shared/repo-types'
+import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import { i18n } from '../../i18n/i18n'
 
 const mocks = vi.hoisted(() => ({
@@ -84,7 +84,7 @@ vi.mock('@/components/ui/context-menu', () => ({
   )
 }))
 
-import SidebarNav from './SidebarNav'
+import SidebarNav from './chrome/SidebarNav'
 
 function gitRepo(): Repo {
   return {

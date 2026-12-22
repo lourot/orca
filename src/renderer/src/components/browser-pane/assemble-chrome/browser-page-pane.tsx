@@ -221,14 +221,11 @@ export function BrowserPagePane({
     onUpdatePageState,
     onSetUrl,
     setAddressBarValue: nav.setAddressBarValue,
-    detachPendingBrowserCapture: grabAnnotations.detachPendingBrowserCapture,
+    annotationViewportBridge: viewportBridge,
     setBrowserOverlayViewport,
     setFindOpen,
     focusAddressBarNow,
     focusWebviewNow,
-    pendingAnnotationPayload: grabAnnotations.pendingAnnotationUnanchored
-      ? null
-      : grabAnnotations.pendingAnnotationPayload,
     inputLocked,
     faviconUrl: browserTab.faviconUrl,
     webviewRef,

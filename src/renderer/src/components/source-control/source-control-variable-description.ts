@@ -59,6 +59,11 @@ export function sourceControlVariableDescription(
         'sourceControl.variables.firstPrompt',
         'The first user request for this workspace or chat.'
       )
+    case 'transcript':
+      return translate(
+        'sourceControl.variables.transcript',
+        'The raw dictated text, before cleanup.'
+      )
     case 'assistantMessage':
       return t(
         'sourceControl.variables.assistantMessage',

@@ -25,10 +25,6 @@ import { matchesProcessIncarnation } from '../../orchestration/terminal-authorit
 import { claimIdleShellPrompt } from '../input/idle-shell-prompt-claim'
 
 export abstract class OrcaRuntimeWithGetOrchestrationDispatchAuthority extends OrcaRuntimeWithVerifyOrchestrationCompatibilityCaller {
-  protected abstract issueHandle(
-    leaf: RuntimeLeafRecord,
-    context?: TerminalIdentityReadContext
-  ): string
   getTerminalProcessIncarnation(
     handle: string,
     context?: TerminalIdentityReadContext

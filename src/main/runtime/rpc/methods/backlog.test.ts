@@ -1,10 +1,10 @@
-import '../unused-default-rpc-methods.test-fixture'
+import '../dispatch/testing/unused-default-rpc-methods.test-fixture'
 import { expect, it, vi } from 'vitest'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { OrcaRuntimeRpcServer } from '../../runtime-rpc'
-import { DeviceRegistry } from '../../device-registry'
+import { OrcaRuntimeRpcServer } from '../server/runtime-rpc'
+import { DeviceRegistry } from '../server/pairing/device-registry'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { RpcDispatcher } from '../dispatcher'
 import { BACKLOG_METHODS } from './backlog'
@@ -27,6 +27,10 @@ const listRepos = vi.fn(() => [repo])
 const runtime = {
   /** Keeps unrelated notification persistence out of the admission fixture. */
   configureNotificationDismissalStore: () => {},
+  /** The server subscribes to bot writes when constructed. */
+  onBotsWritten: () => () => {},
+  /** The websocket dispatch reads the bot list to route teammate views. */
+  bots: { list: () => [] },
   /** Supplies a stable server identity without starting a real runtime. */
   getRuntimeId: () => 'host',
   listRepos

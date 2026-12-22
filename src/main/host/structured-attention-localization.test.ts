@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentSessionAttentionEdge } from '../../shared/agent-session/agent-session-attention'
-import { getDefaultNotificationSettings } from '../../shared/notification-settings-defaults'
-import { UI_LANGUAGE_ENGLISH, UI_LANGUAGE_SPANISH } from '../../shared/ui-language'
+import type { AgentSessionAttentionEdge } from '../../shared/agent-session/view/agent-session-attention'
+import { getDefaultNotificationSettings } from '../../shared/notifications/notification-settings-defaults'
+import { UI_LANGUAGE_ENGLISH, UI_LANGUAGE_SPANISH } from '../../shared/i18n/ui-language'
 import { setMainUiLanguage } from '../i18n/main-i18n'
 import { createNotificationDeliveryService } from '../notifications/notification-delivery-service'
 import {
   RuntimeMobileNotificationController,
   type MobileNotificationEvent
-} from '../runtime/runtime-mobile-notification-controller'
-import { setRuntimeDesktopSurface } from '../runtime/runtime-desktop-surface'
-import { createStructuredAttentionMobileDelivery } from '../runtime/agent-session/structured-agent-session-mobile-attention'
+} from '../runtime/push/notifications/runtime-mobile-notification-controller'
+import { setRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
+import { createStructuredAttentionMobileDelivery } from '../runtime/agent-session/lifecycle/structured-agent-session-mobile-attention'
 import { electronRuntimeDesktopSurface } from './electron-runtime-desktop-surface'
 
 vi.mock('electron', () => ({
@@ -47,7 +47,7 @@ function hostNotifications(labels: { worktreeLabel?: string } = {}) {
   const delivery = createStructuredAttentionMobileDelivery({
     readNotificationSettings: getDefaultNotificationSettings,
     readWorkspaceLabels: () => labels,
-    isWorkspaceMuted: () => false,
+    isMuted: () => false,
     readOrchestration: () => undefined,
     dispatch: (event) => controller.dispatch(event),
     reconcile: (state) => controller.reconcileStructuredPromptAttention(state),

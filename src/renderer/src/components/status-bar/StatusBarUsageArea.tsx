@@ -62,6 +62,7 @@ export function StatusBarUsageArea({
     isEmptyUsageState,
     isProviderRefreshing,
     isRefreshing,
+    openCodeMonthlyCost,
     ownerUsage,
     remoteOwner,
     rosterProviders,
@@ -160,6 +161,14 @@ export function StatusBarUsageArea({
                       hostLabel={remoteOwner?.label}
                     />
                   ) : null}
+                  {openCodeMonthlyCost ? (
+                    <OpenCodeMonthlyCostSegment
+                      usage={openCodeMonthlyCost}
+                      compact={usageCompact}
+                      display={usagePercentageDisplay}
+                      mode={usageMode}
+                    />
+                  ) : null}
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -205,6 +214,7 @@ export function StatusBarUsageArea({
                   canSignIn={canSignInFromUsageRow}
                   onManageAccounts={handleManageAccounts}
                   onUsageDetails={handleUsageDetails}
+                  openCodeMonthlyCost={openCodeMonthlyCost}
                   renderRow={(p, rowNode, renderRowWithAction) => {
                     // Why: a placeholder has nothing to drill into; its row opens the host's accounts.
                     if (isOwnerNotSetUpPlaceholder(p)) {

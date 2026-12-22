@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { resolveOwner } from '@/lib/resolve-owner'
+import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
 import { useAppStore } from '@/store'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host'
+import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { composeWorktreeId, splitWorktreeId } from '../../../../shared/worktree/id'
 import type { WorktreeReintegrationSnapshot } from '../../../../shared/worktree/reintegrate'
-import { refreshGitStatusForWorktree } from '../right-sidebar/git-status-refresh'
+import { refreshGitStatusForWorktree } from '../right-sidebar/source-control/sync/git-status-refresh'
 
 export const WORKTREE_REINTEGRATED_EVENT = 'orca:worktree-reintegrated'
 
@@ -30,7 +31,8 @@ export function useWorktreeReintegration(worktreeId: string, enabled: boolean) {
       return
     }
     let cancelled = false
-    void window.api.git.prepareWorktreeReintegration?.(worktreeId).then(
+    // Why guarded: test and older preload windows can lack the fork-only git bridge.
+    void window.api?.git?.prepareWorktreeReintegration?.(worktreeId).then(
       (result) => {
         if (!cancelled) {
           setAvailable(result)
@@ -122,7 +124,7 @@ export function useWorktreeReintegration(worktreeId: string, enabled: boolean) {
       window.dispatchEvent(new Event(WORKTREE_REINTEGRATED_EVENT))
       const state = useAppStore.getState()
       const repo = splitWorktreeId(snapshot.childWorktreeId)
-      const worktrees = state.worktreesByRepo[repo?.repoId ?? ''] ?? []
+      const worktrees = selectWorktreesByRepo(state)[repo?.repoId ?? ''] ?? []
       for (const checkout of [snapshot.child, snapshot.parent]) {
         const worktree = worktrees.find((entry) => entry.path === checkout.path)
         const fallback =

@@ -3,7 +3,8 @@ import { encodeBase64Bytes } from '@/lib/base64-bytes'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { expandMarkdownImageCarouselsForExport } from '../../document-images/markdown-image-carousel-export'
 import { buildMarkdownExportHtml } from './markdown-export-html'
-import { MARKDOWN_DOC_LINK_PREFIX } from './markdown-doc-links'
+import { MARKDOWN_DOC_LINK_PREFIX } from '../documents/markdown-doc-links'
+import { pinMermaidColors } from '../../../../../../shared/document-preview/mermaid-diagram'
 
 export type MarkdownExportPayload = {
   title: string

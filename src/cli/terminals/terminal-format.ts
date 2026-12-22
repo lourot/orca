@@ -11,7 +11,6 @@ import type {
   RuntimeTerminalClose,
   RuntimeTerminalFocus,
   RuntimeTerminalListResult,
-  RuntimeTerminalProviderSession,
   RuntimeTerminalVisualLayout,
   RuntimeTerminalVisualLayoutNode,
   RuntimeTerminalVisualPaneNode,
@@ -25,6 +24,7 @@ import type {
 } from '../../shared/terminal/runtime/runtime-terminal-contracts'
 import type { RuntimeTerminalCreate } from '../../shared/terminal/runtime/runtime-terminal-create-contract'
 import type { RuntimeTerminalSend } from '../../shared/terminal/runtime/runtime-terminal-send-contract'
+import type { RuntimeTerminalProviderSession } from '../../shared/agent-session/lifecycle/agent-session-resume'
 
 export function formatTerminalList(
   result: WithAnnotatedHostScope<RuntimeTerminalListResult>

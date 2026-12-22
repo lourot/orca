@@ -12,7 +12,7 @@ import {
   Zap,
   type LucideIcon
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 const MUTED = 'text-muted-foreground'

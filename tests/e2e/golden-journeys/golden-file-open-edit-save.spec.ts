@@ -1,16 +1,26 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from '../desktop/electron-fixtures/orca-app'
-import { expect } from '@stablyai/playwright-test'
+import { expect, type Page } from '@stablyai/playwright-test'
 import {
   activateGoldenWorktree,
   cleanupGoldenWorktree,
   createGoldenWorktree
-} from './helpers/golden-source-control'
-import { waitForSessionReady } from './helpers/store'
-import { switchActiveTabToRichMarkdown } from './helpers/markdown-editor-fixture'
+} from './golden-source-control'
+import { waitForSessionReady } from '../desktop/renderer-probes/store'
 
 const README_PATH = 'README.md'
+
+/** Switches the active markdown tab into rich mode, the way the Source/Rich view toggle does. */
+async function switchActiveTabToRichMarkdown(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const state = window.__store?.getState()
+    if (!state?.activeFileId) {
+      throw new Error('No active editor file to switch into rich markdown mode')
+    }
+    state.setMarkdownViewMode(state.activeFileId, 'rich')
+  })
+}
 
 test('@golden opens, edits, saves, and reopens a tracked file', async ({
   orcaPage,

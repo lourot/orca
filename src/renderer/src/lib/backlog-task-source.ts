@@ -1,5 +1,8 @@
-import type { Repo } from '../../../shared/repo-types'
-import { getRepoExecutionHostId, parseExecutionHostId } from '../../../shared/execution-host'
+import type { Repo } from '../../../shared/repository/repo-types'
+import {
+  getRepoExecutionHostId,
+  parseExecutionHostId
+} from '../../../shared/execution-host/execution-host'
 import {
   BACKLOG_TASKS_CAPABILITY,
   BACKLOG_TASK_FIELDS_CAPABILITY
@@ -10,11 +13,12 @@ import {
   type BacklogOperation,
   type BacklogTask
 } from '../../../shared/backlog-types'
-import { callRuntimeRpc, assertRuntimeEnvironmentCapability } from '@/runtime/runtime-rpc-client'
-import { buildContainedLinkedContextBlock } from './linked-work-item-context'
-import type { TaskSourceContext } from '../../../shared/task-source-context'
-import type { ExecutionHostId } from '../../../shared/execution-host'
-import type { ExecutionHostRegistryEntry } from '../../../shared/execution-host-registry'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { assertRuntimeEnvironmentCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
+import { buildContainedLinkedContextBlock } from './work-items/linked-work-item-context'
+import type { TaskSourceContext } from '../../../shared/work-items/task-source-context'
+import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
+import type { ExecutionHostRegistryEntry } from '../../../shared/execution-host/execution-host-registry-entry'
 
 /** Local projects are supported, runtime projects when advertised; SSH projects are not (no relay). */
 export function supportsBacklog(
@@ -127,4 +131,27 @@ export function assertBacklogLaunchTarget(
   if (context.hostId !== hostId) {
     throw new Error('Select a project on the Backlog task’s execution host before launching.')
   }
+}
+
+/** `assertBacklogLaunchTarget` for a composer launch: the run context's host, else the fallback host. */
+export function assertBacklogHost(
+  context: TaskSourceContext | null,
+  runContext: { hostId?: ExecutionHostId | null } | null | undefined,
+  fallbackHostId: ExecutionHostId | null
+): void {
+  assertBacklogLaunchTarget(context, runContext?.hostId ?? fallbackHostId)
+}
+
+/**
+ * Backlog launches deliver the task prompt as a draft: no auto-sent prompt, and the note and agent
+ * prompt kept for the composer. Null for every other source.
+ */
+export function backlogQuickPrompt(
+  context: TaskSourceContext | null,
+  trimmedNote: string | null | undefined,
+  agentPrompt: string | null | undefined
+): { prompt: string; draftPrompt: string | null } | null {
+  return context?.provider === 'backlog'
+    ? { prompt: '', draftPrompt: [trimmedNote, agentPrompt].filter(Boolean).join('\n\n') || null }
+    : null
 }

@@ -1,5 +1,5 @@
 import os from 'node:os'
-import { LOCAL_COMMIT_MESSAGE_HOST_KEY } from '../../shared/commit-message-host-key'
+import { LOCAL_COMMIT_MESSAGE_HOST_KEY } from '../../shared/source-control/ai/generation/commit-message-host-key'
 import type {
   JiraJqlGenerationCancellation,
   JiraJqlGenerationRequest,
@@ -9,8 +9,8 @@ import { getStatus } from '../jira/client'
 import {
   prepareLocalCommitMessageAgentEnv,
   type CommitMessageAgentEnvironmentResolvers
-} from './commit-message-agent-environment'
-import { resolveTextGenerationParams } from './commit-message-text-generation'
+} from './execution/commit-message-agent-environment'
+import { resolveCommitMessageSettings as resolveTextGenerationParams } from './commit-message-text-generation'
 import { cancelGenerateJiraJqlLocal, generateJiraJqlFromContext } from './jira-jql-text-generation'
 
 export type JiraJqlGenerationHost = {
@@ -52,7 +52,7 @@ export async function generateJiraJqlRequest(
   if (!args.instruction.trim()) {
     return { success: false, error: 'An instruction is required.' }
   }
-  if (!getStatus().sites?.some((site) => site.id === args.siteId)) {
+  if (!(await getStatus()).sites?.some((site) => site.id === args.siteId)) {
     return { success: false, error: 'Reconnect the selected Jira account on this host.' }
   }
   if (signal?.aborted) {
@@ -88,7 +88,11 @@ export async function generateJiraJqlRequest(
     if (!localEnv.ok) {
       return { success: false, error: localEnv.error }
     }
-    if (!getStatus().sites?.some((site) => site.id === args.siteId)) {
+    const status = await getStatus()
+    if (activeRequest !== request) {
+      return CANCELED
+    }
+    if (!status.sites?.some((site) => site.id === args.siteId)) {
       return { success: false, error: 'Reconnect the selected Jira account on this host.' }
     }
     const result = await generateJiraJqlFromContext(args, resolved.params, {

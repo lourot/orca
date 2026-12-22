@@ -64,3 +64,10 @@ export function createRichMarkdownJiraKeyLinks(
     }
   })
 }
+
+/** Jira key links are decorations, not link marks, so a click reads their href from the DOM. */
+export function getClickedJiraKeyHref(root: HTMLElement, event: MouseEvent): string {
+  const target = event.target instanceof Element ? event.target : null
+  const link = target?.closest(`[${JIRA_KEY_LINK_HREF_ATTRIBUTE}]`)
+  return link && root.contains(link) ? (link.getAttribute(JIRA_KEY_LINK_HREF_ATTRIBUTE) ?? '') : ''
+}

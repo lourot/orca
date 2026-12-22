@@ -10,6 +10,9 @@ import {
   type AutomationRunTerminalHost
 } from './runtime-terminal-run-observer'
 
+// The fork's awake clock heartbeats on real timers; under fake timers every jump would read as sleep.
+vi.mock('../../power/host-awake-clock', () => ({ hostAwakeClock: () => Date.now() }))
+
 const DISPATCHED_AT = 1_000
 
 function dispatchedRun(): AutomationRun {

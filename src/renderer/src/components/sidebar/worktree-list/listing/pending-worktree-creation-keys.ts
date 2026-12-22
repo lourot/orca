@@ -1,3 +1,4 @@
+import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { AppState } from '@/store/types'
 import type { PendingCreationRef } from '../../../../../../shared/sidebar-list/row-types'
 import { pendingWorktreeCreationIsVisible } from '@/lib/workspace/creation/pending-worktree-creation'
@@ -40,12 +41,23 @@ export function selectPendingWorktreeCreationKeys(
 
 const EMPTY_PENDING_CREATION_REFS: PendingCreationRef[] = []
 
-/** The row plan's creation refs from selectPendingWorktreeCreationKeys keys. */
-export function toPendingCreationRefs(keys: readonly string[]): PendingCreationRef[] {
-  return keys.length === 0
-    ? EMPTY_PENDING_CREATION_REFS
-    : keys.map((key) => {
-        const separator = key.indexOf(' ')
-        return { creationId: key.slice(0, separator), repoId: key.slice(separator + 1) }
-      })
+/**
+ * The row plan's creation refs from selectPendingWorktreeCreationKeys keys; under a label filter,
+ * keeps only projects still showing a workspace.
+ */
+export function toPendingCreationRefs(
+  keys: readonly string[],
+  labelFilterActive?: boolean,
+  worktrees: readonly Worktree[] = []
+): PendingCreationRef[] {
+  if (keys.length === 0) {
+    return EMPTY_PENDING_CREATION_REFS
+  }
+  const refs = keys.map((key) => {
+    const separator = key.indexOf(' ')
+    return { creationId: key.slice(0, separator), repoId: key.slice(separator + 1) }
+  })
+  return labelFilterActive
+    ? refs.filter((ref) => worktrees.some((row) => row.repoId === ref.repoId))
+    : refs
 }

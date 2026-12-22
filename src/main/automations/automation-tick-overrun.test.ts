@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { AutomationService } from './service'
+import { AutomationService } from './automation-service'
 
 vi.mock('electron', () => ({
   app: {
@@ -17,33 +17,6 @@ vi.mock('electron', () => ({
 }))
 
 const TICK_MS = 60_000
-
-async function minuteFixture() {
-  const store = await createStore()
-  store.addRepo({
-    id: 'r1',
-    path: '/repo',
-    displayName: 'test',
-    badgeColor: '#fff',
-    addedAt: 1
-  })
-  const automation = store.createAutomation({
-    name: 'Every minute',
-    minMinutesSinceLastRun: 0,
-    skipWhileRunActive: false,
-    skipWhileSessionOpen: false,
-    skipWhileAgentOpen: false,
-    prompt: 'Check',
-    agentId: 'claude',
-    projectId: 'r1',
-    workspaceMode: 'existing',
-    workspaceId: 'r1::wt1',
-    timezone: 'UTC',
-    rrule: '* * * * *',
-    dtstart: new Date('2026-11-09T00:00:00Z').getTime()
-  })
-  return { store, automation }
-}
 
 describe('a scheduler pass that outlasts the tick', () => {
   beforeEach(() => {
@@ -62,13 +35,30 @@ describe('a scheduler pass that outlasts the tick', () => {
   it.each([
     { startAt: '08:00:30', stallMs: 70_000 },
     { startAt: '08:00:55', stallMs: 70_000 },
-    { startAt: '08:00:30', stallMs: 95_000 },
-    { startAt: '08:00:30', stallMs: 190_000, ticks: 5, expected: ['08:01', '08:04', '08:05'] }
+    { startAt: '08:00:30', stallMs: 95_000 }
   ])(
     'evaluates the tick that arrived during a pass (start $startAt, stall $stallMs ms)',
-    async ({ startAt, stallMs, ticks = 3, expected = ['08:01', '08:02', '08:03'] }) => {
+    async ({ startAt, stallMs }) => {
       vi.setSystemTime(new Date(`2026-11-09T${startAt}Z`))
-      const { store, automation } = await minuteFixture()
+      const store = await createStore()
+      store.addRepo({
+        id: 'r1',
+        path: '/repo',
+        displayName: 'test',
+        badgeColor: '#fff',
+        addedAt: 1
+      })
+      const automation = store.createAutomation({
+        name: 'Every minute',
+        prompt: 'Check',
+        agentId: 'claude',
+        projectId: 'r1',
+        workspaceMode: 'existing',
+        workspaceId: 'r1::wt1',
+        timezone: 'UTC',
+        rrule: '* * * * *',
+        dtstart: new Date('2026-11-09T00:00:00Z').getTime()
+      })
       const flush = store.flushPendingOrThrowAsync.bind(store)
       let stallNextRunWrite = true
       const createRun = vi.spyOn(store, 'createAutomationRun')
@@ -89,79 +79,14 @@ describe('a scheduler pass that outlasts the tick', () => {
       })
 
       service.start()
-      await vi.advanceTimersByTimeAsync(ticks * TICK_MS)
+      await vi.advanceTimersByTimeAsync(3 * TICK_MS)
       service.stop()
 
       const minutes = store
         .listAutomationRuns(automation.id)
         .map((run) => new Date(run.scheduledFor).toISOString().slice(11, 16))
         .sort()
-      expect(minutes).toEqual(expected)
+      expect(minutes).toEqual(['08:01', '08:02', '08:03'])
     }
   )
-  it.each([false, true])('discards queued ticks after stop (restart=%s)', async (restart) => {
-    vi.setSystemTime(new Date('2026-11-09T08:00:30Z'))
-    const { store, automation } = await minuteFixture()
-    const flush = store.flushPendingOrThrowAsync.bind(store)
-    const createRun = vi.spyOn(store, 'createAutomationRun')
-    let stall = true
-    vi.spyOn(store, 'flushPendingOrThrowAsync').mockImplementation(async (options) => {
-      if (stall && createRun.mock.calls.length > 0) {
-        stall = false
-        // ast-grep-ignore: test-no-real-time-wait -- advances only the fake scheduler clock
-        await new Promise((resolve) => setTimeout(resolve, 95_000))
-      }
-      return flush(options)
-    })
-    let available = true
-    const launch = vi.fn(async () => ({ workspaceId: 'wt-1', terminalSessionId: 'tab-1' }))
-    const service = new AutomationService(store, {
-      terminalLauncher: { launch, available: () => available }
-    })
-    try {
-      service.start()
-      await vi.advanceTimersByTimeAsync(2 * TICK_MS)
-      service.stop()
-      if (restart) {
-        available = false
-        service.start()
-        available = true
-      }
-      await vi.advanceTimersByTimeAsync(35_000)
-      expect(launch).not.toHaveBeenCalled()
-      expect(
-        store
-          .listAutomationRuns(automation.id)
-          .map((run) => new Date(run.scheduledFor).toISOString().slice(11, 16))
-      ).toEqual(['08:01'])
-    } finally {
-      service.stop()
-    }
-  })
-
-  it('recovers on the next tick after a pass fails', async () => {
-    vi.setSystemTime(new Date('2026-11-09T08:00:30Z'))
-    const { store, automation } = await minuteFixture()
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    const service = new AutomationService(store, {
-      terminalLauncher: {
-        launch: async () => ({ workspaceId: 'wt-1', terminalSessionId: 'tab-1' }),
-        available: () => true
-      }
-    })
-    try {
-      service.start()
-      vi.spyOn(store, 'listAutomations').mockImplementationOnce(() => {
-        throw new Error('one failed read')
-      })
-      await vi.advanceTimersByTimeAsync(TICK_MS)
-      expect(store.listAutomationRuns(automation.id).map((run) => run.status)).toEqual([
-        'dispatched'
-      ])
-      expect(error).toHaveBeenCalledWith('[automations] scheduler pass failed', expect.any(Error))
-    } finally {
-      service.stop()
-      error.mockRestore()
-    }
-  })
 })

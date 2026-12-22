@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { ComposerTargetState } from './composer-target-state-contract'
-import { withPendingTag } from '@/lib/worktree-creation-meta'
+import { withPendingTag } from '@/lib/workspace/creation/worktree-creation-meta'
 import type { ComposerExternalSyncState } from './composer-external-sync-contract'
 import type { ComposerSourceState } from './composer-source-state-contract'
 import type { ComposerSubmitState } from './composer-submit-state-contract'

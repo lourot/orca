@@ -13,7 +13,7 @@ afterEach(async () => {
 
 const nativeName = `backlog.md-${process.platform === 'win32' ? 'windows' : process.platform}-${process.arch}`
 
-async function writePackage(dir: string, manifest: object): Promise<void> {
+async function writePackage(dir: string, manifest: Record<string, unknown>): Promise<void> {
   await mkdir(dir, { recursive: true })
   await writeFile(path.join(dir, 'package.json'), JSON.stringify(manifest))
 }

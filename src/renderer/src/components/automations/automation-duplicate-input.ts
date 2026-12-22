@@ -1,5 +1,8 @@
-import type { Automation, AutomationCreateInput } from '../../../../shared/automations-types'
-import { createBrowserUuid } from '@/lib/browser-uuid'
+import type {
+  Automation,
+  AutomationCreateInput
+} from '../../../../shared/automations/automation-definition'
+import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { translate } from '@/i18n/i18n'
 
 /** Copy saved configuration without carrying identity or previous execution state. */
@@ -27,7 +30,17 @@ export function buildAutomationDuplicateInput(
     prompt: source.prompt,
     precheck: source.precheck,
     agentId: source.agentId,
-    extraAgentArgs: source.extraAgentArgs,
+    // Why one patch: the surface travels only in a launch setup change, which then owns the arguments.
+    ...(source.surface
+      ? {
+          launchSetupPatch: {
+            surface: source.surface,
+            ...(source.extraAgentArgs !== undefined
+              ? { arguments: { kind: 'legacy-extras' as const, value: source.extraAgentArgs } }
+              : {})
+          }
+        }
+      : { extraAgentArgs: source.extraAgentArgs }),
     runContext: source.runContext,
     sourceContext: source.sourceContext,
     projectId: source.projectId,

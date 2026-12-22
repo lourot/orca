@@ -11,6 +11,7 @@ import {
 import type { ClaudeRateLimitAccountsState } from '../../../../../shared/agent-accounts/managed-account-types'
 import { translate } from '@/i18n/i18n'
 import { getClaudeAccountOrganizationLabel } from '@/lib/provider-accounts/claude-account-label'
+import { claudeAccountMismatchLabel } from '@/lib/claude-account-identity-label'
 import {
   getCodexStatusRuntimeKey,
   getCodexStatusRuntimeLabel,
@@ -147,6 +148,7 @@ export function buildClaudeStatusSwitchGroups(
             label: getManagedAccountInlineLabel(account),
             active: selected !== undefined,
             runtimeTarget: target,
+            mismatch: claudeAccountMismatchLabel(account),
             detail: [
               signedOut
                 ? translate('auto.components.status.bar.StatusBar.signedOutAccounts', 'Signed out')

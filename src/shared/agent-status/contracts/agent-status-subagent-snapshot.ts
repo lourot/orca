@@ -6,7 +6,7 @@ import {
   AGENT_TYPE_MAX_LENGTH,
   normalizeOptionalField
 } from './agent-status-field-normalization'
-import { readAgentEffortLevel } from './agent-effort-level'
+import { readAgentEffortLevel } from '../../agent-launch/choices/agent-effort-level'
 
 export type AgentSubagentState = 'working' | 'blocked' | 'waiting' | 'idle' | 'unverifiable'
 

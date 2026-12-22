@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { _resetSecretStoreForTests, setSecretStore } from '../../shared/secret-store'
+import { _resetSecretStoreForTests, setSecretStore } from '../../shared/secure-storage/secret-store'
 
 const REPO = 'repo-1'
 const WORKTREE = `${REPO}::/Users/alice/acme/orca`
@@ -32,7 +32,7 @@ function installSecretStore(): void {
 
 async function load() {
   vi.resetModules()
-  const appEnvironment = await import('../../shared/app-environment')
+  const appEnvironment = await import('../../shared/app-lifecycle/app-environment')
   appEnvironment.setAppEnvironment({
     getPath: () => userData,
     getAppPath: () => process.cwd(),
@@ -51,11 +51,14 @@ async function load() {
 /** A bound repo with Claude and OpenCode values set, Codex left empty. */
 async function boundSetup() {
   const modules = await load()
-  modules.store.setAgentCredentialVariables(VARIABLES)
-  const profileId = modules.store.saveAgentCredentialProfile({ name: 'Core', description: 'core' })
-  modules.store.setAgentCredentialValue(profileId, 'GATEWAY_CLAUDE_KEY', 'test-claude-1')
-  modules.store.setAgentCredentialValue(profileId, 'GATEWAY_OPENCODE_KEY', 'test-opencode-1')
-  modules.store.setRepoAgentCredentialBinding(REPO, profileId)
+  await modules.store.setAgentCredentialVariables(VARIABLES)
+  const profileId = await modules.store.saveAgentCredentialProfile({
+    name: 'Core',
+    description: 'core'
+  })
+  await modules.store.setAgentCredentialValue(profileId, 'GATEWAY_CLAUDE_KEY', 'test-claude-1')
+  await modules.store.setAgentCredentialValue(profileId, 'GATEWAY_OPENCODE_KEY', 'test-opencode-1')
+  await modules.store.setRepoAgentCredentialBinding(REPO, profileId)
   return { ...modules, profileId }
 }
 
@@ -147,7 +150,7 @@ describe('agent credential launch env', () => {
         .set
     ).toEqual({})
     expect(store.getAgentCredentialsSnapshot().status).toBe('unavailable')
-    expect(() => store.saveAgentCredentialProfile({ name: 'X', description: '' })).toThrow()
+    await expect(store.saveAgentCredentialProfile({ name: 'X', description: '' })).rejects.toThrow()
   })
 
   it('closes on an undecryptable secrets file until it is reset', async () => {
@@ -158,15 +161,15 @@ describe('agent credential launch env', () => {
         .set
     ).toEqual({})
     expect(store.getAgentCredentialsSnapshot().status).toBe('unreadable')
-    expect(() => store.setRepoAgentCredentialBinding(REPO, null)).toThrow()
-    store.resetAgentCredentialSecrets()
+    await expect(store.setRepoAgentCredentialBinding(REPO, null)).rejects.toThrow()
+    await store.resetAgentCredentialSecrets()
     expect(store.getAgentCredentialsSnapshot().status).toBe('needs-approval')
   })
 
   it('closes on edited bindings until the owner approves them', async () => {
     const { env, store } = await boundSetup()
-    const other = store.saveAgentCredentialProfile({ name: 'Wide', description: '' })
-    store.setAgentCredentialValue(other, 'GATEWAY_CLAUDE_KEY', 'test-wide-1')
+    const other = await store.saveAgentCredentialProfile({ name: 'Wide', description: '' })
+    await store.setAgentCredentialValue(other, 'GATEWAY_CLAUDE_KEY', 'test-wide-1')
     const file = JSON.parse(readFileSync(bindingsPath(), 'utf8'))
     const payload = JSON.parse(file.payload)
     payload.bindings[REPO] = other
@@ -176,18 +179,18 @@ describe('agent credential launch env', () => {
     expect(read().set).toEqual({})
     expect(read().managedKeys).toEqual(ALL_NAMES)
     expect(store.getAgentCredentialsSnapshot().status).toBe('needs-approval')
-    expect(() => store.setRepoAgentCredentialBinding(REPO, null)).toThrow()
+    await expect(store.setRepoAgentCredentialBinding(REPO, null)).rejects.toThrow()
     const review = store.getAgentCredentialsSnapshot().review
     expect(review?.unparseable).toBe(false)
-    expect(() => store.approveAgentCredentialBindings('hash-of-another-file')).toThrow()
-    store.approveAgentCredentialBindings(review?.payloadHash)
+    await expect(store.approveAgentCredentialBindings('hash-of-another-file')).rejects.toThrow()
+    await store.approveAgentCredentialBindings(review?.payloadHash)
     expect(read().set).toEqual({ GATEWAY_CLAUDE_KEY: 'test-wide-1' })
   })
 
   it('closes on a replayed older signed bindings file', async () => {
     const { env, store } = await boundSetup()
     const older = readFileSync(bindingsPath())
-    store.setRepoAgentCredentialBinding(REPO, null)
+    await store.setRepoAgentCredentialBinding(REPO, null)
     writeFileSync(bindingsPath(), older)
     expect(store.getAgentCredentialsSnapshot().status).toBe('needs-approval')
     expect(
@@ -214,9 +217,9 @@ describe('agent credential launch env', () => {
     const read = () =>
       env.agentCredentialLaunchEnv({ workspaceId: WORKTREE, local: true, privateLaunchAgent: null })
     const before = read().stamp
-    store.setAgentCredentialValue(profileId, 'GATEWAY_CODEX_KEY', 'test-codex-1')
+    await store.setAgentCredentialValue(profileId, 'GATEWAY_CODEX_KEY', 'test-codex-1')
     expect(read().stamp).not.toBe(before)
-    store.removeAgentCredentialProfile(profileId)
+    await store.removeAgentCredentialProfile(profileId)
     expect(read()).toEqual({ set: {}, managedKeys: ALL_NAMES, stamp: 'closed' })
     expect(store.getAgentCredentialsSnapshot().bindings).toEqual({})
   })

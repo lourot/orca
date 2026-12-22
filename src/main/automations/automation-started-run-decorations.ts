@@ -1,5 +1,5 @@
 import type { Store } from '../persistence/loading-store/store'
-import type { AutomationStartedRun } from '../../shared/runtime-client-events'
+import type { AutomationStartedRun } from '../../shared/remote-runtime/session-graph/runtime-client-events'
 import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import type { AutomationOwnerPrecondition } from '../../shared/automations/ownership/automation-owner-precondition'
 
@@ -50,9 +50,12 @@ export function createStartedRunDecorations(
       }
     },
 
-    stage(prior: PriorRun, run: AutomationRun): void {
+    stage(prior: PriorRun | null, run: AutomationRun): void {
       if (run.status !== 'dispatched') {
         pending.delete(run.id)
+        return
+      }
+      if (!prior) {
         return
       }
       const owner = prior.owner

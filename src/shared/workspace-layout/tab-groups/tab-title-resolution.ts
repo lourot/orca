@@ -13,6 +13,8 @@ export type TabNameSources = {
   /** A name the user typed into the tab. */
   customTitle?: string | null
   quickCommandLabel?: string | null
+  /** The agent's own summary of its latest turn, kept current while the rolling-title setting is on. */
+  rollingTitle?: string | null
   /** The program's own terminal title right now. */
   liveTitle: string
   /** The agent session's title, already checked to belong to this tab's session. */
@@ -109,8 +111,12 @@ export function resolveTabNameSource(
   // Why: a quick-command label only names the tab until the session has a name of its own (a rename or
   // a provider-generated name); a first-prompt stand-in does not replace it. A typed tab name wins over both.
   const sessionNamed = sources.sessionTitle?.kind === 'named'
+  const rollingTitle = sources.rollingTitle?.trim()
   return (
     sources.customTitle?.trim() ||
+    // Why: Claude's session name and OpenCode's `OC |` title are minted once from the opening
+    // prompt, so below them the rolling title would never surface; a quick command still names its tab.
+    (rollingTitle ? sources.quickCommandLabel?.trim() || rollingTitle : '') ||
     (isMeaningfulOpenCodeTerminalTitle(sources.liveTitle) ? sources.liveTitle : '') ||
     (sessionNamed ? sessionTitle : '') ||
     sources.quickCommandLabel?.trim() ||
@@ -122,7 +128,7 @@ export function resolveTabNameSource(
 
 type ResolvableTerminalTab = Pick<
   TerminalTab,
-  'quickCommandLabel' | 'aiVaultTitle' | 'generatedTitle' | 'title'
+  'quickCommandLabel' | 'aiVaultTitle' | 'rollingTitle' | 'generatedTitle' | 'title'
 > & {
   customTitle?: string | null
 } & PlainShellTabFallbackSources
@@ -137,6 +143,7 @@ function resolveTerminalTabTitleResult(
     {
       customTitle: tab.customTitle,
       quickCommandLabel: tab.quickCommandLabel,
+      rollingTitle: tab.rollingTitle,
       liveTitle,
       sessionTitle: tab.aiVaultTitle,
       generatedTitle: tab.generatedTitle
@@ -254,6 +261,7 @@ export function resolveUnifiedTabLabel(
         Tab,
         'customLabel' | 'quickCommandLabel' | 'aiVaultTitle' | 'generatedLabel' | 'label'
       > &
+        Pick<Tab, 'rollingLabel'> &
         Partial<Pick<Tab, 'contentType' | 'worktreeId'>> &
         PlainShellTabFallbackSources)
     | undefined,
@@ -265,6 +273,7 @@ export function resolveUnifiedTabLabel(
     {
       customTitle: tab?.customLabel,
       quickCommandLabel: tab?.quickCommandLabel,
+      rollingTitle: tab?.rollingLabel,
       liveTitle: liveLabel,
       sessionTitle: tab?.aiVaultTitle,
       generatedTitle: tab?.generatedLabel

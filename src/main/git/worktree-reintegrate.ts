@@ -1,16 +1,16 @@
 import { lstat, readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { runWithGitWorktreeOperationLock } from '../../shared/git-worktree-operation-lock'
-import { readGitCommandFailureText } from '../../shared/git-command-failure-text'
-import { ownerFastForwardArgs } from '../../shared/worktree/local-base-branch-fast-forward'
+import { runWithGitWorktreeOperationLock } from '../../shared/git/worktrees/git-worktree-operation-lock'
+import { readGitCommandFailureText } from '../../shared/git/commands/git-command-failure-text'
+import { ownerFastForwardArgs } from '../../shared/worktree/base-refs/local-base-branch-fast-forward'
 import type {
   WorktreeReintegrationResult,
   WorktreeReintegrationSnapshot
 } from '../../shared/worktree/reintegrate'
-import { isGitWorktreeMutationInFlight } from './git-worktree-mutation-state'
-import { gitOptionsForWorktree, type GitRuntimeOptions } from './git-runtime-options'
-import { gitExecFileAsync } from './runner'
+import { isGitWorktreeMutationInFlight } from './command-runner/git-worktree-mutation-state'
+import { gitOptionsForWorktree, type GitRuntimeOptions } from './command-runner/git-runtime-options'
+import { gitExecFileAsync } from './command-runner/git-exec-file'
 import { resolveGitDir } from './source-control/resolve-git-dir'
 import { runWithGitReadCacheInvalidation } from './source-control/git-read-cache-invalidation'
 

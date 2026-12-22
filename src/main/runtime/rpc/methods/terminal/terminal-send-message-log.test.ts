@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { TerminalSend } from '../../../../../shared/rpc-contract/terminal-unary-params'
-import type { RuntimeTerminalListResult } from '../../../../../shared/runtime-terminal-contracts'
-import type { RpcCallerIdentity } from '../../rpc-caller-identity'
+import { TerminalSend } from '../../../../../shared/rpc-contract/terminal/terminal-unary-params'
+import type { RuntimeTerminalListResult } from '../../../../../shared/terminal/runtime/runtime-terminal-contracts'
+import type { RpcCallerIdentity } from '../../callers/rpc-caller-identity'
 import { beginTerminalSendMessageLog } from './terminal-send-message-log'
 
 const CLI = { kind: 'local-cli' } as const

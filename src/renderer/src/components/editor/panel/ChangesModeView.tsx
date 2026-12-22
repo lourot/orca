@@ -1,11 +1,11 @@
 import React from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import type { GitDiffResult } from '../../../../shared/git/diff/git-diff-compare-types'
-import type { GitStatusEntry } from '../../../../shared/git/status/git-status-types'
-import { ConflictBanner } from './ConflictComponents'
-import { CHANGES_MODE_COMPARISON } from './diff-comment-comparison'
-import { getDiffContentSignature } from './diff/sections/diff-content-signature'
+import type { GitDiffResult } from '../../../../../shared/git/diff/git-diff-compare-types'
+import type { GitStatusEntry } from '../../../../../shared/git/status/git-status-types'
+import { ConflictBanner } from '../conflict-review/ConflictComponents'
+import { CHANGES_MODE_COMPARISON } from '../diff-comment-comparison'
+import { getDiffContentSignature } from '../diff/sections/diff-content-signature'
 import { useTranslate } from '@/i18n/use-translate'
 
 const DiffViewer = lazy(() => import('../diff/monaco-view/DiffViewer'))

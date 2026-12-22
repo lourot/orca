@@ -12,7 +12,7 @@ import type { TerminalPaneLayoutNode } from '../../workspace-layout/terminal-tab
 import type { TerminalAgent } from '../../agent-status/identity/terminal-agent'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
-export type RuntimeTerminalSummary = {
+export type RuntimeTerminalSummary = AgentSessionResume.RuntimeTerminalProviderSessionField & {
   handle: string
   ptyId: string | null
   incarnationId?: string | null
@@ -41,8 +41,6 @@ export type RuntimeTerminalSummary = {
   verdict?: PtyLivenessVerdict['status']
   /** Only when the caller asked for it; absent on older hosts. */
   attention?: RuntimeTerminalAttention
-  /** The current pane agent conversation, when known on this host. */
-  providerSession?: RuntimeTerminalProviderSession
 }
 
 /** Use of a PTY that its host's own window can't see: a remote client showing it, or input from anywhere. */
@@ -51,15 +49,6 @@ export type RuntimeTerminalAttention = {
   shownRemotely: boolean
   /** Last user input from any client; null if none reached its current process. */
   lastInputAt: number | null
-}
-
-/** Lets a caller message the pane's agent natively (Claude Code session socket, OpenCode `session.prompt`). */
-export type RuntimeTerminalProviderSession = {
-  agent: TuiAgent
-  key: AgentSessionResume.AgentProviderSessionKey
-  id: string
-  cwd?: string
-  transcriptPath?: string
 }
 
 export type RuntimeTerminalVisualTerminalNode = {

@@ -29,12 +29,10 @@ import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { useLanguageReadiness } from '@/i18n/language-readiness'
 import { speechModelRatingLanguage } from '../../../../../shared/speech/models/speech-model-quality'
 import {
-  speechModelQuality,
-  speechModelRatingLanguage
-} from '../../../../../shared/speech-model-quality'
-import { suggestSpeechModel } from '../../../../../shared/speech-model-suggestion'
-import type { SourceControlAiSettingsPatch } from '../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
-import { VoiceTranscriptCleanupSetting } from './VoiceTranscriptCleanupSetting'
+  favorsAccurateSpeechModel,
+  suggestSpeechModel
+} from '../../../../../shared/speech/models/speech-model-suggestion'
+import { VoiceMarkDictatedTextSetting } from './VoiceMarkDictatedTextSetting'
 
 type VoicePaneProps = {
   settings: GlobalSettings
@@ -354,6 +352,13 @@ export function VoicePane({
         writeSourceControlAiSettings={writeSourceControlAiSettings}
       />
 
+      <SettingsGroup>
+        <VoiceMarkDictatedTextSetting
+          voiceSettings={voiceSettings}
+          updateVoiceSettings={updateVoiceSettings}
+        />
+      </SettingsGroup>
+
       <SettingsGroup title={t('components.settings.voice.advanced.title', 'Advanced')}>
         <VoiceSpeechGpuSetting
           voiceSettings={voiceSettings}
@@ -364,63 +369,7 @@ export function VoicePane({
           selectedModel={selectedModel}
           onUpdateVoiceSettings={updateVoiceSettings}
         />
-      </div>
-
-      <Separator />
-
-      <VoiceVocabularySetting
-        voiceSettings={voiceSettings}
-        onUpdateVoiceSettings={updateVoiceSettings}
-      />
-
-      <Separator />
-
-      <div className="space-y-1">
-        <SettingsSubsectionHeader title={t('components.settings.voice.cleanup.title', 'Cleanup')} />
-        <SettingsSwitchRow
-          label={t('components.settings.voice.fillerWords.0134406785', 'Remove filler words')}
-          description={t(
-            'components.settings.voice.fillerWords.description',
-            'Drops sounds like “um” and “uh” from dictated text, in the dictation language.'
-          )}
-          checked={voiceSettings.removeFillerWords}
-          onChange={() =>
-            updateVoiceSettings({ removeFillerWords: !voiceSettings.removeFillerWords })
-          }
-        />
-        <VoiceTranscriptCleanupSetting
-          settings={settings}
-          voiceSettings={voiceSettings}
-          updateVoiceSettings={updateVoiceSettings}
-          writeSourceControlAiSettings={writeSourceControlAiSettings}
-        />
-      </div>
-
-      <Separator />
-
-      <VoiceInputSettings
-        voiceSettings={voiceSettings}
-        onUpdateVoiceSettings={updateVoiceSettings}
-      />
-
-      <Separator />
-
-      <div className="space-y-1">
-        <SettingsSubsectionHeader
-          title={t('components.settings.voice.advanced.title', 'Advanced')}
-        />
-        <div className="divide-y divide-border">
-          <VoiceSpeechGpuSetting
-            voiceSettings={voiceSettings}
-            onUpdateVoiceSettings={updateVoiceSettings}
-          />
-          <VoiceModelUnloadSetting
-            voiceSettings={voiceSettings}
-            selectedModel={selectedModel}
-            onUpdateVoiceSettings={updateVoiceSettings}
-          />
-        </div>
-      </div>
+      </SettingsGroup>
 
       <OpenAiCompatibleProviderDialog
         open={compatibleDialogOpen}

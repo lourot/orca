@@ -2,10 +2,15 @@
 
 import { createServer, type Server } from 'node:http'
 import type { Page } from '@stablyai/playwright-test'
-import { expect, test } from './helpers/orca-app'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { waitForGuestUrl } from './helpers/browser-split-guest-probes'
-import { pickGuestElementForAnnotation } from './helpers/browser-annotate-pick'
+import { expect } from '@stablyai/playwright-test'
+import { test } from './desktop/electron-fixtures/orca-app'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { waitForGuestUrl } from './fork-helpers/browser-split-guest-probes'
+import { pickGuestElementForAnnotation } from './fork-helpers/browser-annotate-pick'
 
 async function startParagraphServer(): Promise<{
   url: string

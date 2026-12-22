@@ -1,3 +1,4 @@
+import { useHostRowAccents } from './use-host-row-accents'
 import { useCallback, useEffect, useMemo, useRef, type ReactElement } from 'react'
 import { AccessibilityInfo, Animated, Platform, RefreshControl, View } from 'react-native'
 import { isBotsListRow, useMobileBotsListParts } from '../../bots/use-mobile-bots-list-parts'
@@ -167,6 +168,7 @@ export function HostWorkspaceList({
   )
   const toggleRowPin = useCallback((row: Worktree) => rowWrites.current.togglePin(row), [])
   const statusLive = connState === 'connected'
+  const accents = useHostRowAccents(controller)
 
   const renderSectionHeader = useCallback(
     ({ section }: { section: Section }) => {
@@ -204,7 +206,8 @@ export function HostWorkspaceList({
       groupBy,
       repoLookById,
       toggleCollapsed,
-      bots
+      bots,
+      accents
     ]
   )
 
@@ -227,6 +230,7 @@ export function HostWorkspaceList({
         <View style={offline && rowStyles.worktreeRowDimmed}>
           {bots.groupRow(item, view, isReadOnly) ?? (
             <WorktreeListRow
+              {...accents.rowProps(item)}
               item={item}
               view={view}
               isReadOnly={isReadOnly}
@@ -275,7 +279,8 @@ export function HostWorkspaceList({
       statusLive,
       setActionTarget,
       toggleWorktreeLineage,
-      offline
+      offline,
+      accents
     ]
   )
 
@@ -296,6 +301,9 @@ export function HostWorkspaceList({
         pausedBotMatches={sectionsResult.pausedBotMatches}
         onShowPausedBots={sectionsResult.showPausedBots}
         bottomInset={hasRows ? 0 : Math.max(bottomBarHeight, insets.bottom)}
+        onClearVisualFilters={
+          controller.visualFilterCount ? controller.clearVisualFilters : undefined
+        }
         onClearSearch={() => state.setSearch('')}
         onReconnect={controller.reconnect}
         // A refusal's Retry rebuilds the client; a page's nudge can't clear one.
@@ -346,7 +354,8 @@ export function HostWorkspaceList({
           windowSize={7}
           removeClippedSubviews={Platform.OS === 'android'}
           keyExtractor={({ row, view }) => view.sectionListKey ?? getWorktreeRowIdentity(row)}
-          stickySectionHeadersEnabled={false}
+          // Project headers stay in view while their rows scroll under them.
+          stickySectionHeadersEnabled={groupBy === 'repo'}
           // Why: keep the search IME up while tapping clear.
           keyboardShouldPersistTaps="handled"
           // React Native Web dismisses on-drag for any scroll, including one caused by narrowing search.

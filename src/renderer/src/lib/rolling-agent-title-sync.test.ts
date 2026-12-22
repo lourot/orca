@@ -1,13 +1,28 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { AgentStatusEntry } from '../../../shared/agent-status-types'
-import { getDefaultSettings } from '../../../shared/constants'
-import type { GlobalSettings } from '../../../shared/global-settings-types'
+
+const runtimeOwner = vi.hoisted(() => ({ environmentId: null as string | null }))
+vi.mock('@/lib/workspace/ownership/resolve-owner', () => ({
+  resolveOwner: () =>
+    runtimeOwner.environmentId
+      ? {
+          kind: 'resolved',
+          owner: {
+            endpoint: { kind: 'environment', environmentId: runtimeOwner.environmentId },
+            at: 'local'
+          }
+        }
+      : { kind: 'resolved', owner: { endpoint: { kind: 'self' }, at: 'local' } }
+}))
+import type { AgentStatusEntry } from '../../../shared/agent-status/contracts/agent-status-types'
+import { getDefaultSettings } from '../../../shared/orca-profiles/constants'
+import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type {
   RollingAgentTitleArgs,
   RollingAgentTitleResult
 } from '../../../shared/rolling-agent-title'
-import type { Tab } from '../../../shared/tab-types'
-import type { TerminalTab } from '../../../shared/terminal-tab-types'
+import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
+import type { TerminalTab } from '../../../shared/workspace-layout/terminal-tab-types'
+import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import {
   ROLLING_TITLE_MIN_INTERVAL_MS,
   startRollingAgentTitleSync,
@@ -60,7 +75,6 @@ function structuredTab(overrides: Partial<Tab> = {}): Tab {
 function makeHarness(
   args: {
     enabled?: boolean
-    activeRuntimeEnvironmentId?: string
     structured?: boolean
     tab?: Partial<TerminalTab>
     /** Prompts of the pane's earlier states, oldest first, as after a renderer reload. */
@@ -95,15 +109,12 @@ function makeHarness(
 
   let settings: GlobalSettings = {
     ...getDefaultSettings('/tmp'),
-    tabRollingAgentTitle: args.enabled !== false,
-    ...(args.activeRuntimeEnvironmentId
-      ? { activeRuntimeEnvironmentId: args.activeRuntimeEnvironmentId }
-      : {})
+    tabRollingAgentTitle: args.enabled !== false
   }
 
   let state: RollingAgentTitleSyncState = {
     settings,
-    agentStatusByPaneKey: { [PANE_KEY]: statusEntry },
+    agentStatusByPaneKey: acceptedAgentStatuses([[PANE_KEY, statusEntry]]),
     tabsByWorktree: { [WORKTREE_ID]: args.structured ? [] : [terminalTab(args.tab)] },
     unifiedTabsByWorktree: {
       [WORKTREE_ID]: args.structured ? [structuredSession] : []
@@ -163,15 +174,18 @@ function makeHarness(
       const previous = state
       state = {
         ...state,
-        agentStatusByPaneKey: {
-          [PANE_KEY]: {
-            ...state.agentStatusByPaneKey[PANE_KEY],
-            ...(prompt ? { prompt } : {}),
-            state: 'done',
-            stateStartedAt,
-            lastCompletedAssistantMessage: 'Added the resolver tier.'
-          }
-        }
+        agentStatusByPaneKey: acceptedAgentStatuses([
+          [
+            PANE_KEY,
+            {
+              ...state.agentStatusByPaneKey.get(PANE_KEY)!,
+              ...(prompt ? { prompt } : {}),
+              state: 'done',
+              stateStartedAt,
+              lastCompletedAssistantMessage: 'Added the resolver tier.'
+            }
+          ]
+        ])
       }
       notify(previous)
     },
@@ -457,13 +471,15 @@ describe('startRollingAgentTitleSync', () => {
     expect(harness.writes).toEqual([])
   })
 
-  it('skips generation entirely when the setting is off or the runtime is remote', async () => {
+  it('skips generation entirely when the setting is off or the workspace is remote', async () => {
     const disabled = makeHarness({ enabled: false })
     disabled.start()
     disabled.completeTurn()
-    const remote = makeHarness({ activeRuntimeEnvironmentId: 'server-1' })
+    const remote = makeHarness()
     remote.start()
+    runtimeOwner.environmentId = 'server-1'
     remote.completeTurn()
+    runtimeOwner.environmentId = null
     await flush()
     expect({
       disabled: disabled.generateTitle.mock.calls.length,

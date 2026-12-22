@@ -1,22 +1,26 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test, expect } from './helpers/orca-app'
-import { readHookEndpoint } from './helpers/agent-hook-endpoint'
-import { ensureTerminalVisible, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import { readHookEndpoint } from './fork-helpers/agent-hook-endpoint'
+import {
+  ensureTerminalVisible,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
 import {
   execInTerminal,
-  focusActiveTerminalInput,
-  waitForActivePaneHookDescriptor,
-  waitForActivePanePtyId,
   waitForActiveTerminalManager,
   waitForTerminalOutput
-} from './helpers/terminal'
+} from './terminal/layout/terminal-pane-operations'
+import { focusActiveTerminalInput, waitForActivePanePtyId } from './terminal/input/terminal'
+import { waitForActivePaneHookDescriptor } from './terminal/input/terminal-active-pane'
 import {
   buildShellCommandFromArgv,
   resolveStartupShell
-} from '../../src/shared/tui-agent-startup-shell'
-import { resolveLocalWindowsAgentStartupShell } from '../../src/shared/windows-terminal-shell'
+} from '../../src/shared/agent-launch/startup/tui-agent-startup-shell'
+import { resolveLocalWindowsAgentStartupShell } from '../../src/shared/shell/launch/windows-terminal-shell'
 
 test('Codex async questions remain in the sidebar during work and clear on answer or skip', async ({
   orcaPage,
@@ -95,8 +99,9 @@ process.stdout.write('QUESTION_INPUT_READY\\n')
     await post({ hook_event_name: 'UserPromptSubmit', prompt: 'Prepare the database' })
     await expect(working.first()).toBeVisible()
     await post(ask)
-    await expect(waiting.first()).toBeVisible()
+    // Codex validates the call after PreToolUse; only an accepted one (PostToolUse) opens the question.
     await post({ ...ask, hook_event_name: 'PostToolUse', tool_response: '{"accepted":true}' })
+    await expect(waiting.first()).toBeVisible()
     await post({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'pwd' } })
     await expect(waiting.first()).toBeVisible()
     await orcaPage.screenshot({ path: testInfo.outputPath('question-pending.png') })
@@ -113,6 +118,12 @@ process.stdout.write('QUESTION_INPUT_READY\\n')
     await expect(working.first()).toBeVisible()
     await orcaPage.screenshot({ path: testInfo.outputPath('question-answered.png') })
     await post({ ...ask, tool_use_id: 'call-skip' })
+    await post({
+      ...ask,
+      tool_use_id: 'call-skip',
+      hook_event_name: 'PostToolUse',
+      tool_response: '{"accepted":true}'
+    })
     await expect(waiting.first()).toBeVisible()
     await focusActiveTerminalInput(orcaPage)
     await orcaPage.keyboard.press('Control+]')

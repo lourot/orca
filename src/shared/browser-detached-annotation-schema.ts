@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import type { BrowserPageAnnotation } from './browser-grab-types'
-import type { BrowserPageDocLocation } from './browser-workspace-types'
-import { browserPageAnnotationSchema } from './browser-page-annotation-schema'
-import { browserPageDocLocationSchema } from './workspace-session-browser-schema'
-import { salvagingArray } from './zod-salvage'
+import type { BrowserPageAnnotation } from './browser/element-grab/browser-grab-types'
+import type { BrowserPageDocLocation } from './browser/workspaces/browser-workspace-types'
+import { browserPageAnnotationSchema } from './browser/annotations/browser-page-annotation-schema'
+import { browserPageDocLocationSchema } from './workspace-session/workspace-session-browser-schema'
+import { salvagingArray } from './validation/zod-salvage'
 
 /** Unsent notes of a page that was closed; they stay on the worktree until reattached or discarded. */
 export type DetachedBrowserNoteGroup = {

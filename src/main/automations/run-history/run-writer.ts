@@ -5,11 +5,15 @@ import {
   isAutomationRunUnflushed,
   markAutomationRunUnflushed
 } from '../../persistence/scheduling-automations/automation-run-ignored-results'
-import type { PublishAutomationsChanged } from '../../../shared/remote-runtime/session-graph/runtime-client-events'
+import type {
+  AutomationStartedRun,
+  PublishAutomationsChanged
+} from '../../../shared/remote-runtime/session-graph/runtime-client-events'
 import type {
   AutomationDispatchResult,
   AutomationRun
 } from '../../../shared/automations/history/automation-run'
+import { createStartedRunDecorations } from '../automation-started-run-decorations'
 
 type DurableWrite<T extends (...args: never[]) => unknown> = (
   ...args: Parameters<T>
@@ -37,17 +41,24 @@ export function createAutomationRunWriter(
     | 'advanceAutomationNextRun'
     | 'automationChangeSelector'
     | 'flushPendingOrThrowAsync'
+    | 'listAutomationRuns'
+    | 'automationOwnerPrecondition'
   >,
   publish: PublishAutomationsChanged | null
 ): AutomationRunWriter {
   // Scope to the run’s host; missing records fall back to an authority-wide event.
-  const announce = (automationId: string, reason: 'run' | 'usage'): void => {
+  const announce = (
+    automationId: string,
+    reason: 'run' | 'usage',
+    startedRun?: AutomationStartedRun
+  ): void => {
     if (!publish) {
       return
     }
     const selector = store.automationChangeSelector(automationId)
-    publish({ reason, ...(selector ? { selector } : {}) })
+    publish({ reason, ...(selector ? { selector } : {}), ...(startedRun ? { startedRun } : {}) })
   }
+  const startedRuns = createStartedRunDecorations(store)
   const folded = async (
     automationId: string,
     run: AutomationRun | null
@@ -61,7 +72,11 @@ export function createAutomationRunWriter(
   const commitRun = async (
     result: AutomationDispatchResult
   ): Promise<{ run: AutomationRun; committed: boolean }> => {
+    // Captured before the write and the await so the start cannot come from a later owner. Only a
+    // start reads it: listing the history on every update scaled with retained runs.
+    const prior = result.status === 'dispatched' ? startedRuns.capturePrior(result.runId) : null
     const run = store.updateAutomationRun(result)
+    startedRuns.stage(prior, run)
     // Skip flushing only when an ignored result's run state is already durable on disk.
     if (automationRunResultIgnored(run) && !isAutomationRunUnflushed(run)) {
       return { run, committed: false }
@@ -70,7 +85,7 @@ export function createAutomationRunWriter(
     await store.flushPendingOrThrowAsync({ drainToStableGeneration: false, trackedOnly: true })
     const committed = clearAutomationRunUnflushed(run)
     if (committed) {
-      announce(run.automationId, result.usage ? 'usage' : 'run')
+      announce(run.automationId, result.usage ? 'usage' : 'run', startedRuns.take(run))
     }
     return { run, committed }
   }
@@ -89,10 +104,10 @@ export function createAutomationRunWriter(
     updateRun: async (result: AutomationDispatchResult): Promise<AutomationRun> =>
       (await commitRun(result)).run,
     commitRun,
-    repeatSkip: (automationId, error, scheduledFor, event) =>
+    repeatSkip: (automationId, error, scheduledFor, event, status) =>
       folded(
         automationId,
-        store.recordRepeatedAutomationSkip(automationId, error, scheduledFor, event)
+        store.recordRepeatedAutomationSkip(automationId, error, scheduledFor, event, status)
       ),
     foldEvent: (automationId, event) =>
       folded(automationId, store.foldAutomationEvent(automationId, event))

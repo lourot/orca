@@ -3,10 +3,13 @@ import { translate } from '@/i18n/i18n'
 import { describeClipboardWriteFailure } from '@/lib/clipboard/clipboard-write-failure'
 import { appendDictationText } from '../../../../shared/speech/dictation/dictation-transcript-spacing'
 import { insertText, type DictationInsertionTarget } from './dictation-insertion-target'
+import type { DictationAgentMarker } from './dictation-agent-disclaimer'
 
 export type DictationTranscriptDelivery = ((
   text: string,
-  target: DictationInsertionTarget | null
+  target: DictationInsertionTarget | null,
+  /** The same words wrapped for an agent; the target takes it where it can. */
+  agentText?: string
 ) => void) & {
   /** Everything this session has typed into its target so far. */
   landedText: () => string
@@ -20,8 +23,11 @@ export type DictationTranscriptDelivery = ((
   hold: () => void
 }
 
-/** One session's finals, inserted in order; text that can't land goes to the clipboard so it isn't lost. With `hold`, finals wait for AI cleanup and land together. */
-export function createDictationTranscriptDelivery(hold = false): DictationTranscriptDelivery {
+/** One session's finals, inserted in order; text that can't land goes to the clipboard so it isn't lost. With `hold`, finals wait for AI cleanup and land together; `markForAgent` wraps that one landing for an agent. */
+export function createDictationTranscriptDelivery(
+  hold = false,
+  markForAgent?: DictationAgentMarker
+): DictationTranscriptDelivery {
   let lastLanded = ''
   let allLanded = ''
   let missed = ''
@@ -29,21 +35,31 @@ export function createDictationTranscriptDelivery(hold = false): DictationTransc
   let holding = hold
   let held = ''
   let heldTarget: DictationInsertionTarget | null = null
-  const insert = (text: string, target: DictationInsertionTarget | null): void => {
+  const insert = (
+    text: string,
+    target: DictationInsertionTarget | null,
+    agentText?: string
+  ): void => {
     queue = queue.then(async () => {
-      const landed = target ? await insertText(text, target, lastLanded).catch(() => false) : false
+      const landed = target
+        ? await insertText(text, target, lastLanded, agentText).catch(() => false)
+        : false
       if (landed) {
         lastLanded = text
         allLanded = appendDictationText(allLanded, text)
         return
       }
-      missed = appendDictationText(missed, text)
+      missed = appendDictationText(missed, agentText ?? text)
       await copyMissedDictation(missed, target !== null)
     })
   }
-  const deliver = (text: string, target: DictationInsertionTarget | null): void => {
+  const deliver = (
+    text: string,
+    target: DictationInsertionTarget | null,
+    agentText?: string
+  ): void => {
     if (!holding) {
-      insert(text, target)
+      insert(text, target, agentText)
       return
     }
     held = appendDictationText(held, text)
@@ -57,13 +73,14 @@ export function createDictationTranscriptDelivery(hold = false): DictationTransc
       holding = true
       held = ''
     },
-    releaseHeld: (text = held): void => {
+    releaseHeld: (cleaned?: string): void => {
       if (!holding) {
         return
       }
       holding = false
+      const text = cleaned ?? held
       if (text) {
-        insert(text, heldTarget)
+        insert(text, heldTarget, markForAgent?.(text, cleaned !== undefined))
       }
     }
   })

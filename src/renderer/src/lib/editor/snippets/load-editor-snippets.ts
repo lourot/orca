@@ -1,4 +1,4 @@
-import { userNamedFileAccess } from '@/lib/local-file-access'
+import { userNamedFileAccess } from '@/lib/files/access/local-file-access'
 import {
   parseEditorSnippetFile,
   type EditorSnippet,

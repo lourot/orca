@@ -285,10 +285,6 @@ export abstract class AgentHookServerIngestRemote extends AgentHookServerIngestS
       providerSession: providerSession ?? restatedRow?.providerSession,
       providerSessionOnly: envelope.providerSessionOnly === true ? true : undefined,
       isReplay: envelope.isReplay === true ? true : undefined,
-      ...(isTurnEndedAt(envelope.turnEndedAt) ? { turnEndedAt: envelope.turnEndedAt } : {}),
-      ...(isTurnEndDisposition(envelope.turnEndDisposition)
-        ? { turnEndDisposition: envelope.turnEndDisposition }
-        : {}),
       ...normalizeRemoteClaudeFlags(envelope),
       codexRosterAuthority: this.relaySessions.codexRosterAuthority(
         trimmedConnectionId,

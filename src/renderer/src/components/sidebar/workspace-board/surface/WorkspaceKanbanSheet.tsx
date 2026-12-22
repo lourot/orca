@@ -93,8 +93,7 @@ export default function WorkspaceKanbanSheet({
           top: WORKSPACE_TOP_CHROME_HEIGHT,
           bottom: drawerBottom,
           height: 'auto',
-          // Reserve the sheet border so a one-pixel overflow cannot add a scrollbar.
-          width: `min(calc(100vw - ${drawerLeftCss}), ${Math.max(1294, contentWidth + 1)}px)`
+          width: workspaceBoardSheetWidth(drawerLeftCss, contentWidth)
         }}
         data-contextual-tour-target="workspace-board-surface"
         data-workspace-board-sheet=""

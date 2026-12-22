@@ -194,6 +194,7 @@ export function useRemoteBrowserPageAnnotate({
     annotateTools,
     annotateOverlays: (
       <BrowserGuestAnnotateOverlays
+        pageId={browserTab.id}
         markup={markup}
         grab={annotate.grab}
         annotationSend={annotate.annotationSend}

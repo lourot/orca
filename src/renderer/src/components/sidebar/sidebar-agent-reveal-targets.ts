@@ -1,3 +1,4 @@
+import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { shallow } from 'zustand/shallow'
 import type { AppState } from '@/store/types'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
@@ -7,32 +8,25 @@ import {
   selectFolderWorkspaces,
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
-import { createHostScopedRepoOf } from '../../../../shared/sidebar-list/sidebar-feed-index'
-import type { WorktreeOccurrence } from '../../../../shared/worktree-occurrence-plan'
+import { createHostScopedRepoOf } from '../../../../shared/sidebar-list/feed/sidebar-feed-index'
+import type { WorktreeOccurrence } from '../../../../shared/sidebar-list/lineage/worktree-occurrence-plan'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import {
   getSettingsFocusedExecutionHostId,
   getWorktreeExecutionHostId
-} from '../../../../shared/execution-host'
-import { getHostSectionCollapseKey } from '../../../../shared/sidebar-list/host-section-collapse'
-import { getProjectGroupHeaderKey } from '../../../../shared/sidebar-list/group-keys'
+} from '../../../../shared/execution-host/execution-host'
+import { getHostSectionCollapseKey } from '../../../../shared/sidebar-list/hosts/host-section-collapse'
+import { getProjectGroupHeaderKey } from '../../../../shared/sidebar-list/sections/group-keys'
+import type { DashboardAgentRow } from '../dashboard/rows/dashboard-agent-row'
 import {
-  buildActivityTabHostIndex,
-  resolveActivityExecutionHostId
-} from '../activity/activity-event-builder-context'
-import type { DashboardAgentRow } from '../dashboard/useDashboardData'
-import {
-  createWorktreeAgentRowsCache,
-  startWorktreeAgentRowsCachePass,
-  finishWorktreeAgentRowsCachePass,
-  selectWorktreeAgentRowsCached
-} from '../dashboard/worktree-agent-rows-cache'
-import {
-  selectWorktreeAgentOrchestrationIndex,
-  EMPTY_WORKTREE_AGENT_ORCHESTRATION
-} from './workspace-card/activity/worktree-agent-orchestration-index'
+  getSharedWorktreeAgentRowsSelector,
+  worktreeAgentProjectionInputs
+} from './workspace-card/activity/worktree-agent-rows-projection'
 import { planSidebarRowsFromState } from './worktree-list/listing/rendered-sidebar-worktree-order'
-import { readHiddenVmCheckouts, withoutHiddenVmWorktrees } from '@/lib/vm-create-hidden-checkouts'
+import {
+  readHiddenVmCheckouts,
+  withoutHiddenVmWorktrees
+} from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { readProjectBaseRefCatalog } from './project-base-ref-catalog'
 
@@ -44,13 +38,11 @@ export type SidebarAgentRevealTargets = {
 
 /** Use the sidebar's row builder for all agent states, independently of filters or mounted cards. */
 export function createSidebarAgentRevealSelector(): (state: AppState) => SidebarAgentRevealTargets {
-  const cache = createWorktreeAgentRowsCache()
   let inputs: readonly unknown[] = []
   let result: SidebarAgentRevealTargets = { workspaces: [], collapsedKeysToRemove: new Set() }
   let planInputs: readonly unknown[] = []
   let rowPlan: ReturnType<typeof planSidebarRowsFromState> | undefined
   return (state) => {
-    const orchestration = selectWorktreeAgentOrchestrationIndex(state)
     const baseRefs = readProjectBaseRefCatalog()
     const nextPlanInputs = [
       state.repos,
@@ -61,7 +53,7 @@ export function createSidebarAgentRevealSelector(): (state: AppState) => Sidebar
       state.projectHostSetups,
       state.worktreeLineageById,
       state.workspaceLineageByChildKey,
-      selectSidebarLineageParentIdentities(state),
+      selectSidebarLineageParentIdentities(state, readRuntimeStatuses()),
       baseRefs.defaultBaseRefs,
       baseRefs.localBranchRefs,
       state.settings,
@@ -69,17 +61,8 @@ export function createSidebarAgentRevealSelector(): (state: AppState) => Sidebar
     ]
     const nextInputs = [
       ...nextPlanInputs,
-      state.agentStatusByPaneKey,
-      state.agentStatusEpoch,
-      state.retainedAgentsByPaneKey,
-      state.migrationUnsupportedByPtyId,
-      state.tabsByWorktree,
-      state.unifiedTabsByWorktree,
-      state.terminalLayoutsByTabId,
-      state.runtimePaneTitlesByTabId,
-      state.ptyIdsByTabId,
-      state.paneForegroundAgentByPaneKey,
-      orchestration
+      ...worktreeAgentProjectionInputs(state),
+      state.agentStatusEpoch
     ]
     if (shallow(inputs, nextInputs)) {
       return result
@@ -102,7 +85,7 @@ export function createSidebarAgentRevealSelector(): (state: AppState) => Sidebar
         workspaceColoredProjectsOnly: false,
         folderWorkspaces: selectFolderWorkspaces(state).filter((row) => !row.isArchived)
       }
-      rowPlan = planSidebarRowsFromState(unfiltered, worktrees)
+      rowPlan = planSidebarRowsFromState(unfiltered, readRuntimeStatuses(), worktrees)
     }
     const plan = rowPlan
     const allRows = [...plan.occurrencePlan.preferredByIdentity.values()].map(({ row }) => row)
@@ -121,33 +104,16 @@ export function createSidebarAgentRevealSelector(): (state: AppState) => Sidebar
       bucket.push(row)
       byId.set(row.id, bucket)
     }
-    const hostIndex = buildActivityTabHostIndex(state.unifiedTabsByWorktree)
     const workspaces: AgentWorkspace[] = []
     const keys = new Set<string>()
     const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
     const repoOf = createHostScopedRepoOf(state.repos, getIndexedRepoMap(state.repos))
-    startWorktreeAgentRowsCachePass(cache)
     for (const [worktreeId, owners] of byId) {
-      const agents = selectWorktreeAgentRowsCached({
-        state,
-        worktreeId,
-        orchestration: orchestration.get(worktreeId) ?? EMPTY_WORKTREE_AGENT_ORCHESTRATION,
-        now: Date.now(),
-        generation: state.agentStatusEpoch,
-        cache
-      })
       for (const worktree of owners) {
         const repo = repoOf(worktree)
         const hostId = getWorktreeExecutionHostId(worktree, repo, defaultHostId)
-        const ownedAgents = agents.filter((agent) => {
-          const owner = resolveActivityExecutionHostId(
-            { worktreeId, tab: agent.tab },
-            agent.entry,
-            agent.tab.ptyId,
-            hostIndex
-          )
-          return owner ? owner === hostId : owners.length === 1
-        })
+        // Host-scoped rows, so a workspace id shared across hosts reveals only the copy running agents.
+        const ownedAgents = getSharedWorktreeAgentRowsSelector(worktreeId, hostId)(state)
         const occurrence = plan.occurrencePlan.preferredByIdentity.get(
           getWorktreeHostIdentity(worktree)
         )
@@ -185,7 +151,6 @@ export function createSidebarAgentRevealSelector(): (state: AppState) => Sidebar
         }
       }
     }
-    finishWorktreeAgentRowsCachePass(cache)
     result = { workspaces, collapsedKeysToRemove: keys }
     return result
   }

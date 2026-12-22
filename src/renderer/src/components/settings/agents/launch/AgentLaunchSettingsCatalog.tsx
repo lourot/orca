@@ -4,9 +4,11 @@ import { AgentCliUpdateButton } from '@/components/agent-cli-update/AgentCliUpda
 
 import { AgentLaunchChoiceEditor } from '@/components/agent/launch-settings/AgentLaunchChoiceEditor'
 import { AutomationLaunchDefaultsEditor } from '@/components/agent/launch-settings/AutomationLaunchDefaultsEditor'
-import { agentChatPermissionModes } from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
-import { savedChatPermissionMode } from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
-import { useChatProgramFacts } from '@/lib/host-chat-program-acquisition'
+import {
+  agentChatPermissionModes,
+  savedChatPermissionMode
+} from '../../../../../../shared/agent-launch/permissions/agent-chat-permission-support'
+import { useChatProgramFacts } from '@/lib/agent-session/launch/inventory/host-chat-program-acquisition'
 import { useMemo } from 'react'
 import { recomputeOn } from '@/lib/recompute-on'
 import type {
@@ -273,11 +275,6 @@ export function AgentLaunchSettingsCatalog({
           save={(patch) => mutate({ type: 'automation-launch-choices', agent: agent.id, patch })}
         />
       ) : undefined,
-    onSetDefault: () =>
-      save({
-        type: 'default',
-        agent: settings.defaultTuiAgent === agent.id ? 'blank' : agent.id
-      }),
     onSetEnabled: (enabled) => save({ type: 'availability', agent: agent.id, enabled }),
     onSaveOverride: async (value) => {
       const changed = value !== (settings.agentCmdOverrides[agent.id] ?? '')

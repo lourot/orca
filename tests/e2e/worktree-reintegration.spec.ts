@@ -2,10 +2,11 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test, expect } from './helpers/orca-app'
-import { waitForSessionReady } from './helpers/store'
-import { openSourceControlForWorktree } from './helpers/worktree-registration'
-import { worktreeRow } from './worktree-row-locators'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import { waitForSessionReady } from './desktop/renderer-probes/store'
+import { openSourceControlForWorktree } from './fork-helpers/worktree-registration'
+import { worktreeRow } from './workspaces/sidebar/worktree-row-locators'
 
 test('reintegrates through the child menu and reports a rolled-back conflict', async ({
   orcaPage,

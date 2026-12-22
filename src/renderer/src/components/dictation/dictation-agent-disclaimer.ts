@@ -25,15 +25,32 @@ export function isAgentFacingTarget(target: DictationInsertionTarget): boolean {
 export function wrapDictationForAgent(
   text: string,
   target: DictationInsertionTarget,
-  polished: boolean
+  cleaned: boolean
 ): string | null {
   if (!isAgentFacingTarget(target)) {
     return null
   }
-  const origin = polished
+  const origin = cleaned
     ? 'Transcribed from speech, then cleaned up by an AI that cannot see the repository'
     : 'Transcribed from speech by an AI that cannot see the repository'
   return `<dictated-text note="${origin}; ${SPELLING_HINT}">\n${text}\n</dictated-text>`
+}
+
+/** Wraps text for `target` once it lands; cleaned text is noted as such. */
+export type DictationAgentMarker = (text: string, cleaned: boolean) => string | undefined
+
+/**
+ * The marker for a session bound for an agent with "Mark dictated text for agents" on, else
+ * undefined. A marked session holds its words and lands them once, so the agent gets one block.
+ */
+export function dictationAgentMarker(
+  voice: { markDictatedTextForAgents?: boolean } | undefined,
+  target: DictationInsertionTarget | null
+): DictationAgentMarker | undefined {
+  if (voice?.markDictatedTextForAgents === false || !target || !isAgentFacingTarget(target)) {
+    return undefined
+  }
+  return (text, cleaned) => wrapDictationForAgent(text, target, cleaned) ?? undefined
 }
 
 /**
@@ -50,3 +67,9 @@ export function terminalDictationText(
   }
   return text.replace(/[^\S\n]*\r?\n\s*/g, ' ')
 }
+
+/** Textbox attributes for an agent prompt editor: the role plus the dictation marker. */
+export const AGENT_PROMPT_TEXTBOX_ATTRIBUTES = {
+  role: 'textbox',
+  [DICTATION_AGENT_INPUT_ATTRIBUTE]: 'true'
+} as const

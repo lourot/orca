@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { collectWorkspaceTags } from '@/components/sidebar/workspace-tag-actions'
-import { selectFolderWorkspaces, selectWorktreesByRepo } from '@/store/workspace-record-selectors'
+import {
+  selectFolderWorkspaces,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
 import { assignWorktreeTagColors } from '../../../shared/worktree/worktree-tag-colors'
 
 /** Saves a color for every tag Orca sees for the first time, wherever the tag came from. */

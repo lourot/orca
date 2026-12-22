@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ExecutionHostId } from '../../../../shared/execution-host'
+import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { WorktreeUncommittedChangesIndicator } from './UncommittedChangesIndicator'
 
 const WORKTREE_ID = 'repo-1::/repo/worktrees/feature'

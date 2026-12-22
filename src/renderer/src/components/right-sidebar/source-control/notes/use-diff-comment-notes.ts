@@ -1,13 +1,12 @@
 import { readOwnedGeneralNotes } from '@/store/slices/diff-comments/diff-comment-owner'
 import type { AppState } from '@/store/types'
 import { useOwnedDiffComments } from '../../../diff-comments/use-diff-comment-owner'
-import { withoutMarkdownReviewNotes } from '@/lib/editor/markdown/review-notes/markdown-review-notes-setting'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { formatReviewNotes } from '@/lib/diff-comments-format'
-import { describeClipboardWriteFailure } from '@/lib/clipboard-write-failure'
+import { formatReviewNotes } from '../../../../../../shared/file-review/diff-comments-format'
+import { describeClipboardWriteFailure } from '@/lib/clipboard/clipboard-write-failure'
 import { useAppStore } from '@/store'
 import { selectWorktreeGeneralNotesOrEmpty } from '@/store/slices/diff-comments/worktree-diff-comments-selector'
 import { useVisibleWorktreeDiffComments } from '../../../diff-comments/use-visible-worktree-diff-comments'
@@ -112,28 +111,15 @@ export function useSourceControlDiffCommentNotes({
       ? readOwnedGeneralNotes(state, pendingDiffCommentsClear.owner)
       : undefined
   )
-  const pendingDiffCommentsClearCount = useMemo(() => {
-    if (!pendingDiffCommentsClear || pendingDiffCommentsClear.worktreeId !== activeWorktreeId) {
-      return 0
-    }
-    if (!ownedComments) {
-      return pendingDiffCommentsClear.count
-    }
-    const fileNoteCount = countPendingDiffCommentsClear(
-      pendingDiffCommentsClear,
-      activeWorktreeId,
-      markdownReviewNotesEnabled ? ownedComments : withoutMarkdownReviewNotes(ownedComments)
-    )
-    const generalNoteCount =
-      pendingDiffCommentsClear.kind === 'all' ? (ownedGeneralNotes?.length ?? 0) : 0
-    return fileNoteCount + generalNoteCount
-  }, [
-    activeWorktreeId,
-    markdownReviewNotesEnabled,
-    ownedComments,
-    ownedGeneralNotes,
-    pendingDiffCommentsClear
-  ])
+  const pendingDiffCommentsClearCount = useMemo(
+    () =>
+      countPendingDiffCommentsClear(
+        pendingDiffCommentsClear,
+        activeWorktreeId,
+        ownedComments ? [...ownedComments, ...(ownedGeneralNotes ?? [])] : null
+      ),
+    [activeWorktreeId, ownedComments, ownedGeneralNotes, pendingDiffCommentsClear]
+  )
 
   const resolvedPendingDiffCommentsClear = resolvePendingDiffCommentsClear({
     activeWorktreeId,
@@ -161,21 +147,18 @@ export function useSourceControlDiffCommentNotes({
       return
     }
     setIsClearingDiffComments(true)
-    const clearOptions = { keepMarkdownNotes: !markdownReviewNotesEnabled }
-    try {
-      const ok =
-        pending.kind === 'all'
-          ? await clearDiffComments(pending.owner, { ...clearOptions, includeGeneralNotes: true })
-          : await clearDiffCommentsForFile(pending.owner, pending.filePath, clearOptions)
-      if (ok) {
-        setPendingDiffCommentsClear(null)
-      } else {
-        toast.error(
-          translate(
-            'auto.components.right.sidebar.SourceControl.eae7a1da5f',
-            'Failed to clear notes.'
-          )
-        )
+    await runWithFinally(
+      async () => {
+        const ok = await deleteDiffCommentsByIds(pending.owner, pending.ids)
+        if (ok) {
+          dismissClearNotesFailedToast()
+          setPendingDiffCommentsClear(null)
+        } else {
+          showClearNotesFailedToast()
+        }
+      },
+      () => {
+        setIsClearingDiffComments(false)
       }
     )
   }, [

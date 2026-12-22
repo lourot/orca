@@ -2,8 +2,9 @@
 
 import type * as LaunchErrors from '@/lib/agent-session/launch/structured-agent-session-launch-errors'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { RuntimeMobileSessionTabsResult } from '../../../shared/runtime-session-contracts'
-import type { StructuredAgentSessionLaunchIntent } from '@/lib/launch-structured-agent-session'
+import type { RuntimeMobileSessionTabsResult } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import type * as LaunchIntent from '@/lib/agent-session/launch/structured-agent-session-launch-intent'
+import type { StructuredAgentSessionLaunchIntent } from '@/lib/agent-session/launch/structured-agent-session-launch-intent'
 
 const mocks = vi.hoisted(() => ({
   callRuntimeRpc: vi.fn(),
@@ -29,28 +30,25 @@ vi.mock('@/lib/agent-session/launch/structured-agent-session-launch-create-call'
   launchStructuredAgentSession: mocks.launch
 }))
 
-vi.mock('@/lib/launch-structured-agent-session', () => {
-  return {
-    createStructuredAgentSessionLaunchIntent: mocks.createIntent,
-    retryStructuredAgentSessionLaunchIntent: (intent: unknown) => intent,
-    restoreStructuredAgentSessionLaunchIntent: vi.fn(),
-    abandonStructuredAgentSessionLaunchIntent: vi.fn(),
-    launchStructuredAgentSession: mocks.launch,
-    StructuredAgentSessionCreateRefusalError:
-      launchErrorMocks.StructuredAgentSessionCreateRefusalError
-  }
-})
+vi.mock('@/lib/agent-session/launch/structured-agent-session-launch-intent', async () => ({
+  ...(await vi.importActual<typeof LaunchIntent>(
+    '@/lib/agent-session/launch/structured-agent-session-launch-intent'
+  )),
+  createStructuredAgentSessionLaunchIntent: mocks.createIntent,
+  retryStructuredAgentSessionLaunchIntent: (intent: unknown) => intent,
+  restoreStructuredAgentSessionLaunchIntent: vi.fn()
+}))
 
 vi.mock('@/runtime/local-structured-session-tabs-sync/inventory-refresh', () => ({
   refreshLocalStructuredSessionTabs: vi.fn()
 }))
 
-vi.mock('@/runtime/runtime-rpc-client', () => ({
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
   callRuntimeRpc: mocks.callRuntimeRpc,
   ensureRuntimeEnvironmentCompatible: vi.fn(async () => undefined)
 }))
 
-vi.mock('@/runtime/structured-agent-session-client', () => ({
+vi.mock('@/runtime/native-chat/requests/structured-agent-session-call', () => ({
   callStructuredAgentSession: (target: unknown, method: string, params?: unknown) =>
     mocks.callRuntimeRpc(target, method, params)
 }))
@@ -68,15 +66,15 @@ vi.mock('@/store', () => ({
 
 vi.mock('@/i18n/i18n', () => ({ translate: (_key: string, fallback: string) => fallback }))
 
-vi.mock('@/lib/agent-catalog', () => ({
+vi.mock('@/lib/agent-catalog/agent-catalog', () => ({
   getAgentLabel: () => 'Codex',
   getAgentCatalog: () => [{ id: 'codex', label: 'Codex' }]
 }))
 
-import { StructuredAgentSessionCreateRefusalError } from '@/lib/launch-structured-agent-session'
+import { StructuredAgentSessionCreateRefusalError } from '@/lib/agent-session/launch/structured-agent-session-launch-errors'
 import { refreshLocalStructuredSessionTabs } from '@/runtime/local-structured-session-tabs-sync/inventory-refresh'
-import { resetStructuredAgentSessionSendsForTests } from '@/components/native-chat/structured-agent-session-message-sender'
-import { clearNativeChatDraftCacheForTests } from '@/components/native-chat/native-chat-draft-cache'
+import { resetStructuredAgentSessionSendsForTests } from '@/components/native-chat/session/structured/delivery/structured-agent-session-message-sender'
+import { clearNativeChatComposerDraftsForTests } from '@/components/native-chat/drafts/native-chat-draft-reset'
 import {
   cancelStructuredAgentLaunch,
   retryStructuredAgentSessionLaunch,
@@ -87,13 +85,9 @@ import {
   resetStructuredAgentLaunchRegistryForTests
 } from './agent-session/launch/structured-agent-session-launch-registry'
 import { resetStructuredAgentLaunchPersistenceForTests } from './agent-session/launch/structured-agent-session-launch-persistence'
-import {
-  holdNotesForSend,
-  isNoteInFlight,
-  resetNotesInFlightForTests
-} from './notes-send-in-flight'
-import { newAgentPromptOutcome } from './new-agent-prompt-outcome'
-import type { StructuredPromptDeliveryResult } from './agent-session/launch/structured-agent-session-launch-prompt'
+import { holdNotesForSend, isNoteInFlight } from '../components/notes/delivery/notes-send-in-flight'
+import { newAgentPromptOutcome } from './agent-session/launch/prompt/new-agent-prompt-outcome'
+import type { StructuredPromptDeliveryResult } from './agent-session/launch/structured-agent-session-launch-callers'
 
 const WORKTREE_ID = 'wt-notes-new-agent'
 const NOTES = 'review notes'
@@ -178,9 +172,8 @@ describe('notes sent to a new agent', () => {
     localStorage.clear()
     resetStructuredAgentLaunchPersistenceForTests()
     resetStructuredAgentLaunchRegistryForTests()
-    resetNotesInFlightForTests()
     resetStructuredAgentSessionSendsForTests()
-    clearNativeChatDraftCacheForTests()
+    clearNativeChatComposerDraftsForTests()
     mocks.createIntent.mockReturnValue(chat)
     vi.mocked(refreshLocalStructuredSessionTabs).mockResolvedValue([published(chat.sessionId)])
     mocks.callRuntimeRpc.mockResolvedValue({

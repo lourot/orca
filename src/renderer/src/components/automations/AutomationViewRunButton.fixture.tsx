@@ -1,12 +1,12 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import { AutomationListLocalRow } from './AutomationListLocalRow'
-import { AutomationListTableHeader } from './AutomationListTableHeader'
+import { AutomationListLocalRow } from './listing/AutomationListLocalRow'
+import { AutomationListTableHeader } from './listing/AutomationListTableHeader'
 import { AutomationListRunNotices } from './AutomationListRunNotices'
 import {
   buildAutomationListViewItems,
   sortAutomationListViewItems,
   type AutomationListSort
-} from './automation-list-view'
+} from './listing/automation-list-view'
 import {
   makeAutomation,
   makeAutomationListRow,
@@ -79,10 +79,9 @@ function renderRows(sort: AutomationListSort | null = null) {
               sshConnectionStates={new Map()}
               runtimeStatusByEnvironmentId={new Map()}
               hostTargetFor={() => null}
-              automationSourceHostAvailabilityByRowKey={new Map()}
               onSelect={() => undefined}
               onRunNow={() => undefined}
-              onViewRun={
+              viewRunFor={() =>
                 ['both', 'session'].includes(row.automation.id) ? () => undefined : undefined
               }
               onEdit={() => undefined}

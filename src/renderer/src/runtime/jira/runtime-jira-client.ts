@@ -19,6 +19,7 @@ import type {
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { searchLocalJiraIssues } from './local-jira-search-cancellation'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
+import type { IntegrationHostWritePin } from '../rpc/environment-revisions/runtime-environment-revision'
 import { assertJiraListFilterCapabilities } from './runtime-jira-issue-list-client'
 export {
   jiraListIssueListForTarget,
@@ -50,7 +51,6 @@ import {
 export type JiraConnectResult = { ok: true; viewer: JiraViewer } | { ok: false; error: string }
 
 import type { JiraCommentResult } from './runtime-jira-detail-client'
-import { translate } from '@/i18n/i18n'
 
 export async function jiraStatus(settings: RuntimeJiraSettings): Promise<JiraConnectionStatus> {
   return jiraStatusForTarget(rowLessSourceTarget(settings))

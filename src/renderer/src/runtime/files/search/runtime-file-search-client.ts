@@ -25,11 +25,10 @@ import {
 } from './runtime-legacy-quick-open-inventory'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
+import { assertHostHonoursExcludePattern } from './runtime-file-search-exclude-pattern'
 
 const QUICK_OPEN_REMOTE_UPDATE_REQUIRED_MESSAGE =
   'Quick Open search requires a newer paired Orca host. Update the remote host and reconnect.'
-const EXCLUDE_PATTERN_UPDATE_REQUIRED_MESSAGE =
-  'Excluding files from name search requires a newer paired Orca host. Update the remote host and reconnect.'
 
 export async function searchRuntimeFiles(
   context: RuntimeFileOperationArgs,
@@ -138,12 +137,8 @@ export async function listRuntimeFiles(
     ) {
       includeIgnored = undefined
     }
-    if (
-      !(
-        typeof capability?.quickOpenSearchVersion === 'number' &&
-        capability.quickOpenSearchVersion >= (args.candidatePaths === undefined ? 2 : 3)
-      )
-    ) {
+    const version = capability?.quickOpenSearchVersion
+    if (typeof version !== 'number' || version < (args.candidatePaths === undefined ? 2 : 3)) {
       if (args.candidatePaths !== undefined && includeIgnored !== false && !args.followSymlinks) {
         return validateLegacyQuickOpenRecentCandidates({
           target,
@@ -158,10 +153,7 @@ export async function listRuntimeFiles(
         throw new Error('Update the remote host to use Quick Open listing options.')
       }
     }
-    // Why: an older host strips the unknown field and would list excluded files without notice.
-    if (args.excludePattern && (capability?.quickOpenSearchVersion ?? 0) < 4) {
-      throw new Error(EXCLUDE_PATTERN_UPDATE_REQUIRED_MESSAGE)
-    }
+    assertHostHonoursExcludePattern(args.excludePattern, version)
   }
   return callRuntimeRpc<string[]>(
     target,
@@ -267,9 +259,7 @@ export async function searchRuntimeFilePaths(
     )
   } catch (error) {
     if (error instanceof RuntimeRpcCallError && error.code === 'method_not_found') {
-      if (args.excludePattern) {
-        throw new Error(EXCLUDE_PATTERN_UPDATE_REQUIRED_MESSAGE)
-      }
+      assertHostHonoursExcludePattern(args.excludePattern, 0)
       if (
         (args.includeIgnored === false && !args.allowLegacyIncludeIgnored) ||
         args.followSymlinks
@@ -286,9 +276,7 @@ export async function searchRuntimeFilePaths(
   ) {
     throw new Error('Update the remote host to use Quick Open listing options.')
   }
-  if (args.excludePattern && (result.quickOpenSearchVersion ?? 0) < 4) {
-    throw new Error(EXCLUDE_PATTERN_UPDATE_REQUIRED_MESSAGE)
-  }
+  assertHostHonoursExcludePattern(args.excludePattern, result.quickOpenSearchVersion)
   if (args.excludePaths?.length && (result.quickOpenSearchVersion ?? 0) < 1) {
     return searchLegacyOrRequireUpdate()
   }

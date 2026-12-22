@@ -170,7 +170,7 @@ export type UISliceCore = {
   diffNotesSendMenuOpenRequest: DiffNotesSendMenuOpenRequest | null
   /** Open Changes and its notes menu only when the selected copy has a sendable note. */
   openDiffNotesSendMenuForActiveWorktree: () => boolean
-  consumeDiffNotesSendMenuOpenRequest: (worktreeId: string) => void
+  consumeDiffNotesSendMenuOpenRequest: (request: DiffNotesSendMenuOpenRequest) => boolean
   /** Asks the Source Control notes shelf to expand once `worktreeId` is active. `issuedAt` bounds staleness so a click that never activated the worktree can't expand it much later. */
   diffNotesShelfRevealRequest: { worktreeId: string; issuedAt: number } | null
   /** Reveal Source Control and request its notes shelf expand for `worktreeId`; the caller activates the worktree. */

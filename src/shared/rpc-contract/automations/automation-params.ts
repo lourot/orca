@@ -15,6 +15,7 @@ import {
   requiredNumber,
   requiredString
 } from '../rpc-param-primitives'
+import { OptionalNonNegativeInt } from '../computer/computer-schemas-params'
 import { refuseUnknownNamedZone } from './automation-timezone-param'
 import {
   AutomationPrecheck,
@@ -124,12 +125,21 @@ export const AutomationCreate = lazyZodSchema(() =>
       setupDecision: SetupDecision,
       setupTrustHash: z.string().max(128).optional(),
       reuseSession: OptionalBoolean,
+      skipWhileSessionOpen: OptionalBoolean,
+      skipWhileAgentOpen: OptionalBoolean,
+      keepSessionOpen: OptionalBoolean,
       timezone: OptionalString,
       timezoneExplicit: OptionalBoolean,
       rrule: AutomationSchedule,
       dtstart: requiredNumber('Missing trigger start time'),
       enabled: OptionalBoolean,
       missedRunGraceMinutes: OptionalPositiveInt,
+      // Why not OptionalPositiveInt like its neighbour: that primitive transforms every
+      // invalid value to undefined, which on update reads as "field omitted" and reports
+      // success while changing nothing. A guard you cannot tell apart from a typo is the
+      // failure this feature exists to remove.
+      minMinutesSinceLastRun: OptionalNonNegativeInt,
+      skipWhileRunActive: OptionalBoolean,
       destination: Destination,
       // The native chat whose agent ran the command, to show the saved automation there.
       callerSessionId: OptionalString,
@@ -163,12 +173,17 @@ export const AutomationUpdateFields = lazyZodSchema(() =>
       setupDecision: SetupDecision,
       setupTrustHash: z.string().max(128).optional(),
       reuseSession: OptionalBoolean,
+      skipWhileSessionOpen: OptionalBoolean,
+      skipWhileAgentOpen: OptionalBoolean,
+      keepSessionOpen: OptionalBoolean,
       timezone: OptionalString,
       timezoneExplicit: OptionalBoolean,
       rrule: AutomationSchedule.optional(),
       dtstart: requiredNumber('Missing trigger start time').optional(),
       enabled: OptionalBoolean,
-      missedRunGraceMinutes: OptionalPositiveInt
+      missedRunGraceMinutes: OptionalPositiveInt,
+      minMinutesSinceLastRun: OptionalNonNegativeInt,
+      skipWhileRunActive: OptionalBoolean
     })
     .superRefine(refuseUnknownNamedZone)
 )

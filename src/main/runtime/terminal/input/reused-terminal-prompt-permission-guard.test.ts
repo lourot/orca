@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import type { AgentStatusIpcPayload } from '../../../../shared/agent-status/contracts/agent-status-ipc-payload'
-import { selectFreshExplicitAgentStatus } from '../../workspaces/process-listing/runtime-hook-agent-row-selection'
 
 const FIXED_NOW = 1_796_000_000_000
 const RESTORED_PANE_KEY = 'tab-restored:11111111-1111-4111-8111-111111111111'
@@ -61,17 +60,11 @@ async function createRuntime(deps: ConstructorParameters<typeof OrcaRuntimeServi
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: matches runtime PTY test harness internals.
   const internals = runtime as unknown as RuntimeInternals
   internals.registerPty('pty-1', 'wt-1')
-  const pty = internals.ptysById.get('pty-1')
-  if (!pty) {
-    throw new Error('Expected registered fixture PTY')
-  }
+  const pty = internals.ptysById.get('pty-1')!
   pty.launchAgent = 'antigravity'
   pty.incarnationId = 'inc-1'
   internals.issuePtyHandle(pty)
   const [handle] = internals.handles.keys()
-  if (!handle) {
-    throw new Error('Expected registered fixture handle')
-  }
   const flush = async () => {
     await internals.headlessTerminals.get('pty-1')?.writeChain
   }
@@ -84,37 +77,22 @@ async function createRuntime(deps: ConstructorParameters<typeof OrcaRuntimeServi
 
 function createHookStoreDeps() {
   const rowsByPane = new Map<string, AgentStatusIpcPayload[]>()
+  const paneKeyByHandle = new Map<string, string>()
   return {
     rowsByPane,
+    paneKeyByHandle,
     deps: {
-      getAgentStatusSnapshot: () => [...rowsByPane.values()].flat(),
-      getAgentStatusSnapshotForPane: (paneKey: string) => rowsByPane.get(paneKey) ?? []
+      getAgentStatusSnapshotForPane: (paneKey: string) => rowsByPane.get(paneKey) ?? [],
+      getPublicAgentStatusSnapshotForPane: (paneKey: string, terminalHandle?: string | null) => {
+        const handlePane = terminalHandle ? paneKeyByHandle.get(terminalHandle) : undefined
+        const keys = Array.from(new Set([paneKey, ...(handlePane ? [handlePane] : [])]))
+        return keys.flatMap((key) => rowsByPane.get(key) ?? [])
+      }
     }
   }
 }
 
 describe('reused idle terminal prompt permission guard', () => {
-  it('does not let another terminal handle clear a permission row on the same pane key', () => {
-    expect(
-      selectFreshExplicitAgentStatus({
-        handles: ['owned-terminal'],
-        paneKeys: [RESTORED_PANE_KEY],
-        hookRows: [
-          makeHookRow({
-            paneKey: RESTORED_PANE_KEY,
-            terminalHandle: 'owned-terminal',
-            state: 'blocked',
-            receivedAt: FIXED_NOW - 1000
-          }),
-          makeHookRow({
-            paneKey: RESTORED_PANE_KEY,
-            terminalHandle: 'foreign-terminal',
-            state: 'done'
-          })
-        ]
-      })?.status
-    ).toBe('permission')
-  })
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(FIXED_NOW)
@@ -148,7 +126,8 @@ describe('reused idle terminal prompt permission guard', () => {
         inputKind: 'orchestration',
         acceptQueued: true,
         observationTimeoutMs: 0,
-        requestId: 'req-hook-restored-pane'
+        requestId: 'req-hook-restored-pane',
+        withholdSubmitOnDialog: true
       })
       expect(sent.accepted).toBe(true)
       expect(ctx.writes.filter((chunk) => chunk === '\r')).toHaveLength(1)
@@ -166,7 +145,8 @@ describe('reused idle terminal prompt permission guard', () => {
           inputKind: 'orchestration',
           acceptQueued: true,
           observationTimeoutMs: 0,
-          requestId: 'req-hook-restored-pane-permission'
+          requestId: 'req-hook-restored-pane-permission',
+          withholdSubmitOnDialog: true
         })
       ).rejects.toThrow('agent_prompt_blocked')
     } finally {
@@ -196,7 +176,8 @@ describe('reused idle terminal prompt permission guard', () => {
         inputKind: 'orchestration',
         acceptQueued: true,
         observationTimeoutMs: 0,
-        requestId: 'req-hook-restored-dialog'
+        requestId: 'req-hook-restored-dialog',
+        withholdSubmitOnDialog: true
       })
       expect(sent.accepted).toBe(true)
       expect(ctx.writes.filter((chunk) => chunk === '\r')).toHaveLength(1)
@@ -214,6 +195,7 @@ describe('reused idle terminal prompt permission guard', () => {
       await ctx.feed(`\x1b[2J\x1b[H${APPROVAL_PROMPT}`, staleBlockedAt)
       await ctx.feed('\x1b[2J\x1b[HTask finished.\r\n', staleBlockedAt + 1_000)
       ctx.pty.waitBlockedAt = staleBlockedAt
+      store.paneKeyByHandle.set(ctx.handle, MOVED_PANE_KEY)
       store.rowsByPane.set(MOVED_PANE_KEY, [
         makeHookRow({
           paneKey: MOVED_PANE_KEY,
@@ -226,7 +208,8 @@ describe('reused idle terminal prompt permission guard', () => {
         inputKind: 'orchestration',
         acceptQueued: true,
         observationTimeoutMs: 0,
-        requestId: 'req-hook-handle'
+        requestId: 'req-hook-handle',
+        withholdSubmitOnDialog: true
       })
       expect(sent.accepted).toBe(true)
       expect(ctx.writes.filter((chunk) => chunk === '\r')).toHaveLength(1)
@@ -240,6 +223,7 @@ describe('reused idle terminal prompt permission guard', () => {
           acceptQueued: true,
           observationTimeoutMs: 0,
           requestId: 'req-hook-real-permission',
+          withholdSubmitOnDialog: true,
           beforeWrite: () => {
             store.rowsByPane.set(MOVED_PANE_KEY, [
               makeHookRow({

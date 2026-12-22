@@ -67,6 +67,32 @@ pnpm dev:fresh [--keep] [--seed-from[=<profile dir>]]   # temporary profile, rem
 - Before a cross-architecture build (including `pnpm build:mac`, which builds x64 and arm64), run `pnpm install:release`.
 - On Linux, `pnpm build`, `pnpm build:native`, and packaging need a running Docker daemon for the clipboard helper. For native Wayland development, run `pnpm build:native` before `pnpm dev`. See the [clipboard build guide](../native/wayland-clipboard/README.md#building-and-testing).
 
+## Bundled Dev Reloads
+
+Bundled dev reloads the renderer when project modules change their runtime imports or exports,
+or when modules are created or deleted. It waits for a successful rebuild before reloading;
+ordinary component-body, CSS and type-only edits retain HMR. A reload can reset temporary UI
+state. Edits to `.cjs`/`.cts` inputs also reload. The policy is conservative: a structural
+change makes each connected client reload on its next bundled update, even if it did not
+load that particular module. Only pages with the injected reload bridge register; workers
+keep Vite's normal behavior. This guard uses Vite 8.4's per-client bundled-update protocol: run
+`tests/e2e/renderer-bundled-hmr.spec.ts` when updating Vite or Rolldown. Restart `pnpm dev`
+once after changing the guard's configuration so the running server loads it.
+
+Vite and its Rolldown dependency are pinned together. Keep Rolldown within Vite's declared range
+when updating either package so Vite can rewrite its generated preload markers.
+
+## Titlebar App Name
+
+On macOS, use **Settings → Appearance → Interface → Advanced → Titlebar app name** to
+rename the label next to the sidebar toggle. Changes save to your profile. Leave the
+field blank to restore the fork default. The build version is appended automatically,
+followed by `-YYYYMMDD` from the latest non-`temp:` commit on the first-parent history.
+The date uses the committer's recorded timezone and is captured at dev startup or build
+time; uncommitted edits do not advance it. If Git or history is unavailable, the date
+is omitted. This optional lookup leaves the existing source-commit build requirement
+unchanged. Turn off **Show Titlebar App Name** to hide the whole label.
+
 ## Troubleshooting
 
 - Slow main-process rebuilds: set `ORCA_DEV_MAIN_SOURCEMAPS=0` before `pnpm dev` when you don't need main-process source maps.

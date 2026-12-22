@@ -1,8 +1,8 @@
 import type { z } from 'zod'
-import type { TerminalSend } from '../../../../../shared/rpc-contract/terminal-unary-params'
-import type { RuntimeTerminalSummary } from '../../../../../shared/runtime-terminal-contracts'
+import type { TerminalSend } from '../../../../../shared/rpc-contract/terminal/terminal-unary-params'
+import type { RuntimeTerminalSummary } from '../../../../../shared/terminal/runtime/runtime-terminal-contracts'
 import type { AgentMessageLogOutcome } from '../../../../../shared/agent-message-log-contract'
-import { isUntypedTerminalInput } from '../../../../../shared/terminal-untyped-input'
+import { isUntypedTerminalInput } from '../../../../../shared/terminal/input/terminal-untyped-input'
 import type { AgentMessageLogInsert } from '../../../../agent-message-log/agent-message-log-database'
 import { getAgentMessageLog } from '../../../../agent-message-log/agent-message-log'
 import type { RpcContext } from '../../core'
@@ -96,4 +96,32 @@ export function messageLogTargetFields(summary: RuntimeTerminalSummary | null) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
+}
+
+type RpcMethodWithHandler = { readonly name: string; readonly handler: unknown }
+type TerminalSendHandler = (
+  params: z.output<typeof TerminalSend>,
+  ctx: RpcContext
+) => Promise<unknown>
+
+/** Wraps the `terminal.send` method so each logged send records its outcome; others pass through. */
+export function withTerminalSendMessageLog<M extends RpcMethodWithHandler>(method: M): M {
+  if (method.name !== 'terminal.send') {
+    return method
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: terminal.send's handler takes the TerminalSend params and an RpcContext.
+  const send = method.handler as TerminalSendHandler
+  const handler: TerminalSendHandler = async (params, ctx) => {
+    const finishLog = beginTerminalSendMessageLog(params, ctx)
+    try {
+      const result = await send(params, ctx)
+      finishLog?.(result)
+      return result
+    } catch (error) {
+      finishLog?.(undefined)
+      throw error
+    }
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the handler changes, with the same signature.
+  return { ...method, handler } as M
 }

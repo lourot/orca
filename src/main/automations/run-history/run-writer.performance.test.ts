@@ -59,6 +59,8 @@ async function lateCompletionWork(retained: number) {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the run update path calls only these store methods.
     {
       updateAutomationRun: (result) => updateAutomationRun(operations, result),
+      // The fork's started-run decorations read the prior row when a result says dispatched.
+      listAutomationRuns: () => operations.state.automationRuns ?? [],
       automationChangeSelector: () => null,
       flushPendingOrThrowAsync: async () => {
         work.flushes++

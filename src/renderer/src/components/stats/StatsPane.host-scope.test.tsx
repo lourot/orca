@@ -4,20 +4,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type {
   DailyAgentActivitySnapshot,
   StatsSummary
-} from '../../../../shared/process-stats-types'
-import { callRuntimeRpc } from '@/runtime/runtime-rpc-client'
+} from '../../../../shared/diagnostics/process-stats-types'
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { TooltipProvider } from '../ui/tooltip'
 import { StatsPane } from './StatsPane'
 
-vi.mock('@/runtime/runtime-rpc-client', () => ({ callRuntimeRpc: vi.fn() }))
-vi.mock('../../store', () => {
-  const state = {
-    statsSummary: null,
-    fetchStatsSummary: vi.fn(),
-    recordFeatureInteraction: vi.fn()
-  }
-  return { useAppStore: (select: (store: typeof state) => unknown) => select(state) }
-})
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: vi.fn() }))
+// fork: the stats host lives in the store now, so the real slices decide which host's replies count.
+vi.mock('../../store', async () => ({
+  useAppStore: (await import('../../store/testing/app-store-test-fixture')).createTestStore()
+}))
 vi.mock('./UsageOverviewPane', () => ({ UsageOverviewPane: () => null }))
 
 /** Each host reports different totals so the active source is observable in the UI. */
@@ -54,9 +50,7 @@ describe('Stats & Usage host scope', () => {
 
     const pane = (environmentId: string) => (
       <TooltipProvider>
-        <StatsPane
-          hostScope={{ target: { kind: 'environment', environmentId }, available: true }}
-        />
+        <StatsPane host={{ target: { kind: 'environment', environmentId }, name: null }} />
       </TooltipProvider>
     )
     const { rerender } = render(pane('first'))

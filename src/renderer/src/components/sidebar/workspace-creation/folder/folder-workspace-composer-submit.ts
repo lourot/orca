@@ -216,11 +216,18 @@ export async function submitFolderWorkspaceCreate({
   if (!result) {
     return false
   }
+  const workspace = result.folderWorkspace
   persistFolderWorkspaceCreationTags(workspace, tags)
-  if (startupPlan && !startupPlan.launchToken) {
-    // Share one token so delayed startup delivery reaches exactly the pane it spawned.
-    startupPlan.launchToken = createBrowserUuid()
-  }
+  reviewSetupTrustMismatch(
+    useAppStore.getState,
+    projectGroupHookTrustKey(projectGroup),
+    getRepoExecutionHostId(projectGroup),
+    { ...result, worktree: folderWorkspaceToWorktree(workspace) },
+    runtimeEnvironmentId
+      ? { kind: 'environment', environmentId: runtimeEnvironmentId }
+      : { kind: 'local' }
+  )
+  const launchFailed = isCancelled()
 
   const startup = buildFolderWorkspaceStartupPayload({
     quickAgent,

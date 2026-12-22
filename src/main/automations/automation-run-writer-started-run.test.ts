@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createAutomationRunWriter } from './automation-run-writer'
+import { createAutomationRunWriter } from './run-history/run-writer'
 import type { AutomationRun } from '../../shared/automations/history/automation-run'
 import type { AutomationOwnerPrecondition } from '../../shared/automations/ownership/automation-owner-precondition'
 

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
-import type { DiffComment, GeneralNote } from '../../../shared/diff-comment-types'
+import type { DiffComment, GeneralNote } from '../../../shared/file-review/diff-comment-types'
 import type { GitStatusResult } from '../../../shared/git/status/git-status-types'
-import type { Repo } from '../../../shared/repo-types'
+import type { Repo } from '../../../shared/repository/repo-types'
 
 const {
   lstatMock,
@@ -37,6 +37,7 @@ vi.mock('electron', () => ({
 
 vi.mock('../../workspaces/catalog/repo-worktrees', () => ({
   listRepoWorktrees: listRepoWorktreesMock,
+  listRepoWorktreeGraph: listRepoWorktreesMock,
   createFolderWorktree: vi.fn()
 }))
 

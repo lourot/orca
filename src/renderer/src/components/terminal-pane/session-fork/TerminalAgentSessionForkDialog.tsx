@@ -19,7 +19,7 @@ import {
 } from './terminal-agent-session-fork'
 import { copyAgentSessionForkContext } from './terminal-agent-session-fork-clipboard'
 import { getFullConversationBlocker } from './terminal-agent-session-fork-blocker'
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { CodexForkContext } from '../../../../../shared/codex-fork-context'
 
@@ -79,6 +79,24 @@ function ForkOptionCard({
       </div>
     </button>
   )
+}
+
+async function runForkDialogAction(
+  action: () => Promise<boolean>,
+  busyRef: { current: boolean },
+  setBusy: (busy: boolean) => void,
+  onOpenChange: (open: boolean) => void
+): Promise<void> {
+  busyRef.current = true
+  setBusy(true)
+  try {
+    if (await action()) {
+      onOpenChange(false)
+    }
+  } finally {
+    busyRef.current = false
+    setBusy(false)
+  }
 }
 
 export function TerminalAgentSessionForkDialog({
@@ -171,17 +189,13 @@ export function TerminalAgentSessionForkDialog({
     if (!forkForStart || busyRef.current) {
       return
     }
-    busyRef.current = true
-    setBusy(true)
-    try {
-      const name = showForkName ? forkName : undefined
-      if (await startAgentSessionFork({ ...forkForStart, mode }, destination, name)) {
-        onOpenChange(false)
-      }
-    } finally {
-      busyRef.current = false
-      setBusy(false)
-    }
+    const name = showForkName ? forkName : undefined
+    await runForkDialogAction(
+      () => startAgentSessionFork({ ...forkForStart, mode }, destination, name),
+      busyRef,
+      setBusy,
+      onOpenChange
+    )
   }
 
   const handleOpenChange = (nextOpen: boolean): void => {

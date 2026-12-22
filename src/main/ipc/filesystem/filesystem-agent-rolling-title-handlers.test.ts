@@ -28,13 +28,15 @@ vi.mock('electron', () => ({
   }
 }))
 vi.mock('../../text-generation/commit-message-text-generation', () => ({
-  resolveTextGenerationParams,
+  resolveCommitMessageSettings: resolveTextGenerationParams,
   generateConversationNameFromContext
 }))
 vi.mock('../../agent-hooks/first-work/first-work-generation-target', () => ({
   resolveGenerationTarget
 }))
-vi.mock('./filesystem-source-control-ai-targets', () => ({ resolveModelDiscoveryLocalPath }))
+vi.mock('./source-control/filesystem-source-control-ai-targets', () => ({
+  resolveModelDiscoveryLocalPath
+}))
 
 import { registerFilesystemAgentRollingTitleHandlers } from './filesystem-agent-rolling-title-handlers'
 import type { FilesystemHandlerContext } from './filesystem-handler-context'

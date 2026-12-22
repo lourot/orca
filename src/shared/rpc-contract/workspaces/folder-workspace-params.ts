@@ -1,3 +1,4 @@
+import { normalizeHexColor } from '../../hex-color'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { WorkspaceLinkedItemSchema } from '../../workspace-attachments/workspace-linked-item-schema'
@@ -8,7 +9,8 @@ import { isTuiAgent } from '../../agent-launch/catalog/tui-agent-config'
 import { OptionalFiniteNumber, OptionalString, requiredString } from '../rpc-param-primitives'
 import {
   DiffCommentDeliverySnapshotSchema,
-  DiffCommentSchema
+  DiffCommentSchema,
+  GeneralNoteSchema
 } from '../../file-review/diff-comment-schema'
 import { sleepingAgentLaunchConfigSchema } from '../../workspace-session/workspace-session-sleeping-agents'
 import { AgentArgs, LaunchPreferences } from '../terminal/agent-session-params'
@@ -85,6 +87,16 @@ export const FolderWorkspaceCreate = lazyZodSchema(() =>
 // Hosts advertising the unique-id mutation capability refuse a shared folder id when this is set.
 const RequireUniqueId = lazyZodSchema(() => z.boolean().optional())
 
+export const FolderWorkspaceSetColorTag = lazyZodSchema(() =>
+  z.strictObject({
+    folderWorkspaceId: requiredString('Missing folder workspace id'),
+    colorTag: z
+      .string()
+      .refine((value) => normalizeHexColor(value) !== null)
+      .nullable()
+  })
+)
+
 export const FolderWorkspaceUpdate = lazyZodSchema(() =>
   z.object({
     folderWorkspaceId: requiredString('Missing folder workspace id'),
@@ -105,13 +117,16 @@ export const FolderWorkspaceUpdate = lazyZodSchema(() =>
         sortOrder: OptionalFiniteNumber,
         manualOrder: OptionalFiniteNumber,
         workspaceStatus: OptionalString,
+        colorTag: z.string().nullable().optional(),
+        tags: z.array(z.string()).optional(),
         createdWithAgent: z.string().refine(isTuiAgent).optional(),
         pendingFirstAgentMessageRename: z.boolean().optional(),
         firstAgentMessageRenameError: z.string().nullable().optional(),
         lastActivityAt: OptionalFiniteNumber,
         diffComments: z.array(DiffCommentSchema).optional(),
         diffCommentsBase: z.array(DiffCommentSchema).optional(),
-        deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional()
+        deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional(),
+        generalNotes: z.array(GeneralNoteSchema).optional()
       })
       .superRefine(assertLinkedTaskSourceContextMatch)
   })

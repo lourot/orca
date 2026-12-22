@@ -35,6 +35,7 @@ export const SHELL_IPC_CHANNELS = [
   'shell:openPath',
   'shell:openInFileManager',
   'shell:openInExternalEditor',
+  'shell:openGitGuiBlame',
   'shell:openForwardedUrl',
   'shell:openUrl',
   'shell:openFilePath',

@@ -4,15 +4,15 @@ import type {
   AgentStatusClearIpcPayload,
   AgentStatusIpcPayload,
   MigrationUnsupportedPtyEntry
-} from '../../shared/agent-status/contracts/agent-status-ipc-payload'
-import type { AgentInterruptInferenceRequest } from '../../shared/agent-status/lifecycle/agent-interrupt-intent'
-import type { AgentQuestionAnsweredInferenceRequest } from '../../shared/agent-status/lifecycle/agent-question-answered-intent'
+} from '../../../shared/agent-status/contracts/agent-status-ipc-payload'
+import type { AgentInterruptInferenceRequest } from '../../../shared/agent-status/lifecycle/agent-interrupt-intent'
+import type { AgentQuestionAnsweredInferenceRequest } from '../../../shared/agent-status/lifecycle/agent-question-answered-intent'
 import type {
   RollingAgentTitleArgs,
   RollingAgentTitleResult
-} from '../../shared/rolling-agent-title'
-import type { AgentListPublication } from '../../shared/agent-status/presentation/agent-list-status'
-import type { PreloadApi } from '../api-types'
+} from '../../../shared/rolling-agent-title'
+import type { AgentListVerdictUpdate } from '../../../shared/agent-status/presentation/agent-list-status'
+import type { PreloadApi } from '../../api-types'
 
 export const agentStatusApi = {
   onSet: (callback: (data: AgentStatusIpcPayload) => void): (() => void) => {

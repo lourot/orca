@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { BrowserPage } from '../../../../shared/browser-workspace-types'
-import type { Repo } from '../../../../shared/repo-types'
+import type { BrowserPage } from '../../../../shared/browser/workspaces/browser-workspace-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
-import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/browser-address-bar-suggestions'
+import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/address-bar/browser-address-bar-suggestions'
 import {
   findLocalWorkspaceForFilePath,
   findOpenPageForLocalFileRow,

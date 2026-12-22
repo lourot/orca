@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatPathLineReference } from './line-copy-path'
-import { getRemoteUrlLineRange } from './selection-copy'
+import { formatPathLineReference } from './contextual-copy/line-copy-path'
+import { getRemoteUrlLineRange } from './contextual-copy/selection-copy'
 
 const selection = (startLineNumber: number, endLineNumber: number, endColumn: number) => ({
   startLineNumber,

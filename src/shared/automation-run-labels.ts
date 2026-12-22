@@ -34,6 +34,10 @@ export function getAutomationRunStatusLabel(status: AutomationRun['status']): st
       return 'Unavailable'
     case 'skipped_needs_interactive_auth':
       return 'Needs credentials'
+    case 'skipped_cooldown':
+      return 'Ran recently'
+    case 'skipped_run_active':
+      return 'Run in progress'
     case 'dispatch_failed':
       return 'Failed'
   }

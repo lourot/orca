@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { TaskPageLinearCollectionEffectsModel } from '../linear/use-task-page-linear-collection-effects'
-import { useTaskPageJiraListEffects } from './use-task-page-jira-list-effects'
+import type { TaskPageLinearCollectionEffectsModel } from '../linear/projects/use-task-page-linear-collection-effects'
+import { useTaskPageJiraListEffects } from './listing/use-task-page-jira-list-effects'
 
 const listJiraIssues = vi.fn().mockResolvedValue([])
 const searchJiraIssues = vi.fn().mockResolvedValue([])

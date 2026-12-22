@@ -55,6 +55,15 @@ export type WorktreeCardMetaBadgesProps = {
 
 export type WorktreeCardMetaBadgesRootProps = WorktreeCardMetaBadgesProps &
   React.HTMLAttributes<HTMLDivElement> & {
+    /** Wraps a lone Linear icon, e.g. in its details hover. */
+    wrapLinear?: (
+      badge: React.ReactElement<React.HTMLAttributes<HTMLElement>>,
+      item: WorkspaceAttachment | null
+    ) => React.ReactNode
+    /** Wraps a task reference stack (e.g. multiple Linear/Jira/GitHub issues) in its details hover. */
+    wrapTaskStack?: (
+      badge: React.ReactElement<React.HTMLAttributes<HTMLElement>>
+    ) => React.ReactNode
     /** Opens the Source Control notes shelf; the click still bubbles so the card activates its worktree. */
     onOpenReviewNotes?: () => void
     /** Notes from closed browser pages; shown even when no other metadata is. */

@@ -3,6 +3,7 @@ import { useAppStore } from '@/store/index'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { WebRuntimeTerminalCreateOutcome } from '@/runtime/hosted-terminals/creation/terminal-create-contracts'
 import type { AgentTerminalLaunchCompletion } from '../structured-agent-session-launch-admission'
+import type { StructuredPromptDeliveryResult } from '../structured-agent-session-launch-callers'
 import { webTerminalPlacementParentTabId } from '@/runtime/hosted-terminals/placement/web-session-terminal-placement'
 import { toWebTerminalSurfaceTabId } from '../../../../../../shared/workspace-layout/terminal-surface-id'
 import { notifyAgentLaunchPromptNotSent } from '../prompt/agent-launch-prompt-failure-notice'
@@ -17,9 +18,11 @@ export function completeWebHostAgentLaunch(args: {
   failureMessage: string
   outcome: WebRuntimeTerminalCreateOutcome
   promptDelivered: boolean
+  /** Pasted without observing the agent's composer, so a caller must not treat it as sent. */
+  unconfirmed?: true
   submitFollowup?: boolean
   hostTabId?: string
-}): { delivered: boolean; failureNotified: boolean } & AgentTerminalLaunchCompletion {
+}): StructuredPromptDeliveryResult & AgentTerminalLaunchCompletion {
   const { outcome, promptDelivered, hostTabId } = args
   if (outcome.status === 'failed') {
     if (args.legacyPreparationCancelled) {
@@ -42,6 +45,7 @@ export function completeWebHostAgentLaunch(args: {
   return {
     delivered: promptDelivered,
     failureNotified,
+    ...(args.unconfirmed ? { unconfirmed: args.unconfirmed } : {}),
     outcome,
     ...(hostTabId
       ? { tabId: toWebTerminalSurfaceTabId(webTerminalPlacementParentTabId(hostTabId)) }

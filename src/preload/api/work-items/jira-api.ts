@@ -1,6 +1,6 @@
-import type { JiraMediaFormat } from '../../shared/jira/jira-attachment-image'
-import type { JiraIssueListResult } from '../../shared/jira/jira-issue-list-limit'
-import type { JiraFavouriteFilterList } from '../../shared/jira/jira-favourite-filters'
+import type { JiraMediaFormat } from '../../../shared/jira/jira-attachment-image'
+import type { JiraIssueListResult } from '../../../shared/jira/jira-issue-list-limit'
+import type { JiraFavouriteFilterList } from '../../../shared/jira/jira-favourite-filters'
 import type {
   JiraIssueSummaryGenerationRequest,
   JiraIssueSummaryGenerationCancellation,
@@ -10,7 +10,7 @@ import type {
   JiraJqlGenerationCancellation,
   JiraJqlGenerationRequest,
   JiraJqlGenerationResult
-} from '../../shared/jira/jira-jql-generation'
+} from '../../../shared/jira/jira-jql-generation'
 import type {
   JiraComment,
   JiraConnectionStatus,

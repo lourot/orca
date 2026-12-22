@@ -1,3 +1,4 @@
+import { filterFolderWorkspacesByColoredProject } from '../../colored-project-filter'
 import { projectWorktreeParentsFromState } from '../../project-worktree-parents-from-state'
 import {
   selectDetectedWorktreesByRepo,
@@ -45,12 +46,7 @@ import {
 import { getEmptyProjectPlaceholderRepoIds } from '../../../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
 import { readHiddenVmCheckouts } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
 import { selectWorkspaceBoardStatuses } from '@/store/workspaces/status/host-workspace-status-columns'
-import { filterFolderWorkspacesByColoredProject } from '../../colored-project-filter'
-
-const EMPTY_REPO_ID_SET: ReadonlySet<string> = Object.freeze(new Set<string>())
-const EMPTY_IMPORTED_BY_REPO: ReadonlyMap<string, ImportedWorktreesCardCandidate> = new Map()
-const EMPTY_INBOX_BY_REPO: ReadonlyMap<string, NewExternalWorktreesInboxCandidate> = new Map()
-const EMPTY_PENDING_CREATIONS: readonly PendingCreationRef[] = []
+import { indexHiddenProjects } from '../../../../../../shared/project/catalog/hidden-projects'
 
 /** Replay grouping, pins and collapse for unmounted-list shortcut order without reversing the visible-worktrees dependency. */
 export function computeRenderedSidebarWorktrees(
@@ -65,7 +61,11 @@ export function computeRenderedSidebarWorktrees(
 }
 
 /** Plan sections before collapse so reveal actions can recover hidden ancestors. */
-export function planSidebarRowsFromState(state: AppState, visibleWorktrees: readonly Worktree[]) {
+export function planSidebarRowsFromState(
+  state: AppState,
+  statuses: RuntimeStatuses,
+  visibleWorktrees: readonly Worktree[]
+) {
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
   const pinnedDisplayPolicy = getPinnedWorktreeDisplayPolicy(state.settings)
   const projection = getProjectHostSetupProjectionFromState(state)
@@ -81,6 +81,17 @@ export function planSidebarRowsFromState(state: AppState, visibleWorktrees: read
   )
 
   const repoMap = getIndexedRepoMap(state.repos)
+  const worktreesByRepo = selectWorktreesByRepo(state)
+  const hiddenProjects = indexHiddenProjects(state.repos, defaultHostId)
+  const visibleRepos = filterReposForVisibleHosts(state.repos, visibleHostIdSet, defaultHostId)
+  // The mounted list's notice inputs: their rows decide which host sections exist.
+  const noticeInputs = {
+    repos: visibleRepos,
+    detectedWorktreesByRepo: selectDetectedWorktreesByRepo(state),
+    filterRepoIds: getExternalWorktreeNoticeFilterRepoIds(state.filterRepoIds, state.repos),
+    settings: state.settings,
+    visibilityDefaultsByHost: state.worktreeVisibilityDefaultsByHost
+  }
   return planSidebarRows({
     groupBy: state.groupBy,
     sortBy: state.sortBy,
@@ -92,10 +103,10 @@ export function planSidebarRowsFromState(state: AppState, visibleWorktrees: read
     workspaceStatuses: selectWorkspaceBoardStatuses(state),
     projectOrderBy: state.projectOrderBy,
     lineageById: state.worktreeLineageById,
-    lineageParentIdentities: selectSidebarLineageParentIdentities(state),
+    lineageParentIdentities: selectSidebarLineageParentIdentities(state, statuses),
     worktreeMap: state.workspaceColoredProjectsOnly
       ? new Map(visibleWorktrees.map((worktree) => [worktree.id, worktree]))
-      : getIndexedWorktreeMap(selectWorktreesByRepo(state)),
+      : getIndexedWorktreeMap(worktreesByRepo),
     nestLineage: true,
     projectParents: projectWorktreeParentsFromState(state),
     projectGroups: filterProjectGroupsForVisibleHosts(
@@ -133,16 +144,18 @@ export function planSidebarRowsFromState(state: AppState, visibleWorktrees: read
     // Why no hostLabelById: it only feeds display-only host context labels, never row order.
     defaultHostId,
     pinnedDisplayPolicy,
-    filterRepoIds: state.filterRepoIds
+    filterRepoIds: state.filterRepoIds,
+    hiddenProjects
   })
 }
 
 export function computeRenderedSidebarRows(
   state: AppState,
+  statuses: RuntimeStatuses,
   visibleWorktrees: readonly Worktree[]
 ): HostSectionRow[] {
   const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
-  const rows = planSidebarRowsFromState(state, visibleWorktrees).render(state.collapsedGroups)
+  const plan = planSidebarRowsFromState(state, statuses, visibleWorktrees)
 
   // Build the host registry only when sections may affect order; zero/one-host cases still safely no-op.
   const hostScoped =

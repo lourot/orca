@@ -1,12 +1,16 @@
+import type { useAppStore } from '@/store'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Repo } from '../../../../shared/repo-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
 import type { GitUpstreamStatus } from '../../../../shared/git/status/git-status-types'
 
-vi.mock('@/store', () => {
+vi.mock('@/store', async (importActual) => {
+  const actual = await importActual<{ useAppStore: typeof useAppStore }>()
+  // fork: unlisted fields come from the real initial state, so upstream's new reads do not need a stub each.
   const getState = () => ({
+    ...actual.useAppStore.getInitialState(),
     agentActivityDisplayMode: undefined,
     browserTabsByWorktree: {},
     createBrowserTab: vi.fn(),
@@ -37,11 +41,18 @@ vi.mock('@/store', () => {
     worktreeCardProperties: ['status']
   })
   return {
+    ...actual,
     useAppStore: Object.assign((selector: (state: unknown) => unknown) => selector(getState()), {
       getState
     })
   }
 })
+
+vi.mock('./workspace-card/activity/useWorktreeAgentRows', () => ({
+  useAgentPresentation: () => undefined,
+  useWorktreeAgentRows: () => [],
+  useWorktreeAgentRow: () => undefined
+}))
 
 vi.mock('@/components/ui/tooltip', () => ({
   Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,

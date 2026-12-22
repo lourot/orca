@@ -1,7 +1,7 @@
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host'
-import type { ExecutionHostId } from '../../../../../../shared/execution-host'
-import { isGitRepoKind } from '../../../../../../shared/repo-kind'
-import type { Repo } from '../../../../../../shared/repo-types'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 
 export type ProjectUncommittedProbeTarget = {
@@ -19,7 +19,7 @@ export type ProjectUncommittedProbeTarget = {
 export function selectProjectUncommittedProbeTargets(args: {
   worktrees: readonly Pick<Worktree, 'id' | 'path' | 'repoId'>[]
   repoMap: ReadonlyMap<string, Pick<Repo, 'kind' | 'connectionId'>>
-  getExecutionHostId: (worktreeId: string) => ExecutionHostId
+  getExecutionHostId: (worktreeId: string) => ExecutionHostId | null
 }): ProjectUncommittedProbeTarget[] {
   const targets: ProjectUncommittedProbeTarget[] = []
   for (const worktree of args.worktrees) {

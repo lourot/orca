@@ -11,7 +11,7 @@ import {
 import type { RuntimeRpcResponse } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
-import type { RuntimeClientTarget } from '../../../../../shared/runtime-client-target'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { translate } from '@/i18n/i18n'
 
 // Mirrors OrcaRuntime.getAccountsSnapshot() / the accounts.subscribe payload.
@@ -236,63 +236,6 @@ export function fetchProviderAccountsSnapshot(
   // Share simultaneous switcher reads, never completed results or different owners’ requests.
   void request.then(clearPending, clearPending)
   return request
-}
-
-export async function selectClaudeProviderAccount(
-  target: RuntimeClientTarget,
-  selection: ProviderAccountSelection
-): Promise<ClaudeRateLimitAccountsState> {
-  if (target.kind === 'environment') {
-    return callRuntimeRpc<ClaudeRateLimitAccountsState>(
-      target,
-      'accounts.selectClaude',
-      { accountId: selection.accountId },
-      { timeoutMs: REMOTE_ACCOUNT_MUTATION_TIMEOUT_MS }
-    )
-  }
-  return window.api.claudeAccounts.select(selection)
-}
-
-export async function renameSavedProviderAccount(
-  target: RuntimeClientTarget,
-  provider: 'claude' | 'codex',
-  args: { accountId: string; displayName: string }
-): Promise<void> {
-  if (target.kind === 'environment') {
-    try {
-      await callRuntimeRpc(
-        target,
-        'accounts.renameSaved',
-        { provider, ...args },
-        { timeoutMs: REMOTE_ACCOUNT_MUTATION_TIMEOUT_MS }
-      )
-    } catch (error) {
-      if (error instanceof RuntimeRpcCallError && error.code === 'method_not_found') {
-        throw new Error(
-          translate('accounts.names.updateHost', 'Update Orca on the account’s host to rename it.')
-        )
-      }
-      throw error
-    }
-    return
-  }
-  const accounts = provider === 'claude' ? window.api.claudeAccounts : window.api.codexAccounts
-  await accounts.rename(args)
-}
-
-export async function selectCodexProviderAccount(
-  target: RuntimeClientTarget,
-  selection: ProviderAccountSelection
-): Promise<CodexRateLimitAccountsState> {
-  if (target.kind === 'environment') {
-    return callRuntimeRpc<CodexRateLimitAccountsState>(
-      target,
-      'accounts.selectCodex',
-      { accountId: selection.accountId },
-      { timeoutMs: REMOTE_ACCOUNT_MUTATION_TIMEOUT_MS }
-    )
-  }
-  return window.api.codexAccounts.select(selection)
 }
 
 export async function removeClaudeProviderAccount(

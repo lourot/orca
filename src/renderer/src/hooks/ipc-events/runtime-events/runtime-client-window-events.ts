@@ -1,4 +1,6 @@
 import { emitAutomationsChangedWindowEvent } from '@/components/automations/events/automations-changed-window-event'
+import { runtimeAutomationsChangedDetail } from '@/lib/automation-started-run-authority'
+import { useAppStore } from '@/store/index'
 import { emitWorkspaceCleanupRunFinishedWindowEvent } from '@/components/workspace-cleanup/events/workspace-cleanup-run-finished-window-event'
 import type { RuntimeClientEvent } from '../../../../../shared/remote-runtime/session-graph/runtime-client-events'
 import { emitPeerMailReturnedWindowEvent } from '@/lib/peer-mail-returned-window-event'
@@ -14,11 +16,9 @@ export function emitRuntimeClientWindowEvent(
 ): boolean {
   if (event.type === 'automationsChanged') {
     // Why: without the environment the subscriber cannot attribute the changed authority.
-    emitAutomationsChangedWindowEvent({
-      environmentId,
-      ...(event.selector ? { selector: event.selector } : {}),
-      ...(event.reason ? { reason: event.reason } : {})
-    })
+    emitAutomationsChangedWindowEvent(
+      runtimeAutomationsChangedDetail(environmentId, event, useAppStore.getState())
+    )
     return true
   }
   if (event.type === 'peerMailReturned') {

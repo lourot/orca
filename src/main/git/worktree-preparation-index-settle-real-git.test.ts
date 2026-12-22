@@ -3,9 +3,9 @@ import { mkdtemp, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createWorktreePreparationLockReason } from '../../shared/worktree/create-preparation'
-import { prepareWorktreeCreateCheckout } from './worktree-create-preparation'
-import { refreshPreparedWorktreeTip } from './worktree-preparation-tip-refresh'
+import { createWorktreePreparationLockReason } from '../../shared/worktree/creation/create-preparation'
+import { prepareWorktreeCreateCheckout } from './worktrees/creation/worktree-create-preparation'
+import { refreshPreparedWorktreeTip } from './worktrees/creation/worktree-preparation-tip-refresh'
 
 const roots: string[] = []
 afterEach(async () => {

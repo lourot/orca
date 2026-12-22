@@ -45,6 +45,9 @@ export function getCodexAccountDisplayLabel(
   includeName = true
 ): string {
   const detail = getCodexAccountDisplayDetail(account, accounts)
-  const label = detail ? `${account.email} (${detail})` : account.email
-  return includeName && account.displayName ? `${account.displayName} · ${label}` : label
+  const name = includeName ? account.displayName?.trim() : undefined
+  if (name) {
+    return `${name} (${detail ? `${account.email} · ${detail}` : account.email})`
+  }
+  return detail ? `${account.email} (${detail})` : account.email
 }

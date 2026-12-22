@@ -1,15 +1,19 @@
 import { useAppStore } from '@/store'
+import { getProjectHostSetupProjectionFromState } from '@/store/projects/project-host-setup-selector'
+import { getIndexedRepoMap } from '@/store/repos/repository-catalog-index'
 import {
-  getAllWorktreesFromState,
-  getProjectHostSetupProjectionFromState,
-  getRepoMapFromState,
-  getWorktreeMapFromState
-} from '@/store/selectors'
+  getIndexedAllWorktrees,
+  getIndexedWorktreeMap
+} from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { collectCollapsedGroupKeysHidingWorkspace } from '@/components/sidebar/worktree-list/navigation/collapsed-groups-hiding-workspace'
-import { getPinnedWorktreeDisplayPolicy } from '@/components/sidebar/worktree-list/grouping/row-types'
-import type { ExecutionHostId } from '../../../shared/execution-host'
-import { getSettingsFocusedExecutionHostId } from '../../../shared/execution-host'
+import { getPinnedWorktreeDisplayPolicy } from '../../../shared/sidebar-list/row-types'
+import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
+import { getSettingsFocusedExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { Worktree } from '../../../shared/worktree/types'
+import {
+  selectFolderWorkspaces,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
 
 /**
  * Un-collapse every sidebar group hiding `target`, persistently. Expand only —
@@ -27,7 +31,7 @@ export function expandSidebarGroupsForWorkspace(
   const worktreeId = typeof target === 'string' ? target : target.id
   // One id can name a row on two hosts, so narrow to the caller's host when known.
   const hostId = executionHostId ?? (typeof target === 'string' ? undefined : target.hostId)
-  const storeWorktrees = getAllWorktreesFromState(state)
+  const storeWorktrees = getIndexedAllWorktrees(selectWorktreesByRepo(state))
   const worktrees =
     typeof target === 'string' || storeWorktrees.some((worktree) => worktree.id === target.id)
       ? storeWorktrees
@@ -37,12 +41,15 @@ export function expandSidebarGroupsForWorkspace(
   const collapsedGroupKeys = collectCollapsedGroupKeysHidingWorkspace(
     {
       worktrees,
-      folderWorkspaces: state.folderWorkspaces,
-      repoMap: getRepoMapFromState(state),
+      folderWorkspaces: selectFolderWorkspaces(state),
+      repoMap: getIndexedRepoMap(state.repos),
       // The store's own map, not a copy: the lineage projection caches on its identity.
-      worktreeMap: getWorktreeMapFromState(state),
+      worktreeMap: getIndexedWorktreeMap(selectWorktreesByRepo(state)),
       worktreeLineageById: state.worktreeLineageById,
       collapsedGroups: state.collapsedGroups,
+      // Same rule the sidebar applies: any host filter scopes section collapse keys per host.
+      hostScopedGroups:
+        state.workspaceHostScope !== 'all' || state.visibleWorkspaceHostIds !== null,
       groupBy: state.groupBy,
       pinnedDisplayPolicy: getPinnedWorktreeDisplayPolicy(state.settings),
       defaultHostId: getSettingsFocusedExecutionHostId(state.settings),

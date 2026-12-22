@@ -2,16 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { projectWorktreeParentsFromState } from '../../project-worktree-parents-from-state'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { useAppStore } from '@/store'
-import { getConnectionId } from '@/lib/connection-context'
-import { resolveOwner } from '@/lib/resolve-owner'
-import { getRuntimeRepoBaseRefDefault } from '@/runtime/runtime-repo-client'
-import { installWindowVisibilityTimeoutPoller } from '@/lib/window-visibility-timeout-poller'
+import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
+import { resolveOwner } from '@/lib/workspace/ownership/resolve-owner'
+import { getRuntimeRepoBaseRefDefault } from '@/runtime/source-control/references/runtime-repo-client'
+import { installWindowVisibilityTimeoutPoller } from '@/lib/window-activity/window-visibility-timeout-poller'
 import {
   LOCAL_EXECUTION_HOST_ID,
   toRuntimeExecutionHostId
-} from '../../../../../../shared/execution-host'
-import type { GitBaseDivergence } from '../../../../../../shared/git-diff-compare-types'
-import type { Repo } from '../../../../../../shared/repo-types'
+} from '../../../../../../shared/execution-host/execution-host'
+import type { GitBaseDivergence } from '../../../../../../shared/git/diff/git-diff-compare-types'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { WORKTREE_REINTEGRATED_EVENT } from '../../use-worktree-reintegration'
 import {

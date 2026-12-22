@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { DiffComment } from '../../../shared/diff-comment-types'
+import type { DiffComment } from '../../../shared/file-review/diff-comment-types'
 import {
   getDiffCommentLineLabel,
   getDiffCommentSource,
   isDiffComment,
   isEditorComment,
   isMarkdownComment
-} from './diff-comment-compat'
+} from './source-control/review/comments/diff-comment-compat'
 
 function makeComment(overrides: Partial<DiffComment> = {}): DiffComment {
   return {

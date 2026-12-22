@@ -12,7 +12,6 @@ import { WindowsCommandLineBudgetError } from '../../../shared/shell/launch/wind
 import {
   agentHostFailure,
   finalizeFromAgentOutput,
-  includesStdoutDetail,
   userFacingUnsafeWindowsBatchArgs
 } from '../failures/source-control-agent-failure'
 import {
@@ -149,11 +148,7 @@ export function runLocalSourceControlPlan(
     }
     const cancel = (): void => {
       startTermination()
-      finalize({
-        success: false,
-        error: 'Generation canceled.',
-        canceled: true
-      })
+      finalize({ success: false, error: 'Generation canceled.', canceled: true })
     }
     setLocalGenerationCancelToken(laneKey, cancel)
     timer = setTimeout(() => {
@@ -232,8 +227,7 @@ export function runLocalSourceControlPlan(
           stderr,
           label: plan.label,
           outputFormat: plan.outputFormat,
-          operation,
-          includeStdoutDetail: includesStdoutDetail(operation)
+          operation
         })
       } catch (error) {
         console.error('[commit-message] Failed to parse local generator output:', error)

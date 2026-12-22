@@ -12,13 +12,13 @@ import {
   getTaskPageJiraStatusOrderScopeKey,
   getTaskPageJiraStatusOrderRuntimeScopeKey,
   loadTaskPageJiraProjectStatusOrder
-} from '@/components/task-page/jira/task-page-jira-status-order'
-import { createTaskPageJiraLoadFailureState } from '@/components/task-page/jira/task-page-jira-load-state'
-import { searchTaskPageJiraIssues } from '@/components/task-page/jira/task-page-jira-search'
-import { JIRA_ISSUE_LIST_MAX } from '../../../../../shared/jira/jira-issue-list-limit'
-import { createJiraListMetaRecorder } from './task-page-jira-list-meta-recorder'
-import { assertJiraFavouriteOnSite } from './task-page-jira-favourite-site'
-import { useTaskSearchDebouncedApply } from '../use-task-search-debounced-apply'
+} from '@/components/task-page/jira/listing/task-page-jira-status-order'
+import { createTaskPageJiraLoadFailureState } from '@/components/task-page/jira/listing/task-page-jira-load-state'
+import { searchJiraIssuesByInput } from '../../../../../../shared/jira/jira-issue-input-search'
+import { JIRA_ISSUE_LIST_MAX } from '../../../../../../shared/jira/jira-issue-list-limit'
+import { createJiraListMetaRecorder } from '../task-page-jira-list-meta-recorder'
+import { assertJiraFavouriteOnSite } from '../task-page-jira-favourite-site'
+import { useTaskSearchDebouncedApply } from '../../use-task-search-debounced-apply'
 import { readLinkedJiraIssues } from './task-page-jira-linked-issues'
 import { ipcOrRuntimeTargetForHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { searchJiraPreset } from '../../../../../../shared/jira/jira-preset-jql'

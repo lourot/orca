@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { NO_HIDDEN_PROJECTS } from '../../../../../../shared/project/catalog/hidden-projects'
 import { computeVisibleWorktreeIds } from './compute-visible-worktrees'
-import type { Repo } from '../../../../../../shared/repo-types'
+import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 
 function makeWorktree(id: string, repoId: string): Worktree {
   return {
@@ -34,6 +35,7 @@ type VisibleOptions = Parameters<typeof computeVisibleWorktreeIds>[2]
 
 function visibleOptions(overrides: Partial<VisibleOptions>): VisibleOptions {
   return {
+    hiddenProjects: NO_HIDDEN_PROJECTS,
     filterRepoIds: [],
     workspaceTagFilter: [],
     showSleepingWorkspaces: true,
@@ -60,28 +62,6 @@ describe('computeVisibleWorktreeIds with a typed project query', () => {
     const repos = new Map<string, Repo>([
       ['repo1', makeRepo('repo1', 'folder2', '/home/alice/folder1/folder2')],
       ['repo2', makeRepo('repo2', 'docs', '/home/alice/zeta/docs')]
-    ])
-    const worktreesByRepo = {
-      repo1: [makeWorktree('a', 'repo1')],
-      repo2: [makeWorktree('b', 'repo2'), { ...makeWorktree('c', 'repo2'), tags: ['billing'] }]
-    }
-    const ids = (projectQuery: string): string[] =>
-      computeVisibleWorktreeIds(
-        worktreesByRepo,
-        ['a', 'b', 'c'],
-        visibleOptions({ repoMap: repos, projectQuery })
-      )
-    expect(ids('der1/f')).toEqual(['a'])
-    expect(ids('BILL')).toEqual(['c'])
-    expect(ids('')).toEqual(['a', 'b', 'c'])
-  })
-})
-
-describe('computeVisibleWorktreeIds with a typed project query', () => {
-  it('keeps workspaces under a matching parent-qualified header or carrying a matching tag', () => {
-    const repos = new Map<string, Repo>([
-      ['repo1', { ...makeRepo('repo1', 'folder2', '#000'), path: '/home/alice/folder1/folder2' }],
-      ['repo2', { ...makeRepo('repo2', 'docs', '#111'), path: '/home/alice/zeta/docs' }]
     ])
     const worktreesByRepo = {
       repo1: [makeWorktree('a', 'repo1')],

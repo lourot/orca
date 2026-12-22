@@ -1,8 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { lstatSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-environment'
-import { getSecretStore, hasSecretStore } from '../../shared/secret-store'
+import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { getSecretStore, hasSecretStore } from '../../shared/secure-storage/secret-store'
 import {
   normalizeAgentCredentialVariables,
   type AgentCredentialVariable
@@ -245,9 +245,11 @@ function requirePaths(): { secrets: string; bindings: string } {
   return resolved
 }
 
-function writeFile(path: string, data: Buffer): void {
+// Why awaited: upstream's credential writer is async, and a truthy pending Promise once hid every
+// failed write and let the next read see the previous file.
+async function writeFile(path: string, data: Buffer): Promise<void> {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
-  if (!writeCredentialFileAtomic(path, data, undefined, true)) {
+  if (!(await writeCredentialFileAtomic(path, data, undefined, true))) {
     throw new Error('Agent credentials could not be saved.')
   }
 }
@@ -261,18 +263,18 @@ export function newSecretsData(): SecretsData {
   }
 }
 
-export function writeSecrets(data: SecretsData): void {
+export async function writeSecrets(data: SecretsData): Promise<void> {
   requireProtection()
-  writeFile(requirePaths().secrets, getSecretStore().encryptString(JSON.stringify(data)))
+  await writeFile(requirePaths().secrets, getSecretStore().encryptString(JSON.stringify(data)))
   secretsCache = null
 }
 
 /** Write `secrets` first with `bindingsHash` set for this payload: a crash in between fails closed. */
-export function writeBindings(data: BindingsData, hmacKey: string): void {
+export async function writeBindings(data: BindingsData, hmacKey: string): Promise<void> {
   requireProtection()
   const payload = bindingsPayload(data)
   const file = JSON.stringify({ version: 1, payload, mac: sign(payload, hmacKey) }, null, 2)
-  writeFile(requirePaths().bindings, Buffer.from(`${file}\n`, 'utf8'))
+  await writeFile(requirePaths().bindings, Buffer.from(`${file}\n`, 'utf8'))
   bindingsCache = null
 }
 

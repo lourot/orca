@@ -3,7 +3,11 @@ import { useAppStore } from '@/store/index'
 import { hasInteractiveActiveGitStatusConsumer } from '@/app-shell/platform/passive-macos-app-data-access'
 import { isWindowVisible } from '@/lib/window-activity/window-visibility-interval'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
-import { isFileChangeUnderRoot } from '@/lib/worktree-file-change-filter'
+import {
+  normalizeRuntimePathForComparison,
+  relativePathInsideRoot
+} from '../../../../../../shared/file-access/cross-platform-path'
+import type { FsChangedPayload } from '../../../../../../shared/file-watch/filesystem-change-event'
 import type {
   ActiveRightSidebarTab,
   RightSidebarExplorerView
@@ -31,6 +35,61 @@ type UseGitStatusFileWatchRefreshParams = {
   rightSidebarExplorerView?: RightSidebarExplorerView
   rightSidebarOpen: boolean
   worktreePath: string | null
+}
+
+/** Watch-driven git refreshes follow a shown consumer, never a Files search the watch now outlives. */
+export function shouldSubscribeGitStatusFileWatchRefresh(args: {
+  enabled: boolean
+  ownerScoped: boolean
+  activeWorktreeId: string | null
+  worktreePath: string | null
+  activeRepoSupportsGit: boolean
+  connectionReady: boolean
+  huge: boolean
+  rightSidebarOpen: boolean
+  shownTab: ActiveRightSidebarTab
+  rightSidebarExplorerView?: RightSidebarExplorerView
+  openFiles: OpenFile[]
+}): boolean {
+  return (
+    args.enabled &&
+    !!args.activeWorktreeId &&
+    !!args.worktreePath &&
+    args.activeRepoSupportsGit &&
+    args.connectionReady &&
+    !args.huge &&
+    (args.ownerScoped ||
+      hasInteractiveActiveGitStatusConsumer({
+        activeWorktreeId: args.activeWorktreeId,
+        worktreePath: args.worktreePath,
+        rightSidebarOpen: args.rightSidebarOpen,
+        rightSidebarTab: args.shownTab,
+        rightSidebarExplorerView: args.rightSidebarExplorerView,
+        openFiles: args.openFiles
+      }))
+  )
+}
+
+export function shouldRefreshGitStatusForFileChange(
+  payload: FsChangedPayload,
+  worktreePath: string
+): boolean {
+  if (
+    normalizeRuntimePathForComparison(payload.worktreePath) !==
+    normalizeRuntimePathForComparison(worktreePath)
+  ) {
+    return false
+  }
+
+  return payload.events.some((event) => {
+    if (event.kind === 'overflow') {
+      return true
+    }
+    if (event.isDirectory === true) {
+      return false
+    }
+    return relativePathInsideRoot(worktreePath, event.absolutePath) !== null
+  })
 }
 
 export function useGitStatusFileWatchRefresh({
@@ -103,7 +162,7 @@ export function useGitStatusFileWatchRefresh({
         return
       }
       const { payload } = detail
-      if (isFileChangeUnderRoot(payload, worktreePath)) {
+      if (shouldRefreshGitStatusForFileChange(payload, worktreePath)) {
         scheduleRefresh()
       }
     }

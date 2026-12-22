@@ -5,8 +5,8 @@ import {
   type BrowserAnnotationAnchorRequest,
   type BrowserResolvedAnnotationAnchor
 } from '../../../../../shared/browser-annotation-anchor-resolution'
-import { GRAB_BUDGET } from '../../../../../shared/browser-grab-types'
-import { browserAnnotationMatchesPageUrl } from './browser-annotation-page-url'
+import { GRAB_BUDGET } from '../../../../../shared/browser/element-grab/browser-grab-types'
+import { browserAnnotationMatchesPageUrl } from './viewport/browser-annotation-page-url'
 
 const generationByPageId = new Map<string, number>()
 // Client-rendered pages and guests still registering have no elements yet when loading settles.
@@ -109,4 +109,13 @@ export function useBrowserAnnotationAnchorResolution(
 /** Ids of the page's notes measured in its current document. */
 export function useBrowserAnnotationMarkerIds(pageId: string): string[] | undefined {
   return useAppStore((s) => s.browserAnnotationMarkerIdsByPageId?.[pageId])
+}
+
+/** Anchor resolution for the guest's tool target: settled once the target id is known. */
+export function useAnchors(
+  pageId: string,
+  toolTargetId: string,
+  currentUrl?: string
+): Record<string, BrowserResolvedAnnotationAnchor> | undefined {
+  return useBrowserAnnotationAnchorResolution(pageId, toolTargetId !== '', currentUrl, toolTargetId)
 }

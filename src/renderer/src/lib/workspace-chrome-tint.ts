@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { useAppStore } from '../store'
-import { selectKnownWorktreeById } from '../store/selectors'
+import { selectKnownWorktreeById } from '../store/workspaces/selection/known-worktree-selection'
 import { normalizeWorkspaceColorTag } from '../../../shared/workspace-color-tag'
 
 type WorkspaceChromeTintVariable = '--card' | '--bg-titlebar'

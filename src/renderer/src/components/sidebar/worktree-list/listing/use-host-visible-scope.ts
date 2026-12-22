@@ -14,7 +14,7 @@ import {
   filterProjectGroupsForVisibleHosts,
   getVisibleSidebarHostIdSet,
   getFolderWorkspaceExecutionHostIdForRows
-} from '../../../../../../shared/sidebar-list/host-filtering'
+} from '../../../../../../shared/sidebar-list/hosts/host-filtering'
 import { filterFolderWorkspacesByLabels } from '../../../../../../shared/sidebar-list/folder-workspace-label-filters'
 import { filterFolderWorkspacesByColoredProject } from '../../colored-project-filter'
 import { folderWorkspaceToWorktree } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
@@ -29,6 +29,8 @@ export function useSidebarHostVisibleScope(args: {
   folderWorkspaces: readonly FolderWorkspace[]
   pairedDeviceIdsByEnvironment: Parameters<typeof filterFolderWorkspacesFromOtherDevices>[1]
   matchesActivity?: (worktree: Worktree) => boolean
+  /** Listed under their bot instead (compute-visible-worktrees.ts). */
+  botListedWorktreeIdentities?: ReadonlySet<string>
 }) {
   const { filterState, defaultHostId, repos, projectGroups, folderWorkspaces } = args
   const {
@@ -60,7 +62,7 @@ export function useSidebarHostVisibleScope(args: {
   const visibleFolderWorkspacesForRows = useMemo(() => {
     const hostVisibleWorkspaces = filterFolderWorkspacesForVisibleHosts(
       filterFolderWorkspacesByColoredProject(
-        folderWorkspaces,
+        withoutBotListedFolderWorkspaces(folderWorkspaces, args.botListedWorktreeIdentities),
         projectGroups,
         defaultHostId,
         workspaceColoredProjectsOnly

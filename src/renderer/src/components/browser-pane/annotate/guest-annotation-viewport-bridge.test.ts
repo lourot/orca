@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeAnnotation } from '@/store/slices/browser/annotations/browser-annotation-test-fixture'
 import type { BrowserSetAnnotationViewportBridgeArgs } from '../../../../../shared/browser/annotations/browser-annotation-viewport-bridge'
-import { syncGuestAnnotationViewportBridge } from './guest-annotation-viewport-bridge'
+import { syncGuestAnnotationViewportBridge } from './viewport/guest-annotation-viewport-bridge'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -30,7 +30,16 @@ describe('badges re-pinned by selector', () => {
     expect(setAnnotationViewportBridge).toHaveBeenLastCalledWith(
       expect.objectContaining({
         enabled: true,
-        markers: [{ id: 'old', index: 0, isFixed: false, rectPage: moved, rectViewport: moved }]
+        // fork: upstream markers also carry a kind and a label.
+        markers: [
+          expect.objectContaining({
+            id: 'old',
+            index: 0,
+            isFixed: false,
+            rectPage: moved,
+            rectViewport: moved
+          })
+        ]
       })
     )
   })

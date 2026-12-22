@@ -47,3 +47,18 @@ export function applyAgentCredentialsToPtyLaunch(input: {
   }
   return env
 }
+
+/** Spawn-site form of `applyAgentCredentialsToPtyLaunch`: always returns the env to launch with. */
+export function applyPtyAgentCredentials(
+  env: Record<string, string>,
+  envToDelete: string[],
+  local: boolean,
+  launch: {
+    worktreeId: string | undefined
+    launchAgent: string | undefined
+    launchCommand: string | undefined
+    shell: AgentStartupShell
+  }
+): Record<string, string> {
+  return applyAgentCredentialsToPtyLaunch({ env, envToDelete, local, ...launch }) ?? env
+}

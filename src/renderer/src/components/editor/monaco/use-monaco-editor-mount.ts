@@ -7,10 +7,10 @@ import { toEditorModelUri } from '../model-lifetime/identity/editor-model-uri'
 import {
   beginProgrammaticContentSync,
   endProgrammaticContentSync
-} from './monaco-programmatic-sync'
-import { createMarkdownDocLinkDecorationController } from './markdown-source-tools/monaco/monaco-markdown-doc-link-decorations'
-import { ensureMarkdownDocCompletionProvider } from './markdown-source-tools/monaco/monaco-markdown-doc-completions'
-import { ensureMarkdownJiraKeyLinkProvider } from './monaco-markdown-jira-key-links'
+} from '../model-lifetime/buffer-text/monaco-programmatic-sync'
+import { createMarkdownDocLinkDecorationController } from '../markdown-source-tools/monaco/monaco-markdown-doc-link-decorations'
+import { ensureMarkdownDocCompletionProvider } from '../markdown-source-tools/monaco/monaco-markdown-doc-completions'
+import { ensureMarkdownJiraKeyLinkProvider } from '../monaco-markdown-jira-key-links'
 import { clampMonacoAutoHeight } from './monaco-auto-height'
 import { installMonacoE2EProbe } from './monaco-e2e-probe'
 import { matchesPendingEditorFocusRequest } from '../commands/pending-editor-focus-request'

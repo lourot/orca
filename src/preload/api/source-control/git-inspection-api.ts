@@ -18,7 +18,7 @@ import type { WorktreeAtRiskLocalFiles } from '../../../shared/worktree/removal/
 import type {
   WorktreeReintegrationResult,
   WorktreeReintegrationSnapshot
-} from '../../shared/worktree/reintegrate'
+} from '../../../shared/worktree/reintegrate'
 import type {
   GitHistoryItemRef,
   GitHistoryOptions,

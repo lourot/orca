@@ -169,6 +169,13 @@ export function renderStatsSettingsSection(
   t: Translate = translate
 ): React.JSX.Element {
   const { model, navigation, view } = context
+  const hostTarget = model.settingsHostScope.target
+  const hostName =
+    hostTarget.kind === 'environment'
+      ? (model.runtimeEnvironments.find(
+          (environment) => environment.id === hostTarget.environmentId
+        )?.name ?? hostTarget.environmentId)
+      : null
   return (
     <SettingsSection
       id="stats"
@@ -179,7 +186,13 @@ export function renderStatsSettingsSection(
       )}
       searchEntries={navigation.getSectionSearchEntries('stats')}
     >
-      {view.isSectionMounted('stats') ? <StatsPane hostScope={model.settingsHostScope} /> : null}
+      {!view.isSectionMounted('stats') ? null : !model.settingsHostScope.available ? (
+        <SettingsHostScopeUnavailableNotice />
+      ) : (
+        <SettingsGroup bodyClassName="py-4">
+          <StatsPane host={{ target: hostTarget, name: hostName }} />
+        </SettingsGroup>
+      )}
     </SettingsSection>
   )
 }

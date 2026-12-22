@@ -1,4 +1,4 @@
-# Never steal focus
+# Useful Commands
 
 - Run this gate with local port permission; restricted sandboxes can turn network suites into a long series of `listen EPERM` failures. Clear `ELECTRON_RENDERER_URL` and `NODE_ENV_ELECTRON_VITE` for the run. Rerun affected files with port permission before classifying sandbox failures as product regressions.
 - **Typecheck**: `pnpm tc` (or `tc:node` / `tc:cli` / `tc:web`)
@@ -7,6 +7,10 @@
 - **Design system**: `pnpm run lint:design-system` for the full renderer report (not a gate); the changed-lines gate above is what CI enforces
 - **New user-facing strings**: add the English text to `src/renderer/src/i18n/locales/en.json`, then regenerate the derived catalogs with `pnpm run sync:localization-catalog` and `pnpm run sync:localization-runtime-catalog` — the `verify:localization-*` gates inside `pnpm lint` fail otherwise. Leave the other locales alone; they fall back to the inline English default.
 - `pnpm format` runs `oxfmt` over the whole repo, markdown included, and it mangles nested lists and fenced blocks. Format the files you changed instead: `npx oxfmt --write <paths>`.
+
+# Never steal focus
+
+- Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.
 
 # Checks
 
@@ -26,13 +30,13 @@ Use `openAppHttpLink` with the click event for [Backlog task](docs/readme/backlo
 On Android, use `edgeToEdgeKeyboardInset` when the keyboard replaces bottom safe-area padding.
 Keep the raw keyboard height where that padding remains, including terminal Live input.
 
-Project-grouped sidebar trees prefer explicit Orca parents, then followed local base branches, then inferred same-project Orca lineage. Render children as separate cards with 40 px indentation and solid guides starting below the parent activity indicator. Keep T trunks straight with one curved branch. Keep display parents separate from persisted relationships and destructive actions; see [workspace tree](docs/readme/sidebar-workspace-tree.md).
+Project-grouped sidebar trees prefer explicit Orca parents, then followed local base branches, then inferred same-project Orca lineage. Render children as separate cards with 32 px indentation and solid guides starting below the parent activity indicator. Keep trunks and middle ticks straight; only the last child's elbow curves. Keep display parents separate from persisted relationships and destructive actions; see [workspace tree](docs/readme/sidebar-workspace-tree.md).
 
 Sidebar workspace cards keep a barely visible gray idle background and faint border, with the stronger existing hover and selection highlights.
 
 Keep the workspace sidebar divider in its own strip inside the saved sidebar width. Do not overlap the native list scrollbar or extend the divider into the terminal, even with zero terminal padding.
 
-Mobile Project grouping uses the desktop's host-qualified display parents when available. Keep these out of persisted lineage and mutations. Indent whole cards and carry ancestor guides across visible descendants.
+Mobile Project grouping uses the desktop's host-qualified display parents when available. Keep these out of persisted lineage and mutations.
 
 Mobile workflow dots use the shared sidebar palette, separate from board lane colors and agent activity. Preserve custom overrides and the hollow idle state.
 
@@ -109,7 +113,7 @@ Editor Insert Snippet re-reads the user-named snippet files on every open. Monac
 
 All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role.
 
-Keep the [titlebar app name](.github/CONTRIBUTING.md#titlebar-app-name) a profile-level display setting, separate from app identity and updater behavior. Its contribution-date suffix is optional build metadata; omit it when Git history is unavailable.
+Keep the [titlebar app name](docs/development.md#titlebar-app-name) a profile-level display setting, separate from app identity and updater behavior. Its contribution-date suffix is optional build metadata; omit it when Git history is unavailable.
 
 # Electron UI Validation
 
@@ -175,7 +179,7 @@ For mixed changes, report every required step and use the strictest row. If `pnp
 
 Bundled-dev structural renderer updates use a rebuild-before-reload guard; component-body,
 CSS and type-only edits keep HMR. Keep its live-update regression green when changing Vite
-or Rolldown; see `.github/CONTRIBUTING.md`. Changes under `config/build-plugins/` require
+or Rolldown; see `docs/development.md#bundled-dev-reloads`. Changes under `config/build-plugins/` require
 a safe `pnpm dev` restart before the running server uses them.
 
 After adding a renderer dependency, check the live bundled-dev output as well as a fresh browser run. The component-fixture server uses ordinary Vite mode and cannot validate the long-running bundled-dev dependency graph. An installed `cronstrue` worked in a fresh Electron renderer configuration while the live server emitted bare package imports. Restart that server before changing formatter code; the cold check alone does not prove the live instance recovered.
@@ -231,8 +235,6 @@ For macOS computer-use changes, preserve validated window identity and per-press
 
 # Agent Sessions
 
-Dictation's Send when ready applies to one polished utterance in a recognized agent terminal. Resolve its owner from the captured pane and verify the agent on that host; cached hints and main-window focus cannot establish availability. Keep its original host/pane/PTY pinned across navigation, preserve Undo and edit cancellation, and require acknowledged guarded paste before a single guarded Enter. Passive terminal focus/hover reports never cancel a send. Raw fallbacks never submit; see the Voice section in `docs/site/content/docs/settings.mdx`.
-
 Native Codex account login seeds shared skills first. Repair only empty or marked built-in-only skills folders, retain one original, and preserve account-local custom skills and unrelated links.
 
 On Codex terminal resume, omit repeated `--add-dir` only for exact roots in the verified session's latest settings. Preserve fresh launches, forks and stored recipes.
@@ -245,12 +247,12 @@ Agent credential profiles fail closed: every launch deletes the managed variable
 
 ## Resuming vs. Forking an Agent Session
 
-A wake, a cold restore and an Agent Session History resume all reuse the provider's session id; a session fork must mint a new one. Two panes resuming the same Claude id append to one transcript, because the dedupe guard is worktree-scoped. Before touching either argv builder in `src/shared/agent-session-resume.ts`, or adding a second forkable agent, read [`docs/reference/agent-session-fork-argv.md`](./docs/reference/agent-session-fork-argv.md).
+A wake, a cold restore and an Agent Session History resume all reuse the provider's session id; a session fork must mint a new one. Two panes resuming the same Claude id append to one transcript, because the dedupe guard is worktree-scoped. Before touching either argv builder (`src/shared/agent-launch/startup/agent-resume-argv.ts`, `src/shared/agent-session-fork-resume-argv.ts`), or adding a second forkable agent, read [`docs/reference/agent-session-fork-argv.md`](./docs/reference/agent-session-fork-argv.md).
 
 A named terminal session fork into a new workspace must create a separate branch, never adopt an existing one. Leave unnamed forks on the automatic naming path.
 
 ## Agent Terminal Screens
 
-A rule that reads what an agent CLI paints on a terminal — readiness, blocked prompts, idle, interrupted — must be written against a captured transcript, not a remembered screen. Use `config/scripts/capture-agent-pty-transcript.mjs` to keep escapes and wrapping intact and scrub account identifiers before they reach git; [`docs/reference/agent-pty-transcript-capture.md`](./docs/reference/agent-pty-transcript-capture.md) covers its traps.
+A rule that reads what an agent CLI paints on a terminal — readiness, blocked prompts, idle, interrupted — must be written against a captured transcript, not a remembered screen. Use `config/scripts/diagnostics/terminal-transcripts/capture-agent-pty-transcript.mjs` to keep escapes and wrapping intact and scrub account identifiers before they reach git; [`docs/reference/agent-pty-transcript-capture.md`](./docs/reference/agent-pty-transcript-capture.md) covers its traps.
 
-A Claude pane's derived tail is **empty** — it repaints in place, so every rule over `buildPreview` is blind to it. Read `readTerminal(handle, { screen: true })` instead, and replay a fixture at the PTY size its `.meta.json` records or the screen rewraps into text no terminal ever showed. Claude also emits no hook at all on a user interrupt; `src/shared/claude-terminal-interrupt.ts` settles it from the Escape keypress and the title going idle.
+A Claude pane's derived tail is **empty** — it repaints in place, so every rule over `buildPreview` is blind to it. Read `readTerminal(handle, { screen: true })` instead, and replay a fixture at the PTY size its `.meta.json` records or the screen rewraps into text no terminal ever showed. Claude also emits no hook at all on a user interrupt; `src/shared/agent-hook-listener/providers/claude/lifecycle/claude-terminal-interrupt.ts` settles it from the Escape keypress and the title going idle.

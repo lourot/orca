@@ -19,8 +19,14 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
-import { ReviewNotesSendMenuContent } from './ReviewNotesSendMenuContent'
+import { cn } from '@/lib/class-names'
+import { SendNotesButton, type SendNotesButtonSize } from './SendNotesButton'
+
+const ReviewNotesSendMenuContent = lazy(() =>
+  import('./ReviewNotesSendMenuContent').then((module) => ({
+    default: module.ReviewNotesSendMenuContent
+  }))
+)
 import type { ReviewNoteDeliverySnapshot } from '@/store/slices/diff-comments/create-diff-comments-slice'
 import {
   diffCommentSendKey,

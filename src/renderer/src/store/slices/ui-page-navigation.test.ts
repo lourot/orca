@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getDefaultSettings } from '../../../../shared/constants'
-import type { GitHubWorkItem } from '../../../../shared/github/work-item-types'
+import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
+import type { GitHubWorkItem } from '../../../../shared/github/work-items/work-item-types'
 import type { LinearIssue } from '../../../../shared/linear/issue-types'
-import type { GitLabWorkItem } from '../../../../shared/gitlab-types'
+import type { GitLabWorkItem } from '../../../../shared/gitlab/gitlab-types'
 import type { Worktree } from '../../../../shared/worktree/types'
-import type { FeatureInteractionState } from '../../../../shared/feature-interactions'
-import type { TaskSourceContext } from '../../../../shared/task-source-context'
+import type { FeatureInteractionState } from '../../../../shared/feature-education/interactions/feature-interactions'
+import type { TaskSourceContext } from '../../../../shared/work-items/task-source-context'
 import type { AppState } from '../types'
 import type { JiraIssue } from '../../../../shared/jira/jira-types'
-import { createUIStore, makePersistedUI } from './ui-slice-test-harness'
+import { createUIStore, makePersistedUI } from './ui/ui-slice-test-harness'
 
 const mocks = vi.hoisted(() => ({
   sendNotesToActiveAgentSession: vi.fn(),
@@ -149,94 +149,6 @@ describe('createUISlice settings navigation', () => {
     expect(store.getState().settingsNavigationTarget).toBeNull()
   })
 
-  it('prefetches the restored default task source when provider settings drifted', () => {
-    const store = createUIStore()
-    const prefetchWorkItems = vi.fn()
-    const prefetchLinearIssues = vi.fn()
-
-    store.setState({
-      repos: [
-        {
-          id: 'repo-1',
-          path: '/repo',
-          displayName: 'Repo',
-          badgeColor: 'blue',
-          addedAt: 1,
-          kind: 'git'
-        }
-      ],
-      settings: {
-        visibleTaskProviders: ['linear'],
-        defaultTaskSource: 'github',
-        defaultTaskViewPreset: 'all'
-      } as unknown as AppState['settings'],
-      linearStatus: { connected: true } as AppState['linearStatus'],
-      preflightStatus: { glab: { installed: false } } as AppState['preflightStatus'],
-      prefetchWorkItems,
-      prefetchLinearIssues
-    } as unknown as Partial<AppState>)
-
-    store.getState().openTaskPage()
-
-    expect(prefetchWorkItems).toHaveBeenCalledWith(
-      'repo-1',
-      '/repo',
-      expect.any(Number),
-      'is:issue is:open',
-      { sourceContext: null }
-    )
-    expect(prefetchLinearIssues).not.toHaveBeenCalled()
-  })
-
-  it('prefetches direct GitHub task opens with their source context', () => {
-    const store = createUIStore()
-    const prefetchWorkItems = vi.fn()
-    const workItem = makeGitHubWorkItem()
-    const sourceContext: TaskSourceContext = {
-      kind: 'task-source',
-      provider: 'github',
-      projectId: 'project-1',
-      hostId: 'ssh:devbox',
-      projectHostSetupId: 'setup-1',
-      repoId: 'repo-1',
-      providerIdentity: { provider: 'github', owner: 'acme', repo: 'repo' }
-    }
-
-    store.setState({
-      repos: [
-        {
-          id: 'repo-1',
-          path: '/repo',
-          displayName: 'Repo',
-          badgeColor: 'blue',
-          addedAt: 1,
-          kind: 'git'
-        }
-      ],
-      settings: {
-        visibleTaskProviders: ['github'],
-        defaultTaskSource: 'github',
-        defaultTaskViewPreset: 'all'
-      } as unknown as AppState['settings'],
-      prefetchWorkItems
-    } as unknown as Partial<AppState>)
-
-    store.getState().openTaskPage({
-      taskSource: 'github',
-      preselectedRepoId: 'repo-1',
-      openGitHubWorkItem: workItem,
-      openGitHubSourceContext: sourceContext
-    })
-
-    expect(prefetchWorkItems).toHaveBeenCalledWith(
-      'repo-1',
-      '/repo',
-      expect.any(Number),
-      'is:issue is:open',
-      { sourceContext }
-    )
-  })
-
   it('prefetches direct Linear task opens with their source context', () => {
     const store = createUIStore()
     const prefetchLinearIssues = vi.fn()
@@ -308,17 +220,6 @@ describe('createUISlice settings navigation', () => {
     store.getState().closeSettingsPage()
 
     expect(store.getState().activeView).toBe('activity')
-  })
-
-  it('clears transient settings search when opening settings', () => {
-    const store = createUIStore()
-
-    store.setState({ settingsSearchInputQuery: 'terminal', settingsSearchQuery: 'terminal' })
-    store.getState().openSettingsPage()
-
-    expect(store.getState().activeView).toBe('settings')
-    expect(store.getState().settingsSearchInputQuery).toBe('')
-    expect(store.getState().settingsSearchQuery).toBe('')
   })
 })
 

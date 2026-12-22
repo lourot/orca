@@ -581,7 +581,6 @@
       },
       "statusBar": {
         "claudeToggleDescription": "Afficher l'utilisation des tokens et des coûts de Claude pour l'espace de travail actif.",
-        "codexToggleDescription": "Afficher l'utilisation des tokens et des coûts de Codex pour l'espace de travail actif.",
         "geminiToggleDescription": "Afficher l'utilisation des tokens et des coûts de Gemini pour l'espace de travail actif.",
         "opencodeGoToggleDescription": "Afficher l'utilisation des tokens et des coûts d'OpenCode Go pour l'espace de travail actif.",
         "kimiToggleDescription": "Afficher l'utilisation de l'abonnement Kimi pour l'espace de travail actif.",
@@ -5265,9 +5264,6 @@
           },
           "TerminalAgentSessionForkDialog": {
             "17fc841e59": "Copier le contexte",
-            "0c8a8629b1": "Le fork apparaît comme son propre espace de travail, et non comme un enfant imbriqué. Le nouvel agent reçoit une transcription limitée sous forme de brouillon modifiable.",
-            "620461df22": "Fork de premier niveau",
-            "619b5a35d2": "Créer un fork d'espace de travail au premier niveau et démarrer un nouvel onglet d'agent avec le contexte capturé.",
             "64e292e8e3": "Forker la session d'agent",
             "9d25de2920": "Créer un fork",
             "2b10412cfc": "Création..."
@@ -5922,7 +5918,6 @@
             "3885eb74d8": "Utilisation Claude",
             "c8857b40f7": "Actualiser les données d'utilisation",
             "75ded02687": "Gérer les comptes…",
-            "7657e3db9c": "Compte Codex",
             "38b5647724": "Runtime d'utilisation Codex",
             "ba55303942": "Ouvrir les détails Codex et le sélecteur de compte",
             "c35af53b73": "Se connecter",
@@ -11211,7 +11206,6 @@
             "51f957ce39": "nom",
             "36e006efc1": "app",
             "bed343b03e": "barre de titre",
-            "18b4c4c30b": "Afficher Orca dans la barre de titre.",
             "c1bca1885a": "explorateur de fichiers",
             "9f2df826ac": "ignoré",
             "08c86bf58e": "gitignore",
@@ -11269,7 +11263,6 @@
             "7f72de7cbe": "Afficher l'utilisation des tokens et des coûts d'OpenCode Go dans la barre d'état.",
             "97957e374e": "openai",
             "8dfd676c28": "codex",
-            "e9e4412545": "Afficher l'utilisation des tokens et des coûts de Codex dans la barre d'état.",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
             "de50c6f516": "Afficher l'utilisation des tokens et des coûts de Claude dans la barre d'état.",
@@ -15121,8 +15114,8 @@
           "manifestClaim": "Éditeur déclaré par le plugin. La paternité n’est pas vérifiée.",
           "shownPluginCount_one": "{{count}} plugin correspondant affiché, dont celui-ci",
           "shownPluginCount_other": "{{count}} plugins correspondants affichés, dont celui-ci",
-          "shownPluginCount_many": "{{count}} plugins correspondants affichés, dont celui-ci",
-          "samePublisher": "Autres éléments répertoriés sous {{value0}}"
+          "samePublisher": "Autres éléments répertoriés sous {{value0}}",
+          "shownPluginCount_many": "{{count}} plugins correspondants affichés, dont celui-ci"
         }
       },
       "right": {

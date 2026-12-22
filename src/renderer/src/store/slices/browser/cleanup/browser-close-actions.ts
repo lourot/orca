@@ -26,11 +26,7 @@ import {
   forgetBrowserAgentPage,
   forgetBrowserAgentWorktree
 } from '@/components/browser-pane/agent-cursor/browser-agent-activity-state'
-import {
-  detachedNoteGroupsForClosedPages,
-  withDetachedNoteGroups
-} from './browser-detached-annotations'
-import { deleteBrowserAnnotationDrafts } from './browser-annotation-drafts'
+import * as ClosedPageNotes from '../annotations/browser-closed-page-notes'
 import {
   closeBrowserTabThroughLayoutOwner,
   withDrawnBrowserPages,
@@ -79,14 +75,10 @@ export function createBrowserCloseActions(
           }
           const nextBrowserPagesByWorkspace = { ...s.browserPagesByWorkspace }
           delete nextBrowserPagesByWorkspace[tabId]
-          const nextBrowserAnnotationsByPageId = { ...s.browserAnnotationsByPageId }
-          const nextBrowserAnnotationMarkerIdsByPageId = { ...s.browserAnnotationMarkerIdsByPageId }
           const nextBrowserCertificateFailuresByPageId = {
             ...s.browserCertificateFailuresByPageId
           }
           for (const page of closedPages) {
-            delete nextBrowserAnnotationsByPageId[page.id]
-            delete nextBrowserAnnotationMarkerIdsByPageId[page.id]
             delete nextBrowserCertificateFailuresByPageId[page.id]
           }
           docPageIdsToRelease = closedPages
@@ -204,21 +196,11 @@ export function createBrowserCloseActions(
             remoteBrowserPageHandlesByPageId: nextRemoteBrowserPageHandlesByPageId,
             browserCertificateFailuresByPageId: nextBrowserCertificateFailuresByPageId,
             browserAudioMutedTabIds: omitRecordKeys(s.browserAudioMutedTabIds, [tabId]),
-            browserAnnotationsByPageId: nextBrowserAnnotationsByPageId,
-            browserAnnotationMarkerIdsByPageId: nextBrowserAnnotationMarkerIdsByPageId,
-            browserAnnotationAnchorsByPageId: omitRecordKeys(
-              s.browserAnnotationAnchorsByPageId,
-              closedPageIds
-            ),
-            // Unsent notes outlive their tab (close, sleep, window.close()); reopening puts them back.
-            detachedBrowserAnnotationsByWorktree: withDetachedNoteGroups(
-              s.detachedBrowserAnnotationsByWorktree,
-              owningWorktreeId,
-              detachedNoteGroupsForClosedPages(closedPages, s.browserAnnotationsByPageId)
-            )
+            // Why one spread: fork note state keeps this upstream file under its line cap.
+            ...ClosedPageNotes.closedPageNoteState(s, closedPages, owningWorktreeId)
           }
         })
-        deleteBrowserAnnotationDrafts(draftPageIdsToForget)
+        ClosedPageNotes.deleteBrowserAnnotationDrafts(draftPageIdsToForget)
 
         for (const remotePage of remotePagesToClose) {
           closeRemoteBrowserPageInOwningEnvironment(

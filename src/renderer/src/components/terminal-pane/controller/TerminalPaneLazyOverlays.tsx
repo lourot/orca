@@ -53,6 +53,7 @@ export function TerminalPaneLazyOverlays({
   errorReplacedByStartCard: boolean
   hasOpenedSearch: boolean
 }): React.JSX.Element {
+  const allowForkName = useAppStore((s) => s.settings?.experimentalForkWorkspaceName === true)
   const {
     activeAgentId,
     activePane,
@@ -197,6 +198,7 @@ export function TerminalPaneLazyOverlays({
           <TerminalAgentSessionForkDialog
             open
             fork={agentSessionFork}
+            allowForkName={allowForkName}
             onOpenChange={(open) => !open && setAgentSessionFork(null)}
           />
         </Suspense>

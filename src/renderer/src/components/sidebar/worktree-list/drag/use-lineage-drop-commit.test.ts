@@ -3,7 +3,8 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { WorktreeLineage } from '../../../../../../shared/worktree/lineage-types'
-import { repo, worktree } from '../../worktree-list-groups-test-fixtures'
+import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
+import { repo, worktree } from '../grouping/worktree-list-groups-test-fixtures'
 import { useWorktreeLineageDropCommit } from './use-lineage-drop-commit'
 
 const mutations = vi.hoisted(() => ({
@@ -11,7 +12,21 @@ const mutations = vi.hoisted(() => ({
   updateWorktreeLineage: vi.fn()
 }))
 vi.mock('@/store', () => ({
-  useAppStore: (selector: (state: typeof mutations) => unknown) => selector(mutations)
+  useAppStore: Object.assign(
+    (selector: (state: typeof mutations) => unknown) => selector(mutations),
+    {
+      getState: () => mutations
+    }
+  )
+}))
+vi.mock('@/store/slices/runtime-status/views/use-runtime-status-view', () => ({
+  useAppStoreWithHostStatuses: () => undefined
+}))
+vi.mock('@/store/slices/worktrees/listing/use-worktree-catalog', () => ({
+  useAllWorktrees: () => []
+}))
+vi.mock('@/store/slices/worktrees/metadata/cross-store-lineage-parents', () => ({
+  selectSidebarLineageParentIdentities: () => undefined
 }))
 
 describe('project tree drag boundaries', () => {
@@ -36,7 +51,9 @@ describe('project tree drag boundaries', () => {
           [child.id, child]
         ]),
         worktreeLineageById: { child: lineage },
-        worktreeDragGroups: [{ key: 'repo:repo-1', worktreeIds: ['|parent', '|child'] }]
+        getWorktreeDragGroups: () => [{ key: 'repo:repo-1', worktreeIds: ['|parent', '|child'] }],
+        keepsFolderParent: () => false,
+        captureFolderRetention: (point) => point
       })
     )
     try {
@@ -45,12 +62,17 @@ describe('project tree drag boundaries', () => {
           {
             status: null,
             isPinDrop: false,
-            lineageParentId: parent.id
+            lineageParentIdentity: getWorktreeHostIdentity(parent)
           },
-          [child.id]
-        ).lineageParentId
+          [child]
+        ).lineageParentIdentity
       ).toBeNull()
-      expect(hook.result.current.commitWorktreeLineageParentDrop([child.id], parent.id)).toBe(false)
+      expect(
+        hook.result.current.commitWorktreeLineageParentDrop(
+          [child],
+          getWorktreeHostIdentity(parent)
+        )
+      ).toBe(false)
       hook.result.current.clearReorderedWorktreeParents({
         draggedIds: [child.id],
         sourceGroupKey: 'repo:repo-1'

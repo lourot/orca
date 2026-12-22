@@ -16,7 +16,8 @@ const RIGHT_SIDEBAR_SUPPRESSED_VIEWS = new Set<ActiveView>([
   'artifacts',
   'messages',
   'browser-tabs',
-  'mobile'
+  'mobile',
+  'plugins'
 ])
 
 export function canShowRightSidebarForView(activeView: ActiveView): boolean {

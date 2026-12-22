@@ -3,7 +3,7 @@ import type { Worktree } from '../../../../shared/worktree/types'
 import type { WorktreeLineage } from '../../../../shared/worktree/lineage-types'
 import { getWorktreeHostIdentity } from '../../../../shared/worktree/host-qualified-identity'
 import { planSidebarRows } from '../../../../shared/sidebar-list/sidebar-row-plan'
-import { selectVisibleSidebarWorktrees } from '../../../../shared/sidebar-list/visible-worktrees'
+import { selectVisibleSidebarWorktrees } from '../../../../shared/sidebar-list/selection/visible-worktrees'
 import { NO_WORKSPACE_ROW_FILTERS } from '../../../../shared/workspace-view/workspace-row-filters'
 import { getWorktreeRevealCollapsedGroupKeys } from './worktree-list/navigation/worktree-reveal-group-keys'
 import {
@@ -11,7 +11,7 @@ import {
   projectBaseRefKey
 } from '../../../../shared/sidebar-list/project-worktree-parents'
 import { unambiguousLocalBranches } from './project-base-ref-catalog'
-import { repo, worktree } from './worktree-list-groups-test-fixtures'
+import { repo, worktree } from './worktree-list/grouping/worktree-list-groups-test-fixtures'
 
 function row(id: string, overrides: Partial<Worktree> = {}): Worktree {
   return {
@@ -45,8 +45,10 @@ const explicitLineage: WorktreeLineage = {
 function plan(rows: Worktree[], parents: ReadonlyMap<string, Worktree>) {
   return planSidebarRows({
     groupBy: 'repo',
+    sortBy: 'smart',
     worktrees: rows,
     repoMap: new Map([[repo.id, repo]]),
+    repos: [repo],
     prGroupOf: () => 'in-progress',
     workspaceStatuses: [],
     projectOrderBy: 'manual',
@@ -313,6 +315,8 @@ describe('project workspace parents', () => {
       filters: NO_WORKSPACE_ROW_FILTERS,
       facts: {
         isArchived: () => false,
+        isInHiddenProject: () => false,
+        isProjectHidden: () => false,
         isFolderWorkspace: () => false,
         repoId: (entry) => entry.repoId,
         hostId: () => 'local',

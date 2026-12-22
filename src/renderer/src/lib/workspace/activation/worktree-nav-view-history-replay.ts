@@ -10,6 +10,10 @@ export function applyWorktreeNavViewEntry(entry: WorktreeNavHistoryViewEntry): v
     entry === 'messages' ||
     entry === 'browser-tabs'
   ) {
+    if (entry === 'automations') {
+      // Why: Back/Forward is a user navigation; the page focuses its title once it settles.
+      useAppStore.setState({ automationsPageFocusTitleOnOpen: true })
+    }
     useAppStore.getState().setActiveView(entry)
     return
   }

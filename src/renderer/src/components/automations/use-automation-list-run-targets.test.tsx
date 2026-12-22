@@ -2,15 +2,15 @@
 
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AutomationAuthorityRef } from '../../../../shared/automation-owner-ref'
-import type { AutomationRun } from '../../../../shared/automations-types'
-import { AUTOMATIONS_CHANGED_EVENT } from '@/lib/automations-changed-window-event'
+import type { AutomationAuthorityRef } from '../../../../shared/automations/ownership/automation-owner-ref'
+import type { AutomationRun } from '../../../../shared/automations/history/automation-run'
+import { AUTOMATIONS_CHANGED_EVENT } from '@/components/automations/events/automations-changed-window-event'
 import { makeAutomationListRow, makeRun } from './automations-page-fixtures'
-import * as dispatch from './automation-row-action-dispatch'
-import { getAutomationRunViewState } from './automation-run-view-state'
+import * as dispatch from './hosts/automation-row-action-dispatch'
+import { getAutomationRunViewState } from './runs/automation-run-view-state'
 import { useAutomationListRunTargets } from './use-automation-list-run-targets'
 
-vi.mock('./automation-row-action-dispatch', async (importOriginal) => ({
+vi.mock('./hosts/automation-row-action-dispatch', async (importOriginal) => ({
   ...(await importOriginal<typeof dispatch>()),
   dispatchAutomationRunHistoryPage: vi.fn()
 }))
@@ -25,6 +25,7 @@ function target(run: AutomationRun) {
   const exists = !!run.workspaceId && !unavailable.has(run.id)
   return {
     worktree: null,
+    catalogAuthority: null,
     ownerEnvironmentId: null,
     expectedPairingRevision: undefined,
     terminalTarget:

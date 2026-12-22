@@ -1,22 +1,21 @@
-import { canShowRightSidebarForView } from '@/lib/right-sidebar-visibility'
-import { runBuiltInOrReplacement } from '@/lib/plugin-command-replacements'
-import { isFloatingWorkspacePanelFocused } from '@/lib/floating-workspace-terminal-actions'
-import { hasVisibleOverlay } from '@/lib/visible-overlay'
-import { requestScrollToCurrentWorkspaceRevealAndRename } from '@/lib/scroll-to-current-workspace-status'
-import { requestVirtualizedScrollAnchorRecord } from '@/hooks/requestVirtualizedScrollAnchorRecord'
-import { showTerminalShortcutCaptureNotification } from '@/lib/terminal-shortcut-capture-notification'
-import { shouldShowWorktreeHistoryControls } from '../lib/titlebar-worktree-history-controls'
-import { TOGGLE_WORKSPACE_BOARD_EVENT } from '../components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
-import { projectWorktreeParentsFromState } from '@/components/sidebar/project-worktree-parents-from-state'
-import {
-  getRenderedLineageChipKeys,
-  resolveChildWorkspacesToggleGroupKey
-} from '../../components/sidebar/workspace-card/identity/child-workspaces-toggle-target'
+import { canShowRightSidebarForView } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
+import { runBuiltInOrReplacement } from '@/lib/plugins/commands/plugin-command-replacements'
+import { isFloatingWorkspacePanelFocused } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
+import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
+import { requestScrollToCurrentWorkspaceRevealAndRename } from '@/lib/workspace/navigation/scroll-to-current-workspace-status'
+import { toast } from 'sonner'
+import { readSidebarRevealTarget } from '@/components/sidebar/sidebar-reveal-target-state'
+import { workspaceRenameUnsupportedReason } from './workspace-rename-target'
+import { requestVirtualizedScrollAnchorRecord } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
+import { setShowSleepingWorkspacesKeepingActiveRow } from '@/components/sidebar/worktree-list/controls/sleeping-workspaces-visibility'
+import { showTerminalShortcutCaptureNotification } from '@/lib/notifications/terminal-shortcut-capture-notification'
+import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-worktree-history-controls'
+import { TOGGLE_WORKSPACE_BOARD_EVENT } from '../../components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
+import { resolveRenderedChildWorkspacesToggleGroupKey } from '@/components/sidebar/project-worktree-parents-from-state'
 import { requestTerminalTabRename } from '../../components/tab-bar/terminal-tabs/terminal-tab-rename-request'
 import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
-import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
 import { openPluginsFromShortcut } from '@/components/app-rail/open-plugins-shortcut'
@@ -181,12 +180,7 @@ export function createAppCommandHandlers(
         ) {
           return false
         }
-        const groupKey = resolveChildWorkspacesToggleGroupKey(
-          store,
-          getRenderedLineageChipKeys(store),
-          undefined,
-          projectWorktreeParentsFromState(store)
-        )
+        const groupKey = resolveRenderedChildWorkspacesToggleGroupKey(store)
         if (!groupKey) {
           return false
         }

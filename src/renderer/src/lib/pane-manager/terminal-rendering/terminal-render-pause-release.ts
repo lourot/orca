@@ -10,6 +10,7 @@ type MaybePausableRenderService = {
   _pausedResizeTask?: { flush?: () => void } | null
   refreshRows?: (start: number, end: number, sync?: boolean) => void
   handleResize?: (cols: number, rows: number) => void
+  _renderDebouncer?: { _rowStart?: number; _rowEnd?: number }
   _renderer?: { value?: MaybeWebglRenderer | null } | MaybeWebglRenderer | null
 }
 

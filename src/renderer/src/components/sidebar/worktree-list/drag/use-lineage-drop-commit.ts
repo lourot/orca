@@ -223,7 +223,7 @@ export function useWorktreeLineageDropCommit(args: {
       if (args.disabled) {
         return
       }
-      const sourceGroup = worktreeDragGroups.find(
+      const sourceGroup = getWorktreeDragGroups().find(
         (group) => group.key === unnestArgs.sourceGroupKey
       )
       if (!sourceGroup) {
@@ -252,8 +252,8 @@ export function useWorktreeLineageDropCommit(args: {
     },
     [
       args.disabled,
-      cyclicLineageIds,
-      parentIdentities,
+      keepsFolderParent,
+      folderParentOf,
       updateWorktreeLineage,
       getWorktreeDragGroups,
       worktreeLineageById,

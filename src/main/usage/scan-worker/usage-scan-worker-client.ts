@@ -1,11 +1,11 @@
-import { WorkerThreadRequestQueue } from '../worker-threads/worker-thread-request-queue'
-import type { WorkerThreadFactory } from '../worker-threads/worker-thread-transport'
-import type { ClaudeUsageDailyAggregate, ClaudeUsageSession } from '../claude-usage/types'
-import type { CodexUsageDailyAggregate, CodexUsageSession } from '../codex-usage/types'
-import type { OpenCodeUsageDailyAggregate, OpenCodeUsageSession } from '../opencode-usage/types'
-import type { MuseUsageDailyAggregate, MuseUsageSession } from '../muse-usage/types'
-import type { UsageScanWorktreeRef } from './usage-provider-contract'
-import type { DailyActivityImportRequest } from '../stats/import-daily-agent-activity'
+import { UsageScanRequestScheduler } from '../usage-scan-request-scheduler'
+import type { WorkerThreadFactory } from '../../worker-threads/worker-thread-transport'
+import type { ClaudeUsageDailyAggregate, ClaudeUsageSession } from '../../claude-usage/types'
+import type { CodexUsageDailyAggregate, CodexUsageSession } from '../../codex-usage/types'
+import type { OpenCodeUsageDailyAggregate, OpenCodeUsageSession } from '../../opencode-usage/types'
+import type { MuseUsageDailyAggregate, MuseUsageSession } from '../../muse-usage/types'
+import type { UsageScanWorktreeRef } from '../provider-lifecycle/usage-provider-contract'
+import type { DailyActivityImportRequest } from '../../stats/import-daily-agent-activity'
 import type {
   UsageScanWorkerProviderId,
   UsageScanWorkerRequestBody,

@@ -1,5 +1,7 @@
 import type { BrowserWindow } from 'electron'
 import { registerCoreHandlers } from '../../ipc/register-core-handlers/register-core-handlers'
+import { registerForkTextGenerationHandlers } from '../../ipc/fork-text-generation-handlers'
+import type { CommitMessageAgentEnvironmentResolvers } from '../../text-generation/execution/commit-message-agent-environment'
 import { attachMainWindowServices } from '../../window/attach-main-window-services'
 import { initTccPromptNotice } from '../../macos-permissions/macos-tcc-prompt-notice'
 import { fenceMainProcessCloudOnQuit } from '../cloud-startup/main-process-connector-startup'
@@ -68,6 +70,12 @@ async function installMainWindowCoreServices(
   ) {
     throw new Error('Main window services must be initialized before attaching')
   }
+  const commitMessageAgentEnv: CommitMessageAgentEnvironmentResolvers = {
+    prepareForCodexLaunch: prepareCodexRuntimeHomeForLaunch,
+    prepareForClaudeLaunch: (target) => claudeRuntimeAuth.prepareForClaudeLaunch(target),
+    resolveBaseEnvironment: () => resolveHostAgentBaseEnvironment(store.getSettings())
+  }
+  registerForkTextGenerationHandlers(store, commitMessageAgentEnv)
   await registerCoreHandlers(
     store,
     runtime,
@@ -77,11 +85,7 @@ async function installMainWindowCoreServices(
     rateLimits,
     window.webContents.id,
     automations,
-    {
-      prepareForCodexLaunch: prepareCodexRuntimeHomeForLaunch,
-      prepareForClaudeLaunch: (target) => claudeRuntimeAuth.prepareForClaudeLaunch(target),
-      resolveBaseEnvironment: () => resolveHostAgentBaseEnvironment(store.getSettings())
-    },
+    commitMessageAgentEnv,
     state.agentAwakeService ?? undefined,
     state.crashReports ?? undefined,
     keybindings,

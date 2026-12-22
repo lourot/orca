@@ -19,10 +19,11 @@ import type { AutomationTargetAvailability } from '../hosts/automation-target-av
 import type { AutomationHostCatalogEntry } from '../hosts/automation-host-catalog-types'
 import { getAutomationHostDetailDisplay } from '../hosts/automation-host-detail-display'
 import { getAutomationSourceDisplay } from './automation-source-display'
-import { translate } from '@/i18n/i18n'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { AutomationPromptDisclosure } from './AutomationPromptDisclosure'
 import { automationRunErrorText } from '../runs/automation-run-error-copy'
+import { automationSessionModeLabel } from '../automation-session-mode-label'
+import { formatMinutesWindow } from '../automation-minutes-window'
 import { getAgentLabel } from '../authoring/automation-draft-model'
 import { AutomationDetailHealth } from './AutomationDetailHealth'
 import { AutomationRecentRunsRail } from './AutomationRecentRunsRail'
@@ -88,23 +89,6 @@ function DetailPropertySection({
       </dl>
     </section>
   )
-}
-
-function formatGrace(minutes: number, t: Translate = translate): string {
-  if (minutes <= 0) {
-    return t('auto.components.automations.AutomationDetail.noGrace', 'No grace')
-  }
-  if (minutes < 60) {
-    return t('auto.components.automations.AutomationDetail.graceMinutes', '{{count}} minutes', {
-      count: minutes,
-      defaultValue_one: '{{count}} minute'
-    })
-  }
-  const hours = minutes / 60
-  return t('auto.components.automations.AutomationDetail.graceHours', '{{count}} hours', {
-    count: hours,
-    defaultValue_one: '{{count}} hour'
-  })
 }
 
 const NO_HISTORY_RECOVERY = (): void => {}
@@ -190,7 +174,28 @@ export function AutomationDetail({
     {
       key: 'grace',
       label: t('auto.components.automations.AutomationDetail.missedRunGrace', 'Missed-run grace'),
-      value: formatGrace(automation.missedRunGraceMinutes, t)
+      value: formatMinutesWindow(
+        automation.missedRunGraceMinutes,
+        t('auto.components.automations.AutomationDetail.noGrace', 'No grace'),
+        t
+      )
+    },
+    {
+      key: 'cooldown',
+      label: t('auto.components.automations.AutomationDetail.aa31524e63', 'Cooldown'),
+      value: formatMinutesWindow(
+        automation.minMinutesSinceLastRun ?? 0,
+        t('auto.components.automations.AutomationDetail.noCooldown', 'No cooldown'),
+        t
+      )
+    },
+    {
+      key: 'overlap',
+      label: t('auto.components.automations.AutomationDetail.e3ccecdf50', 'Overlap'),
+      value:
+        automation.skipWhileRunActive === false
+          ? 'Allow overlapping runs'
+          : 'Skip while a run is active'
     },
     {
       key: 'precheck',
@@ -241,9 +246,7 @@ export function AutomationDetail({
     {
       key: 'session',
       label: t('auto.components.automations.AutomationDetail.15ea446b93', 'Session'),
-      value: automation.reuseSession
-        ? t('auto.components.automations.AutomationDetail.reuseLiveSession', 'Reuse live session')
-        : t('auto.components.automations.AutomationDetail.freshEachRun', 'Fresh each run')
+      value: automationSessionModeLabel(automation, t)
     },
     ...(sourceDisplay
       ? [

@@ -2,15 +2,15 @@
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeTabGroup, makeUnifiedTab } from '@/store/slices/store-test-helpers'
-import type { Tab } from '../../../../shared/tab-types'
+import { makeTabGroup, makeUnifiedTab } from '@/store/slices/tabs/tab-group.test-fixture'
+import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { installAutomationRunInteractionCases } from './automation-run-workspace-interaction.test-fixture'
 import { installAutomationChatRunCases } from './automation-run-workspace-chat.test-fixture'
-import type { AutomationRun } from '../../../../shared/automations-types'
+import type { AutomationRun } from '../../../../shared/automations/history/automation-run'
 import type {
   AutomationAuthorityRef,
   AutomationOwnerRef
-} from '../../../../shared/automation-owner-ref'
+} from '../../../../shared/automations/ownership/automation-owner-ref'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { toRemoteRuntimePtyId } from '../../../../shared/remote-runtime/remote-runtime-pty-id'
 import { toWebTerminalSurfaceTabId } from '../../../../shared/workspace-layout/terminal-surface-id'
@@ -25,14 +25,17 @@ import {
   makeProjectGroup
 } from '../sidebar/workspace-creation/folder/folder-workspace-composer-submit-fixtures'
 import { getFolderWorkspaceHostId } from '../../../../shared/folder-workspaces/folder-workspace-host-id'
-import { getRuntimeEnvironmentIdForFolderWorkspace } from '@/lib/folder-workspace-runtime-owner'
-import { hostStableKey, toStableCatalogRef } from '../../../../shared/automation-owner-key'
-import { capturedAutomationOwnerKey } from './automation-captured-owner'
-import { createAutomationRunWorkspaceAction } from './automation-run-workspace-action'
+import { getRuntimeEnvironmentIdForFolderWorkspace } from '@/lib/workspace/ownership/folder-workspace-runtime-owner'
+import {
+  hostStableKey,
+  toStableCatalogRef
+} from '../../../../shared/automations/ownership/automation-owner-key'
+import { capturedAutomationOwnerKey } from './hosts/automation-captured-owner'
+import { createAutomationRunWorkspaceAction } from './runs/automation-run-workspace-action'
 import type { AutomationRunAcquisition } from './automation-run-acquisition'
-import { useAutomationsPageListState } from './use-automations-page-list-state'
-import { useAutomationRunPageState } from './use-automation-run-page-state'
-import { EMPTY_AUTOMATION_LIST_FILTER } from './automation-list-view'
+import { useAutomationsPageListState } from './listing/use-automations-page-list-state'
+import { useAutomationRunPageState } from './runs/use-automation-run-page-state'
+import { EMPTY_AUTOMATION_LIST_FILTER } from './listing/automation-list-view'
 
 const mocks = vi.hoisted(() => {
   const state: Record<string, unknown> = {}
@@ -63,26 +66,28 @@ vi.mock('@/store', () => ({
     }
   )
 }))
-vi.mock('@/runtime/runtime-rpc-client', () => ({
-  callRuntimeRpc: mocks.rpc,
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: mocks.rpc }))
+vi.mock('@/runtime/rpc/compatibility/runtime-capability-proof', () => ({
   runtimeEnvironmentSupportsCapability: async () => true
 }))
 vi.mock('sonner', () => ({ toast: { error: mocks.toastError, message: mocks.toastMessage } }))
-vi.mock('@/lib/worktree-activation', () => ({
+vi.mock('@/lib/workspace/activation/worktree-activation', () => ({
   activateAndRevealWorktree: mocks.activate,
   activateAndRevealFolderWorkspace: mocks.activate
 }))
-vi.mock('@/runtime/web-runtime-session-tab-lifecycle', () => ({
+vi.mock('@/runtime/web-session-tabs-sync/actions/web-runtime-session-tab-lifecycle', () => ({
   activateWebRuntimeSessionTab: mocks.ownerActivate
 }))
-vi.mock('@/runtime/web-runtime-session-environment', () => ({
+vi.mock('@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment', () => ({
   isWebRuntimeSessionActive: (id: string | null) => !!id
 }))
-vi.mock('./use-automation-host-catalog', () => ({ useAutomationHostCatalog: () => mocks.catalog }))
-vi.mock('./use-scoped-external-automations', () => ({
+vi.mock('./hosts/use-automation-host-catalog', () => ({
+  useAutomationHostCatalog: () => mocks.catalog
+}))
+vi.mock('./external/use-scoped-external-automations', () => ({
   useScopedExternalAutomations: () => ({ managers: [], failures: [] })
 }))
-vi.mock('./use-automation-list-search', () => ({
+vi.mock('./listing/use-automation-list-search', () => ({
   useAutomationListSearch: () => ({ filteredRows: [], filteredExternalAutomationEntries: [] })
 }))
 
@@ -149,6 +154,8 @@ function seed(rows: Worktree[], authority: AutomationAuthorityRef = desktop) {
     activeWorkspaceExecutionHostId: 'ssh:other',
     repos: rows.map((row) => ({ id: row.repoId, path: row.path, executionHostId: row.hostId })),
     worktreesByRepo: { 'repo-a': rows },
+    worktreeCatalogAuthorityByRepoHost: {},
+    detectedWorktreesByRepo: {},
     folderWorkspaces: [],
     projectGroups: [],
     runtimeEnvironments: [{ id: ENV, createdAt: 1, pairingRevision: 4 }],
@@ -191,6 +198,7 @@ function seed(rows: Worktree[], authority: AutomationAuthorityRef = desktop) {
     pageView: 'automations' as const,
     setPageView: vi.fn(),
     setRunPageOrigin: vi.fn(),
+    setRunNotFound: vi.fn(),
     isDetailOpen: false,
     rerunRunIdsInFlight: new Set<string>(),
     setIsDetailOpen: vi.fn(),
@@ -268,8 +276,8 @@ async function mount(input: ReturnType<typeof seed>, selectedRun = run) {
   return render
 }
 function expectOpen(hostId: string, tabId: string, environmentId: string | null) {
-  expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(true)
-  expect(current.detail.selectedAutomationRunPageWorkspaceDisplay?.rowLabel).toBe('Recorded name')
+  expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).not.toBeNull()
+  expect(current.detail.selectedAutomationRunPageWorkspaceName).toBe('Recorded name')
   current.open(run)
   expect(mocks.activate).toHaveBeenCalledWith(WT, {
     executionHostId: hostId,
@@ -369,7 +377,7 @@ describe('historical affordance, physical owner, exact pane and serving authorit
     input.local.selectedAutomationRuns.runs = [slept]
     await mount(input, slept)
     current.open(slept)
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(true)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).not.toBeNull()
     expect(mocks.state.setActiveTab).toHaveBeenCalledWith(TAB)
     expect(mocks.activate).toHaveBeenCalledWith(
       WT,
@@ -465,7 +473,7 @@ describe('historical affordance, physical owner, exact pane and serving authorit
     input.local.selectedAutomationRuns.runs = [sshRun]
     pane(WT, 'ssh:box')
     const render = await mount(input, sshRun)
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(true)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).not.toBeNull()
     mocks.catalog.rows = { answered: true, rows: [], capturedOwners: new Map() }
     mocks.catalog.entries = [{ stableRef, stableKey, owner: null, catalogState: 'removed' }]
     mocks.state.sshTargetGenerations = new Map()
@@ -474,7 +482,7 @@ describe('historical affordance, physical owner, exact pane and serving authorit
     expect(current.list.selectedAutomationRunsWithWorkspaceNames[0].id).toBe(sshRun.id)
     current.open(sshRun)
     expect(mocks.activate).not.toHaveBeenCalled()
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(false)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).toBeNull()
     mocks.catalog.entries = [
       {
         stableRef,
@@ -487,7 +495,7 @@ describe('historical affordance, physical owner, exact pane and serving authorit
     await render()
     current.open(sshRun)
     expect(mocks.activate).not.toHaveBeenCalled()
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(false)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).toBeNull()
   })
   it.each(['owner', 'repos', 'worktrees', 're-pair', 'away-return', 'superseding'])(
     'does not reveal a pre-mirror run after navigation cancellation at %s',
@@ -570,7 +578,7 @@ describe('historical affordance, physical owner, exact pane and serving authorit
     pane('folder:folder', 'runtime:env-a', true)
     await mount(input, folderRun)
     current.open(folderRun)
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(true)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).not.toBeNull()
     expect(mocks.activate).toHaveBeenCalledWith(
       'folder:folder',
       expect.objectContaining({ executionHostId: 'runtime:env-a', runtimeEnvironmentId: ENV })
@@ -618,7 +626,7 @@ describe('historical affordance, physical owner, exact pane and serving authorit
     pane('folder:folder', 'ssh:box', true)
     await mount(input, folderRun)
     current.open(folderRun)
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(true)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).not.toBeNull()
     expect(mocks.activate).toHaveBeenCalledWith(
       'folder:folder',
       expect.objectContaining({ executionHostId: 'ssh:box', runtimeEnvironmentId: ENV })
@@ -641,7 +649,7 @@ describe('historical affordance, physical owner, exact pane and serving authorit
     pane('folder:folder', 'ssh:box')
     await mount(input, folderRun)
     current.open(folderRun)
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(true)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).not.toBeNull()
     expect(mocks.activate).toHaveBeenCalledWith(
       'folder:folder',
       expect.objectContaining({ executionHostId: 'ssh:box' })
@@ -680,24 +688,24 @@ describe('historical affordance, physical owner, exact pane and serving authorit
       { ...run, runContext: null, terminalPaneKey: null, terminalPtyId: null }
     ]
     await mount(input, input.local.selectedAutomationRuns.runs[0])
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(false)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).toBeNull()
   })
   it('invalidates actions after captured owner or runtime pairing supersession', async () => {
     const input = seed([worktree('runtime:env-a', { runtimeOwnerEnvironmentId: ENV })], runtime)
     pane(WT, 'runtime:env-a', true)
     const render = await mount(input)
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(true)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).not.toBeNull()
     mocks.state.runtimeEnvironments = [{ id: ENV, createdAt: 1, pairingRevision: 5 }]
     await render()
     current.open(run)
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(false)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).toBeNull()
     expect(mocks.activate).not.toHaveBeenCalled()
     expect(mocks.ownerActivate).not.toHaveBeenCalled()
     mocks.state.runtimeEnvironments = [{ id: ENV, createdAt: 1, pairingRevision: 4 }]
     input.local.selectedAutomationRuns.ownerKey = 'another-owner'
     await render()
     current.open(run)
-    expect(current.detail.selectedAutomationRunPageViewState?.canOpen).toBe(false)
+    expect(current.detail.selectedAutomationRunPageWorkspaceActionLabel).toBeNull()
   })
   it('retains per-run fallback names through missing catalog without borrowing a same-ID host name', async () => {
     const input = seed([worktree('local')])

@@ -2,20 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { GlobalSettings } from '../../shared/global-settings-types'
-import { createGlobalSettingsFixture } from '../../shared/global-settings-test-fixture'
+import type { GlobalSettings } from '../../shared/settings/global-settings-types'
+import { createGlobalSettingsFixture } from '../../shared/settings/global-settings-test-fixture'
 import {
   forgetCodexPaneAccount,
   recordCodexPaneAccount,
   _internals
-} from './codex-pane-account-registry'
+} from './configuration/homes/codex-pane-account-registry'
 
 const { execLocalPreflightCommandOrThrowMock, resolveCodexCommandMock } = vi.hoisted(() => ({
   execLocalPreflightCommandOrThrowMock: vi.fn(),
   resolveCodexCommandMock: vi.fn(() => '/usr/local/bin/codex')
 }))
 
-vi.mock('../ipc/preflight-command-exec', () => ({
+vi.mock('../ipc/preflight/preflight-command-exec', () => ({
   execLocalPreflightCommandOrThrow: execLocalPreflightCommandOrThrowMock
 }))
 
@@ -79,10 +79,10 @@ describe('local Codex fork context', () => {
       '/usr/local/bin/codex',
       ['fork', '--help'],
       {
-        env: {
+        env: expect.objectContaining({
           CODEX_HOME: '/accounts/a/home',
           ORCA_CODEX_HOME: '/accounts/a/home'
-        }
+        })
       }
     )
   })

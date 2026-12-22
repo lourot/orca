@@ -15,6 +15,7 @@ export const BROWSER_TEXT_METHODS = [
   defineMethod({
     name: 'browser.textSelection',
     permission: 'workspace',
+    share: 'not-shared',
     params: TextSelection,
     handler: async (params, { runtime, signal }) => {
       const { worktree, page, expectUrl } = params

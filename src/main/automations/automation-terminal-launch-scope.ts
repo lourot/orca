@@ -1,11 +1,14 @@
-import { getRepoExecutionHostId, isLocalExecutionHost } from '../../shared/execution-host'
+import {
+  getRepoExecutionHostId,
+  isLocalExecutionHost
+} from '../../shared/execution-host/execution-host'
 import { agentCredentialLaunchEnv } from '../agent-credentials/agent-credential-launch-env'
 import {
   launchAutomationTerminalAgent as launchUnscoped,
   type AutomationTerminalAgentLaunch
-} from './automation-terminal-launch'
+} from './launch/automation-terminal-launch'
 
-export { runOwnHandle } from './automation-terminal-launch'
+export { runOwnHandle } from './launch/automation-terminal-launch'
 
 /**
  * Reuse only a session started with the current agent-credential scope: a live terminal keeps the

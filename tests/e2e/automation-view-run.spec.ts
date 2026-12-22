@@ -1,10 +1,11 @@
-import { test, expect } from './helpers/orca-app'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
 import {
   getAllWorktreeIds,
   switchToWorktree,
   waitForActiveWorktree,
   waitForSessionReady
-} from './helpers/store'
+} from './desktop/renderer-probes/store'
 
 test('opens a session directly from a paused automation row', async ({ orcaPage }, testInfo) => {
   await waitForSessionReady(orcaPage)

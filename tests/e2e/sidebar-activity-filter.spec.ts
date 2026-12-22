@@ -1,5 +1,11 @@
-import { test, expect } from './helpers/orca-app'
-import { getAllWorktreeIds, waitForActiveWorktree, waitForSessionReady } from './helpers/store'
+import { test } from './desktop/electron-fixtures/orca-app'
+import { expect } from '@stablyai/playwright-test'
+import {
+  getAllWorktreeIds,
+  waitForActiveWorktree,
+  waitForSessionReady
+} from './desktop/renderer-probes/store'
+import { writeWorkspaceMeta } from './fork-helpers/repo-with-workspaces'
 
 test('the bell filters normal workspace rows and restores saved expansion', async ({
   orcaPage
@@ -11,6 +17,11 @@ test('the bell filters normal workspace rows and restores saved expansion', asyn
   if (!busyId) {
     throw new Error('The fixture needs two workspaces')
   }
+  // A base no workspace checks out keeps the busy row off the quiet main checkout's project tree:
+  // the filter keeps a matching child's ancestors visible.
+  await writeWorkspaceMeta(orcaPage, [
+    { worktreeId: busyId, updates: { baseRef: 'refs/heads/activity-filter-unrelated-base' } }
+  ])
   await orcaPage.setViewportSize({ width: 1280, height: 900 })
   const seeded = await orcaPage.evaluate(async (id) => {
     const store = window.__store!
@@ -26,21 +37,14 @@ test('the bell filters normal workspace rows and restores saved expansion', asyn
     const tab = state.tabsByWorktree[id]?.[0] ?? state.createTab(id)
     const paneKey = `${tab.id}:11111111-1111-4111-8111-111111111111`
     const timestamp = Date.now()
-    store.setState({
-      agentStatusByPaneKey: {
-        [paneKey]: {
-          state: 'done',
-          agentType: 'claude',
-          prompt: 'Activity filter example',
-          paneKey,
-          stateStartedAt: timestamp,
-          updatedAt: timestamp,
-          stateHistory: [],
-          connectionId: null
-        }
-      },
-      acknowledgedAgentsByPaneKey: {}
-    })
+    state.setAgentStatus(
+      paneKey,
+      { state: 'done', agentType: 'claude', prompt: 'Activity filter example' },
+      undefined,
+      { updatedAt: timestamp, stateStartedAt: timestamp },
+      { tabId: tab.id, worktreeId: id, connectionId: null }
+    )
+    store.setState({ acknowledgedAgentsByPaneKey: {} })
     const setup = state.projectHostSetups.find((row) => row.repoId === workspace.repoId)
     const collapsedKey = `project:${setup?.projectId ?? workspace.repoId}`
     await window.api.ui.set({ collapsedGroups: [collapsedKey] })

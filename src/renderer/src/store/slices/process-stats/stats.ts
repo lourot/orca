@@ -1,6 +1,15 @@
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
-import type { StatsSummary } from '../../../../../shared/process-stats-types'
+import type { StatsSummary } from '../../../../../shared/diagnostics/process-stats-types'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { USAGE_ANALYTICS_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/protocol/host-runtime-capabilities'
+import { callRuntimeRpc } from '../../../runtime/rpc/calls/runtime-rpc-call'
+import { runtimeEnvironmentSupportsCapability } from '../../../runtime/rpc/compatibility/runtime-capability-proof'
+import { usageHostKey } from '../usage/usage-host'
+import { clearUsageProviderData } from '../usage/usage-provider-slices'
+
+/** Whether the shown host computes usage: `unknown` when it could not be asked, so its reads report the failure. */
+export type StatsHostUsageSupport = 'checking' | 'supported' | 'unsupported' | 'unknown'
 import { buildProjectActivityViews, type ProjectActivityView } from '@/lib/project-activity-view'
 
 export type StatsSlice = {
@@ -19,9 +28,43 @@ export type StatsSlice = {
   fetchProjectActivity: () => Promise<void>
 }
 
-export const createStatsSlice: StateCreator<AppState, [], [], StatsSlice> = (set, get) => ({
-  statsSummary: null,
-  projectActivityByRepoId: null,
+export const createStatsSlice: StateCreator<AppState, [], [], StatsSlice> = (set, get) => {
+  const startView = (host: RuntimeClientTarget, patch: Partial<AppState>): void => {
+    const epoch = get().statsHostEpoch + 1
+    set({
+      ...patch,
+      statsHost: host,
+      statsHostEpoch: epoch,
+      // A renewed view keeps a real answer so the panes stay up while the host is asked again.
+      ...(host.kind === 'local'
+        ? { statsHostUsageSupport: 'supported' }
+        : get().statsHostUsageSupport === 'unknown'
+          ? { statsHostUsageSupport: 'checking' }
+          : {})
+    })
+    if (host.kind === 'local') {
+      return
+    }
+    void runtimeEnvironmentSupportsCapability(
+      host.environmentId,
+      USAGE_ANALYTICS_RUNTIME_CAPABILITY
+    )
+      .then(
+        (supported): StatsHostUsageSupport => (supported ? 'supported' : 'unsupported'),
+        (): StatsHostUsageSupport => 'unknown'
+      )
+      .then((support) => {
+        if (get().statsHostEpoch === epoch) {
+          set({ statsHostUsageSupport: support })
+        }
+      })
+  }
+  return {
+    statsSummary: null,
+    projectActivityByRepoId: null,
+    statsHost: { kind: 'local' },
+    statsHostEpoch: 0,
+    statsHostUsageSupport: 'supported',
 
     setStatsHost: (host) => {
       if (usageHostKey(get().statsHost) === usageHostKey(host)) {
@@ -54,21 +97,21 @@ export const createStatsSlice: StateCreator<AppState, [], [], StatsSlice> = (set
           console.error('Failed to fetch stats summary:', err)
         }
       }
-    }
-  },
+    },
 
-  fetchProjectActivity: async () => {
-    try {
-      const views = buildProjectActivityViews(
-        await window.api.stats.getProjectActivity(),
-        Date.now()
-      )
-      // Why compare: this is polled, and a fresh object would re-render every project header.
-      if (JSON.stringify(views) !== JSON.stringify(get().projectActivityByRepoId)) {
-        set({ projectActivityByRepoId: views })
+    fetchProjectActivity: async () => {
+      try {
+        const views = buildProjectActivityViews(
+          await window.api.stats.getProjectActivity(),
+          Date.now()
+        )
+        // Why compare: this is polled, and a fresh object would re-render every project header.
+        if (JSON.stringify(views) !== JSON.stringify(get().projectActivityByRepoId)) {
+          set({ projectActivityByRepoId: views })
+        }
+      } catch (err) {
+        console.error('Failed to fetch project activity:', err)
       }
-    } catch (err) {
-      console.error('Failed to fetch project activity:', err)
     }
   }
 }

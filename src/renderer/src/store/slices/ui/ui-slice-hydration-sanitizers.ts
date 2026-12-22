@@ -24,7 +24,8 @@ export {
   sanitizeActivityBarArrangement,
   sanitizeActivityBarPosition
 } from './ui-slice-hydration-activity-bar'
-export { preserveStringArrayIdentity } from './ui-slice-hydration-array-identity'
+import { preserveStringArrayIdentity } from './ui-slice-hydration-array-identity'
+export { preserveStringArrayIdentity }
 
 const MIN_SIDEBAR_WIDTH = 220
 
@@ -213,4 +214,15 @@ export function sanitizePerWorktreePreferences(
     // Same persisted shape as the dotfile map: a per-worktree boolean opt-in record.
     notificationsMutedByWorktree: sanitizeShowDotfilesByWorktree(ui.notificationsMutedByWorktree)
   }
+}
+
+/** The saved workspace tag filter's string entries, keeping the current array when unchanged. */
+export function hydrateWorkspaceTagFilter(
+  current: readonly string[],
+  persisted: unknown
+): readonly string[] {
+  const next = Array.isArray(persisted)
+    ? persisted.filter((entry): entry is string => typeof entry === 'string')
+    : []
+  return preserveStringArrayIdentity(current, next) ?? []
 }

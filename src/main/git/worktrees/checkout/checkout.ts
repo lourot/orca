@@ -1,6 +1,7 @@
 import { snapshotLocalBranchMetadata } from '../../refs/snapshot/branch-ref-snapshot'
 import type { RuntimeGitLocalBranches } from '../../../../shared/worktree/catalog/runtime-worktree-contracts'
 import type { BranchSwitchCreation } from '../../../../shared/git/branch-switch-target'
+import { runWithGitWorktreeOperationLock } from '../../../../shared/git/worktrees/git-worktree-operation-lock'
 
 import {
   type GitRuntimeOptions,
@@ -33,12 +34,14 @@ export async function checkoutBranch(
       : creation?.kind === 'remote'
         ? ['checkout', '--track', '-b', branch, creation.startPoint, '--']
         : ['checkout', ...(options.detached ? ['--detach', `${branch}^{commit}`] : [branch]), '--']
-  const { stderr } = await runWithGitReadCacheInvalidation(() =>
-    gitExecFileAsync(args, {
-      ...gitOptionsForWorktree(worktreePath, options),
-      // A locked file must fail the checkout, not open a prompt while the switch lock is held.
-      ...gitEnvWithoutYesNoPrompt()
-    })
+  const { stderr } = await runWithGitWorktreeOperationLock(worktreePath, options.signal, () =>
+    runWithGitReadCacheInvalidation(() =>
+      gitExecFileAsync(args, {
+        ...gitOptionsForWorktree(worktreePath, options),
+        // A locked file must fail the checkout, not open a prompt while the switch lock is held.
+        ...gitEnvWithoutYesNoPrompt()
+      })
+    )
   )
   return { skippedPaths: parseCheckoutSkippedPaths(stderr) }
 }

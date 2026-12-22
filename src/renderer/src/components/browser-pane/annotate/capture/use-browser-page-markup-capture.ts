@@ -1,6 +1,6 @@
 import { useCallback, type MutableRefObject } from 'react'
 import { deliverMarkupToClipboard } from './markup-clipboard-delivery'
-import { resetBrowserVisualZoom } from '../host-guest/browser-visual-zoom'
+import { resetBrowserVisualZoom } from '../../host-guest/browser-visual-zoom'
 import {
   useMarkupMode,
   type MarkupCaptureContext,

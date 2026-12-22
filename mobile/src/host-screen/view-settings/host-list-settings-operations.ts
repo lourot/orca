@@ -1,8 +1,7 @@
 import * as z from 'zod'
-import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/rpc-operation'
-import type { RpcCompatibleReader } from '../transport/rpc/rpc-operation-contract'
-import '../../../src/shared/source-control/listing/source-control-group-order'
-import { settingsMember, settingsField } from '../settings/mobile-settings-projection'
+import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
+import type { RpcCompatibleReader } from '../../transport/rpc/rpc-operation-contract'
+import { settingsMember, settingsField } from '../../settings/mobile-settings-projection'
 
 type HostListSettings = {
   showPinnedWorktreesInGroups: boolean

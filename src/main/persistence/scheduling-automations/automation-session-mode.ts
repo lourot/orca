@@ -2,7 +2,7 @@ import type {
   Automation,
   AutomationUpdateInput,
   AutomationWorkspaceMode
-} from '../../../shared/automations-types'
+} from '../../../shared/automations/automation-definition'
 
 const SESSION_MODES = ['reuseSession', 'skipWhileSessionOpen', 'skipWhileAgentOpen'] as const
 type SessionModeFlags = Record<(typeof SESSION_MODES)[number], boolean>
@@ -36,6 +36,24 @@ export function resolveAutomationSessionMode(
   }
 }
 
+/** A new automation's session fields: the resolved mode, with flags that are off left absent. */
+export function createdAutomationSessionFields(
+  input: Pick<AutomationUpdateInput, (typeof SESSION_MODES)[number] | 'keepSessionOpen'> & {
+    workspaceMode: AutomationWorkspaceMode
+  }
+): Pick<
+  Automation,
+  'reuseSession' | 'skipWhileSessionOpen' | 'skipWhileAgentOpen' | 'keepSessionOpen'
+> {
+  const mode = resolveAutomationSessionMode(input.workspaceMode, input, { reuseSession: false })
+  return {
+    reuseSession: mode.reuseSession,
+    ...(mode.skipWhileSessionOpen ? { skipWhileSessionOpen: true } : {}),
+    ...(mode.skipWhileAgentOpen ? { skipWhileAgentOpen: true } : {}),
+    ...(input.keepSessionOpen ? { keepSessionOpen: true } : {})
+  }
+}
+
 const OMITTED_WHEN_FALSE = [
   'skipWhileSessionOpen',
   'skipWhileAgentOpen',
@@ -50,5 +68,15 @@ export function omitFalseSessionFlags(
     if (!record[flag]) {
       delete record[flag]
     }
+  }
+}
+
+/** Run-guard defaults for a new automation: cooldown off, overlap guard on unless explicitly false. */
+export function createdAutomationRunGuardFields(
+  input: Pick<AutomationUpdateInput, 'minMinutesSinceLastRun' | 'skipWhileRunActive'>
+): Pick<Automation, 'minMinutesSinceLastRun' | 'skipWhileRunActive'> {
+  return {
+    minMinutesSinceLastRun: input.minMinutesSinceLastRun ?? 0,
+    skipWhileRunActive: input.skipWhileRunActive ?? true
   }
 }

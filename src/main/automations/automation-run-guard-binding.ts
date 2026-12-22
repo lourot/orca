@@ -1,6 +1,8 @@
 import type { Automation } from '../../shared/automations/automation-definition'
 import type { Store } from '../persistence/loading-store/store'
-import type { AutomationRunWriter } from './automation-run-writer'
+import type { AutomationRunWriter } from './run-history/run-writer'
+import { recordRefusedAutomationRun } from './dispatch/dispatch-refusal'
+import type { AutomationRunTargetResult } from './ownership/run-target-resolution'
 import {
   recordManualRunRefusal,
   recordScheduledOccurrenceRefusal,
@@ -9,44 +11,40 @@ import {
 
 type ScheduledOccurrence = Pick<
   Parameters<typeof recordScheduledOccurrenceRefusal>[0],
-  'automation' | 'target' | 'canDispatch' | 'scheduledFor' | 'now'
+  'automation' | 'target' | 'scheduledFor' | 'now'
 >
 
-export type AutomationRunGuardProbes = AutomationSessionProbes & {
-  /** True while the host is in a dark (maintenance) wake that sleeps again before an agent can work. */
-  isDarkWake?: () => Promise<boolean>
-}
+export type AutomationRunGuardProbes = AutomationSessionProbes
 
 /** The fork's run guards bound to one service's store, run writer and session probes. */
 export function createAutomationRunGuards(
   store: Store,
   runs: AutomationRunWriter,
-  { isRunSessionOpen, isWorkspaceAgentOpen, isDarkWake }: AutomationRunGuardProbes
+  { isRunSessionOpen, isWorkspaceAgentOpen }: AutomationRunGuardProbes
 ) {
   return {
-    /** A dark wake sleeps again within seconds and freezes the agent mid-turn. Due runs keep their
-     *  `nextRunAt`, so the first tick of the full wake applies the missed-run grace to them. */
-    defersDueRuns: async (automations: readonly Automation[], now: number): Promise<boolean> => {
-      const due = automations.some(
-        (automation) => automation.enabled && automation.nextRunAt <= now
-      )
-      if (!isDarkWake || !due || !(await isDarkWake())) {
-        return false
-      }
-      console.info('[automations] deferring due runs: the system is in a dark wake')
-      return true
-    },
     /** Records and returns the refused run when a manual run must not start; null lets it start. */
     refuseManualRun: (automation: Automation, now: number) =>
       recordManualRunRefusal(runs, store, automation, now, isRunSessionOpen),
     /** True when the occurrence was recorded as skipped and must not dispatch. */
-    refuseScheduledOccurrence: (occurrence: ScheduledOccurrence) =>
+    refuseScheduledOccurrence: (
+      occurrence: ScheduledOccurrence,
+      canDispatch: (target: AutomationRunTargetResult) => boolean
+    ) =>
       recordScheduledOccurrenceRefusal({
         ...occurrence,
+        canDispatch: canDispatch(occurrence.target),
         store,
         runs,
         isRunSessionOpen,
         isWorkspaceAgentOpen
-      })
+      }),
+    /** Upstream's refused-run record, bound here so the service stays under its line cap. */
+    recordRefusedRun: async (automationId: string, allowRemoteHostScheduling: boolean) => {
+      const automation = store.listAutomations().find((entry) => entry.id === automationId)
+      if (automation) {
+        await recordRefusedAutomationRun({ store, runs, automation, allowRemoteHostScheduling })
+      }
+    }
   }
 }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Repo } from '../../../../shared/repo-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { getEmptyProjectPlaceholderRepoIds } from '../../../../shared/sidebar-list/empty-project-placeholder-repos'
+import { NO_HIDDEN_PROJECTS } from '../../../../shared/project/catalog/hidden-projects'
+import { getEmptyProjectPlaceholderRepoIds } from '../../../../shared/sidebar-list/catalog/empty-project-placeholder-repos'
 
 const repo: Repo = {
   id: 'repo-1',
@@ -36,6 +37,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
     expect(
       Array.from(
         getEmptyProjectPlaceholderRepoIds({
+          hiddenProjects: NO_HIDDEN_PROJECTS,
           groupBy: 'repo',
           repos: [repo],
           worktreesByRepo: { [repo.id]: [] },
@@ -50,6 +52,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
     expect(
       Array.from(
         getEmptyProjectPlaceholderRepoIds({
+          hiddenProjects: NO_HIDDEN_PROJECTS,
           groupBy: 'repo',
           repos: [repo],
           worktreesByRepo: {},
@@ -67,6 +70,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
     expect(
       Array.from(
         getEmptyProjectPlaceholderRepoIds({
+          hiddenProjects: NO_HIDDEN_PROJECTS,
           groupBy: 'repo',
           repos: [selectedRepo, hiddenRepo],
           worktreesByRepo: { [selectedRepo.id]: [], [hiddenRepo.id]: [] },
@@ -80,6 +84,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
   it('does not create placeholders outside repo grouping', () => {
     expect(
       getEmptyProjectPlaceholderRepoIds({
+        hiddenProjects: NO_HIDDEN_PROJECTS,
         groupBy: 'none',
         repos: [repo],
         worktreesByRepo: { [repo.id]: [] },
@@ -92,6 +97,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
   it('does not treat non-empty repos as empty when workspace filters hide their rows', () => {
     expect(
       getEmptyProjectPlaceholderRepoIds({
+        hiddenProjects: NO_HIDDEN_PROJECTS,
         groupBy: 'repo',
         repos: [repo],
         worktreesByRepo: { [repo.id]: [worktree] },
@@ -108,6 +114,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
     expect(
       Array.from(
         getEmptyProjectPlaceholderRepoIds({
+          hiddenProjects: NO_HIDDEN_PROJECTS,
           groupBy: 'repo',
           repos: [groupedRepo],
           worktreesByRepo: { [groupedRepo.id]: [groupedWorktree] },
@@ -124,6 +131,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
 
     expect(
       getEmptyProjectPlaceholderRepoIds({
+        hiddenProjects: NO_HIDDEN_PROJECTS,
         groupBy: 'repo',
         repos: [groupedRepo],
         worktreesByRepo: { [groupedRepo.id]: [groupedWorktree] },
@@ -142,6 +150,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
     expect(
       Array.from(
         getEmptyProjectPlaceholderRepoIds({
+          hiddenProjects: NO_HIDDEN_PROJECTS,
           groupBy: 'repo',
           repos: [selected, filteredOut],
           worktreesByRepo: {
@@ -165,6 +174,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
     expect(
       Array.from(
         getEmptyProjectPlaceholderRepoIds({
+          hiddenProjects: NO_HIDDEN_PROJECTS,
           groupBy: 'repo',
           repos: [sleeping, awake],
           worktreesByRepo: {
@@ -185,6 +195,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
 
     expect(
       getEmptyProjectPlaceholderRepoIds({
+        hiddenProjects: NO_HIDDEN_PROJECTS,
         groupBy: 'repo',
         repos: [empty, grouped],
         worktreesByRepo: { [empty.id]: [], [grouped.id]: [groupedWt] },
@@ -204,6 +215,7 @@ describe('getEmptyProjectPlaceholderRepoIds', () => {
     expect(
       Array.from(
         getEmptyProjectPlaceholderRepoIds({
+          hiddenProjects: NO_HIDDEN_PROJECTS,
           groupBy: 'repo',
           repos: [grouped, ungrouped],
           worktreesByRepo: {

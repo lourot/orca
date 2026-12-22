@@ -8,7 +8,6 @@ import {
   captureReviewNoteExcerpt,
   formatMarkdownReviewCardQuote,
   getMarkdownReviewCardQuote,
-  getMarkdownReviewHighlightedText,
   type MarkdownReviewNote
 } from '@/lib/editor/markdown/review-notes/markdown-review-notes'
 import { DiffCommentCard } from '../../../diff-comments/DiffCommentCard'

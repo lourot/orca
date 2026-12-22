@@ -144,6 +144,7 @@ export const SettingsUpdate = lazyZodSchema(() =>
       defaultTaskViewPreset: z.enum(TASK_VIEW_PRESET_IDS).optional(),
       experimentalNewWorktreeCardStyle: z.boolean().optional(),
       experimentalWorktreeCardV2: z.boolean().optional(),
+      experimentalBrowserVisualZoom: z.boolean().optional(),
       worktreeCardDetailsRow: z.boolean().optional(),
       /** The host-side switch for bots, so a headless server can turn them on. */
       botsEnabled: z.boolean().optional(),
@@ -151,6 +152,7 @@ export const SettingsUpdate = lazyZodSchema(() =>
       claudeSubagentNavigationEnabled: z.boolean().optional(),
       defaultRepoSelection: z.array(z.string()).nullable().optional(),
       defaultLinearTeamSelection: z.array(z.string()).nullable().optional(),
+      defaultBacklogProject: z.string().nullable().optional(),
       compactWorktreeCards: z.boolean().optional(),
       minimaxGroupId: z.string().optional(),
       minimaxUsageModels: z.string().optional(),

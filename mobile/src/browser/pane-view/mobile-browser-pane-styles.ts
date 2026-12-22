@@ -15,6 +15,35 @@ export const mobileBrowserPaneStylesSheet = themedStyleSheet((colors) => ({
     overflow: 'hidden',
     backgroundColor: colors.chatCanvas
   },
+  highlight: { position: 'absolute', backgroundColor: colors.accentBlue, opacity: 0.32 },
+  handle: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  knob: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.accentBlue },
+  stem: { position: 'absolute', width: 2, backgroundColor: colors.accentBlue },
+  selectionMenu: {
+    position: 'absolute',
+    alignSelf: 'center',
+    maxWidth: '96%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    backgroundColor: colors.bgRaised,
+    borderRadius: radii.floating,
+    borderWidth: 1,
+    borderColor: colors.inputBorder
+  },
+  selectionAction: {
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: spacing.md,
+    justifyContent: 'center'
+  },
+  selectionLabel: { color: colors.textPrimary, fontSize: typography.bodySize },
   browserImageHost: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',

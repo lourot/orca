@@ -8,7 +8,6 @@ import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/ident
 import { registerWorktreeActivation } from '@/lib/workspace/activation/worktree-activation-nav-registration'
 import { workspaceNeedsAgentActivationGate } from './worktree-activation-inventory-gate'
 import { resumeSleepingAgentSessionsForWorktree } from '@/lib/agent-session/resume/resume-sleeping-agent-session'
-import { folderWorkspaceKey, parseWorkspaceKey } from '../../../../../shared/workspace-scope'
 import {
   folderWorkspaceKey,
   parseWorkspaceKey
@@ -31,9 +30,12 @@ import {
   type WorktreeActivationOptions
 } from './worktree-activation-surface-selection'
 import { gateAndReseedEmptyWorkspace } from './worktree-activation-gated-empty-reseed'
-import { liftSidebarFiltersHidingWorktree } from './worktree-activation-sidebar-filters'
-import { isFloatingWorkspaceId } from '../../../../../shared/floating-workspace-worktree'
-import { revealFloatingWorkspacePanel } from '../../floating-workspace-panel-reveal'
+import {
+  isWorktreeInHiddenProject,
+  liftSidebarFiltersHidingWorktree
+} from './worktree-activation-sidebar-filters'
+import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
+import { revealFloatingWorkspacePanel } from '../../../components/floating-terminal/workspace/floating-workspace-panel-reveal'
 import { revealWorktreeInActivityFilter } from '@/components/sidebar/sidebar-activity-filter'
 import { folderWorkspaceToWorktree } from '../../../../../shared/folder-workspaces/folder-workspace-worktree'
 import { findPendingWorktreeCreationId } from '../creation/pending-worktree-creation'
@@ -101,7 +103,10 @@ export function activateAndRevealFolderWorkspaceWithOutcome(
   }
   // Why: same ordering as the worktree path — gate first, then resume only when not deferring.
   const shouldGateAgentActivation =
-    !opts?.startup && workspaceNeedsAgentActivationGate(state, workspaceKey)
+    !opts?.startup &&
+    !opts?.setup &&
+    !opts?.backendStartupTerminalSpawned &&
+    workspaceNeedsAgentActivationGate(state, workspaceKey)
   if (!shouldGateAgentActivation) {
     resumeSleepingAgentSessionsForWorktree(workspaceKey)
   } else {

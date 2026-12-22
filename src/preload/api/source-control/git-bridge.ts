@@ -26,9 +26,11 @@ import type {
   GitHistoryItemRef,
   GitHistoryOptions,
   GitHistoryResult
-} from '../../shared/git/history/git-history-types'
-import type { PreloadApi } from '../api-types'
-import type { WorktreeReintegrationSnapshot } from '../../shared/worktree/reintegrate'
+} from '../../../shared/git/history/git-history-types'
+import type { PreloadApi } from '../../api-types'
+import type { WorktreeReintegrationSnapshot } from '../../../shared/worktree/reintegrate'
+
+type AbortArgs = { worktreePath: string; connectionId?: string } & GitAbortOperationRequest
 
 export const gitApi = {
   status: (args: {

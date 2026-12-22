@@ -18,9 +18,12 @@ import { Slice } from '@tiptap/pm/model'
 import { TextSelection } from '@tiptap/pm/state'
 import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { shallow } from 'zustand/shallow'
-import { EditorContent, useEditor } from '@tiptap/react'
-import { DICTATION_AGENT_INPUT_ATTRIBUTE } from '../dictation/dictation-agent-disclaimer'
-import StarterKit from '@tiptap/starter-kit'
+import { EditorContent } from '@tiptap/react'
+import {
+  NativeChatComposerEditorView,
+  useNativeChatComposerEditor
+} from './native-chat-composer-editor-owner'
+import { AGENT_PROMPT_TEXTBOX_ATTRIBUTES } from '@/components/dictation/dictation-agent-disclaimer'
 import Placeholder from '@tiptap/extension-placeholder'
 import {
   applyPromptTextChanges,
@@ -100,51 +103,16 @@ function NativePromptEditor({
       position.pending = false
     }
   }
-  const placeholderRef = useRef(placeholder)
-  placeholderRef.current = placeholder
-  const editor = useEditor(
-    {
-      extensions: [
-        StarterKit.configure({
-          blockquote: false,
-          bold: false,
-          bulletList: false,
-          code: false,
-          codeBlock: false,
-          dropcursor: false,
-          gapcursor: false,
-          heading: false,
-          horizontalRule: false,
-          italic: false,
-          link: false,
-          listItem: false,
-          orderedList: false,
-          strike: false,
-          underline: false,
-          trailingNode: false
-        }),
-        NativeChatAgentReference,
-        NativeChatSkill,
-        NativeChatFileReference,
-        NativeChatImageReference,
-        NativeChatUnkernedRunDecorations,
-        // A disabled box still says why it is disabled, as the plain text box's placeholder does.
-        Placeholder.configure({
-          placeholder: () => placeholderRef.current,
-          showOnlyWhenEditable: false
-        })
-      ],
-      content: adopted.current?.document || promptTextContent(initialValue),
-      editable: !disabled,
-      editorProps: {
-        attributes: {
-          'data-native-chat-prompt-editor': 'true',
-          role: 'textbox',
-          'aria-multiline': 'true',
-          [DICTATION_AGENT_INPUT_ATTRIBUTE]: 'true',
-          'aria-label': placeholder,
-          class: `${className ?? ''} whitespace-pre-wrap break-words [&_p]:m-0 [&_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)] [&_p.is-editor-empty:first-child]:before:text-chat-foreground-faint [&_p.is-editor-empty:first-child]:before:float-left [&_p.is-editor-empty:first-child]:before:h-0 [&_p.is-editor-empty:first-child]:before:pointer-events-none`,
-          ...Object.fromEntries(Object.entries(events).filter(([key]) => key.startsWith('aria-')))
+  const addedSlice = useMemo(() => nativeChatAddedSliceProps(scopeKey), [scopeKey])
+  const { editor, historyPaths, selection } = useNativeChatComposerEditor(scopeKey ?? '', {
+    extensions: [
+      ...nativeChatPromptExtensions(),
+      // A disabled box still says why it is disabled, as the plain text box's placeholder does.
+      Placeholder.configure({
+        placeholder: ({ editor }) => {
+          // The live placeholder, not the aria-label: a caller may name the box apart from its hint.
+          const attributes = editor.options.editorProps?.attributes
+          return typeof attributes === 'object' ? (attributes['data-placeholder-text'] ?? '') : ''
         },
         showOnlyWhenEditable: false
       })
@@ -154,7 +122,7 @@ function NativePromptEditor({
     editorProps: {
       attributes: {
         'data-native-chat-prompt-editor': 'true',
-        role: 'textbox',
+        ...AGENT_PROMPT_TEXTBOX_ATTRIBUTES,
         'aria-multiline': 'true',
         'aria-label': placeholder,
         'data-placeholder-text': placeholder,

@@ -14,9 +14,12 @@ import { useContextualCopySetup } from '../../contextual-copy/useContextualCopyS
 import { useDiffCommentDecorator } from '../../../diff-comments/useDiffCommentDecorator'
 import { useTranslate } from '@/i18n/use-translate'
 import { applyDiffEditorLineNumberOptions } from './diff-editor-line-number-options'
-import { isDiffComment } from '@/lib/diff-comment-compat'
+import { isDiffComment } from '@/lib/source-control/review/comments/diff-comment-compat'
 import { submitReviewNote } from '../sections/diff-section-comment-submit'
-import { installEditorSaveShortcut, installMonacoEditorFindShortcut } from '../../editor-shortcuts'
+import {
+  installEditorSaveShortcut,
+  installMonacoEditorFindShortcut
+} from '../../commands/editor-shortcuts'
 import { diffEditorScrollbarOptions } from './diff-editor-scrollbar-options'
 import { LargeDiffFallback } from '../large-files/LargeDiffFallback'
 import { getLargeDiffRenderLimit } from '../../../../../../shared/source-control/diff/large-diff-render-limit'
@@ -139,7 +142,7 @@ export default function DiffViewer({
         owner: commentOwner,
         addDiffComment,
         body,
-        filePath: relativePathRef.current,
+        filePath: propsRef.current.relativePath,
         modifiedContent,
         onAddLineComment,
         target: { lineNumber, startLine },

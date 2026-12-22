@@ -7,71 +7,13 @@ import { getOptionalStringFlag, getRequiredStringFlag } from '../arguments/flags
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { callFileOpen } from './file-open-call'
+import {
+  formatOpenChangedResult,
+  type FileOpenRecord,
+  type OpenChangedMode
+} from './file-open-changed-format'
+import { resolveFilePath } from './file-open-path'
 import { absoluteWhenCwdOutsideWorkspace, getFileWorktreeSelector } from './file-worktree-selector'
-
-type FileOpenMode = 'edit' | 'diff'
-type OpenChangedMode = FileOpenMode | 'both'
-
-type FileOpenRecord = {
-  path: string
-  mode: FileOpenMode
-  staged?: boolean
-  opened: boolean
-  kind?: RuntimeFileOpenResult['kind']
-  skipped?: boolean
-  reason?: string
-}
-
-type FileOpenChangedResult = {
-  worktree: string
-  mode: OpenChangedMode
-  opened: FileOpenRecord[]
-  skipped: FileOpenRecord[]
-  totalChanged: number
-}
-
-// Only UNC roots need Linux-path translation; backslash filenames have no equivalent Windows spelling.
-function toWorktreeRootPathFlavor(rootPath: string, cwd: string, path: string): string {
-  // Interop may omit WSL_DISTRO_NAME; the launcher's UNC cwd also identifies the caller's distro.
-  const distro = process.env.WSL_DISTRO_NAME || parseWslUncPath(cwd)?.distro
-  if (
-    !distro ||
-    !path.startsWith('/') ||
-    path.startsWith('//') ||
-    path.includes('\\') ||
-    !isWslUncPath(rootPath)
-  ) {
-    return path
-  }
-  return toWindowsWslPath(path, distro)
-}
-
-async function resolveFilePath(
-  ctx: HandlerContext,
-  worktree: string,
-  path: string
-): Promise<string> {
-  if (!isRuntimePathAbsolute(path)) {
-    return path
-  }
-  // Relativize only paths inside the worktree; leave others for the runtime guard.
-  const result = await ctx.client.call<{ worktree: RuntimeWorktreeRecord }>('worktree.show', {
-    worktree
-  })
-
-  const rootPath = result.result.worktree.path
-  const relativePath = relativePathInsideRoot(
-    rootPath,
-    toWorktreeRootPathFlavor(rootPath, ctx.cwd, path)
-  )
-  if (relativePath === '') {
-    throw new RuntimeClientError(
-      'invalid_argument',
-      'The selected worktree root is a directory, not a file-open target.'
-    )
-  }
-  return relativePath ?? path
-}
 
 function getOpenChangedMode(flags: Map<string, string | boolean>): OpenChangedMode {
   const value = flags.get('mode')

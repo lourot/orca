@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   getRuntimeGitStatus: vi.fn()
 }))
 
-vi.mock('@/runtime/runtime-git-client', () => ({
+vi.mock('@/runtime/source-control/git/runtime-git-status-client', () => ({
   getRuntimeGitStatus: mocks.getRuntimeGitStatus
 }))
 
@@ -15,13 +15,13 @@ vi.mock('@/store', () => ({
   useAppStore: { getState: () => ({}) }
 }))
 
-vi.mock('@/lib/connection-context', () => ({
+vi.mock('@/lib/workspace/ownership/connection-context', () => ({
   getConnectionId: () => undefined
 }))
 
-vi.mock('@/lib/worktree-runtime-owner', () => ({
-  getExecutionHostIdForWorktree: () => 'local',
-  getSettingsForWorktreeRuntimeOwner: () => ({ activeRuntimeEnvironmentId: null })
+vi.mock('@/lib/workspace/ownership/resolve-owner', () => ({
+  resolveOwner: () => ({ kind: 'resolved', owner: { endpoint: { kind: 'self' }, at: 'local' } }),
+  runtimeTargetForWorkspaceOwner: () => ({ kind: 'local' })
 }))
 
 import { useProjectUncommittedChanges } from './use-project-uncommitted-changes'

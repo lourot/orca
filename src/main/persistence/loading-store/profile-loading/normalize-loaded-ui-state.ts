@@ -263,10 +263,9 @@ export function normalizeLoadedUiState(
     ...(migratedCardProps !== undefined ? { worktreeCardProperties: migratedCardProps } : {}),
     // Keep the old marker for rollback builds; the new marker gates migration.
     _inlineAgentsDefaultedForExperiment: true,
-    _inlineAgentsDefaultedForAllUsers: true,
-    _expandedWorktreeCardPropertiesDefaulted: true,
-    _jiraIssueWorktreeCardPropertyDefaulted: true,
-    _hostWorktreeCardPropertyDefaulted: true,
-    _tagsWorktreeCardPropertyDefaulted: true
+    ...ONE_SHOT_MIGRATION_MARKERS.ui,
+    ...(statusBarDefaultOn.needsSave
+      ? { statusBarItems: statusBarDefaultOn.items, ...statusBarDefaultOn.flags }
+      : {})
   }
 }

@@ -3,6 +3,7 @@ import { FILE_READ_DIR_MAX_PAGE_ENTRIES } from '../../file-listing/file-dir-page
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { QUICK_OPEN_REMOTE_QUERY_MAX_CODE_UNITS } from '../../quick-open/quick-open-path-search'
+import { QUICK_OPEN_EXCLUDE_PATTERN_MAX_CODE_UNITS } from '../../quick-open/quick-open-listing-limits'
 import { RUNTIME_NAVIGATION_TARGETS } from '../../remote-runtime/session-graph/runtime-navigation'
 import { FileOpen, WorktreeSelector } from './files-target-params'
 
@@ -20,6 +21,7 @@ export const FilePathSearch = lazyZodSchema(() =>
     query: z.string().max(QUICK_OPEN_REMOTE_QUERY_MAX_CODE_UNITS).default(''),
     limit: z.number().int().positive().max(32).default(16),
     excludePaths: z.array(z.string()).optional(),
+    excludePattern: z.string().max(QUICK_OPEN_EXCLUDE_PATTERN_MAX_CODE_UNITS).optional(),
     mode: z.literal('quick-open').optional()
   })
 )
@@ -161,6 +163,7 @@ export const FileListAll = lazyZodSchema(() =>
     includeIgnored: z.boolean().optional(),
     followSymlinks: z.boolean().optional(),
     excludePaths: z.array(z.string()).optional(),
+    excludePattern: z.string().max(QUICK_OPEN_EXCLUDE_PATTERN_MAX_CODE_UNITS).optional(),
     maxResults: z.number().int().positive().optional()
   })
 )

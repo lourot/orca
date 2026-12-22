@@ -1,7 +1,7 @@
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import type { BrowserPaletteSearchResult } from '@/lib/browser-palette-search'
+import type { BrowserPaletteSearchResult } from '@/lib/browser/palette/browser-palette-search'
 import { groupBrowserHistoryRowsByDay } from '../browser-pane/history/browser-history-view-rows'
-import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/browser-address-bar-suggestions'
+import type { BrowserAddressBarSuggestion } from '../browser-pane/assemble-chrome/address-bar/browser-address-bar-suggestions'
 import {
   sortOpenTabsByRecency,
   localFileRowPath,

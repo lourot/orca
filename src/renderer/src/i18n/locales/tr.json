@@ -929,7 +929,6 @@
       },
       "statusBar": {
         "claudeToggleDescription": "Etkin çalışma alanı için Claude token ve maliyet kullanımını göster.",
-        "codexToggleDescription": "Etkin çalışma alanı için Codex token ve maliyet kullanımını göster.",
         "geminiToggleDescription": "Etkin çalışma alanı için Gemini token ve maliyet kullanımını göster.",
         "opencodeGoToggleDescription": "Etkin çalışma alanı için OpenCode Go token ve maliyet kullanımını göster.",
         "kimiToggleDescription": "Etkin çalışma alanı için Kimi abonelik kullanımını göster.",
@@ -5574,9 +5573,6 @@
           },
           "TerminalAgentSessionForkDialog": {
             "17fc841e59": "Bağlamı kopyala",
-            "0c8a8629b1": "Fork, iç içe bir alt öğe olarak değil, kendi çalışma alanı olarak görünür. Yeni ajan, düzenlenebilir bir taslak olarak sınırlı bir döküm alır.",
-            "620461df22": "Üst düzey fork",
-            "619b5a35d2": "Üst düzey bir çalışma alanı fork'u oluşturun ve yakalanan bağlamla yeni bir ajan sekmesi başlatın.",
             "64e292e8e3": "Ajan Oturumunu Fork'la",
             "9d25de2920": "Fork oluştur",
             "2b10412cfc": "Oluşturuluyor..."
@@ -6221,7 +6217,6 @@
             "3885eb74d8": "Claude Kullanımı",
             "c8857b40f7": "Kullanım verilerini yenile",
             "75ded02687": "Hesapları Yönet…",
-            "7657e3db9c": "Codex Hesabı",
             "38b5647724": "Codex kullanım çalışma zamanı",
             "ba55303942": "Codex ayrıntılarını ve hesap değiştiriciyi aç",
             "c35af53b73": "Oturum aç",
@@ -11426,7 +11421,6 @@
             "51f957ce39": "ad",
             "36e006efc1": "uygulama",
             "bed343b03e": "başlık çubuğu",
-            "18b4c4c30b": "Başlık çubuğunda Orca'yı gösterin.",
             "c1bca1885a": "dosya gezgini",
             "9f2df826ac": "yok sayıldı",
             "08c86bf58e": "gitignore",
@@ -11484,7 +11478,6 @@
             "7f72de7cbe": "Durum çubuğunda OpenCode Go token ve maliyet kullanımını gösterin.",
             "97957e374e": "openai",
             "8dfd676c28": "codex",
-            "e9e4412545": "Durum çubuğunda Codex token ve maliyet kullanımını gösterin.",
             "dea0a9a665": "anthropic",
             "c9fe3a7876": "claude",
             "de50c6f516": "Durum çubuğunda Claude token ve maliyet kullanımını gösterin.",

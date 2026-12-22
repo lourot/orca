@@ -1,8 +1,9 @@
 import { isAbsolute, relative } from 'node:path'
 import { ipcMain } from 'electron'
+import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { spawnProcess } from '@orca/process-host'
 import type { GitGuiBlameRequest, GitGuiBlameResult } from '../../shared/git-gui-blame-types'
-import { isLocallyOwned, validateLocalPathTarget } from './shell-owned-path-target'
+import { isLocallyOwned, validateLocalPathTarget } from './shell/shell-owned-path-target'
 
 // git exits at once when `git gui` is missing; a running blame window means it started.
 const STARTUP_GRACE_MS = 1500
@@ -48,8 +49,8 @@ export async function openGitGuiBlame(
   })
 }
 
-export function registerGitGuiBlameHandler(): void {
-  ipcMain.handle(
+export function registerGitGuiBlameHandler(ipc: IpcHandleRegistrar = ipcMain): void {
+  ipc.handle(
     'shell:openGitGuiBlame',
     (_event, request: GitGuiBlameRequest): Promise<GitGuiBlameResult> => openGitGuiBlame(request)
   )

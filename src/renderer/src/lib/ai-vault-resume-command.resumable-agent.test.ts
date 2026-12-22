@@ -3,7 +3,7 @@ import type { AppState } from '@/store/types'
 import {
   buildAiVaultResumeCopyCommandForWorktree,
   buildAiVaultResumeStartupForWorktree
-} from './ai-vault-resume-command'
+} from './agent-session/resume/history/ai-vault-resume-command'
 
 vi.mock('@/lib/new-workspace', () => ({
   CLIENT_PLATFORM: 'darwin'
@@ -48,7 +48,8 @@ describe('AI Vault resume for Kimi', () => {
         session: KIMI_SESSION
       })
     ).toBe(
-      "cd '/Users/ada/repo/packages/api' && kimi '--yolo' '--session' 'session_431324d7-2165-42f0-9ecd-9f93437b3201'"
+      // fork: upstream maps Kimi's permissive mode to --auto (Never Ask), not --yolo.
+      "cd '/Users/ada/repo/packages/api' && kimi '--auto' '--session' 'session_431324d7-2165-42f0-9ecd-9f93437b3201'"
     )
   })
 
@@ -62,9 +63,9 @@ describe('AI Vault resume for Kimi', () => {
         session: KIMI_SESSION
       })
     ).toMatchObject({
-      command: "kimi '--yolo' '--session' 'session_431324d7-2165-42f0-9ecd-9f93437b3201'",
+      command: "kimi '--auto' '--session' 'session_431324d7-2165-42f0-9ecd-9f93437b3201'",
       cwd: '/Users/ada/repo/packages/api',
-      launchConfig: { agentCommand: "kimi '--yolo'" },
+      launchConfig: { agentCommand: "kimi '--auto'" },
       providerSession: {
         key: 'session_id',
         id: 'session_431324d7-2165-42f0-9ecd-9f93437b3201'

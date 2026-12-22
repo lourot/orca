@@ -11,6 +11,7 @@ import {
 import {
   compareRecentRank,
   createRecentRankLookup,
+  sortProjectEntriesByRenderedLabel,
   withRepoSectionDisplayLabels,
   type ActivityItem
 } from './project-section-order'
@@ -58,6 +59,9 @@ export function walkProjectGroupTree<V extends GroupedProjectEntry>(
   }
 
   const sortRepoEntriesWithinGroup = (list: [string, V][]): [string, V][] => {
+    if (projectOrderBy === 'name') {
+      return sortProjectEntriesByRenderedLabel(list)
+    }
     if (projectOrderBy === 'recent') {
       if (list.length < 2) {
         return [...list]

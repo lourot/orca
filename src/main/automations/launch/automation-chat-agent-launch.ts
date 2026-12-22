@@ -1,13 +1,14 @@
-import { automationCanonicalLaunchSetup } from '../../shared/automations/launch/automation-canonical-launch-setup'
-import { automationLaunchInputs } from '../../shared/automations/launch/automation-launch-choices'
+import { readAutomationLaunchDefaultSettings } from './automation-launch-default-settings'
+import { automationCanonicalLaunchSetup } from '../../../shared/automations/launch/automation-canonical-launch-setup'
+import { automationLaunchInputs } from '../../../shared/automations/launch/automation-launch-choices'
 import {
   automationDefaultLaunchChoices,
   automationDefaultSessionValues
-} from '../../shared/automations/launch/automation-launch-defaults'
-import type { Automation } from '../../shared/automations/automation-definition'
-import type { AutomationRun } from '../../shared/automations/history/automation-run'
-import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import { launchAgentOnHost } from '../runtime/rpc/methods/agent-launch/agent-launch'
+} from '../../../shared/automations/launch/automation-launch-defaults'
+import type { Automation } from '../../../shared/automations/automation-definition'
+import type { AutomationRun } from '../../../shared/automations/history/automation-run'
+import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
+import { launchAgentOnHost } from '../../runtime/rpc/methods/agent-launch/agent-launch'
 import { reuseAutomationChat } from './automation-chat-session-reuse'
 import { AutomationLaunchWithdrawnError, type AutomationLaunchGate } from './automation-launch-gate'
 import { buildHeadlessAutomationWorkspaceName } from './automation-workspace-create'
@@ -21,6 +22,8 @@ import {
 import { automationRunOperationId, AUTOMATION_AGENT_CALLER } from './automation-run-operation'
 import { createAutomationDispatchToken } from '../ownership/dispatch-tokens'
 import { tuiAgentDisplayName } from '../../../shared/agent-launch/catalog/tui-agent-display-names'
+import { AUTOMATION_WORKTREE_TAG } from '../../../shared/worktree/worktree-tag-inheritance'
+import { tagExistingAutomationWorkspace } from '../automation-workspace-tagging'
 
 export type AutomationChatAgentLaunch = AutomationLaunch & {
   terminalHandle: string | null
@@ -42,7 +45,9 @@ export async function launchAutomationChatAgent(
     const accepted = await launchChat(runtime, request)
     // Display lookups after this never fail a run whose prompt the agent took.
     request.gate.accept({ ...accepted })
-    return await enrichAutomationRunTarget(runtime, accepted)
+    const launched = await enrichAutomationRunTarget(runtime, accepted)
+    void tagExistingAutomationWorkspace(runtime, launched.workspaceId)
+    return launched
   } catch (error) {
     // A disabled agent refuses before anything starts, so its own words say what to change.
     if (
@@ -77,7 +82,7 @@ async function launchChat(
   )
   const fallback = automationDefaultLaunchChoices(
     automation,
-    runtime.requireStore().getSettings().automationAgentLaunchChoices
+    readAutomationLaunchDefaultSettings(runtime)
   )
   const chatOptions = fallback
     ? { ...automationDefaultSessionValues(fallback), ...views.chatSessionOptions }
@@ -101,6 +106,7 @@ async function launchChat(
                 create: {
                   repo: `id:${target.repo.id}`,
                   name: buildHeadlessAutomationWorkspaceName(run.title, run.scheduledFor),
+                  tags: [AUTOMATION_WORKTREE_TAG],
                   ...(automation.baseBranch ? { baseBranch: automation.baseBranch } : {}),
                   setupDecision: automation.setupDecision ?? 'skip',
                   ...(automation.setupTrustHash

@@ -1,6 +1,9 @@
 /** Pure listing policy shared by main/SSH relay to keep pruning, exclusions and limits aligned; callers own I/O and path translation
  * (docs/design/share-quick-open-file-listing.md). */
-import { isWindowsAbsolutePathLike, relativePathInsideRoot } from '../cross-platform-path'
+import {
+  isWindowsAbsolutePathLike,
+  relativePathInsideRoot
+} from '../file-access/cross-platform-path'
 import { splitSearchGlobPatterns } from '../file-search/text-search-glob-patterns'
 
 // Blocklist (not allowlist) keeps novel dotfiles discoverable; entries here are tool-generated

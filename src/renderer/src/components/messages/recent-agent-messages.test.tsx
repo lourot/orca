@@ -11,8 +11,8 @@ import type {
 } from '../../../../shared/agent-message-log-contract'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), visible: true }))
-vi.mock('@/runtime/runtime-rpc-client', () => ({ callRuntimeRpc: mocks.rpc }))
-vi.mock('@/hooks/use-window-stream-visibility', () => ({
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({ callRuntimeRpc: mocks.rpc }))
+vi.mock('@/lib/window-activity/use-window-stream-visibility', () => ({
   useWindowStreamVisible: () => mocks.visible
 }))
 vi.mock('@/store', () => ({

@@ -602,6 +602,7 @@ describe('pending annotation card continuity across retargeting and anchor chip 
           <div ref={containerRef}>
             <div ref={guestSurfaceRef} />
             <BrowserGuestAnnotateOverlays
+              pageId="page-1"
               grab={grab}
               annotationSend={annotationSend}
               grabAnnotations={grabAnnotations}
@@ -685,7 +686,8 @@ describe('pending annotation card continuity across retargeting and anchor chip 
 
     // Submit the annotation and verify the pasted image survived both transitions.
     fireEvent.click(findSubmitButton())
-    expect(addedAnnotations).toHaveLength(1)
+    // The fork's draft submit commits on a later tick.
+    await waitFor(() => expect(addedAnnotations).toHaveLength(1))
     expect(addedAnnotations[0].payload.target.selector).toBe('button.primary')
     expect(addedAnnotations[0].comment).toBe('Keep this note and image')
     expect(addedAnnotations[0].intent).toBe('question')
