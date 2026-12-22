@@ -15,6 +15,8 @@ Codex is OpenAI's agentic CLI. Orca's Codex integration is one of the deepest in
 
 Pick **Codex** from the agent combobox. Orca launches `codex` with the worktree as `cwd` and routes auth through the currently selected account.
 
+On terminal resume, Codex 0.179.0 can reject a repeated `--add-dir`. Orca omits exact absolute paths it verifies in the session's saved workspace roots. If Orca cannot verify a path, it keeps the argument and Codex may still refuse to resume.
+
 ## Account hot-swap
 
 Many Codex users run multiple accounts to stretch rate limits. Orca's account switcher swaps the active account without re-login or config edits. See [Hot-swap Codex accounts](/docs/agents/codex-hot-swap).

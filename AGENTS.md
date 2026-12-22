@@ -231,6 +231,8 @@ Dictation's Send when ready applies to one polished utterance in a recognized ag
 
 Native Codex account login seeds shared skills first. Repair only empty or marked built-in-only skills folders, retain one original, and preserve account-local custom skills and unrelated links.
 
+On Codex terminal resume, omit repeated `--add-dir` only for exact roots in the verified session's latest settings. Preserve fresh launches, forks and stored recipes.
+
 Codex non-blocking questions keep terminal agents waiting for input while work continues. Preserve question tracking, host-routed skip inference and terminal-backed Chat card deduplication; see [Codex questions](docs/site/content/docs/agents/codex.mdx).
 
 Agent credential profiles fail closed: every launch deletes the managed variables and sets a profile's values only for local, signed, bound git-project worktrees. Keep editing window-only; the CLI may list bindings and request a binding change that applies only after owner confirmation in the window. Keep shared-service variables on private OpenCode launches; see [agent credential profiles](docs/readme/agent-credential-profiles.md).

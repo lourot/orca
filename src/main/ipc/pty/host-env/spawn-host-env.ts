@@ -20,6 +20,8 @@ import { stampWslOrchestrationCompatibilityHost } from '../../../pty/shell-start
 import { getRuntimeSourceStamp } from '../../../runtime/hosts/platform-probe/host-descriptor'
 import type { OrcaRuntimeService } from '../../../runtime/orca-runtime'
 import { buildPtyHostEnv } from './assembly'
+import { removeSavedCodexDirectories } from './codex-resume-directories'
+import { resolveLocalWindowsAgentStartupShell } from '../../../../shared/shell/launch/windows-terminal-shell'
 import { detectBareShellPluginAgentsOnPath } from '../../../agent-hooks/installation/bare-shell-plugin-agent-presence'
 import { blockedWslDistroForPath } from '../../../wsl/filesystem/wsl-unc-access-gate'
 import { runAsWslLaunchUserAct } from '../../../wsl/discovery/wsl-background-exec-gate'
@@ -137,8 +139,24 @@ async function resolvePtySpawnHostEnvForAct(args: PtySpawnHostEnvArgs): Promise<
   // Time provenance/hook repair, auth selection and env assembly separately to attribute their different costs.
   args.mark?.('codex_resume')
   const codexResumeHome = codexResumeLaunch.codexResumeHome
-  const launchCommand = codexResumeLaunch.command
-  const baseEnv = deps.stripSequencedStartupResumeArgv(args.env, codexResumeLaunch)
+  let launchCommand = codexResumeLaunch.command
+  let baseEnv = deps.stripSequencedStartupResumeArgv(args.env, codexResumeLaunch)
+  if (codexResumeHome?.verifiedTranscriptPath && codexResumeLaunch.providerSession) {
+    const shell = resolveLocalWindowsAgentStartupShell({
+      platform: process.platform,
+      isRemote: false,
+      terminalWindowsShell: args.shellOverride ?? deps.getSettings?.()?.terminalWindowsShell
+    })
+    const restored = await removeSavedCodexDirectories(
+      launchCommand,
+      baseEnv,
+      codexResumeHome.verifiedTranscriptPath,
+      codexResumeLaunch.providerSession.id,
+      shell ?? 'posix'
+    )
+    launchCommand = restored.command
+    baseEnv = restored.env
+  }
   const launchesCodex = args.launchAgent === 'codex'
   const selectLaunchCodexHome = async (): Promise<string | null> =>
     (await deps.getSelectedCodexHomePath?.(target, baseEnv, { launchesCodex })) ?? null
