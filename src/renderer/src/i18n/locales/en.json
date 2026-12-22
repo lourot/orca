@@ -31824,5 +31824,14 @@
       "confirm": "Change",
       "touchIdReason": "change agent credentials for {{repo}}"
     }
+  },
+  "settingsCli": {
+    "ownerApproval": {
+      "notSet": "(not set)",
+      "message": "An agent asks to change an Orca setting",
+      "detail": "{{setting}}: {{from}} → {{to}}. Approve only a change you asked for.",
+      "confirm": "Change",
+      "touchIdReason": "change the Orca setting {{setting}}"
+    }
   }
 }

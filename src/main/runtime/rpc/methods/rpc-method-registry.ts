@@ -94,6 +94,7 @@ import { CLIENT_UI_METHODS } from './client-state/client-ui'
 import { AGENT_LAUNCH_METHODS } from './agent-launch/agent-launch'
 import { NATIVE_CHAT_METHODS } from './native-chat/native-chat'
 import { AGENT_CREDENTIAL_METHODS } from './agent-credentials/agent-credential-binding-request'
+import { SETTINGS_CLI_METHODS } from './settings-cli/settings-cli-methods'
 
 const CORE_RPC_METHODS = [
   ...EAGER_CORE_RPC_METHODS,
@@ -194,7 +195,8 @@ const SERVICE_RPC_METHODS = [
   ...TERMINAL_DAEMON_METHODS,
   ...CLIENT_UI_METHODS,
   ...NATIVE_CHAT_METHODS,
-  ...AGENT_CREDENTIAL_METHODS
+  ...AGENT_CREDENTIAL_METHODS,
+  ...SETTINGS_CLI_METHODS
 ] as const
 
 type ConcatMethods<A extends readonly unknown[], B extends readonly unknown[]> = readonly [

@@ -235,6 +235,8 @@ Codex non-blocking questions keep terminal agents waiting for input while work c
 
 Agent credential profiles fail closed: every launch deletes the managed variables and sets a profile's values only for local, signed, bound git-project worktrees. Keep editing window-only; the CLI may list bindings and request a binding change that applies only after owner confirmation in the window. Keep shared-service variables on private OpenCode launches; see [agent credential profiles](docs/readme/agent-credential-profiles.md).
 
+`orca settings` exposes each `GlobalSettings` key by its tier in `SETTINGS_KEY_POLICY` (`src/shared/settings-cli/`); `tsc` fails until a new key is classified. Classify unsure keys `read`, keep keys upstream refuses from agents out of `write` and `owner`, and send `owner` writes through the owner approval sheet; see [CLI settings](docs/site/content/docs/cli/reference.mdx#settings).
+
 ## Resuming vs. Forking an Agent Session
 
 A wake, a cold restore and an Agent Session History resume all reuse the provider's session id; a session fork must mint a new one. Two panes resuming the same Claude id append to one transcript, because the dedupe guard is worktree-scoped. Before touching either argv builder in `src/shared/agent-session-resume.ts`, or adding a second forkable agent, read [`docs/reference/agent-session-fork-argv.md`](./docs/reference/agent-session-fork-argv.md).

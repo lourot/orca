@@ -18,6 +18,11 @@ export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
   ),
   prefixRpcMethodGroup(
     [],
+    async () => (await import('./settings-cli/settings-cli-methods')).SETTINGS_CLI_METHODS,
+    { exactNames: ['settings.read', 'settings.setKey'] }
+  ),
+  prefixRpcMethodGroup(
+    [],
     async () => (await import('./host-management/host-capabilities')).HOST_CAPABILITY_METHODS,
     {
       exactNames: [

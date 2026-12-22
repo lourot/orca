@@ -5,6 +5,10 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
     '--external-worktree-visibility show|hide|inherit  Override or inherit non-Orca worktree visibility',
   'credential-profile':
     '--credential-profile <id|name|none>  Agent-credential profile id or name; none removes the binding',
+  tier: '--tier secret|read|write|owner  Only list settings of this CLI tier',
+  setting: '--setting <key>[.<entry>]  Settings key, or one entry of a record-typed key',
+  'setting-value':
+    '--setting-value <json|text>  New value: parsed as JSON first, else sent as text',
   'browser-profile':
     '--browser-profile <id>|inherit  Browser profile for new tabs in this repo, or inherit the Browser setting',
   agent: '--agent <id>          Launch a known TUI agent in the first terminal',

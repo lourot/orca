@@ -377,6 +377,15 @@ icons, syntaxes and translations install without approval; anything that runs co
 command. Load `references/plugins.md` before creating, loading, installing, enabling or publishing
 a plugin. To design, write and debug a plugin end to end, invoke the `orca-plugin-authoring` skill.
 
+## Settings
+
+`ORCA settings list --json` lists the settings of the host the CLI reaches, each with its tier;
+`ORCA settings get <key> --json` reads one. Change a setting only when the user asks:
+`ORCA settings set <key>[.<entry>] <value>` (JSON first, else text) and `ORCA settings unset <key>`
+apply `write` keys at once. `owner` keys wait for the user to confirm in the Orca window; report a
+`denied`, `unavailable` or `timed-out` answer instead of retrying. `read` and `secret` keys change
+only in Orca Settings, and secret values are never shown.
+
 ## Agent Session Search
 
 `ORCA search` runs a full-text search over the agent sessions indexed on one Orca host: this machine, or the paired server named by `--environment` or `--pairing-code`. There is no all-computers search.

@@ -555,6 +555,36 @@ orca artifacts delete <id> --json
 - Headless Orca servers have no Orca cloud sign-in, so artifact and skill-sharing commands there fail with `sharing_unavailable_on_host`; share from the desktop app.
 - Desktop: open a local HTML or Markdown file and use **Share as artifact**, or manage links from the sidebar **Artifacts** page.
 
+## Settings
+
+Read and change the settings of the Orca host the CLI reaches: this machine, or the paired server named by `--environment` (each host keeps its own profile).
+
+```bash
+orca settings list --json                  # every key the CLI may read, with its tier
+orca settings list --tier write            # what the CLI can change at once
+orca settings get terminalFontSize
+orca settings get agentDefaultArgs.claude --json
+orca settings set terminalFontSize 15
+orca settings set worktreeTagColors.review '"#f59e0b"'
+orca settings unset terminalFontSize       # back to the default
+```
+
+Every setting has a tier:
+
+| Tier     | Read                          | Write                                                                                                                                                                                                                                   |
+| -------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `write`  | yes                           | at once: appearance, fonts, terminal and editor behavior, sidebar buttons, task defaults, `machineName`                                                                                                                                 |
+| `owner`  | yes                           | after the owner confirms in the Orca window: agent commands, arguments, environment and permissions, default agent, shells, proxy bypass, OSC 52 clipboard, agent browser use, saved-password offers, what deleting a workspace deletes |
+| `read`   | yes                           | only in Orca Settings                                                                                                                                                                                                                   |
+| `secret` | `{ "configured": true }` only | only in Orca Settings: the HTTP proxy URL, the Node download mirror URL, the OpenCode session cookie                                                                                                                                    |
+
+Orca-internal keys (migration markers, ledgers) are not listed. Settings whose own flow lives in the window stay out of CLI writes: plugin consent, accounts and account switching, the workspace folder, the Gitea server URL, artifact and skill sharing, orchestration worker limits and approvals, bots, telemetry, saved-password authentication.
+
+- `set` parses the value as JSON first (`15`, `true`, `"text"`, `{"a":1}`) and sends anything else as text. Pass a value that starts with `--` as a quoted JSON string (`'"--permission-mode plan"'`).
+- `<key>.<entry>` reads or changes one entry of a record-typed key (`agentDefaultArgs`, `agentCmdOverrides`, `agentDefaultEnv`, `agentPermissionOverrides`, `worktreeTagColors`) and keeps the others; `unset <key>.<entry>` removes the entry.
+- Writes are validated, saved through the same path as the Settings window and reach open windows at once. A few (window material and blur) take effect at the next start, and the reply says so.
+- An `owner` change shows a sheet on the Orca window with the old and new value, then asks for Touch ID on a Mac that has it. Linux, Windows and Macs without Touch ID get the sheet only. The command waits up to about five minutes and exits 1 when the owner cancels, nobody can answer (window hidden or minimized, or a headless `orca serve`), the request times out, or another request is already waiting. Only the local `orca` CLI can ask; a paired device changes these in Settings.
+
 ## Automations, environments, and hooks
 
 Scheduled prompts:

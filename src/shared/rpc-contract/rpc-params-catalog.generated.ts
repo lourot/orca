@@ -774,6 +774,7 @@ import {
   WorktreeTabSelector
 } from './session-tabs/session-tabs-schemas-params'
 import { SessionReadTerminalScrollbackParams } from './session-tabs/session-terminal-scrollback-params'
+import { SettingsReadParams, SettingsSetKeyParams } from './settings-cli-params'
 import {
   SkillsCancelInstallParams,
   SkillsDiscoverParams,
@@ -2026,6 +2027,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'settings.getTerminalQuickCommands': null,
   'settings.mutateAgentLaunch': AgentLaunchSettingsMutation,
   'settings.mutateNativeChatSessionOptions': NativeChatSessionOptionsMutation,
+  'settings.read': SettingsReadParams,
+  'settings.setKey': SettingsSetKeyParams,
   'settings.update': SettingsUpdate,
   'settings.updatePRBotAuthorOverride': PRBotAuthorOverrideUpdate,
   'settings.updateTerminalQuickCommands': TerminalQuickCommandsUpdate,

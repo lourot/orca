@@ -9,6 +9,7 @@ import {
   withPerfNoticeOff
 } from '../../../shared/perf-notices/perf-notice-settings'
 import { registerLazySettingsImportAndAppIconHandlers } from './lazy-settings-import-and-app-icon-ipc'
+import { applySettingsUpdate } from './apply-settings-update'
 import type { AgentAwakeService } from '../../power/agent-awake-service'
 import { applyAutomaticUpdatesSetting } from '../../updater/updater-service-slot'
 import { readSettingsWithRuntimeEnvironmentPreference } from '../runtime-environments/catalog/runtime-environment-preference'
@@ -100,23 +101,9 @@ export function registerSettingsHandlers(
   })
 
   ipcMain.handle('settings:set', async (event, args: Partial<GlobalSettings>) => {
-    const { handleSettingsSet } = await import('./settings-set-handler')
-    const { sanitizedArgs, before, result } = await handleSettingsSet(
-      store,
-      agentAwakeService,
-      event,
-      args
-    )
-    if ('appIcon' in sanitizedArgs && before.appIcon !== result.appIcon) {
-      const { applyAppIcon } = await import('../../window/desktop-integration/app-icon')
-      applyAppIcon(result.appIcon)
-    }
-    if ('aiVaultSearch' in sanitizedArgs) {
-      const { applySessionSearchSettingsChange } =
-        await import('../../ai-vault-search/session-search-enablement')
-      applySessionSearchSettingsChange(before, result)
-    }
-    return withEffectiveSharedCodexServersSetting(store.getSettings())
+    return applySettingsUpdate(store, agentAwakeService, args, {
+      originWebContentsId: event.sender.id
+    })
   })
 
   ipcMain.handle(

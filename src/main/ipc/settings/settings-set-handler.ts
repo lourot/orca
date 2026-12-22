@@ -1,4 +1,4 @@
-import { nativeTheme, type IpcMainInvokeEvent } from 'electron'
+import { nativeTheme } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { AgentAwakeService } from '../../power/agent-awake-service'
@@ -29,7 +29,7 @@ import { applySettingsUpdateSideEffects } from './settings-update-side-effects'
 export async function handleSettingsSet(
   store: Store,
   agentAwakeService: AgentAwakeService | undefined,
-  event: IpcMainInvokeEvent,
+  originWebContentsId: number | undefined,
   args: Partial<GlobalSettings>
 ): Promise<{
   sanitizedArgs: Partial<GlobalSettings>
@@ -139,7 +139,7 @@ export async function handleSettingsSet(
   const before = store.getSettings()
   const updateOptions = {
     notifyListeners: true,
-    originWebContentsId: event.sender.id
+    originWebContentsId
   }
   const result =
     'alwaysForceDeleteWorktrees' in sanitizedArgs ||
