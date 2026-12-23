@@ -71,8 +71,7 @@ export function TabGroupHeaderStrip({
     ? worktreeClientHostedRows
     : EMPTY_CLIENT_HOSTED_ROWS
 
-  // Why --card, not the strip's background: tabs paint bg-card themselves and would hide it.
-  const tabStripStyle = useWorkspaceChromeTintStyle(worktreeId, '--card')
+  const tabStripStyle = useWorkspaceChromeTintStyle(worktreeId, '--tab-active-base')
 
   const holdTabStripPointerGesture = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     const targetWindow = event.currentTarget.ownerDocument.defaultView
@@ -90,7 +89,10 @@ export function TabGroupHeaderStrip({
       className={`flex shrink-0 items-stretch border-b border-sidebar-border ${isTopEdge ? 'h-(--app-header-height)' : 'h-(--split-tab-strip-height)'}`}
       data-tab-group-strip-id={groupId}
       data-worktree-id={worktreeId}
-      style={tabStripStyle}
+      // Some strips show the canvas through a transparent background.
+      style={
+        tabStripStyle ? { ...tabStripStyle, backgroundColor: 'var(--tab-active-base)' } : undefined
+      }
       onPointerDownCapture={holdTabStripPointerGesture}
     >
       {/* Why: app regions apply in DOM order, ignoring z-index, so the floating header's drag area and no-drag

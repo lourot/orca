@@ -13,9 +13,8 @@ describe('getWorkspaceChromeTint', () => {
     ])
   })
 
-  it('mixes the normalized tag against --background, never --card which the tab strip overrides with it', () => {
+  it('mixes the normalized tag against the app background', () => {
     const tint = getWorkspaceChromeTint('#EF4444')
     expect(tint).toMatch(/^color-mix\(in srgb, #ef4444 \d+%, var\(--background\)\)$/)
-    expect(tint).not.toContain('--card')
   })
 })

@@ -3,12 +3,10 @@ import { useAppStore } from '../store'
 import { selectKnownWorktreeById } from '../store/workspaces/selection/known-worktree-selection'
 import { normalizeWorkspaceColorTag } from '../../../shared/workspace-color-tag'
 
-type WorkspaceChromeTintVariable = '--card' | '--bg-titlebar'
+type WorkspaceChromeTintVariable = '--tab-active-base' | '--bg-titlebar'
 type WorkspaceChromeTintStyle = CSSProperties & Partial<Record<WorkspaceChromeTintVariable, string>>
 
-/** Shade of a workspace color tag for app chrome (dark in dark theme, pastel in light), or
- *  undefined when untagged. Mixed against --background, never --card: the tab strip overrides
- *  --card with this value and a self-referencing custom property is invalid. */
+/** Mix against the app background so both bars share a tint independent of the pane theme. */
 export function getWorkspaceChromeTint(colorTag: string | null | undefined): string | undefined {
   const tag = normalizeWorkspaceColorTag(colorTag)
   return tag ? `color-mix(in srgb, ${tag} 20%, var(--background))` : undefined

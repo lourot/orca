@@ -46,6 +46,8 @@ A common point of drift. Use these conventions for any list-style row (worktrees
 
 ## Color mixing
 
+Tagged workspaces tint the desktop tab strip and status bar with 20% workspace color over `--background`. Paint the strip with its local `--tab-active-base` so docked tabs share the tint. Untagged workspaces keep the theme's pane colors.
+
 When you need a tint (e.g. a 12% primary wash on hover), use `color-mix` against the existing token, not a new hex. This keeps light/dark parity automatic:
 
 ```css
