@@ -19,8 +19,9 @@ export abstract class AgentHookServerIngestLaunch extends AgentHookServerModelWa
   // In memory only: a restart leaves no seed, so a hydrated identity never passes for a live launch.
   private readonly launchSeedByPaneKey = new Map<string, LaunchSeed>()
 
-  /** When this process seeded the identity the pane still holds unreported. The row's own clocks
-   *  move with repainted evidence and may inherit an earlier turn's, so they can't date the launch. */
+  /** When this process launched the identity the pane still holds unreported. The row's own clocks
+   *  move with repainted evidence and may inherit an earlier turn's, so they can't date the launch.
+   *  A saved row (no observation) counts once this process resumed its conversation in the pane. */
   launchIdentitySeededAt(paneKey: string): number | undefined {
     const resolved = this.resolvePaneKeyAlias(paneKey)
     const seed = this.launchSeedByPaneKey.get(resolved)
@@ -30,7 +31,7 @@ export abstract class AgentHookServerIngestLaunch extends AgentHookServerModelWa
       | undefined
     return seed &&
       row?.providerSessionOnly === true &&
-      row.observation?.origin === 'launch' &&
+      (row.observation === undefined || row.observation.origin === 'launch') &&
       row.payload.agentType === seed.agentType &&
       agentProviderSessionsEqual(seed.agentType, row.providerSession, seed.providerSession)
       ? seed.seededAt
@@ -64,6 +65,10 @@ export abstract class AgentHookServerIngestLaunch extends AgentHookServerModelWa
           typeof previous.receivedAt === 'number' &&
           previous.receivedAt >= event.launchedAt))
     ) {
+      // A restart's saved identity of this conversation stays; this launch is now what runs it.
+      if (sameConversation && previous.providerSessionOnly === true) {
+        this.rememberLaunchSeed(paneKey, event)
+      }
       return
     }
     if (
@@ -114,13 +119,16 @@ export abstract class AgentHookServerIngestLaunch extends AgentHookServerModelWa
       retainedForLiveness: true,
       payload: { state: 'done', prompt: '', agentType: event.agentType }
     }
-    const seededAt = Date.now()
     this.applyNormalizedStatus(identity, undefined, 'launch')
+    this.rememberLaunchSeed(paneKey, event)
+  }
+
+  private rememberLaunchSeed(paneKey: string, event: LaunchResumeIdentityEvent): void {
     this.launchSeedByPaneKey.delete(paneKey)
     this.launchSeedByPaneKey.set(paneKey, {
       agentType: event.agentType,
       providerSession: event.providerSession,
-      seededAt
+      seededAt: Date.now()
     })
     if (this.launchSeedByPaneKey.size > LAUNCH_SEED_PANE_MAX) {
       const oldest = this.launchSeedByPaneKey.keys().next().value

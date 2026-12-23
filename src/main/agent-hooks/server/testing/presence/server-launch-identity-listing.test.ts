@@ -94,6 +94,18 @@ describe('a resumed agent listed before its first report', () => {
     ])
   })
 
+  it('keeps listing the conversation when the pane resumes the identity it already holds', () => {
+    resume()
+    // The pane's terminal died with no recorded exit (as across a restart); the window resumes it.
+    vi.useFakeTimers({ now: Date.now() + 5_000 })
+    try {
+      resume()
+      expect(listed()).toEqual([{ paneKey: PANE, agent: 'codex', id: SESSION.id }])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('drops the identity once its launch ends or another launch replaces it', () => {
     resume()
     retireLaunch(pty)
