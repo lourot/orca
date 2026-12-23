@@ -148,6 +148,11 @@ async function paneShellAlone(
     if (isRemoteExecutionHostPtyId(pane.ptyId)) {
       return null
     }
+    // A fresh launch can wait on its login shell for seconds; until it execs its agent, the lone
+    // shell proves no exit, and recording one would retire the conversation it is about to resume.
+    if (agent && runtime.isPtyLaunchAwaitingAgent(pane.ptyId, agent)) {
+      return false
+    }
     // Input during the proof (desktop, CLI or mobile) may start the next agent (`codex resume`)
     // after the table was read; run facts skip a terminal's automatic query replies.
     const inputStamp = (ptyId: string): number | null =>

@@ -46,14 +46,22 @@ export function heldLaunchConfig(
 /** Past this, a shell without command marks may be back in front of an exited agent. */
 const LAUNCH_STARTING_MS = 10_000
 
+/** An exit proof waits longer: a login shell under load took 20 s to exec a resumed Codex. Where the
+ *  shell marks commands (a startup command turns marks on), a launch that ends retires sooner. */
+export const LAUNCH_EXEC_GRACE_MS = 60_000
+
 /** A fresh launch of `agent` the shell may not have exec'd yet, so nothing on screen proves it. */
-export function isLaunchStarting(pty: PtyLaunchFacts, agent: TuiAgent): boolean {
+export function isLaunchStarting(
+  pty: PtyLaunchFacts,
+  agent: TuiAgent,
+  withinMs = LAUNCH_STARTING_MS
+): boolean {
   const evidence = pty.launchEvidence
   return (
     evidence?.kind === 'held' &&
     evidence.startedAt !== undefined &&
     heldLaunchConfig(pty, agent) !== undefined &&
-    Date.now() - evidence.startedAt < LAUNCH_STARTING_MS
+    Date.now() - evidence.startedAt < withinMs
   )
 }
 

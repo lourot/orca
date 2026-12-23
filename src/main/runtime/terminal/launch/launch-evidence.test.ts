@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { holdLaunch, isLaunchStarting, recordFreshLaunch, retireLaunch } from './launch-evidence'
+import {
+  LAUNCH_EXEC_GRACE_MS,
+  holdLaunch,
+  isLaunchStarting,
+  recordFreshLaunch,
+  retireLaunch,
+  retireReplacedLaunch
+} from './launch-evidence'
 import type { PtyLaunchFacts } from './launch-evidence'
 
 const launch = {
@@ -43,5 +50,24 @@ describe('isLaunchStarting', () => {
     const pty: PtyLaunchFacts = { incarnationId: 'inc-1' }
     holdLaunch(pty, 'inc-1', launch)
     expect(isLaunchStarting(pty, 'antigravity')).toBe(false)
+  })
+
+  it('keeps a slow exec within the exit-proof grace awaiting only its own live launch', () => {
+    vi.useFakeTimers()
+    const pty = freshLaunchPty()
+    vi.advanceTimersByTime(20_000)
+    expect(isLaunchStarting(pty, 'antigravity', LAUNCH_EXEC_GRACE_MS)).toBe(true)
+    expect(isLaunchStarting(pty, 'codex', LAUNCH_EXEC_GRACE_MS)).toBe(false)
+
+    const replaced = freshLaunchPty()
+    retireReplacedLaunch(replaced, 'inc-2')
+    expect(isLaunchStarting(replaced, 'antigravity', LAUNCH_EXEC_GRACE_MS)).toBe(false)
+
+    const ended = freshLaunchPty()
+    retireLaunch(ended)
+    expect(isLaunchStarting(ended, 'antigravity', LAUNCH_EXEC_GRACE_MS)).toBe(false)
+
+    vi.advanceTimersByTime(LAUNCH_EXEC_GRACE_MS - 20_000)
+    expect(isLaunchStarting(pty, 'antigravity', LAUNCH_EXEC_GRACE_MS)).toBe(false)
   })
 })
