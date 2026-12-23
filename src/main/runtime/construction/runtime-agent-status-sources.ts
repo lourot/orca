@@ -1,4 +1,5 @@
 import { paneAgentIdentity } from '../../agent-hooks/server/pane-agent-identity'
+import { selectLiveLaunchIdentities } from '../workspaces/process-listing/runtime-launch-identities'
 import {
   isPaneSleepRecord,
   type SleepingAgentSessionRecord,
@@ -13,6 +14,17 @@ import type { AgentStatusIpcPayload } from '../../../shared/agent-status/contrac
 
 export abstract class RuntimeAgentStatusSources extends OrcaRuntimeWithTerminalDrivers {
   protected getPaneAgentIdentityFn: HostBindings['getPaneAgentIdentity'] | null = null
+  protected getLaunchIdentitySeededAtFn: HostBindings['getLaunchIdentitySeededAt'] | null = null
+
+  /** The hook server's answers on which conversation each pane holds. */
+  protected bindPaneAgentIdentity(
+    deps:
+      | Partial<Pick<HostBindings, 'getPaneAgentIdentity' | 'getLaunchIdentitySeededAt'>>
+      | undefined
+  ): void {
+    this.getPaneAgentIdentityFn = deps?.getPaneAgentIdentity ?? null
+    this.getLaunchIdentitySeededAtFn = deps?.getLaunchIdentitySeededAt ?? null
+  }
 
   readPaneAgentIdentity(
     paneKey: string,
@@ -64,6 +76,18 @@ export abstract class RuntimeAgentStatusSources extends OrcaRuntimeWithTerminalD
       }
     }
     return statuses
+  }
+
+  /** Seeded resume identities whose launch still runs; see `selectLiveLaunchIdentities`. */
+  protected paneLaunchIdentities(
+    isLaunchHeldSince: (paneKey: string, agent: string, notAfter: number) => boolean,
+    rows: readonly AgentStatusIpcPayload[] = this.getAgentProviderSessionSnapshotFn?.() ?? []
+  ): AgentStatusIpcPayload[] {
+    return selectLiveLaunchIdentities(rows, {
+      seededAt: (paneKey) => this.getLaunchIdentitySeededAtFn?.(paneKey),
+      identityOf: (row) => this.readPaneAgentIdentity(row.paneKey, undefined, row),
+      isLaunchHeldSince
+    })
   }
 
   /** `getAgentStatusSnapshotFn`'s rows for these panes only, without copying every pane's. */

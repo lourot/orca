@@ -30,6 +30,7 @@ export function agentHookRuntimeDeps(
         return identity && !identity.ended ? [identity.status] : []
       }),
     getAgentStatusSnapshotForPane: (paneKey) => server.getStatusSnapshotForPane(paneKey),
+    getLaunchIdentitySeededAt: (paneKey) => server.launchIdentitySeededAt(paneKey),
     getPublicAgentStatusSnapshotForPane: (paneKey: string, terminalHandle?: string | null) =>
       server.getPublicStatusSnapshotForPane(paneKey, terminalHandle),
     // Include resume identities so mobile can locate provider transcripts, including Pi sessions.

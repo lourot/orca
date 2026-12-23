@@ -44,7 +44,8 @@ export function resolveRuntimeWorktreeSidebarStatus(
   // Why: like desktop, a finished worker also silences its orchestrating parent's title.
   const finishedWorkerParents = new Set<string>()
   for (const row of summary.agents) {
-    if (!isAgentStatusFresh(row, now)) {
+    // An identity-only row reports no status, so it neither sets a verdict nor hides a title.
+    if (row.identityOnly || !isAgentStatusFresh(row, now)) {
       continue
     }
     applyAgentPaneActivityFlags(flags, row)

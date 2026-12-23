@@ -30,6 +30,9 @@ const AGENT_STATE_WORDS: Record<string, string> = {
   done: 'idle'
 }
 
+/** A resumed agent that is open but has reported no turn, so its `state` is only a placeholder. */
+export const NO_TURN_YET = 'open, no turn reported yet'
+
 /** One line, cut to what a listing shows of an exchange. */
 export function oneLine(text: string | null | undefined): string | null {
   const flat = text?.replace(/\s+/g, ' ').trim()
@@ -97,7 +100,9 @@ function agentLines(agent: RuntimeWorktreePsSummary['agents'][number], now: numb
   const state =
     !agent.address && agent.hasLivePty
       ? 'open, no handle yet'
-      : (AGENT_STATE_WORDS[agent.state] ?? agent.state)
+      : agent.identityOnly
+        ? NO_TURN_YET
+        : (AGENT_STATE_WORDS[agent.state] ?? agent.state)
   const when = ago(agent.updatedAt, now)
   const address = agent.address ? ` (--terminal ${agent.address})` : ''
   const asked = oneLine(agent.prompt)

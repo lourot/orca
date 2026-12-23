@@ -65,6 +65,18 @@ export function isLaunchStarting(
   )
 }
 
+/** `agent`'s Orca launch still runs in this process and started by `notAfter`, so an identity
+ *  recorded then describes it. A reattach-held launch has no start time and proves nothing here. */
+export function isLaunchHeldSince(pty: PtyLaunchFacts, agent: string, notAfter: number): boolean {
+  const evidence = pty.launchEvidence
+  return (
+    evidence?.kind === 'held' &&
+    evidence.startedAt !== undefined &&
+    evidence.startedAt <= notAfter &&
+    heldLaunchConfig(pty, agent) !== undefined
+  )
+}
+
 /** Main's word on this PTY's launch as `agent`: its recipe, null when none runs, undefined when main
  *  can't tell, so readers keep their earlier rule. */
 export function launchStatement(

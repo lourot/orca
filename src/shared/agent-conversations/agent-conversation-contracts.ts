@@ -20,6 +20,9 @@ export type AgentConversationRow = {
   title: string | null
   lastAssistantMessage: string | null
   updatedAt: number
+  /** Open, but no turn reported yet (a resumed terminal agent before its first prompt): `state` is
+   *  a placeholder, so no `--state` filter matches it. Old hosts omit this. */
+  identityOnly?: true
 }
 
 export type AgentListResult = {

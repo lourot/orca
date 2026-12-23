@@ -4,6 +4,7 @@ import { readTerminalContextText } from '@/lib/agent-session/context/terminal-co
 import { activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
 import { useAppStore } from '@/store/index'
 import { makePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
+import { resolvePaneAgentProviderSession } from '@/lib/agent-session/identity/pane-agent-session-id'
 import { TUI_AGENT_CONFIG } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { launchForkAgent } from './terminal-agent-session-fork-launch'
 import {
@@ -98,7 +99,9 @@ export function prepareAgentSessionForkFromPane({
   const paneKey = makePaneKey(tabId, pane.leafId)
   const state = useAppStore.getState()
   const paneStatus = state.agentStatusByPaneKey.get(paneKey)
-  const sourceAgent = resolveTuiAgent(paneStatus?.agentType)
+  // A resumed agent keeps only its resume identity until it first reports, so read both sources.
+  const paneSession = resolvePaneAgentProviderSession(state, paneKey)
+  const sourceAgent = resolveTuiAgent(paneSession ? paneSession.agent : paneStatus?.agentType)
   const tabAgent = resolveTuiAgent(
     state.tabsByWorktree[worktreeId]?.find((tab) => tab.id === tabId)?.launchAgent
   )
@@ -134,7 +137,7 @@ export function prepareAgentSessionForkFromPane({
     groupId,
     newWorkspaceBlocked: getUsableForkBase(sourceWorktree, sourceRepo, worktreeId) === null,
     pane,
-    providerSession: paneStatus?.providerSession ?? null,
+    providerSession: paneSession?.providerSession ?? null,
     mode: 'recent-context',
     sourcePtyId,
     sourceCodexCommand,

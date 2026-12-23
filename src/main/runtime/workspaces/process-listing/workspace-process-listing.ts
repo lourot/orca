@@ -25,6 +25,8 @@ import type { TabPerson } from '../../../bots/team-share/teammate-rules'
 import { worktreePsView } from './worktree-ps-viewer'
 
 export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEvents {
+  abstract isPaneLaunchHeldSince(paneKey: string, agent: string, notAfter: number): boolean
+
   protected readonly workerAutoReleaseActivity = new WorkerAutoReleaseActivity(
     () => this._orchestrationDb
   )
@@ -119,6 +121,9 @@ export abstract class OrcaRuntimeWithGetWorktreePs extends RuntimeChatWorkerEven
       mirroredWorktreeIdByTabId,
       connectedPtyEvidence,
       hookSnapshots: this.paneAgentStatuses(undefined, savedAgentRecords),
+      launchIdentities: this.paneLaunchIdentities((paneKey, agent, notAfter) =>
+        this.isPaneLaunchHeldSince(paneKey, agent, notAfter)
+      ),
       readStructuredSummary
     })
     attachRuntimeWorktreeAgentRows({

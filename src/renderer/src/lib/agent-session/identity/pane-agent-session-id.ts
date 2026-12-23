@@ -1,5 +1,11 @@
-import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
-import type { SleepingAgentSessionRecord } from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
+import type {
+  AgentStatusEntry,
+  AgentType
+} from '../../../../../shared/agent-status/contracts/agent-status-types'
+import type {
+  AgentProviderSessionMetadata,
+  SleepingAgentSessionRecord
+} from '../../../../../shared/agent-session/lifecycle/agent-session-resume'
 import type { PaneForegroundAgentEntry } from '../../../store/slices/agent-status/pane-authority/pane-foreground-agent'
 
 export type PaneAgentSessionIdState = {
@@ -8,20 +14,33 @@ export type PaneAgentSessionIdState = {
   paneForegroundAgentByPaneKey: Record<string, PaneForegroundAgentEntry | undefined>
 }
 
-/** Resolves the provider session owned by one exact terminal pane, while its agent is still live. */
-export function resolvePaneAgentSessionId(
+/** The agent and provider session one exact terminal pane owns while its agent is still live: its
+ *  trusted status row, else its resume identity (a resumed agent before its first report keeps
+ *  only that). Both come from one source, so a session is never paired with another agent. */
+export function resolvePaneAgentProviderSession(
   state: PaneAgentSessionIdState,
   paneKey: string
-): string | null {
+): { agent: AgentType | undefined; providerSession: AgentProviderSessionMetadata } | null {
   // Gate durable resume records on shell return too; they intentionally outlive the agent for cold restore.
   if (state.paneForegroundAgentByPaneKey[paneKey]?.shellForeground === true) {
     return null
   }
   const live = state.agentStatusByPaneKey.get(paneKey)
   if (live && live.restoredUnconfirmed !== true) {
-    return live.providerSession?.id ?? null
+    return live.providerSession
+      ? { agent: live.agentType, providerSession: live.providerSession }
+      : null
   }
-  return state.sleepingAgentSessionsByPaneKey[paneKey]?.providerSession.id ?? null
+  const record = state.sleepingAgentSessionsByPaneKey[paneKey]
+  return record ? { agent: record.agent, providerSession: record.providerSession } : null
+}
+
+/** Resolves the provider session owned by one exact terminal pane, while its agent is still live. */
+export function resolvePaneAgentSessionId(
+  state: PaneAgentSessionIdState,
+  paneKey: string
+): string | null {
+  return resolvePaneAgentProviderSession(state, paneKey)?.providerSession.id ?? null
 }
 
 /** Copy Orca Session ID's gate. A trusted live row offers it only when its host stamped the field (an id,

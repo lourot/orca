@@ -2,7 +2,12 @@ import type { TerminalIdentityReadContext } from '../query/terminal-identity-rea
 import type { WorkspaceSessionPartitionId } from '../../../../shared/workspace-session/teammate-homes-session-partition'
 import { sleepingRecordsEquivalentIgnoringCaptureTime } from '../../../../shared/agent-session/lifecycle/resume/agent-resume-record-equivalence'
 import { OrcaRuntimeWithStopTerminalsForWorktree } from './worktree-terminal-stop'
-import { LAUNCH_EXEC_GRACE_MS, isLaunchStarting, launchStatement } from '../launch/launch-evidence'
+import {
+  LAUNCH_EXEC_GRACE_MS,
+  isLaunchHeldSince,
+  isLaunchStarting,
+  launchStatement
+} from '../launch/launch-evidence'
 import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import type { RuntimePtyWorktreeRecord } from '../records/runtime-terminal-state-records'
 import {
@@ -176,6 +181,13 @@ export abstract class OrcaRuntimeWithWorktreeSleepResumeRecording extends OrcaRu
   /** The same word for a pane whose PTY the caller already resolved. */
   getLaunchStatementForPty(ptyId: string, agent: string | null | undefined) {
     return launchStatement(this.ptysById.get(ptyId), agent)
+  }
+
+  /** The pane's PTY still runs the Orca launch of `agent` that an identity recorded at `notAfter`
+   *  describes. */
+  isPaneLaunchHeldSince(paneKey: string, agent: string, notAfter: number): boolean {
+    const pty = this.getPtyRecordForPaneKey(paneKey)
+    return pty !== null && isLaunchHeldSince(pty, agent, notAfter)
   }
 
   /** Main's fresh launch of `agent` in this PTY may not have exec'd it yet, so a lone shell there

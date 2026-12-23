@@ -72,6 +72,10 @@ export type RuntimeWorktreeAgentRow = {
   structuredHostOwned?: true
   /** A connected PTY backs the row, so a stale row reads "No update in …" rather than idle. Old hosts omit this. */
   hasLivePty?: true
+  /** Orca launched this conversation in the pane, which still runs it, but it has reported no turn
+   *  yet (a resumed Codex before its first prompt): `state` is the placeholder `done`, never a
+   *  finished turn. Old hosts omit this and do not list such agents. */
+  identityOnly?: true
   /** The program's own OSC 7501 report; never decides `state`. Optional: old hosts never send it. */
   programStatus?: ProgramStatusFacet
   /** How the desktop Agents list shows this agent. Omitted with no desktop window, by old hosts, and for a turn newer than the window's last verdicts. */

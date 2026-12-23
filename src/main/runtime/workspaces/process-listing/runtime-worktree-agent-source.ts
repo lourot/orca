@@ -14,6 +14,8 @@ export type RuntimeWorktreeAgentSource = Pick<AgentStatusIpcPayload, 'subagents'
   tabId?: string
   /** A connected PTY on this host backs the row. */
   hasLivePty?: true
+  /** A launched conversation that has reported no status yet; `state` is a placeholder. */
+  identityOnly?: true
   worktreeId?: string
   connectionId: string | null
   state: ParsedAgentStatusPayload['state']

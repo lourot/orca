@@ -45,6 +45,8 @@ function publishedStructuredChildren(
 /** Admit hook-server rows using their execution-host evidence. */
 export function collectRuntimeWorktreePtyAgentSources(args: {
   hookSnapshots: readonly AgentStatusIpcPayload[]
+  /** Seeded resume identities whose launch still runs; listed only for a pane with no status row. */
+  launchIdentities?: readonly AgentStatusIpcPayload[]
   readStructuredSummary?: (sessionId: string) => AgentSessionStatusSummary | undefined
   mirroredWorktreeIdByTabId: ReadonlyMap<string, string>
   connectedPtyEvidence: ConnectedPtyEvidence
@@ -113,6 +115,36 @@ export function collectRuntimeWorktreePtyAgentSources(args: {
       ...(entry.subagents !== undefined ? { subagents: entry.subagents } : {}),
       ...(entry.structuredHost ? { structuredHost: entry.structuredHost } : {}),
       ...(entry.programStatus ? { programStatus: entry.programStatus } : {})
+    })
+  }
+  for (const entry of args.launchIdentities ?? []) {
+    // Only this exact pane's connected PTY vouches for a launch that has said nothing yet.
+    if (rowSources.has(entry.paneKey) || !args.connectedPtyEvidence.paneKeys.has(entry.paneKey)) {
+      continue
+    }
+    const terminalHandle =
+      entry.terminalHandle ?? args.connectedPtyEvidence.terminalHandleByPaneKey.get(entry.paneKey)
+    rowSources.set(entry.paneKey, {
+      paneKey: entry.paneKey,
+      ptyId: terminalHandle
+        ? args.connectedPtyEvidence.ptyIdByTerminalHandle.get(terminalHandle)
+        : undefined,
+      terminalHandle,
+      tabId: entry.tabId,
+      worktreeId: entry.worktreeId,
+      connectionId: entry.connectionId,
+      payload: { state: 'done', prompt: '', agentType: entry.agentType },
+      state: 'done',
+      agentType: entry.agentType ?? null,
+      ...(entry.providerSession?.id ? { providerSessionId: entry.providerSession.id } : {}),
+      prompt: '',
+      lastAssistantMessage: null,
+      toolName: null,
+      toolInput: null,
+      interrupted: false,
+      stateStartedAt: entry.receivedAt,
+      updatedAt: entry.evidenceObservedAt ?? entry.receivedAt,
+      identityOnly: true
     })
   }
   const sources: RuntimeWorktreeAgentSource[] = []

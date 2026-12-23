@@ -8,7 +8,35 @@ import type { EnrichedAgentHookEventPayload } from './server-types'
 import type { AgentHookEventPayload } from '../../../shared/agent-hook-listener/listener-event'
 import { AgentHookServerModelWait } from './server-model-wait'
 
+/** Bounds the seed clocks kept for panes whose identity was never reported on. */
+const LAUNCH_SEED_PANE_MAX = 1024
+
+type LaunchSeed = Pick<LaunchResumeIdentityEvent, 'agentType' | 'providerSession'> & {
+  seededAt: number
+}
+
 export abstract class AgentHookServerIngestLaunch extends AgentHookServerModelWait {
+  // In memory only: a restart leaves no seed, so a hydrated identity never passes for a live launch.
+  private readonly launchSeedByPaneKey = new Map<string, LaunchSeed>()
+
+  /** When this process seeded the identity the pane still holds unreported. The row's own clocks
+   *  move with repainted evidence and may inherit an earlier turn's, so they can't date the launch. */
+  launchIdentitySeededAt(paneKey: string): number | undefined {
+    const resolved = this.resolvePaneKeyAlias(paneKey)
+    const seed = this.launchSeedByPaneKey.get(resolved)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: this server stores enriched accepted rows in the listener's base-typed cache.
+    const row = this.state.lastStatusByPaneKey.get(resolved) as
+      | EnrichedAgentHookEventPayload
+      | undefined
+    return seed &&
+      row?.providerSessionOnly === true &&
+      row.observation?.origin === 'launch' &&
+      row.payload.agentType === seed.agentType &&
+      agentProviderSessionsEqual(seed.agentType, row.providerSession, seed.providerSession)
+      ? seed.seededAt
+      : undefined
+  }
+
   /** Seed resume identity before the first hook; Codex SessionStart waits for the first turn (#10923). */
   recordLaunchResumeIdentity(event: LaunchResumeIdentityEvent): void {
     const paneKey = this.resolvePaneKeyAlias(event.paneKey.trim())
@@ -86,6 +114,19 @@ export abstract class AgentHookServerIngestLaunch extends AgentHookServerModelWa
       retainedForLiveness: true,
       payload: { state: 'done', prompt: '', agentType: event.agentType }
     }
+    const seededAt = Date.now()
     this.applyNormalizedStatus(identity, undefined, 'launch')
+    this.launchSeedByPaneKey.delete(paneKey)
+    this.launchSeedByPaneKey.set(paneKey, {
+      agentType: event.agentType,
+      providerSession: event.providerSession,
+      seededAt
+    })
+    if (this.launchSeedByPaneKey.size > LAUNCH_SEED_PANE_MAX) {
+      const oldest = this.launchSeedByPaneKey.keys().next().value
+      if (oldest !== undefined) {
+        this.launchSeedByPaneKey.delete(oldest)
+      }
+    }
   }
 }

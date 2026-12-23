@@ -32,7 +32,7 @@ export function projectAgentConversationList(
       continue
     }
     for (const row of worktree.agents) {
-      if (filter.state && row.state !== filter.state) {
+      if (filter.state && (row.identityOnly || row.state !== filter.state)) {
         continue
       }
       agents.push({
@@ -50,7 +50,8 @@ export function projectAgentConversationList(
         paneKey: row.paneKey,
         title: agentConversationTitle(row),
         lastAssistantMessage: row.lastAssistantMessage,
-        updatedAt: row.updatedAt
+        updatedAt: row.updatedAt,
+        ...(row.identityOnly ? { identityOnly: true as const } : {})
       })
     }
   }

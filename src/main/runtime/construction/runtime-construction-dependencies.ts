@@ -45,6 +45,8 @@ export type RuntimeConstructionDependencies = {
     savedRecord?: SleepingAgentSessionRecord | null
   ) => ReturnType<typeof paneAgentIdentity>
   getAgentStatusSnapshot?: () => AgentStatusIpcPayload[]
+  /** When this process seeded the resume identity a pane still holds unreported. */
+  getLaunchIdentitySeededAt?: (paneKey: string) => number | undefined
   getAgentStatusSnapshotForPane?: (paneKey: string) => AgentStatusIpcPayload[]
   getPublicAgentStatusSnapshotForPane?: (
     paneKey: string,
