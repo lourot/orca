@@ -37,7 +37,10 @@ export function useBrowserSelectionLifecycle(args: {
     // A new stream must announce text support again before a selection starts.
     stream.current = { supported: false, shown: hasFrame.current }
     return invalidate
-  }, [invalidate, client, worktreeId, pageId, url, loading, layout, viewMode, foregroundVisit])
+  }, [invalidate, client, worktreeId, pageId, layout, viewMode, foregroundVisit])
+
+  // Navigation invalidates the range but the same stream won't send another ready event.
+  useLayoutEffect(invalidate, [invalidate, url, loading])
 
   // A scrolled, resized or replaced frame no longer matches the highlight drawn over it.
   useEffect(() => {
