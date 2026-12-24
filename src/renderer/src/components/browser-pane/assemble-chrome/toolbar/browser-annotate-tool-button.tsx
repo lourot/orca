@@ -150,7 +150,7 @@ export function BrowserAnnotateToolMenuItems({
   )
 }
 
-/** Grab, Annotate and Draw are one mode with three flavours: click grabs, right-click offers the rest. */
+/** Grab, Annotate and Draw are one mode with three flavours: click annotates, right-click offers all three. */
 export function BrowserAnnotateToolButton({
   tools,
   markup,
@@ -185,8 +185,7 @@ export function BrowserAnnotateToolButton({
     } else if (tools.activeIntent) {
       tools.onStartIntent(tools.activeIntent)
     } else {
-      // Grab is the palette's first and default tool.
-      tools.onStartIntent('copy')
+      tools.onStartIntent('annotate')
     }
   }
   const startDraw = (): void => {
@@ -194,15 +193,12 @@ export function BrowserAnnotateToolButton({
     markup.onToggle()
   }
   const hasNotes = Boolean(notes) && tools.annotationCount > 0
-  // A click opens Grab, so the button is named for the whole mode, not for Annotate.
   const modeLabel = t('browser.toolbar.annotateMode', 'Annotate, grab or draw')
-  // The palette over the page now carries the per-tool detail, so the button names the whole mode.
-  // The chord shown is Grab's: it does what a click does. No annotate chord means none are wired (doc preview).
   const primaryTooltip = active
     ? t('browser.annotatePalette.doneTitle', 'Done (Esc)')
-    : tools.annotateShortcutLabel && tools.grabShortcutLabel
+    : tools.annotateShortcutLabel
       ? t('browser.toolbar.annotateModeWithShortcut', 'Annotate, grab or draw ({{value0}})', {
-          value0: tools.grabShortcutLabel
+          value0: tools.annotateShortcutLabel
         })
       : modeLabel
 

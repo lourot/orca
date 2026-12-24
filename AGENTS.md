@@ -75,6 +75,8 @@ Browser rows use their displayed workspace's color strip; folded parents use the
 
 Mobile browser selection requires the live stream's textSelection capability. Keep measurement page-scoped, clipboard writes on the phone and long-press right-click on older hosts. See [mobile gestures](docs/site/content/docs/mobile.mdx#browser-view-on-mobile).
 
+The idle browser toolbar button starts Annotate. Show its configured shortcut when available and keep Grab and Draw in the right-click menu.
+
 Browser visual zoom magnifies the persistent native webview without reflowing or reparenting it. Keep it separate from saved page zoom, fence viewport reports to the current document, and preserve reset and annotation geometry; see [visual zoom](docs/site/content/docs/browser/overview.mdx#visual-zoom).
 
 When changing Codex status bar chips, preserve reported zero balances and reserve approximation markers for local estimates. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).

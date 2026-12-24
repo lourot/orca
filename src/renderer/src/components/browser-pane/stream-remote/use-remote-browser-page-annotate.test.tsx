@@ -198,7 +198,7 @@ describe('useRemoteBrowserPageAnnotate palette and Draw state machine', () => {
       { initialProps: INITIAL_FRAME }
     )
 
-    // Left-click toolbar Annotate starts Grab copy and wires toolSwitch into overlays.
+    // Start Grab explicitly before switching tools through the palette.
     act(() => {
       result.current.annotateTools.tools.onStartIntent('copy')
     })
