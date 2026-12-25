@@ -74,6 +74,19 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
   } = useMobileBrowserCommands(args)
   const selection = useMobileBrowserSelection({ ...args, measureSelection, sendPointerClick })
   const { actions } = selection
+  const handleLongPress = useCallback(() => {
+    const start = startPointRef.current
+    if (!start || longPressTimerRef.current === null) {
+      return
+    }
+    clearLongPressTimer()
+    consumedRef.current = true
+    const point = mapTouchPoint(start.x, start.y)
+    if (point && !actions.begin(point)) {
+      void sendPointerClick(point, 'right')
+      onToast('Right click')
+    }
+  }, [actions, clearLongPressTimer, mapTouchPoint, onToast, sendPointerClick])
   const handleResponderGrant = useCallback(
     (event: GestureResponderEvent) => {
       gestureCancelledRef.current = false
@@ -91,6 +104,7 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
         return
       }
       startPointRef.current = { x: startPoint.x, y: startPoint.y, t: Date.now() }
+      // Dismissing a range consumes the tap, but a continued hold can select another word.
       consumedRef.current = actions.active()
       if (actions.grab(startPoint)) {
         return
@@ -109,27 +123,9 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
             }
           : null
       clearLongPressTimer()
-      if (consumedRef.current) {
-        return
-      }
-      longPressTimerRef.current = setTimeout(() => {
-        const start = startPointRef.current
-        if (!start) {
-          return
-        }
-        const point = mapTouchPoint(start.x, start.y)
-        if (!point) {
-          return
-        }
-        consumedRef.current = true
-        if (actions.begin(point)) {
-          return
-        }
-        void sendPointerClick(point, 'right')
-        onToast('Right click')
-      }, LONG_PRESS_MS)
+      longPressTimerRef.current = setTimeout(handleLongPress, LONG_PRESS_MS)
     },
-    [actions, clearLongPressTimer, frameGeometry, mapTouchPoint, onToast, sendPointerClick]
+    [actions, clearLongPressTimer, frameGeometry, handleLongPress]
   )
 
   const handleResponderMove = useCallback(
@@ -263,13 +259,19 @@ export function useMobileBrowserInteractions(args: MobileBrowserInteractionArgs)
           scrollingRef.current = false
           startPointRef.current = null
         },
-        // The long-press right-click outlives the WebView's own long-press contextmenu at ~500 ms.
-        onPanResponderTerminationRequest: (event) =>
-          !('type' in event.nativeEvent) || event.nativeEvent.type !== 'contextmenu'
+        onPanResponderTerminationRequest: (event) => {
+          if (!('type' in event.nativeEvent) || event.nativeEvent.type !== 'contextmenu') {
+            return true
+          }
+          // Android can signal a hold before our timer. Lifting at the vibration must not click.
+          handleLongPress()
+          return false
+        }
       }),
     [
       actions,
       clearLongPressTimer,
+      handleLongPress,
       handleResponderGrant,
       handleResponderMove,
       handleResponderRelease

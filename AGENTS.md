@@ -73,7 +73,7 @@ The Browser sidebar page (under Messages) lists open browser tabs across workspa
 
 Browser rows use their displayed workspace's color strip; folded parents use the newest item and expanded children keep their own. Resolve tab workspace colors by execution host as well as workspace ID.
 
-Mobile browser selection requires the live stream's textSelection capability. Clear the range on URL or loading changes while retaining that capability for the same stream. Keep measurement page-scoped, clipboard writes on the phone and long-press right-click on older hosts. See [mobile gestures](docs/site/content/docs/mobile.mdx#browser-view-on-mobile).
+Mobile browser selection requires the live stream's textSelection capability. Clear the range on URL or loading changes while retaining that capability for the same stream. Android WebView's contextmenu and the fallback timer must consume a pending hold only once. Keep measurement page-scoped, clipboard writes on the phone and long-press right-click on older hosts. See [mobile gestures](docs/site/content/docs/mobile.mdx#browser-view-on-mobile).
 
 The idle browser toolbar button starts Annotate. Show its configured shortcut when available and keep Grab and Draw in the right-click menu.
 
