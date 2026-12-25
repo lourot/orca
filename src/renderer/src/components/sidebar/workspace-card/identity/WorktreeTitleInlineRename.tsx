@@ -17,7 +17,7 @@ export function getWorktreeTitleRenameCommit(
   nextDisplayName: string
 ): WorktreeTitleRenameCommit {
   const trimmed = nextDisplayName.trim()
-  if (!trimmed || trimmed === currentDisplayName) {
+  if (trimmed === currentDisplayName) {
     return { kind: 'cancel' }
   }
   return { kind: 'save', displayName: trimmed }

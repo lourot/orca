@@ -34,6 +34,8 @@ Project-grouped sidebar trees prefer explicit Orca parents, then followed local 
 
 Sidebar workspace cards keep a barely visible gray idle background and faint border, with the stronger existing hover and selection highlights.
 
+Sidebar title edits pass a cleared name as an empty string to restore automatic naming, just like Workspace Details.
+
 Keep the workspace sidebar divider in its own strip inside the saved sidebar width. Do not overlap the native list scrollbar or extend the divider into the terminal, even with zero terminal padding.
 
 Mobile Project grouping uses the desktop's host-qualified display parents when available. Keep these out of persisted lineage and mutations.
