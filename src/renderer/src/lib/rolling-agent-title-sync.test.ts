@@ -1,3 +1,6 @@
+import { createStore } from 'zustand/vanilla'
+import { useAppStore } from '@/store'
+import { withStatusTransaction } from '@/store/status-transaction/status-transaction-boundary'
 import { describe, expect, it, vi } from 'vitest'
 
 const runtimeOwner = vi.hoisted(() => ({ environmentId: null as string | null }))
@@ -25,8 +28,7 @@ import type { TerminalTab } from '../../../shared/workspace-layout/terminal-tab-
 import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import {
   ROLLING_TITLE_MIN_INTERVAL_MS,
-  startRollingAgentTitleSync,
-  type RollingAgentTitleSyncState
+  startRollingAgentTitleSync
 } from './rolling-agent-title-sync'
 
 const WORKTREE_ID = 'repo-1::/repo/wt'
@@ -82,9 +84,6 @@ function makeHarness(
     generate?: (index: number) => Promise<RollingAgentTitleResult>
   } = {}
 ) {
-  const listeners = new Set<
-    (state: RollingAgentTitleSyncState, previous: RollingAgentTitleSyncState) => void
-  >()
   const writes: { tabId: string; title: string | null }[] = []
   let clock = 1_000_000
   let generateCalls = 0
@@ -107,45 +106,39 @@ function makeHarness(
     }))
   }
 
-  let settings: GlobalSettings = {
+  const settings: GlobalSettings = {
     ...getDefaultSettings('/tmp'),
     tabRollingAgentTitle: args.enabled !== false
   }
 
-  let state: RollingAgentTitleSyncState = {
-    settings,
-    agentStatusByPaneKey: acceptedAgentStatuses([[PANE_KEY, statusEntry]]),
-    tabsByWorktree: { [WORKTREE_ID]: args.structured ? [] : [terminalTab(args.tab)] },
-    unifiedTabsByWorktree: {
-      [WORKTREE_ID]: args.structured ? [structuredSession] : []
-    },
-    setRollingAgentTitles: (updates: readonly { tabId: string; title: string | null }[]) => {
-      writes.push(...updates)
-      const previous = state
-      state = {
-        ...state,
-        tabsByWorktree: {
-          [WORKTREE_ID]: state.tabsByWorktree[WORKTREE_ID].map((tab: TerminalTab) => {
-            const update = updates.find((candidate) => candidate.tabId === tab.id)
-            return update ? { ...tab, rollingTitle: update.title } : tab
-          })
-        },
-        unifiedTabsByWorktree: {
-          [WORKTREE_ID]: state.unifiedTabsByWorktree[WORKTREE_ID].map((tab: Tab) => {
-            const update = updates.find((candidate) => candidate.tabId === tab.id)
-            return update ? { ...tab, rollingLabel: update.title } : tab
-          })
-        }
+  const store = createStore(
+    withStatusTransaction(() => ({
+      ...useAppStore.getInitialState(),
+      settings,
+      agentStatusByPaneKey: acceptedAgentStatuses([[PANE_KEY, statusEntry]]),
+      tabsByWorktree: { [WORKTREE_ID]: args.structured ? [] : [terminalTab(args.tab)] },
+      unifiedTabsByWorktree: {
+        [WORKTREE_ID]: args.structured ? [structuredSession] : []
+      },
+      setRollingAgentTitles: (updates: readonly { tabId: string; title: string | null }[]) => {
+        writes.push(...updates)
+        store.setState((state) => ({
+          tabsByWorktree: {
+            [WORKTREE_ID]: state.tabsByWorktree[WORKTREE_ID].map((tab: TerminalTab) => {
+              const update = updates.find((candidate) => candidate.tabId === tab.id)
+              return update ? { ...tab, rollingTitle: update.title } : tab
+            })
+          },
+          unifiedTabsByWorktree: {
+            [WORKTREE_ID]: state.unifiedTabsByWorktree[WORKTREE_ID].map((tab: Tab) => {
+              const update = updates.find((candidate) => candidate.tabId === tab.id)
+              return update ? { ...tab, rollingLabel: update.title } : tab
+            })
+          }
+        }))
       }
-      notify(previous)
-    }
-  }
-
-  function notify(previous: RollingAgentTitleSyncState): void {
-    for (const listener of listeners) {
-      listener(state, previous)
-    }
-  }
+    }))
+  )
 
   const generateTitle = vi.fn(async (_args: RollingAgentTitleArgs) => {
     generateCalls += 1
@@ -171,14 +164,12 @@ function makeHarness(
     },
     /** Push the pane into a new `done` turn, as a real status update would. */
     completeTurn: (stateStartedAt = 2, prompt?: string) => {
-      const previous = state
-      state = {
-        ...state,
-        agentStatusByPaneKey: acceptedAgentStatuses([
+      store.setState(({ agentStatusByPaneKey }) => ({
+        agentStatusByPaneKey: agentStatusByPaneKey.replace([
           [
             PANE_KEY,
             {
-              ...state.agentStatusByPaneKey.get(PANE_KEY)!,
+              ...agentStatusByPaneKey.get(PANE_KEY)!,
               ...(prompt ? { prompt } : {}),
               state: 'done',
               stateStartedAt,
@@ -186,13 +177,10 @@ function makeHarness(
             }
           ]
         ])
-      }
-      notify(previous)
+      }))
     },
     patchTab: (patch: Partial<TerminalTab> | Partial<Tab>) => {
-      const previous = state
-      state = {
-        ...state,
+      store.setState((state) => ({
         tabsByWorktree: {
           [WORKTREE_ID]: args.structured
             ? state.tabsByWorktree[WORKTREE_ID]
@@ -203,22 +191,15 @@ function makeHarness(
             ? state.unifiedTabsByWorktree[WORKTREE_ID].map((tab: Tab) => ({ ...tab, ...patch }))
             : state.unifiedTabsByWorktree[WORKTREE_ID]
         }
-      }
-      notify(previous)
+      }))
     },
     setEnabled: (enabled: boolean) => {
-      const previous = state
-      settings = { ...settings, tabRollingAgentTitle: enabled }
-      state = { ...state, settings }
-      notify(previous)
+      store.setState({ settings: { ...settings, tabRollingAgentTitle: enabled } })
     },
     start: () =>
       startRollingAgentTitleSync({
-        getState: () => state,
-        subscribe: (listener) => {
-          listeners.add(listener)
-          return () => listeners.delete(listener)
-        },
+        getState: store.getState,
+        subscribe: store.subscribe,
         generateTitle,
         now: () => clock,
         schedule: (fn, ms) => {
@@ -248,6 +229,17 @@ describe('startRollingAgentTitleSync', () => {
         }
       ]
     })
+    expect(harness.writes).toEqual([{ tabId: 'tab-1', title: 'Rolling 1' }])
+  })
+
+  it('ignores a metadata update to a completed turn even after the throttle expires', async () => {
+    const harness = makeHarness()
+    harness.start()
+    harness.completeTurn(2)
+    await flush()
+    harness.advance(ROLLING_TITLE_MIN_INTERVAL_MS)
+    harness.completeTurn(2, 'Refined prompt')
+    await flush()
     expect(harness.writes).toEqual([{ tabId: 'tab-1', title: 'Rolling 1' }])
   })
 

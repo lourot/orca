@@ -87,6 +87,8 @@ Saved provider account names are presentation-only and owned by the account's ho
 
 Sidebar agent rows show reported effort between model and timestamp under the existing model visibility setting. Preserve session and child ownership; see [agent metadata](docs/readme/sidebar-agent-metadata.md).
 
+Use accepted status transitions for rolling agent titles. Previous and current root store states share live pane rows, so comparing them misses completed turns.
+
 OpenCode monthly cost bars follow Detailed/Compact and used/remaining preferences. Preserve genuine zero, omit unavailable bars, and keep the estimate distinct from provider-reported limits. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).
 
 Daily agent activity follows the lifetime stats host. Keep imported transcript estimates outside measured dates and distinguish missing historical values from measured zero. Both histograms show host-calendar date and weekday tooltips over full day columns, with dashed Monday boundaries; the accessible values table also includes weekdays. See [usage tracking](docs/site/content/docs/agents/usage-tracking.mdx).

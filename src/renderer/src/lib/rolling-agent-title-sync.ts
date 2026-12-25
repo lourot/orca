@@ -58,23 +58,6 @@ function isFreshCompletedTurn(
   return previous?.state !== 'done' || previous.stateStartedAt !== entry.stateStartedAt
 }
 
-function collectCompletedTurns(
-  state: RollingAgentTitleSyncState,
-  previous: RollingAgentTitleSyncState
-): TurnCandidate[] {
-  const candidates: TurnCandidate[] = []
-  for (const [paneKey, entry] of state.agentStatusByPaneKey) {
-    if (!isFreshCompletedTurn(entry, previous.agentStatusByPaneKey.get(paneKey))) {
-      continue
-    }
-    const tabId = entry.tabId ?? getTabIdFromPaneKey(paneKey)
-    if (tabId) {
-      candidates.push({ tabId, entry })
-    }
-  }
-  return candidates
-}
-
 /** Prompts of the pane's earlier states, oldest first, as row text (dispatch preambles folded). */
 function historyPrompts(entry: AgentStatusEntry): string[] {
   return entry.stateHistory.map((history) =>
@@ -287,31 +270,45 @@ export function startRollingAgentTitleSync(
   }
 
   const unsubscribe = dependencies.subscribe((state, previous) => {
-    if (stopped) {
+    if (
+      previous.settings?.tabRollingAgentTitle === true &&
+      state.settings?.tabRollingAgentTitle !== true
+    ) {
+      cancelAllDeferred()
+      forgetTurns()
+      clearAllTitles()
+    }
+  })
+
+  // Both root states share live pane rows. Only the transition retains the previous entry.
+  const { projection } = dependencies.getState().agentStatusByPaneKey
+  const stopTransitions = projection.subscribeTransitions((changes) => {
+    if (stopped || dependencies.getState().settings?.tabRollingAgentTitle !== true) {
       return
     }
-    if (state.settings?.tabRollingAgentTitle !== true) {
-      if (previous.settings?.tabRollingAgentTitle === true) {
-        cancelAllDeferred()
-        forgetTurns()
-        clearAllTitles()
-      }
-      return
-    }
-    for (const candidate of collectCompletedTurns(state, previous)) {
-      recordTurn(candidate)
-      if (isThrottled(candidate.tabId)) {
-        pendingByTabId.set(candidate.tabId, candidate)
-        scheduleDeferred(candidate.tabId)
+    for (const { paneKey, current, previous } of changes) {
+      if (!current || !isFreshCompletedTurn(current, previous)) {
         continue
       }
-      cancelDeferred(candidate.tabId)
+      const tabId = current.tabId ?? getTabIdFromPaneKey(paneKey)
+      if (!tabId) {
+        continue
+      }
+      const candidate = { tabId, entry: current }
+      recordTurn(candidate)
+      if (isThrottled(tabId)) {
+        pendingByTabId.set(tabId, candidate)
+        scheduleDeferred(tabId)
+        continue
+      }
+      cancelDeferred(tabId)
       void runCandidate(candidate)
     }
   })
 
   return () => {
     stopped = true
+    stopTransitions()
     cancelAllDeferred()
     forgetTurns()
     unsubscribe()

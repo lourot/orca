@@ -4,6 +4,11 @@ Full and Compact agent rows show the agent title, model, reported reasoning effo
 and the existing timestamp controls, in that order. The workspace card display menu's
 **Agent model and effort** option controls both labels and is enabled by default.
 
+Enable **Keep agent titles up to date** to refresh local agent tabs and sidebar
+rows after completed turns. The Chat name model uses the opening request and up
+to four recent turns. Each tab gets at most one request every two minutes.
+Manual names win, and a failed request leaves the previous title in place.
+
 Effort uses the session picker's labels, including Medium, High and XHigh. Unknown
 effort is omitted. Labels are informational; clicking a row still opens its agent.
 
