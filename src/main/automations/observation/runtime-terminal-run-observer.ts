@@ -14,6 +14,7 @@ import {
   judgeIdleRun,
   captureRunAgentTurn,
   judgeRunExit,
+  failedRunTurnVerdict,
   type AutomationRunAgentEvidence,
   type JudgedRun,
   type IdleRunVerdict
@@ -91,9 +92,9 @@ async function judgeIdleTail(
   runStartedAt: number,
   clock: ObservationClock
 ): Promise<AutomationRunCompletionObservation | null> {
-  const verdict: IdleRunVerdict = judged.turn()?.interrupted
-    ? { kind: 'failed', ...automationRunFailure('agentInterrupted') }
-    : judgeIdleRun(judged.evidence, judged.run, tail, runStartedAt, clock.sleepFreeNow())
+  const verdict: IdleRunVerdict =
+    failedRunTurnVerdict(judged.turn()) ??
+    judgeIdleRun(judged.evidence, judged.run, tail, runStartedAt, clock.sleepFreeNow())
   return verdict.kind === 'wait' ? null : observationOf(verdict, tail, judged)
 }
 

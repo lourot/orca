@@ -38,6 +38,7 @@ export const AUTOMATION_RUN_FAILURE_COPY = {
   agentNeverStarted: 'Automation agent never started after the prompt was submitted.',
   agentNoCompletion: 'Automation agent did not report completion.',
   agentInterrupted: 'The agent was interrupted before it finished this run.',
+  agentTurnFailed: 'The agent reported that its turn failed.',
   watchTimedOut: 'Orca stopped watching this run after 6h without a completion signal.',
   runCancelled: 'Cancelled before Orca saw it finish.',
   wslDistroStopped:

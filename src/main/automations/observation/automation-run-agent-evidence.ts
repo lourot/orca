@@ -65,7 +65,32 @@ export function judgeIdleRun(
   if (verdict.kind === 'completed' && verdict.interrupted) {
     return { kind: 'failed', ...automationRunFailure('agentInterrupted') }
   }
+  if (verdict.kind === 'completed' && run.terminalPaneKey) {
+    const sentAt = run.dispatchedAt ?? runStartedAt
+    const done = evidence
+      .getAgentStatusRowsForPane(run.terminalPaneKey)
+      .filter((row) => isTurnDoneSince(row, sentAt))
+    if (done.some(isFailedTurn)) {
+      return { kind: 'failed', ...automationRunFailure('agentTurnFailed') }
+    }
+  }
   return verdict.kind === 'completed' ? { kind: 'completed' } : verdict
+}
+
+/** The provider reported the turn failed (a model it could not reach, a rate limit), not a finished task. */
+function isFailedTurn(row: Pick<AutomationRunStatusRow, 'mainAgent'>): boolean {
+  return row.mainAgent?.outcome === 'failure'
+}
+
+/** The failed verdict a finished turn already proves, or null when it may have succeeded. */
+export function failedRunTurnVerdict(
+  turn: RunAgentTurn | null
+): ({ kind: 'failed' } & AutomationRunFailure) | null {
+  return turn?.interrupted
+    ? { kind: 'failed', ...automationRunFailure('agentInterrupted') }
+    : turn?.failed
+      ? { kind: 'failed', ...automationRunFailure('agentTurnFailed') }
+      : null
 }
 
 /** The run's verdict once the agent reported its turn done at least `heldForMs` ago and no row of its pane says otherwise; null until then. Decided from one read of the rows, so a row cleared afterwards cannot change it. */
@@ -89,13 +114,15 @@ export function judgeHeldRunTurn(
   }
   return done.some((row) => row.interrupted === true)
     ? { kind: 'failed', ...automationRunFailure('agentInterrupted') }
-    : { kind: 'completed' }
+    : done.some(isFailedTurn)
+      ? { kind: 'failed', ...automationRunFailure('agentTurnFailed') }
+      : { kind: 'completed' }
 }
 
 export type RunAgentReply = { text: string; truncated: boolean }
 
 /** This run's latest finished turn: whether it was cut off, and what the agent answered. */
-export type RunAgentTurn = { interrupted: boolean; reply: RunAgentReply | null }
+export type RunAgentTurn = { interrupted: boolean; failed: boolean; reply: RunAgentReply | null }
 
 /** A run watched with its agent's status evidence; `turn` is its latest captured finished turn. */
 export type JudgedRun = {
@@ -120,15 +147,20 @@ export function runAgentTurn(
     return null
   }
   const interrupted = row.interrupted === true
+  const failed = isFailedTurn(row)
   const leadTurnKey = mainAgentDoneAt(row)
   const accepted =
     leadTurnKey === undefined ? undefined : evidence.getAcceptedReply(paneKey, leadTurnKey)
   if (accepted?.trim()) {
-    return { interrupted, reply: { text: accepted, truncated: false } }
+    return { interrupted, failed, reply: { text: accepted, truncated: false } }
   }
   // Tool stdout is not the agent's answer.
   const preview = row.lastAssistantMessageIsToolOutput ? undefined : row.lastAssistantMessage
-  return { interrupted, reply: preview?.trim() ? { text: preview, truncated: true } : null }
+  return {
+    interrupted,
+    failed,
+    reply: preview?.trim() ? { text: preview, truncated: true } : null
+  }
 }
 
 /** Holds this run's latest finished turn as its status changes, so the clear when the agent exits
@@ -147,13 +179,14 @@ export function captureRunAgentTurn(
   return { evidence, run, turn: () => runAgentTurn(evidence, run, runStartedAt) ?? latest, stop }
 }
 
-/** A proven agent exit's verdict: exit 0 completes the run unless its latest turn was cut off. */
+/** A proven agent exit's verdict: exit 0 completes the run unless its latest turn was cut off or failed. */
 export function judgeRunExit(
   exit: TerminalExitCause,
   judged: JudgedRun | null
 ): Exclude<IdleRunVerdict, { kind: 'wait' }> {
-  if (judged?.turn()?.interrupted) {
-    return { kind: 'failed', ...automationRunFailure('agentInterrupted') }
+  const failed = failedRunTurnVerdict(judged?.turn() ?? null)
+  if (failed) {
+    return failed
   }
   return exit.kind === 'exited' && exit.exitCode === 0
     ? { kind: 'completed' }
