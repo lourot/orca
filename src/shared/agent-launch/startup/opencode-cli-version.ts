@@ -11,6 +11,27 @@ export const OPENCODE_NATIVE_PROMPT_VERSIONS = [
   '2.0.18'
 ] as const
 
+// From this real-CLI-verified release (same major), --prompt submits before the location's plugins add the
+// config's providers, so the session pins a fallback model (upstream #66110); Orca's plugin waits instead.
+export const OPENCODE_PROVIDER_RACE_PROMPT_FLOOR = [2, 4, 6] as const
+
+/** True for releases whose startup prompt Orca must deliver through its plugin, not native --prompt. */
+export function isOpenCodePluginPromptVersion(version: string | null | undefined): boolean {
+  if (OPENCODE_NATIVE_PROMPT_VERSIONS.some((supported) => supported === version)) {
+    return true
+  }
+  const parts = version
+    ?.match(/^(\d+)\.(\d+)\.(\d+)$/)
+    ?.slice(1)
+    .map(Number)
+  const [major, minor, patch] = OPENCODE_PROVIDER_RACE_PROMPT_FLOOR
+  return (
+    parts !== undefined &&
+    parts[0] === major &&
+    (parts[1] > minor || (parts[1] === minor && parts[2] >= patch))
+  )
+}
+
 export type OpenCodeCliCapabilities = {
   version: string | null
   pluginApi: 'v1' | 'v2' | 'unknown'
@@ -36,10 +57,6 @@ export function getOpenCodeCliCapabilities(
     v1SessionPolicyFiltersTools:
       major === '1' && version !== null && compareAppVersions(version, '1.3.0') >= 0,
     promptMode:
-      major === '1'
-        ? 'submit'
-        : OPENCODE_NATIVE_PROMPT_VERSIONS.some((supported) => supported === version)
-          ? 'prefill'
-          : 'unknown'
+      major === '1' ? 'submit' : isOpenCodePluginPromptVersion(version) ? 'prefill' : 'unknown'
   }
 }

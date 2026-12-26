@@ -1,4 +1,7 @@
-import { OPENCODE_NATIVE_PROMPT_VERSIONS } from '../../../shared/agent-launch/startup/opencode-cli-version'
+import {
+  OPENCODE_NATIVE_PROMPT_VERSIONS,
+  OPENCODE_PROVIDER_RACE_PROMPT_FLOOR
+} from '../../../shared/agent-launch/startup/opencode-cli-version'
 import { cancelUnreadResponseBody } from '../../lib/unread-response-body'
 import { parseAgentHookEndpointFile } from '../../../shared/agent-hook-listener/transport/agent-hook-endpoint-file'
 import {
@@ -35,13 +38,28 @@ async function claimStartupPrompt(nonce, digest, endpoint, requestId) {
     if (response) await cancelUnreadResponseBody(response);
   }
 }
+function isPluginPromptVersion(version) {
+  if (${JSON.stringify(OPENCODE_NATIVE_PROMPT_VERSIONS)}.includes(version)) return true;
+  const parts = typeof version === "string" ? version.match(/^(\d+)\.(\d+)\.(\d+)$/)?.slice(1).map(Number) : undefined;
+  const [major, minor, patch] = ${JSON.stringify(OPENCODE_PROVIDER_RACE_PROMPT_FLOOR)};
+  return !!parts && parts[0] === major && (parts[1] > minor || (parts[1] === minor && parts[2] >= patch));
+}
+// Mirrors the TUI's new-session pick: the last config document's model, used only once the catalog lists it.
+function configuredModel(configs) {
+  const model = configs.findLast((entry) => entry?.type === "document" && entry.info?.model !== undefined)?.info?.model;
+  if (typeof model === "string") {
+    const slash = model.indexOf("/");
+    return slash > 0 ? { providerID: model.slice(0, slash), modelID: model.slice(slash + 1) } : null;
+  }
+  return model && typeof model === "object" ? { providerID: model.providerID, modelID: model.model } : null;
+}
 async function submitStartupPrompt(ctx) {
   const noop = async () => {};
   const digest = process.env.${OPENCODE_STARTUP_PROMPT_SHA256_ENV};
   const nonce = process.env.${OPENCODE_STARTUP_PROMPT_NONCE_ENV};
   const endpoint = process.env.${OPENCODE_STARTUP_PROMPT_ENDPOINT_ENV};
   const prompt = process.env.${OPENCODE_STARTUP_PROMPT_BODY_ENV};
-  if (!${JSON.stringify(OPENCODE_NATIVE_PROMPT_VERSIONS)}.includes(ctx?.app?.version) || !/^[a-f0-9]{64}$/.test(digest || "") || !nonce || !endpoint || !prompt) return noop;
+  if (!isPluginPromptVersion(ctx?.app?.version) || !/^[a-f0-9]{64}$/.test(digest || "") || !nonce || !endpoint || !prompt) return noop;
   const input = ctx.renderer?.keyInput;
   if (typeof ctx.storage?.memory !== "function" || typeof input?.on !== "function" ||
       typeof input?.off !== "function" || typeof ctx.keymap?.dispatch !== "function" ||
@@ -53,6 +71,15 @@ async function submitStartupPrompt(ctx) {
     initial: { settled: false, expiresAt: Date.now() + 20000 }
   });
   if (memory.settled) return noop;
+  // Plugins add the config's providers after the first catalog; a missing model falls back to native timing.
+  const modelSettleBy = memory.expiresAt - 8000;
+  const modelSettled = (location, models) => {
+    if (typeof ctx.data.location.config?.list !== "function" || Date.now() >= modelSettleBy) return true;
+    const configs = ctx.data.location.config.list(location);
+    if (!Array.isArray(configs)) return false;
+    const model = configuredModel(configs);
+    return !model || models.some((candidate) => candidate?.providerID === model.providerID && candidate.id === model.modelID);
+  };
   let timer, editor, seen = false, disposed = false, canceled = false, createHash, requestId, claiming = false, hydrating = false, readyLocation;
   // Home can change location after plugin setup.
   const locationKey = (location) => typeof location?.directory === "string" && location.directory ?
@@ -117,7 +144,7 @@ async function submitStartupPrompt(ctx) {
         }
         const agents = ctx.data.location.agent.list(location);
         const models = ctx.data.location.model.list(location);
-        if (!editor.focused || !agents?.length || !models?.length) return;
+        if (!editor.focused || !agents?.length || !models?.length || !modelSettled(location, models)) return;
         if (claiming) return;
         claiming = true;
         const allowed = await claimStartupPrompt(nonce, digest, endpoint, requestId);
