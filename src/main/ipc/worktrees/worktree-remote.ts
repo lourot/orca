@@ -145,11 +145,11 @@ import {
   configureCreatedWorktreePushTargetWithExec,
   prepareWorktreePushTargetWithExec,
   remoteAlreadyMatchesUrl,
-  restoreUpstreamAfterMaterialize
+  restoreUpstreamAfterMaterialize,
+  trackReusedForkBranch
 } from '../../git/remotes/worktree-push-target-setup'
 import {
   buildNarrowForkFetchRefspec,
-  ensureRemoteTracksBranchNarrowly,
   forkRemoteTrackingRefExists
 } from '../../git/refs/fork-remotes/fork-remote-refspec'
 import { migrateForkRemoteRefspecs } from '../../git/remotes/worktree-push-target-refspec-migration'
@@ -822,7 +822,7 @@ async function adoptExistingForkRemoteForBranch(
   repoId: string | undefined,
   worktree: HostWorktreeTarget | undefined
 ): Promise<GitPushTarget> {
-  await ensureRemoteTracksBranchNarrowly(execGit, repoPath, target.remoteName, target.branchName)
+  await trackReusedForkBranch(execGit, repoPath, target.remoteName, target.branchName)
   // Config widening imports no refs; fetch missing tracking refs before upstream assignment while repeat calls stay local.
   if (
     !(await forkRemoteTrackingRefExists(execGit, repoPath, target.remoteName, target.branchName))
@@ -831,6 +831,7 @@ async function adoptExistingForkRemoteForBranch(
     await gitExecFileAsync(
       [
         'fetch',
+        '--no-tags',
         target.remoteName,
         buildNarrowForkFetchRefspec(target.remoteName, target.branchName)
       ],
@@ -911,16 +912,14 @@ function isPushTargetRemoteCreatedByKnownWorktree(
     if (repoId && getRepoIdFromWorktreeId(worktreeId) !== repoId) {
       return false
     }
-    if (!meta.pushTarget?.remoteCreated) {
-      return false
-    }
-    const otherRemoteUrl = meta.pushTarget.remoteUrl
-    const targetRemoteUrl = target.remoteUrl
-    return (
-      meta.pushTarget.remoteName === target.remoteName ||
-      (typeof otherRemoteUrl === 'string' &&
-        typeof targetRemoteUrl === 'string' &&
-        sameGitHubRemoteUrl(otherRemoteUrl, targetRemoteUrl))
+    const created = meta.pushTarget
+    // A name or URL match alone could claim a remote the user added for the same repository.
+    return Boolean(
+      created?.remoteCreated &&
+      created.remoteName === target.remoteName &&
+      created.remoteUrl &&
+      target.remoteUrl &&
+      sameGitHubRemoteUrl(created.remoteUrl, target.remoteUrl)
     )
   })
 }

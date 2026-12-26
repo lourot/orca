@@ -1,9 +1,14 @@
 import type { GitPushTarget } from '../../../shared/worktree/types'
 import { findGitRemoteNameByFetchUrl } from '../../../shared/git/remotes/git-remote-url-index'
 import { getGitCurrentBranchName } from '../../../shared/git/refs/git-current-branch'
-import { sameGitHubRemoteUrl, type GitRemoteExec } from './worktree-push-target-cleanup'
+import {
+  remoteHasOrcaProvenance,
+  sameGitHubRemoteUrl,
+  type GitRemoteExec
+} from './worktree-push-target-cleanup'
 import {
   buildNarrowForkFetchRefspec,
+  ensureRemoteAlsoTracksBranch,
   ensureRemoteTracksBranchNarrowly
 } from '../refs/fork-remotes/fork-remote-refspec'
 
@@ -70,6 +75,21 @@ export async function ensureUniqueRemoteName(
   throw new Error(`Could not find an available remote name for ${preferred}.`)
 }
 
+// Only Orca-owned remotes may drop existing fetch rules or change tag handling.
+export async function trackReusedForkBranch(
+  execGit: GitRemoteExec,
+  repoPath: string,
+  remoteName: string,
+  branchName: string,
+  createdByKnownWorktree = false
+): Promise<void> {
+  const track =
+    createdByKnownWorktree || (await remoteHasOrcaProvenance(execGit, repoPath, remoteName))
+      ? ensureRemoteTracksBranchNarrowly
+      : ensureRemoteAlsoTracksBranch
+  await track(execGit, repoPath, remoteName, branchName)
+}
+
 export async function prepareWorktreePushTargetWithExec(
   execGit: GitRemoteExec,
   repoPath: string,
@@ -87,8 +107,8 @@ export async function prepareWorktreePushTargetWithExec(
       remoteName = existingRemote
       // Reused Orca remotes retain ownership so removing the final worktree can reclaim them.
       remoteCreated = isRemoteCreatedByKnownWorktree(existingRemote)
-      // Reused remotes may still track every fork branch; keep this branch within the bounded refspec.
-      await ensureRemoteTracksBranchNarrowly(execGit, repoPath, remoteName, target.branchName)
+      // A reused remote can be the repo's own (a same-repo PR in a clone without origin); narrow only owned ones.
+      await trackReusedForkBranch(execGit, repoPath, remoteName, target.branchName, remoteCreated)
     } else {
       remoteName = await ensureUniqueRemoteName(execGit, repoPath, target.remoteName)
       // Restrict branches and tags at creation so even transient config cannot import the whole fork.
@@ -113,7 +133,12 @@ export async function prepareWorktreePushTargetWithExec(
 
   try {
     await execGit(
-      ['fetch', remoteName, buildNarrowForkFetchRefspec(remoteName, target.branchName)],
+      [
+        'fetch',
+        '--no-tags',
+        remoteName,
+        buildNarrowForkFetchRefspec(remoteName, target.branchName)
+      ],
       repoPath
     )
   } catch (error) {

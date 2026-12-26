@@ -1,3 +1,5 @@
+import { sourceRefsForTarget } from '../../../../shared/git/branches/git-branch-cleanup-fetch'
+
 // Narrow fork fetches to known branch prefixes instead of importing every branch.
 // A trailing * permits zero-match fetches after deletion; prefix-sharing sibling branches may also match.
 export type GitExecFn = (
@@ -94,6 +96,37 @@ export async function ensureRemoteTracksBranchNarrowly(
     await execGit(['config', '--add', `remote.${remoteName}.fetch`, desired], repoPath)
   }
   await execGit(['config', `remote.${remoteName}.tagOpt`, '--no-tags'], repoPath)
+}
+
+function fetchRulesTrackBranch(
+  refspecs: readonly string[],
+  remoteName: string,
+  branchName: string
+): boolean {
+  return sourceRefsForTarget(refspecs, `refs/remotes/${remoteName}/${branchName}`).includes(
+    `refs/heads/${branchName}`
+  )
+}
+
+/** Add this branch's narrow refspec to a user-owned remote, leaving its existing rules and tag policy alone. */
+export async function ensureRemoteAlsoTracksBranch(
+  execGit: GitExecFn,
+  repoPath: string,
+  remoteName: string,
+  branchName: string
+): Promise<void> {
+  const existing = await getRemoteFetchRefspecs(execGit, repoPath, remoteName)
+  if (!fetchRulesTrackBranch(existing, remoteName, branchName)) {
+    await execGit(
+      [
+        'config',
+        '--add',
+        `remote.${remoteName}.fetch`,
+        buildNarrowForkFetchRefspec(remoteName, branchName)
+      ],
+      repoPath
+    )
+  }
 }
 
 /** Clear fetch refspecs for an unpinned fork remote without disabling pushes; callers must verify provenance. */
